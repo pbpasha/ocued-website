@@ -64,8 +64,8 @@ Only a downloadable full backup needs a terminal (`docs/DEPLOY_TERMUX.md`); a br
 
 ## 5. GitHub access for Claude (to push without bundles)
 
-Claude's pushes to this repository are currently refused (HTTP 403: no GitHub access for this organization).
-To allow pushes to **this repository only**:
+Pushing works as of 2026-12-12 (the round-2 and round-3 commits were pushed directly). If access is ever lost
+(HTTP 403), these are the settings that allow pushes to **this repository only**:
 
 1. Connect GitHub to Claude: `https://claude.ai/connect-github` (or Claude → Settings → Connectors → GitHub).
 2. Install the **Claude** GitHub App: `https://github.com/apps/claude/installations/select_target` → your account
@@ -75,7 +75,7 @@ To allow pushes to **this repository only**:
    Not needed: Workflows, Administration, Secrets. Claude works only on `feature/admin-command-centre` /
    `claude/*` branches and never pushes to `main`.
 
-Until then, commits arrive as a git bundle (see the latest report for its file name and base commit).
+Without access, commits can still be delivered as a git bundle.
 
 ## 6. Where things are
 

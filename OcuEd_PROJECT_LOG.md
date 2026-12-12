@@ -41,7 +41,8 @@
 | RLS, 001 only (evidence) | 42 passed, 44 failed |
 
 ### Push status
-Still 403 from the cloud session. Delivered as a git bundle; GitHub App permissions in `PROJECT_HANDOVER.md` §5.
+Pushed directly to `origin/feature/admin-command-centre` (fast-forward from `d694056`, including round 2's
+`f5b5ef1`, `1aa0549`, `8b362a7`). `main` untouched.
 
 ## 0b. Round 2: deployment preparation against the live schema (cloud)
 
