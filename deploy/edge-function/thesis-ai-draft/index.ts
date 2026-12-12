@@ -156,7 +156,8 @@ function createAnthropicProvider(env) {
   const model = env.get("OCUED_AI_MODEL") || "claude-opus-5-5";
   const effortSetting = env.get("OCUED_AI_EFFORT");
   const effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : "medium";
-  const timeoutMs = Number(env.get("OCUED_AI_TIMEOUT_MS")) > 0 ? Number(env.get("OCUED_AI_TIMEOUT_MS")) : 14e4;
+  const requested = Number(env.get("OCUED_AI_TIMEOUT_MS"));
+  const timeoutMs = Math.min(requested > 0 ? requested : 14e4, 145e3);
   const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries: 0 });
   return {
     name: "anthropic",

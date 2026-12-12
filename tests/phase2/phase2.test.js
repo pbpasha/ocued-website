@@ -801,7 +801,7 @@ async function load(role, hash = '', opts = {}) {
     check('function not deployed -> clear message', /not deployed yet/.test(p.text('#prodStageStatus')), p.text('#prodStageStatus'));
     p.w.__fnStatus = 401;
     await p.submit(p.$('#prodAiForm')); await tick(80);
-    check('gateway rejects login -> Verify JWT hint', /Verify JWT/.test(p.text('#prodStageStatus')));
+    check('gateway rejects login -> log in again', /Log out, log in again/.test(p.text('#prodStageStatus')));
     p.w.__fnStatus = undefined;
 
     // references

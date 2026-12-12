@@ -5,8 +5,9 @@
 //   OCUED_AI_EFFORT    optional: low | medium | high | xhigh | max (default "medium", which is
 //                      also Claude Opus 5.5's own default; "high" gives deeper drafts but takes
 //                      longer and may exceed the Edge Function time limit on the free plan)
-//   OCUED_AI_TIMEOUT_MS optional: give up on the AI call after this many ms (default 140000,
-//                      under the free plan's 150 s wall-clock limit; raise it on paid plans)
+//   OCUED_AI_TIMEOUT_MS optional: give up on the AI call after this many ms (default 140000).
+//                      Capped at 145000: Supabase returns 504 if a function sends no response
+//                      within its 150 s request idle timeout, on every plan.
 import Anthropic from '@anthropic-ai/sdk';
 import { type AIProvider, type DraftRequest, type DraftResult, ProviderError } from '../thesis_production.ts';
 
@@ -19,7 +20,8 @@ export function createAnthropicProvider(env: { get(name: string): string | undef
   const model = env.get('OCUED_AI_MODEL') || 'claude-opus-5-5';
   const effortSetting = env.get('OCUED_AI_EFFORT') as Effort | undefined;
   const effort: Effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : 'medium';
-  const timeoutMs = Number(env.get('OCUED_AI_TIMEOUT_MS')) > 0 ? Number(env.get('OCUED_AI_TIMEOUT_MS')) : 140000;
+  const requested = Number(env.get('OCUED_AI_TIMEOUT_MS'));
+  const timeoutMs = Math.min(requested > 0 ? requested : 140000, 145000);
   // No automatic retries: a retried long request would overrun the function's time limit.
   const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries: 0 });
 
