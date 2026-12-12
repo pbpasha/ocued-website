@@ -27,6 +27,14 @@
 .app-shell{display:none}.app-shell.entered{display:block}
 @media(max-width:700px){.welcome-screen{padding:14px;align-items:stretch}.welcome-card{grid-template-columns:1fr;min-height:0;border-radius:20px}.welcome-copy{padding:30px 24px}.welcome-kicker{margin-top:32px}.welcome-art{min-height:220px;padding:24px}.welcome-eye{font-size:68px}.welcome-art h2{font-size:18px;margin:8px 0 4px}.welcome-art p{font-size:12px}.welcome-foot{margin-top:25px}}
 
+
+.auth-panel{width:min(100%,420px);margin-top:24px;padding:17px;background:#f8fbfc;border:1px solid #e1e8ec;border-radius:13px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:14px}
+.auth-tab{flex:1;border:1px solid #d8e3e7;border-radius:8px;padding:9px;background:white;color:var(--navy);font-weight:700;cursor:pointer}
+.auth-tab.active{background:var(--navy);color:white;border-color:var(--navy)}
+.auth-message{font-size:12px;color:#176044;margin:10px 0 0;overflow-wrap:anywhere}
+.auth-message.error{color:#a12d2d}
+
 </style></head><body>
 <section class="welcome-screen" id="welcomeScreen" aria-label="Welcome to OcuEd">
   <div class="welcome-card">
@@ -39,6 +47,31 @@
         <button class="welcome-enter" id="enterOcuEd" type="button">Enter OcuEd&nbsp; →</button>
         <button class="welcome-secondary" id="welcomeServices" type="button">Explore services</button>
       </div>
+
+      <div class="auth-panel">
+        <div class="auth-tabs">
+          <button type="button" id="authLoginTab" class="auth-tab active">Student Login</button>
+          <button type="button" id="authRegisterTab" class="auth-tab">Register</button>
+        </div>
+        <form id="authForm">
+          <div class="field" id="authNameWrap" style="display:none;margin-bottom:10px">
+            <label>Full name</label>
+            <input id="authName" type="text" placeholder="Your full name">
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label>Email address</label>
+            <input id="authEmail" type="email" required placeholder="name@example.com">
+          </div>
+          <div class="field" style="margin-bottom:12px">
+            <label>Password</label>
+            <input id="authPassword" type="password" required minlength="6" placeholder="Minimum 6 characters">
+          </div>
+          <button class="btn" id="authSubmit" type="submit" style="width:100%">Login</button>
+        </form>
+        <p id="authMessage" class="auth-message" role="status"></p>
+        <button type="button" id="authLogout" class="welcome-secondary" style="display:none">Logout</button>
+      </div>
+
       <div class="welcome-foot">For ophthalmology postgraduate students and ophthalmologists</div>
     </div>
     <div class="welcome-art"><div class="welcome-eye">👁️</div><h2>Your ophthalmology learning hub</h2><p>Research guidance · Journal updates · Conferences · Daily quiz</p></div>
@@ -48,8 +81,8 @@
 <aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><div class="nav-label">My account</div><nav class="menu"><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></nav><div class="sidebar-note">Ophthalmology research support<br>One speciality. One simple place.</div></aside>
 <div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit">Submit request</a></div></header><main class="content">
 <section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
-<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Secure student accounts and cloud profile saving will be connected in the next stage.</p><button class="btn">Save profile (demo)</button><div class="success" id="profileSuccess">Profile saved in this browser preview.</div></form></div></section>
-<section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" required></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Demo request saved in this browser only. It has not been sent to the administrator.</div></form></div></section>
+<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
+<section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" required></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div class="panel"><div class="empty">Your thesis updates will appear here after student accounts and the admin dashboard are connected. You will be able to view quotation status, payment confirmation, work progress and shared deliverables.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div class="panel"><div class="empty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
@@ -59,11 +92,345 @@
 <section class="page" id="dailyblog"><div class="section-head"><div><h2>Daily Ophthalmology Digest</h2><p>Short ophthalmology learning posts, clinical discussions and important updates.</p></div><span class="tag">Knowledge hub</span></div><div class="grid"><article class="card"><div class="ico">🧠</div><h3>Clinical Pearls</h3><p>Short, high-yield examination and clinical points for ophthalmology residents.</p></article><article class="card"><div class="ico">👁️</div><h3>Case Discussions</h3><p>De-identified clinical cases with discussion questions, differential diagnoses and learning points.</p></article><article class="card"><div class="ico">📢</div><h3>Ophthalmology Updates</h3><p>Guideline updates, new evidence, journal highlights and important announcements.</p></article></div><div class="section"><div class="panel"><strong>Latest posts</strong><div class="empty" style="margin-top:12px">No posts published yet. New posts will appear here, newest first. The admin panel will allow you to publish a title, date, category, short summary, full post and optional image or reference links.</div></div></div><div class="notice">Case discussions must be educational and de-identified. Do not publish patient names, hospital numbers, identifiable photographs or other private clinical information without appropriate consent and authorisation.</div></section>
 </main></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-const welcomeScreen=document.getElementById('welcomeScreen');
-const appShell=document.getElementById('appShell');
-function enterOcuEd(){welcomeScreen.style.display='none';appShell.classList.add('entered');showPage('home');}
-document.getElementById('enterOcuEd').addEventListener('click',enterOcuEd);
-document.getElementById('welcomeServices').addEventListener('click',()=>{enterOcuEd();showPage('home');});
-const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('[data-page]')],sidebar=document.getElementById('sidebar');const labels={journals:'Learning / Journal Updates',quiz:'Learning / Daily Quiz',home:'Home / Overview',profile:'Student menu / Profile',submit:'Student menu / Submit your thesis',updates:'Student menu / Thesis update',conferences:'Community / Conferences',telegram:'Community / Telegram',contact:'Support / Contact us',dailyblog:'Community / Daily Ophthalmology Digest'};function showPage(id){if(!document.getElementById(id))id='home';pages.forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.menu a').forEach(a=>a.classList.toggle('active',a.dataset.page===id));document.getElementById('crumb').textContent=labels[id]||'PG Thesis Assistant';sidebar.classList.remove('open');window.scrollTo(0,0)}links.forEach(a=>a.addEventListener('click',e=>{const id=a.dataset.page;if(id){e.preventDefault();history.replaceState(null,'','#'+id);showPage(id)}}));document.getElementById('menuToggle').addEventListener('click',()=>sidebar.classList.toggle('open'));document.getElementById('profileForm').addEventListener('submit',e=>{e.preventDefault();localStorage.setItem('pgta_profile_demo',JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))));document.getElementById('profileSuccess').style.display='block'});document.getElementById('requestForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries([...new FormData(e.currentTarget)].filter(([k])=>k!=='attachment'));d.submittedAt=new Date().toISOString();const all=JSON.parse(localStorage.getItem('pgta_requests_demo')||'[]');all.push(d);localStorage.setItem('pgta_requests_demo',JSON.stringify(all));document.getElementById('requestSuccess').style.display='block';e.currentTarget.reset()});document.getElementById('quizForm').addEventListener('submit',e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('answer');const r=document.getElementById('quizResult');r.style.display='block';r.textContent=v==='C'?'Correct. Corneal endothelial pump and barrier functions help maintain deturgescence.':'Not quite. The corneal endothelium maintains deturgescence through its barrier and pump functions.'});showPage(location.hash.slice(1)||'home');
-</script></body></html>
+const SUPABASE_URL = "https://lnmkirecnigsybzbcqeg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eiZmqNcB0rQ-lFw_YWH9KA_U6Sqw0mM";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const welcomeScreen = document.getElementById('welcomeScreen');
+const appShell = document.getElementById('appShell');
+const authForm = document.getElementById('authForm');
+const authMessage = document.getElementById('authMessage');
+const authNameWrap = document.getElementById('authNameWrap');
+const authName = document.getElementById('authName');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+const authSubmit = document.getElementById('authSubmit');
+const authLogout = document.getElementById('authLogout');
+
+let authMode = 'login';
+let currentUser = null;
+let pendingPage = 'home';
+
+function showAuthMessage(message, isError = false) {
+  authMessage.textContent = message;
+  authMessage.classList.toggle('error', isError);
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const registering = mode === 'register';
+  authNameWrap.style.display = registering ? 'flex' : 'none';
+  authName.required = registering;
+  authSubmit.textContent = registering ? 'Create student account' : 'Login';
+  document.getElementById('authLoginTab').classList.toggle('active', !registering);
+  document.getElementById('authRegisterTab').classList.toggle('active', registering);
+  showAuthMessage('');
+}
+
+document.getElementById('authLoginTab').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
+
+function enterOcuEd(page = 'home') {
+  welcomeScreen.style.display = 'none';
+  appShell.classList.add('entered');
+  showPage(page);
+}
+
+document.getElementById('enterOcuEd').addEventListener('click', () => enterOcuEd('home'));
+document.getElementById('welcomeServices').addEventListener('click', () => enterOcuEd('home'));
+
+const pages = [...document.querySelectorAll('.page')];
+const links = [...document.querySelectorAll('[data-page]')];
+const sidebar = document.getElementById('sidebar');
+
+const labels = {
+  journals:'Learning / Journal Updates',
+  quiz:'Learning / Daily Quiz',
+  home:'Home / Overview',
+  profile:'Student menu / Profile',
+  submit:'Student menu / Submit your thesis',
+  updates:'Student menu / Thesis update',
+  conferences:'Community / Conferences',
+  telegram:'Community / Telegram',
+  contact:'Support / Contact us',
+  dailyblog:'Community / Daily Ophthalmology Digest'
+};
+
+function showPage(id) {
+  if (!document.getElementById(id)) id = 'home';
+  pages.forEach(p => p.classList.toggle('active', p.id === id));
+  document.querySelectorAll('.menu a').forEach(a =>
+    a.classList.toggle('active', a.dataset.page === id)
+  );
+  document.getElementById('crumb').textContent = labels[id] || 'OcuEd';
+  sidebar.classList.remove('open');
+  window.scrollTo(0, 0);
+}
+
+links.forEach(a => a.addEventListener('click', e => {
+  const id = a.dataset.page;
+  if (id) {
+    e.preventDefault();
+    history.replaceState(null, '', '#' + id);
+    showPage(id);
+  }
+}));
+
+document.getElementById('menuToggle').addEventListener('click', () =>
+  sidebar.classList.toggle('open')
+);
+
+function fillProfileForm(profile, user) {
+  const form = document.getElementById('profileForm');
+  if (!form) return;
+  form.elements.name.value = profile?.full_name || user.user_metadata?.full_name || '';
+  form.elements.email.value = user.email || '';
+  form.elements.phone.value = profile?.mobile || '';
+  form.elements.course.value = profile?.course || 'MS Ophthalmology';
+  form.elements.college.value = profile?.college || '';
+  form.elements.university.value = profile?.university || '';
+}
+
+async function loadStudentProfile(user) {
+  const { data, error } = await client
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Profile load error:', error);
+    return;
+  }
+  fillProfileForm(data, user);
+}
+
+async function updateAuthInterface(user) {
+  currentUser = user || null;
+  authLogout.style.display = user ? 'inline-block' : 'none';
+
+  if (user) {
+    authEmail.value = user.email || '';
+    showAuthMessage('Signed in as ' + user.email);
+    await loadStudentProfile(user);
+  } else {
+    showAuthMessage('Login or register to use student services.');
+  }
+}
+
+authForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  showAuthMessage('Please wait…');
+  authSubmit.disabled = true;
+
+  try {
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    if (authMode === 'register') {
+      const fullName = authName.value.trim();
+      if (!fullName) throw new Error('Please enter your full name.');
+
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName } }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        currentUser = data.user;
+        await updateAuthInterface(data.user);
+        showAuthMessage('Account created successfully. Welcome to OcuEd.');
+        enterOcuEd(pendingPage);
+      } else {
+        showAuthMessage('Registration successful. Check your email for the confirmation link before logging in.');
+      }
+    } else {
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      await updateAuthInterface(data.user);
+      showAuthMessage('Login successful.');
+      enterOcuEd(pendingPage);
+    }
+  } catch (error) {
+    showAuthMessage(error.message || 'Authentication failed.', true);
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+authLogout.addEventListener('click', async () => {
+  const { error } = await client.auth.signOut();
+  if (error) {
+    showAuthMessage(error.message, true);
+    return;
+  }
+  currentUser = null;
+  authPassword.value = '';
+  appShell.classList.remove('entered');
+  welcomeScreen.style.display = 'flex';
+  showAuthMessage('You have been logged out.');
+});
+
+client.auth.onAuthStateChange((_event, session) => {
+  currentUser = session?.user || null;
+  if (currentUser) {
+    loadStudentProfile(currentUser);
+  }
+});
+
+document.getElementById('profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  if (!currentUser) {
+    pendingPage = 'profile';
+    welcomeScreen.style.display = 'flex';
+    appShell.classList.remove('entered');
+    showAuthMessage('Please log in to save your student profile.');
+    return;
+  }
+
+  const form = e.currentTarget;
+  const d = Object.fromEntries(new FormData(form));
+
+  const profile = {
+    full_name: d.name.trim(),
+    email: currentUser.email,
+    mobile: d.phone.trim(),
+    course: d.course,
+    college: d.college.trim(),
+    university: d.university.trim()
+  };
+
+  const { error } = await client
+    .from('profiles')
+    .update(profile)
+    .eq('id', currentUser.id);
+
+  const message = document.getElementById('profileSuccess');
+  message.style.display = 'block';
+
+  if (error) {
+    message.textContent = 'Could not save profile: ' + error.message;
+    return;
+  }
+
+  message.textContent = 'Your profile has been saved securely.';
+});
+
+document.getElementById('requestForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const button = form.querySelector('button[type="submit"], button:not([type])');
+  const message = document.getElementById('requestSuccess');
+
+  message.style.display = 'block';
+  message.style.color = '#735d2d';
+  message.style.background = '#fff8e8';
+  message.textContent = 'Processing your quotation request...';
+
+  if (!currentUser) {
+    message.textContent = 'Please log in before submitting your request.';
+    return;
+  }
+
+  if (form.elements.attachment.files.length > 0) {
+    message.textContent = 'Document upload is not available yet. Remove the selected file and try again.';
+    return;
+  }
+
+  const d = Object.fromEntries(new FormData(form));
+
+  const profile = {
+    full_name: d.name.trim(),
+    email: currentUser.email,
+    mobile: d.phone.trim(),
+    course: d.course,
+    college: d.college.trim(),
+    university: d.university.trim()
+  };
+
+  const request = {
+    student_id: currentUser.id,
+    service_type: d.service,
+    thesis_topic: d.topic.trim(),
+    requirements: d.message.trim() || null,
+    deadline: d.deadline || null
+  };
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Submitting...';
+  }
+
+  try {
+    const profileResult = await client
+      .from('profiles')
+      .update(profile)
+      .eq('id', currentUser.id);
+
+    if (profileResult.error) throw profileResult.error;
+
+    const { error } = await client
+      .from('thesis_requests')
+      .insert(request);
+
+    if (error) throw error;
+
+    message.style.color = '#176044';
+    message.style.background = '#e8f6f0';
+    message.textContent = 'Success! Your quotation request has been received. We will review it and get back to you.';
+    form.reset();
+    message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  } catch (error) {
+    message.style.color = '#8b2525';
+    message.style.background = '#fff0f0';
+    message.textContent = 'Submission failed: ' + (error.message || 'Please try again.');
+    message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Send quotation request →';
+    }
+  }
+});
+
+document.getElementById('quizForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = new FormData(e.currentTarget).get('answer');
+  const r = document.getElementById('quizResult');
+  r.style.display = 'block';
+  r.textContent = v === 'C'
+    ? 'Correct. Corneal endothelial pump and barrier functions help maintain deturgescence.'
+    : 'Not quite. The corneal endothelium maintains deturgescence through its barrier and pump functions.';
+});
+
+showPage(location.hash.slice(1) || 'home');
+
+(async () => {
+  const { data, error } = await client.auth.getSession();
+  if (error) {
+    showAuthMessage(error.message, true);
+    return;
+  }
+  await updateAuthInterface(data.session?.user || null);
+})();
+</script>
+</body></html>
