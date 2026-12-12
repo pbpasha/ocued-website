@@ -1,12 +1,42 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-12 (cloud session, branch `feature/admin-command-centre`)
+**Last updated:** 2026-12-12 (cloud session, round 2)
 **Repository:** GitHub `pbpasha/ocued-website`
-**Branch:** `feature/admin-command-centre` (built on `37281f7`; `main` untouched)
-**Commits this session (local, see "Push status"):** `64a4021` security hardening (002) + real RLS tests · `5a61bed` CSP · `972702b` Thesis Production backend (003, Edge Function, AI adapter) · `f6c56a4` Thesis Production admin workspace · docs commit
-**Current work:** Command Centre hardened; Thesis Production Engine (admin-only, supervised AI) implemented. **No migration has been applied to Supabase.**
+**Branch:** `feature/admin-command-centre` (`main` untouched). GitHub had `d694056` at the start of round 2.
+**Current work:** Deployment prepared against the live schema; nothing applied to Supabase; nothing deployed.
+**Next action for the administrator:** `docs/DEPLOY_TERMUX.md`, step 1.
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
+
+## 0b. Round 2: deployment preparation against the live schema (cloud)
+
+Live schema supplied by the administrator: `profiles`, `thesis_requests`, `admin_users` (RLS on);
+`handle_new_user()` + `on_auth_user_created`; `is_ocued_admin()`; `rls_auto_enable()` + event trigger `ensure_rls`;
+student/admin policies; excessive privileges on profiles and thesis_requests; 001 objects absent.
+
+### Done
+- Test baseline now mirrors that live schema (`tests/rls/supabase_stub.sql`).
+- Found: a student can very likely create a request already `accepted` with any quotation on the live site today;
+  002's original guard would have broken submissions if the live status default is not `submitted`. Guard fixed.
+- Migration 004: least privilege on profiles / thesis_requests / admin_users; profile email = login email;
+  no FORCE RLS on OcuEd tables.
+- `deploy/`: read-only preflight, one-transaction deploy file (001–004), read-only verify, builders,
+  single-file Edge Function for the dashboard.
+- Edge Function: works with new publishable keys, CORS fails closed, 140 s timeout, no retries, effort medium.
+  Tested in real Deno with real SDKs against mock servers.
+- `docs/DEPLOY_TERMUX.md`: step-by-step deployment for Android/Termux.
+
+### Test results (exact, round 2)
+| Suite | Result |
+|---|---|
+| RLS, all migrations (live-like baseline) | 155 passed, 0 failed |
+| RLS, deploy file (preflight + deploy ×2 + verify) | 155 passed, 0 failed |
+| RLS, 001 only (evidence) | 42 passed, 44 failed |
+| Phase 2 (mock) | 174 passed, 0 failed |
+| Sidebar draft (mock) | 106 passed, 0 failed |
+| Production core | 65 passed, 0 failed |
+| Edge Function e2e in Deno (source / single-file build) | 23 / 23 passed, 0 failed |
+| `deno check`, `tsc --strict` | no errors |
 
 ## 0. Session: Command Centre hardening and Thesis Production Engine (cloud)
 

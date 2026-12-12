@@ -7,8 +7,8 @@ migrations 002 and 003 address it. Line numbers refer to migration 001 as commit
 
 | Kind of evidence | What it means |
 |---|---|
-| **Confirmed (real PostgreSQL)** | Reproduced by `tests/rls/run_rls_tests.sh --only-001` on a throwaway PostgreSQL 16 cluster, as the real `anon` and `authenticated` roles, with Supabase's default privileges emulated. Result with 001 alone: **42 passed, 43 failed**. With 001 + 002 + 003: **128 passed, 0 failed**. |
-| **Needs live testing** | Depends on objects that are not in the repository (`profiles` policies, `thesis_requests` baseline policies, the body of `is_ocued_admin()`). The test stub uses an *assumed* baseline. Run `docs/sql/inspect_live_schema.sql` on the live project to settle these. |
+| **Confirmed (real PostgreSQL)** | Reproduced by `tests/rls/run_rls_tests.sh --only-001` on a throwaway PostgreSQL 16 cluster, as the real `anon` and `authenticated` roles, with Supabase's default privileges emulated and a baseline modelled on the live schema (admin_users, handle_new_user trigger, ensure_rls event trigger, live policy set). Result with 001 alone: **42 passed, 44 failed**. With 001–004 (and with the deploy file): **155 passed, 0 failed**. |
+| **Needs live testing** | Depends on details not supplied (the bodies of `is_ocued_admin()`, `handle_new_user()`, `rls_auto_enable()`, exact column lists). `deploy/01_preflight_check.sql` checks what the migrations depend on; `docs/sql/inspect_live_schema.sql` shows everything. |
 
 The PostgreSQL tests are real database tests, but against a **stub** of Supabase (`tests/rls/supabase_stub.sql`),
 not against the live project. They prove the migrations' logic; they do not prove what is deployed.
@@ -32,9 +32,19 @@ not against the live project. They prove the migrations' logic; they do not prov
 | F13 | Low | No Content-Security-Policy. | Code review | CSP meta tag limits scripts to self + jsDelivr and connections to the project's Supabase URL. `'unsafe-inline'` is still needed for the inline app script. |
 | F14 | Medium | On a shared computer, logging out (or a session ending in another tab) left the previous user's data in the page; profile save reported success when no row existed. | jsdom tests | `resetSessionData()`/`showSignedOut()` clear every form, list and admin workspace; `saveOwnProfile()` creates the row when missing. |
 
+### Live-schema findings (migration 004)
+
+| ID | Severity | Finding | Fix |
+|---|---|---|---|
+| L1 | High | `profiles` and `thesis_requests` carry Supabase's default privileges: anon and authenticated hold ALL, including TRUNCATE (which ignores RLS). | 004: revoke all; grant only the columns the app uses; nothing for anon. |
+| L2 | Medium | Students can write any column of their own profile, including the email the team uses to contact them. | 004: column grants + trigger keeping the email equal to the login email; id cannot change. |
+| L3 | **High (likely live today)** | If the live "submit own requests" policy checks only `student_id` (typical), a student can insert a request already `accepted` with any quotation. Confirmed against that policy shape. | 002 guard forces `submitted` / no quotation; 004 column grants. |
+| L4 | High | `admin_users` must never be writable by API roles. | 004 revokes writes (and reads, when `is_ocued_admin()` is SECURITY DEFINER). |
+| L5 | Medium | If `ensure_rls` FORCEs RLS, OcuEd's SECURITY DEFINER functions would stop working. | 004: NO FORCE on OcuEd tables; preflight warns if live tables are forced. |
+
 ### Open items that need the live database
 
-1. **`is_ocued_admin()` definition.** If it reads a column students can update (for example `profiles.role`), any student can become admin. This is the single most important check. Query 1 and 7 in `docs/sql/inspect_live_schema.sql`.
+1. **`is_ocued_admin()` definition.** It should read `admin_users`. The preflight STOPs if it mentions `profiles` (students can edit their own profile) and warns if it does not mention `admin_users`.
 2. **Live `profiles` and `thesis_requests` policies.** The repository does not contain them.
 3. **Column types.** Migrations assume `thesis_requests.id` and `student_id` are `uuid`.
 4. **Whether 001 is already applied.** 001 was left unchanged for that reason. Re-running 001 *after* 002 re-creates its weak policies until 002 is run again — always run the migrations in order, and re-run 002/003 if 001 is ever re-run.

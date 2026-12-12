@@ -6,26 +6,28 @@
 |---|---|---|
 | `index.html` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Already in the page. The publishable (anon) key is public by design; security comes from RLS. |
 | `index.html` CSP | `connect-src` | Must list the project's `https://<ref>.supabase.co` and `wss://<ref>.supabase.co`. Update it if the project changes. |
-| Edge Function secrets | `ANTHROPIC_API_KEY`, `OCUED_ALLOWED_ORIGINS`, optional `OCUED_AI_PROVIDER`, `OCUED_AI_MODEL`, `OCUED_AI_EFFORT` | See `docs/AI_ENGINE.md`. Set with `supabase secrets set NAME=value`. |
+| Edge Function secrets | `ANTHROPIC_API_KEY`, `OCUED_ALLOWED_ORIGINS`, optional `OCUED_AI_PROVIDER`, `OCUED_AI_MODEL`, `OCUED_AI_EFFORT`, `OCUED_AI_TIMEOUT_MS`, `OCUED_SUPABASE_PUBLISHABLE_KEY` | See `docs/AI_ENGINE.md`. Set in the dashboard (Edge Functions → Secrets) or with `supabase secrets set NAME=value`. |
 
 No secret is stored in the repository. Never put the service-role key in `index.html` or in a function that
 browsers call.
 
 ## Checklist
 
-1. [ ] Run `docs/sql/inspect_live_schema.sql` on the live project; confirm `is_ocued_admin()` is safe (SECURITY.md).
-2. [ ] Back up the database.
-3. [ ] Apply 002 and 003 on a staging branch/project; run the checks in `docs/MIGRATIONS.md`.
-4. [ ] Open the page in a desktop browser with DevTools: no CSP or SRI errors in the console (confirms the
-       supabase-js hash against jsDelivr).
-5. [ ] Apply 002 and 003 to production.
-6. [ ] Deploy the new `index.html` (it requires 002).
+**Step-by-step commands for Android/Termux: `docs/DEPLOY_TERMUX.md`.** Summary:
+
+1. [ ] Back up the database (`pg_dump`).
+2. [ ] Run `deploy/01_preflight_check.sql`: no STOP.
+3. [ ] Apply `deploy/02_ocued_deploy.sql` (001–004, one transaction). Optional: on a test project first.
+4. [ ] Run `deploy/03_verify_deploy.sql`: all PASS.
+5. [ ] Check the supabase-js SRI hash against jsDelivr (one `curl | openssl` command).
+6. [ ] Publish the new `index.html` immediately (the old page's quiz and quotation buttons stop working after step 3).
 7. [ ] **Optional, paid — needs approval:** create an Anthropic API key with a monthly spend limit, then:
        ```
        supabase secrets set ANTHROPIC_API_KEY=... OCUED_ALLOWED_ORIGINS=https://<your-site>
        supabase functions deploy thesis-ai-draft
        ```
-       Keep JWT verification enabled (the default) for this function.
+       or, without the CLI, paste `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor and add
+       the secrets in the dashboard. Keep JWT verification enabled unless it rejects valid logins.
 8. [ ] Smoke test as admin: start a production project on a test request, generate one AI draft, confirm it is
        saved as an unapproved version with checks, request changes, add a manual version, approve.
 9. [ ] Smoke test as a student: quiz works and shows no answer before answering; accept a test quotation; the
@@ -34,8 +36,8 @@ browsers call.
 
 ## Known limitations
 
-- `is_ocued_admin()`, `profiles` and `thesis_requests` policies are outside the repository and unverified.
-- The AI adapter has not made a live call; Edge Function time limits may cut off long high-effort drafts.
+- The bodies of `is_ocued_admin()`, `handle_new_user()` and `rls_auto_enable()` were not supplied; the preflight checks what the migrations rely on.
+- The AI adapter has not made a live call; drafts longer than `OCUED_AI_TIMEOUT_MS` (default 140 s) are stopped.
 - Only one AI provider (Claude) is implemented.
 - Approved production work is not shared with students automatically (by design; there is no "deliver" step yet).
 - No file uploads (student data files, analysis output) — admins paste the material into the stage brief.

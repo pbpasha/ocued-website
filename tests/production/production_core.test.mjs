@@ -16,6 +16,12 @@ check('stage keys match migration 003', STAGES.map(s => s.key).join(',') ===
   'setup_protocol,question_objectives,literature_review,methodology,sample_size_statistics,results,discussion_conclusion,final_compilation');
 check('positions 1..8', STAGES.every((s, i) => s.position === i + 1));
 
+for (const st of STAGES) {
+  const pr = buildDraftPrompt({ stageKey: st.key, projectTitle: 'T', verifiedReferences: [], approvedStages: [] });
+  check(`stage ${st.position} (${st.key}) builds a prompt with its title and task`, pr.prompt.includes(`Stage ${st.position} of 8: ${st.title}`) && pr.prompt.includes(st.goal) && pr.system === SYSTEM_PROMPT);
+}
+check('results stage forbids inventing data', /never/i.test(STAGES.find(s => s.key === 'results').goal));
+
 // ---------- prompt ----------
 const ctx = {
   stageKey: 'literature_review', projectTitle: 'Outcomes of SICS in a rural camp',

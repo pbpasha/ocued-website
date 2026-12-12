@@ -948,7 +948,7 @@ const byId = id => document.getElementById(id);
 const esc = adminEscape;
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
-const SETUP_HINT = 'Database setup incomplete: run supabase/migrations/20261212_001_command_centre.sql and the later migrations in supabase/migrations/, in order, in the Supabase SQL Editor (see docs/MIGRATIONS.md).';
+const SETUP_HINT = 'Database setup incomplete: apply deploy/02_ocued_deploy.sql (migrations 001-004) to the Supabase database (see docs/DEPLOY_TERMUX.md).';
 const ACCEPTED_STATUSES = ['accepted', 'in_progress', 'completed'];
 
 function errText(error) { return isMissingTable(error) ? SETUP_HINT : friendlyError(error); }

@@ -620,11 +620,11 @@ async function load(role, hash = '', opts = {}) {
     p.enter();
     await p.clickNav('admin');
     check('dashboard still works without new tables', p.$$('#adminRequestsList .admin-request').length === 4 && p.text('#adminUnreadCount') === '—');
-    check('setup notice names the migration file', p.$('#adminSetupNotice').style.display === 'block' && /20261212_001_command_centre\.sql/.test(p.text('#adminSetupNotice')));
+    check('setup notice names the deploy file', p.$('#adminSetupNotice').style.display === 'block' && /02_ocued_deploy\.sql/.test(p.text('#adminSetupNotice')));
     await p.clickNav('admin-payments');
-    check('payments page explains setup', /20261212_001_command_centre\.sql/.test(p.text('#payStatus')));
+    check('payments page explains setup', /02_ocued_deploy\.sql/.test(p.text('#payStatus')));
     await p.clickNav('admin-quiz');
-    check('quiz admin explains setup', /20261212_001_command_centre\.sql/.test(p.text('[data-cm-status="quiz_questions"]')));
+    check('quiz admin explains setup', /02_ocued_deploy\.sql/.test(p.text('[data-cm-status="quiz_questions"]')));
     const s = await load('student', '', { missing });
     s.enter();
     await s.clickNav('updates');
