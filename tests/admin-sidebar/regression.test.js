@@ -144,14 +144,16 @@ async function load(role, hash = '') {
     check('Administration heading present', p.d.querySelector('#adminNav .nav-label')?.textContent === 'Administration');
     check('every sidebar item has a matching page section', SEVEN.every(([id]) => p.d.getElementById(id)?.classList.contains('page')));
     const soon = SEVEN.filter(([id]) => p.d.querySelector(`#adminNav a[data-page="${id}"] .soon-tag`)).map(x => x[0]);
-    // Phase 2: quiz, digest, thesis, payments and conferences are live; only Thesis Production is still "Soon".
-    check('Soon tag only on Thesis Production', JSON.stringify(soon) === JSON.stringify(['admin-production']), soon.join(','));
-    check('only Thesis Production still shows "Coming soon"', /coming soon/i.test(p.d.getElementById('admin-production').textContent)
-      && ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
+    // Thesis Production workspace shipped as Beta: it is the only admin item with a tag, and it says Beta, not Soon.
+    check('only Thesis Production carries a tag', JSON.stringify(soon) === JSON.stringify(['admin-production']), soon.join(','));
+    check('Thesis Production tag says Beta (no "Soon" in admin nav)', /^beta$/i.test(p.d.querySelector('#adminNav a[data-page="admin-production"] .soon-tag').textContent.trim())
+      && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
+    check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
       JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
-    check('each module marked Coming soon', [...p.d.querySelectorAll('#admin-production .module-card')].every(c => /coming soon/i.test(c.textContent)));
+    check('only Publication Studio is still Coming soon', [...p.d.querySelectorAll('#admin-production .module-card')].filter(c => /coming soon/i.test(c.textContent)).map(c => c.querySelector('h3').lastChild.textContent).join() === 'Publication Studio');
+    check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
     check('Command Centre heading unchanged', p.d.querySelector('#admin h2').textContent === 'Admin Command Centre');
     const css = SRC.match(/\.sidebar\{overflow-y:auto[^}]*\}/);
     check('sidebar scrolls (overflow-y:auto)', !!css);

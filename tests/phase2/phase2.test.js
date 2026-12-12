@@ -19,8 +19,10 @@ if (!CDN) throw new Error('Supabase CDN tag not found');
 const today = (() => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; })();
 const shift = days => { const d = new Date(); d.setDate(d.getDate() + days); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 
+const PROD_KEYS = ['setup_protocol','question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion','final_compilation'];
 function seed() {
   return {
+    production_projects: [], production_stages: [], production_versions: [], production_reviews: [], production_references: [],
     profiles: [
       { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
       { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '901', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
@@ -98,6 +100,17 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     if (table === 'profiles' && op === 'insert') return row.id === UID;
     return false;
   }
+  // Emulates trigger prod_prepare_version (migration 003): server-assigned version_no, server placeholder count.
+  const PH = /\\[(todo|tbd|citation needed|insert[^\\]]*|reference[^\\]]*|ref|cite|placeholder|data[^\\]]*)\\]|\\bXX+\\b|\\?\\?\\?|<<[^>]*>>/gi;
+  function prodPrepare(row) {
+    const db = window.__db;
+    const n = (String(row.content).match(PH) || []).length;
+    const st = db.production_stages.find(x => x.id === row.stage_id);
+    if (st && ['not_started','changes_requested','approved'].includes(st.status)) Object.assign(st, {status:'drafting', approved_version_id:null});
+    const v = Object.assign({}, row, {version_no: (db.production_versions || []).filter(x => x.stage_id === row.stage_id).length + 1,
+      validation: Object.assign({}, row.validation || {}, {placeholders:n, has_blocking: n > 0 || !!(row.validation && row.validation.checks_blocking)})});
+    return v;
+  }
   function builder(table){
     const q = {table, ops:[]};
     const b = {};
@@ -121,7 +134,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       if (ins) {
         const list = Array.isArray(ins[1]) ? ins[1] : [ins[1]];
         for (const row of list) if (!canWrite(table, 'insert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
-        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()}, row));
+        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()}, table === 'production_versions' ? prodPrepare(row) : row));
         return {data:null, error:null};
       }
       const upd = q.ops.find(o => o[0] === 'update');
@@ -185,6 +198,46 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
         if (!q) return {data:null, error:{code:'P0002', message:'This question is not available'}};
         return {data:[{correct: args.p_answer === q.correct_option, correct_option: q.correct_option, explanation: q.explanation}], error:null};
       }
+      if (name.startsWith('prod_')) {
+        if (ROLE !== 'admin') return {data:null, error:{code:'42501', message:'Administrator access required'}};
+        const db = window.__db; db.production_projects = db.production_projects || []; db.production_stages = db.production_stages || [];
+        db.production_versions = db.production_versions || []; db.production_reviews = db.production_reviews || []; db.production_references = db.production_references || [];
+        if (name === 'prod_create_project') {
+          const r = db.thesis_requests.find(x => x.id === args.p_request_id);
+          if (!r) return {data:null, error:{code:'P0002', message:'Thesis request not found'}};
+          const ex = db.production_projects.find(x => x.request_id === r.id); if (ex) return {data:ex.id, error:null};
+          if (!['accepted','in_progress','completed'].includes(r.status)) return {data:null, error:{code:'22023', message:'Production starts only after the student accepts the quotation'}};
+          const id = 'pj' + (++seq);
+          db.production_projects.push({id, request_id:r.id, title:r.thesis_topic || r.service_type, status:'active', created_at:new Date().toISOString()});
+          ${JSON.stringify(PROD_KEYS)}.forEach((k, i) => db.production_stages.push({id:'st' + (i + 1), project_id:id, stage_key:k, position:i + 1, status:'not_started', inputs:{}, approved_version_id:null, approved_at:null}));
+          return {data:id, error:null};
+        }
+        if (name === 'prod_review_version') {
+          const v = db.production_versions.find(x => x.id === args.p_version_id);
+          if (!v) return {data:null, error:{code:'P0002', message:'Version not found'}};
+          const st = db.production_stages.find(x => x.id === v.stage_id);
+          const notes = (args.p_notes || '').trim();
+          if (args.p_decision === 'approved') {
+            if (!args.p_attest) return {data:null, error:{code:'22023', message:'Approval requires confirming that a qualified person reviewed this version'}};
+            if (v.validation.has_blocking) return {data:null, error:{code:'22023', message:'Resolve placeholders and blocking validation issues before approval'}};
+            if (v.source === 'ai' && !notes) return {data:null, error:{code:'22023', message:'Record what you checked before approving an AI-assisted draft'}};
+          } else if (!notes) return {data:null, error:{code:'22023', message:'Describe the changes needed'}};
+          db.production_reviews.push({id:'rv' + (++seq), stage_id:v.stage_id, version_id:v.id, decision:args.p_decision, notes:notes || null, attested:!!args.p_attest, created_at:new Date().toISOString()});
+          if (args.p_decision === 'approved') Object.assign(st, {status:'approved', approved_version_id:v.id, approved_at:new Date().toISOString()});
+          else Object.assign(st, {status:'changes_requested', approved_version_id:null});
+          return {data:args.p_decision, error:null};
+        }
+        if (name === 'prod_submit_for_review') {
+          const st = db.production_stages.find(x => x.id === args.p_stage_id);
+          if (!st || !db.production_versions.some(v => v.stage_id === st.id) || !['drafting','changes_requested'].includes(st.status)) return {data:null, error:{code:'22023', message:'Only a stage with a draft can be sent for review'}};
+          st.status = 'in_review'; return {data:null, error:null};
+        }
+        if (name === 'prod_verify_reference') {
+          const ref = db.production_references.find(x => x.id === args.p_reference_id);
+          if (!ref) return {data:null, error:{code:'P0002', message:'Reference not found'}};
+          ref.verification_status = args.p_status; ref.verification_notes = args.p_notes; return {data:null, error:null};
+        }
+      }
       if (name === 'ocued_void_payment') {
         if (ROLE !== 'admin') return {data:null, error:{code:'42501', message:'Administrator access required'}};
         const pm = window.__db.payments.find(x => x.id === args.p_payment_id && !x.voided_at);
@@ -194,7 +247,16 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       }
       return {data:null, error:{message:'unknown rpc'}};
     },
-    from: builder
+    from: builder,
+    functions: { invoke: async (fn, opts) => {
+      window.__calls.push({fn, body: opts && opts.body});
+      if (window.__fnError) return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{json: async () => ({error: window.__fnError})}}};
+      if (ROLE !== 'admin') return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{json: async () => ({error:'Administrator access required.'})}}};
+      const row = prodPrepare({stage_id: opts.body.stage_id, source:'ai', content: window.__aiText || 'AI draft [citation needed]\\n## For the reviewer\\n- assumptions', ai_provider:'anthropic', ai_model:'claude-opus-5-5', validation:{validated:false, checks:['1 placeholder(s) must be resolved by a human before approval.']}});
+      row.id = 'n' + (++seq); row.created_at = new Date(Date.now() + seq * 1000).toISOString();
+      window.__db.production_versions.push(row);
+      return {data:{version_id:row.id, version_no:row.version_no, validation:row.validation}, error:null};
+    } }
   }; } };
 })();
 </script>`;
@@ -647,6 +709,112 @@ async function load(role, hash = '', opts = {}) {
     p.db().thesis_requests.find(r => r.id === 'r3').quotation = 9500; // admin revises in the meantime
     await p.click(p.$('#myRequests [data-quote-accept="r3"]'));
     check('stale acceptance refused with a clear message', /quotation has changed/i.test(p.text('#myRequestsStatus')) && p.db().thesis_requests.find(r => r.id === 'r3').status === 'quoted', p.text('#myRequestsStatus'));
+  }
+
+  console.log('\n[Thesis Production: admin-only, supervised workflow]');
+  {
+    const st = await load('student');
+    st.enter();
+    await st.go('admin-production');
+    check('student cannot open Thesis Production', st.active() === 'home');
+    check('student session never queries production tables or the AI function', !st.w.__calls.some(c => (c.table || '').startsWith('production_') || c.fn || (c.rpc || '').startsWith('prod_')));
+
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin-production');
+    const opts = p.$$('#prodStartRequest option').map(o => o.value).filter(Boolean);
+    check('only accepted / in-progress requests can start production (r1)', JSON.stringify(opts) === '["r1"]', opts.join(','));
+    await p.submit(p.$('#prodStartForm'));
+    check('empty selection rejected without RPC', !p.w.__calls.some(c => c.rpc === 'prod_create_project'));
+    p.$('#prodStartRequest').value = 'r1';
+    await p.submit(p.$('#prodStartForm')); await tick(80);
+    check('start calls prod_create_project(r1)', p.w.__calls.some(c => c.rpc === 'prod_create_project' && c.args.p_request_id === 'r1'));
+    check('project listed with 0/8 approved', /0\/8 stages approved/.test(p.text('#prodProjects')));
+    check('eight stage buttons in order', p.$$('#prodWorkspace [data-prod-stage]').length === 8 && /^1\. Thesis setup/.test(p.$$('#prodWorkspace [data-prod-stage]')[0].textContent.trim()));
+    check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
+
+    // brief
+    p.$('#prodBrief').value = 'University format: KNRUHS';
+    await p.submit(p.$('#prodBriefForm'));
+    check('brief saved into stage inputs', p.db().production_stages[0].inputs.brief === 'University format: KNRUHS' && /Brief saved/.test(p.text('#prodStageStatus')));
+
+    // manual version with placeholder + XSS attempt
+    p.$('#prodManualContent').value = 'Background <img src=x onerror=alert(1)> [citation needed]';
+    await p.submit(p.$('#prodManualForm')); await tick(80);
+    const ins = p.calls('production_versions', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1]);
+    check('manual version inserted with only allowed columns', ins.length === 1 && JSON.stringify(Object.keys(ins[0]).sort()) === '["content","source","stage_id"]' && ins[0].source === 'manual', JSON.stringify(ins));
+    check('version content escaped (no injected element)', !p.$('#prodStagePanel img') && /<img src=x/.test(p.$('#prodStagePanel pre').textContent));
+    check('server placeholder count shown as blocking', /1 placeholder\(s\) found by the server/.test(p.text('#prodStagePanel')) && !!p.$('#prodStagePanel .prod-checks.blocking'));
+
+    // approval rules
+    const rf = () => p.$('#prodStagePanel form.prod-review-form');
+    rf().elements.decision.value = 'approved';
+    await p.submit(rf());
+    check('approval without attestation blocked in the browser', /qualified person/.test(p.text('#prodStageStatus')) && !p.w.__calls.some(c => c.rpc === 'prod_review_version'));
+    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
+    await p.submit(rf());
+    check('server refuses approval while placeholders remain', /Resolve placeholders/.test(p.text('#prodStageStatus')) && p.db().production_stages[0].status === 'drafting', p.text('#prodStageStatus'));
+    rf().elements.decision.value = 'changes_requested';
+    await p.submit(rf());
+    check('changes requested needs notes', /Describe the changes needed/.test(p.text('#prodStageStatus')));
+    rf().elements.decision.value = 'changes_requested'; rf().elements.notes.value = 'Add the citation';
+    await p.submit(rf()); await tick(80);
+    check('changes requested recorded', p.db().production_stages[0].status === 'changes_requested' && /Changes requested/.test(p.text('#prodStagePanel')));
+
+    p.$('#prodManualContent').value = 'Background with the verified source cited (Smith 2020).';
+    await p.submit(p.$('#prodManualForm')); await tick(80);
+    check('second version numbered by server (v2)', p.db().production_versions.some(v => v.version_no === 2) && /Version 2/.test(p.text('#prodStagePanel')));
+    await p.click(p.$('#prodStagePanel [data-prod-submit-review]')); await tick(60);
+    check('sent for review', p.db().production_stages[0].status === 'in_review');
+    p.w.__confirm = false;
+    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
+    await p.submit(rf());
+    check('approval cancelled at confirm → no RPC approval', p.db().production_stages[0].status === 'in_review');
+    p.w.__confirm = true;
+    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
+    await p.submit(rf()); await tick(80);
+    const rv = p.w.__calls.filter(c => c.rpc === 'prod_review_version').pop();
+    check('approve calls prod_review_version with attestation', rv && rv.args.p_decision === 'approved' && rv.args.p_attest === true);
+    check('stage approved and shown', p.db().production_stages[0].status === 'approved' && /1\/8 stages approved/.test(p.text('#prodProjects')));
+
+    // AI draft on stage 2
+    await p.click(p.$$('#prodWorkspace [data-prod-stage]')[1]); await tick(60);
+    p.w.__confirm = false;
+    await p.submit(p.$('#prodAiForm'));
+    check('AI draft cancelled at cost confirm → function not called', !p.w.__calls.some(c => c.fn));
+    p.w.__confirm = true;
+    p.$('#prodAiInstructions').value = 'Use PICO';
+    await p.submit(p.$('#prodAiForm')); await tick(100);
+    const fc = p.w.__calls.find(c => c.fn === 'thesis-ai-draft');
+    check('AI draft calls thesis-ai-draft with stage id and instructions only', fc && fc.body.stage_id === 'st2' && fc.body.instructions === 'Use PICO' && fc.body.reopen === false && Object.keys(fc.body).length === 3, JSON.stringify(fc && fc.body));
+    check('AI version shown as unapproved AI-assisted draft', /AI-assisted \(claude-opus-5-5\)/.test(p.text('#prodStagePanel')) && /unapproved/.test(p.text('#prodStageStatus')));
+    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
+    await p.submit(rf());
+    check('AI draft approval needs review notes', /Record what you checked/.test(p.text('#prodStageStatus')));
+    p.w.__fnError = 'ANTHROPIC_API_KEY is not set';
+    await p.submit(p.$('#prodAiForm')); await tick(80);
+    check('AI function error message shown', /ANTHROPIC_API_KEY is not set/.test(p.text('#prodStageStatus')));
+    p.w.__fnError = undefined;
+
+    // references
+    p.$('#prodRefCitation').value = 'Smith J. Cataract outcomes. Ophthalmology. 2020;127:1-9.';
+    p.$('#prodRefDoi').value = 'not-a-doi';
+    await p.submit(p.$('#prodRefForm'));
+    check('invalid DOI rejected in the browser', /DOI should look like/.test(p.text('#prodRefStatus')) && !p.calls('production_references', 'insert').length);
+    p.$('#prodRefDoi').value = 'https://doi.org/10.1016/j.ophtha.2020.01.001';
+    await p.submit(p.$('#prodRefForm')); await tick(80);
+    const ri = p.calls('production_references', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1])[0];
+    check('reference inserted unverified, DOI normalised', ri && ri.doi === '10.1016/j.ophtha.2020.01.001' && !('verification_status' in ri), JSON.stringify(ri));
+    p.w.__prompt = 'x';
+    await p.click(p.$('#prodRefsPanel [data-prod-ref-status="verified"]'));
+    check('verification requires a note on how it was checked', !p.w.__calls.some(c => c.rpc === 'prod_verify_reference'));
+    p.w.__prompt = 'Checked on PubMed';
+    await p.click(p.$('#prodRefsPanel [data-prod-ref-status="verified"]')); await tick(80);
+    check('verify calls prod_verify_reference', p.w.__calls.some(c => c.rpc === 'prod_verify_reference' && c.args.p_status === 'verified' && c.args.p_notes === 'Checked on PubMed') && /verified/.test(p.text('#prodRefsPanel')));
+
+    p.w.__authCb('SIGNED_OUT', null); await tick(80);
+    check('sign-out clears production workspace', !p.text('#prodWorkspace') && !p.text('#prodProjects') && !p.$$('#prodStartRequest option').filter(o => o.value).length);
+    check('no page errors in production flow', !p.errors.length, p.errors.join(' | '));
   }
 
   console.log('\n[Supabase library integrity]');

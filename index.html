@@ -85,6 +85,28 @@
 .btn.small{padding:7px 12px;font-size:12px}
 .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
 .btn.danger{background:#a12d2d}
+.beta-tag{background:#f3d98b33;color:#f3d98b}
+.prod-start{grid-template-columns:1fr auto;align-items:end;margin:12px 0}
+.prod-project{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.prod-project.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.prod-progress{height:6px;background:#edf2f4;border-radius:6px;overflow:hidden;min-width:120px;flex:1}
+.prod-progress span{display:block;height:100%;background:var(--teal)}
+.prod-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.prod-stage{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;font-size:12px;color:var(--ink)}
+.prod-stage strong{display:block;font-size:13px;color:var(--navy);margin-bottom:4px}
+.prod-stage.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.st{display:inline-block;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;background:#edf4f6;color:#46616e}
+.st-drafting{background:#e8f0fb;color:#2b4f80}.st-in_review{background:#fff8e8;color:#735d2d}
+.st-changes_requested{background:#fff0f0;color:#8b2525}.st-approved{background:#e8f6f0;color:#176044}
+.prod-version{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.prod-version.approved{border-color:#7cc8a8}
+.prod-version pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui,sans-serif;background:#fbfdfe;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:420px;overflow:auto}
+.prod-checks{margin:6px 0 0 18px;padding:0;font-size:12px;color:#735d2d}
+.prod-checks.blocking{color:#8b2525}
+.prod-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.prod-ref{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.prod-modules summary{cursor:pointer}
+@media(max-width:900px){.prod-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.prod-grid2{grid-template-columns:1fr}}
 .btn:disabled{opacity:.6;cursor:not-allowed}
 .row-actions{display:flex;flex-wrap:wrap;gap:8px}
 .item-list{display:grid;gap:12px;margin-top:14px}
@@ -154,7 +176,7 @@
   </div>
 </section>
 <div class="app-shell" id="appShell">
-<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><nav class="menu" aria-label="Main navigation"><div class="nav-group" id="studentNav"><div class="nav-label">My account</div><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></div><div class="admin-nav-group" id="adminNav" style="display:none"><div class="nav-label">Administration</div><a href="#admin" data-page="admin"><span class="ico">⚙️</span><span class="nav-text">Admin Common Interface</span></a><a href="#admin-quiz" data-page="admin-quiz"><span class="ico">🧠</span><span class="nav-text">Add Daily Quiz</span></a><a href="#admin-digest" data-page="admin-digest"><span class="ico">📰</span><span class="nav-text">Daily Digest</span></a><a href="#admin-thesis" data-page="admin-thesis"><span class="ico">🗂️</span><span class="nav-text">Update Thesis</span></a><a href="#admin-production" data-page="admin-production"><span class="ico">🛠️</span><span class="nav-text">Thesis Production — AI / Manual</span><span class="soon-tag">Soon</span></a><a href="#admin-payments" data-page="admin-payments"><span class="ico">💳</span><span class="nav-text">Payments</span></a><a href="#admin-conferences" data-page="admin-conferences"><span class="ico">📅</span><span class="nav-text">Update Conferences</span></a></div></nav></aside>
+<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><nav class="menu" aria-label="Main navigation"><div class="nav-group" id="studentNav"><div class="nav-label">My account</div><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></div><div class="admin-nav-group" id="adminNav" style="display:none"><div class="nav-label">Administration</div><a href="#admin" data-page="admin"><span class="ico">⚙️</span><span class="nav-text">Admin Common Interface</span></a><a href="#admin-quiz" data-page="admin-quiz"><span class="ico">🧠</span><span class="nav-text">Add Daily Quiz</span></a><a href="#admin-digest" data-page="admin-digest"><span class="ico">📰</span><span class="nav-text">Daily Digest</span></a><a href="#admin-thesis" data-page="admin-thesis"><span class="ico">🗂️</span><span class="nav-text">Update Thesis</span></a><a href="#admin-production" data-page="admin-production"><span class="ico">🛠️</span><span class="nav-text">Thesis Production — AI / Manual</span><span class="soon-tag beta-tag">Beta</span></a><a href="#admin-payments" data-page="admin-payments"><span class="ico">💳</span><span class="nav-text">Payments</span></a><a href="#admin-conferences" data-page="admin-conferences"><span class="ico">📅</span><span class="nav-text">Update Conferences</span></a></div></nav></aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 <div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit" id="topSubmitBtn">Submit request</a></div></header><main class="content">
 <section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
@@ -260,22 +282,33 @@
 
 <section class="page" id="admin-production">
   <div class="section-head">
-    <div><h2>Thesis Production — AI / Manual</h2><p>Admin-only workspace for producing thesis work, module by module.</p></div>
-    <span class="tag">Coming soon</span>
+    <div><h2>Thesis Production — AI / Manual</h2><p>Admin-only workspace. Every stage is drafted (with AI or by hand), reviewed by a qualified person and explicitly approved. Nothing here is shown to students.</p></div>
+    <span class="tag">Beta</span>
   </div>
+  <div id="prodNotice" class="status-msg" role="status"></div>
   <div class="panel">
-    <div class="empty"><strong>The production workspace is coming soon.</strong><br>Eight internal modules for producing thesis work with AI assistance or manually. Nothing is shared with a student until an admin approves it.</div>
+    <h3 class="subhead">Production projects</h3>
+    <p class="muted">A project can be started once the student has accepted the quotation (status accepted, in progress or completed).</p>
+    <form id="prodStartForm" class="admin-form prod-start" novalidate>
+      <div class="field"><label for="prodStartRequest">Thesis request</label><select id="prodStartRequest" required><option value="">Select an accepted request</option></select></div>
+      <button class="btn" type="submit">Start production project</button>
+    </form>
+    <div id="prodProjects" class="item-list"></div>
+  </div>
+  <div id="prodWorkspace"></div>
+  <details class="panel prod-modules">
+    <summary><strong>Production modules</strong> <span class="muted">— what is available in this release</span></summary>
     <div class="module-grid">
-    <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Overview of every active thesis project, its stage and upcoming deadlines.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">Project files for each accepted request: scope, timeline and assigned work.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafting of thesis sections, always checked by an admin before use.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write and edit thesis sections by hand, with version history.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Questions, clarifications and updates exchanged with each student.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Quality checks and admin sign-off before work is shared with a student.</p><span class="tag">Coming soon</span></article>
-    <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Reference notes, guidelines and trusted sources for ophthalmology topics.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Every production project with its approved-stage progress.</p><span class="tag">Available</span></article>
+    <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">One project per accepted request, with eight supervised stages from protocol to final compilation.</p><span class="tag">Available</span></article>
+    <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Needs the thesis-ai-draft function and an AI key.</p><span class="tag">Available — needs setup</span></article>
+    <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write or edit any stage by hand. Every save is a new, immutable version.</p><span class="tag">Available</span></article>
+    <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Questions and updates with each student, in Update Thesis.</p><span class="tag">Available in Update Thesis</span></article>
+    <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Approve or request changes, with attestation and notes. Placeholders block approval.</p><span class="tag">Available</span></article>
+    <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Per-project reference list with human verification; only verified references reach the AI. A shared knowledge base is planned.</p><span class="tag">Partly available</span></article>
     <article class="module-card"><h3><span class="module-num">08</span>Publication Studio</h3><p class="muted">Turn completed theses into manuscripts, posters and journal submissions.</p><span class="tag">Coming soon</span></article>
     </div>
-  </div>
+  </details>
 </section>
 
 <section class="page" id="admin-payments">
@@ -975,6 +1008,7 @@ function onPageShown(id) {
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
+  if (id === 'admin-production') return run(loadProduction);
   const table = Object.keys(CM).find(k => CM[k].page === id);
   if (table) return run(() => cmLoad(table));
 }
@@ -998,6 +1032,8 @@ function resetSessionData() {
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
     'payQuoted', 'payReceived', 'payOutstanding']) { const el = byId(id); if (el) el.textContent = '—'; }
   const summary = byId('atSummary'); if (summary) summary.innerHTML = '';
+  if (typeof prodState === 'object') { prodState.projectId = null; prodState.stageId = null; prodState.projects = []; prodState.token++; }
+  { const n = byId('prodNotice'); if (n) setStatus(n, null); const sel = byId('prodStartRequest'); if (sel) sel.innerHTML = '<option value="">Select an accepted request</option>'; }
   const ws = byId('atWorkspace'); if (ws) ws.style.display = 'none';
   if (typeof CM === 'object') for (const t of Object.keys(CM)) { CM[t].rows = []; const l = cmList(t); if (l) l.innerHTML = ''; }
 }
@@ -1159,6 +1195,303 @@ for (const listId of ['adminRequestsList', 'adminStudentsList']) {
     if (b) openRequestWorkspace(b.dataset.openRequest);
   });
 }
+
+/* ---------- admin: Thesis Production (supervised AI + manual drafting) ----------
+   Admin-only. All reads and writes run under RLS (migration 003): approval happens only through
+   prod_review_version() with attestation; versions are immutable; placeholders block approval
+   on the server. AI drafts come from the thesis-ai-draft Edge Function and are saved unapproved. */
+
+// Same keys and order as public.prod_stage_keys() and supabase/functions/_shared/thesis_production.ts.
+const PROD_STAGES = [
+  ['setup_protocol', 'Thesis setup and research protocol'],
+  ['question_objectives', 'Research question, aims and objectives'],
+  ['literature_review', 'Literature review'],
+  ['methodology', 'Methodology'],
+  ['sample_size_statistics', 'Sample size and statistical analysis'],
+  ['results', 'Results, tables and interpretation'],
+  ['discussion_conclusion', 'Discussion and conclusion'],
+  ['final_compilation', 'Final thesis compilation and formatting']
+];
+const PROD_STAGE_TITLE = new Map(PROD_STAGES);
+const PROD_STATUS = { not_started:'Not started', drafting:'Drafting', in_review:'In review', changes_requested:'Changes requested', approved:'Approved' };
+const PROD_ELIGIBLE = ['accepted', 'in_progress', 'completed'];
+const prodState = { projectId: null, stageId: null, projects: [], stages: [], token: 0, busy: false };
+
+function prodStatusChip(status) {
+  return `<span class="st st-${esc(status)}">${esc(PROD_STATUS[status] || status)}</span>`;
+}
+function prodNotice(type, text) { setStatus(byId('prodNotice'), type, text); }
+
+async function loadProduction() {
+  const token = ++prodState.token;
+  prodNotice(null);
+  try { await fetchAdminCore(); } catch (error) { prodNotice('error', 'Unable to load requests: ' + errText(error)); return; }
+  const [pj, st] = await Promise.all([
+    client.from('production_projects').select('id,request_id,title,status,created_at').order('created_at', { ascending: false }),
+    client.from('production_stages').select('id,project_id,stage_key,position,status')
+  ]);
+  if (token !== prodState.token) return;
+  if (pj.error || st.error) { prodNotice('error', errText(pj.error || st.error)); return; }
+  prodState.projects = pj.data || [];
+  prodState.stages = st.data || [];
+  renderProdProjects();
+  if (prodState.projectId && prodState.projects.some(p => p.id === prodState.projectId)) await openProdProject(prodState.projectId, prodState.stageId);
+  else byId('prodWorkspace').innerHTML = '';
+}
+
+function renderProdProjects() {
+  const withProject = new Set(prodState.projects.map(p => p.request_id));
+  const eligible = adminData.requests.filter(r => PROD_ELIGIBLE.includes(r.status) && !withProject.has(r.id));
+  byId('prodStartRequest').innerHTML = '<option value="">Select an accepted request</option>' +
+    eligible.map(r => `<option value="${esc(r.id)}">${esc(requestLabel(r))}</option>`).join('');
+  const list = byId('prodProjects');
+  if (!prodState.projects.length) { list.innerHTML = '<div class="empty">No production projects yet.</div>'; return; }
+  list.innerHTML = prodState.projects.map(p => {
+    const stages = prodState.stages.filter(s => s.project_id === p.id);
+    const done = stages.filter(s => s.status === 'approved').length;
+    const req = adminData.requests.find(r => r.id === p.request_id);
+    const student = req ? studentOf(req).full_name || 'Student' : 'Student';
+    return `<div class="item prod-project${p.id === prodState.projectId ? ' active' : ''}">
+      <div><strong>${esc(trunc(p.title, 90))}</strong><div class="muted">${esc(student)} · ${esc(p.status)} · ${done}/8 stages approved</div></div>
+      <div class="prod-progress" aria-label="${done} of 8 stages approved"><span style="width:${Math.round(done / 8 * 100)}%"></span></div>
+      <button class="btn small ghost" type="button" data-prod-open="${esc(p.id)}">Open</button></div>`;
+  }).join('');
+}
+
+async function openProdProject(projectId, stageId) {
+  const token = ++prodState.token;
+  prodState.projectId = projectId;
+  renderProdProjects();
+  const [st, refs] = await Promise.all([
+    client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
+    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,created_at').eq('project_id', projectId).order('created_at', { ascending: true })
+  ]);
+  if (token !== prodState.token) return;
+  if (st.error || refs.error) { prodNotice('error', errText(st.error || refs.error)); return; }
+  const stages = st.data || [];
+  prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
+  const project = prodState.projects.find(p => p.id === projectId);
+  const sid = stageId && stages.some(s => s.id === stageId) ? stageId : (stages.find(s => s.status !== 'approved') || stages[0] || {}).id;
+  byId('prodWorkspace').innerHTML = `<div class="panel">
+      <h3 class="subhead">${esc(project ? project.title : 'Project')}</h3>
+      <p class="muted">Stages build on each other: approved earlier stages and verified references are given to the AI as context.</p>
+      <div class="prod-stages">${stages.map(s => `<button type="button" class="prod-stage${s.id === sid ? ' active' : ''}" data-prod-stage="${esc(s.id)}">
+        <strong>${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</strong>${prodStatusChip(s.status)}</button>`).join('')}</div>
+    </div>
+    <div class="panel" id="prodStagePanel"></div>
+    <div class="panel" id="prodRefsPanel">${renderProdRefs(refs.data || [])}</div>`;
+  if (sid) await openProdStage(sid);
+}
+
+function renderProdRefs(refs) {
+  const rows = refs.map(r => `<div class="prod-ref"><div>${esc(r.citation)}
+      ${r.doi ? `<div class="muted">DOI ${esc(r.doi)}</div>` : ''}${r.pmid ? `<div class="muted">PMID ${esc(r.pmid)}</div>` : ''}${r.url ? `<div class="muted">${esc(r.url)}</div>` : ''}
+      ${r.verification_notes ? `<div class="muted">Note: ${esc(r.verification_notes)}</div>` : ''}</div>
+      <div><span class="st st-${r.verification_status === 'verified' ? 'approved' : r.verification_status === 'rejected' ? 'changes_requested' : 'not_started'}">${esc(r.verification_status)}</span>
+      ${r.verification_status !== 'verified' ? `<button class="btn small" type="button" data-prod-ref="${esc(r.id)}" data-prod-ref-status="verified">Verify</button>` : ''}
+      ${r.verification_status !== 'rejected' ? `<button class="btn small ghost" type="button" data-prod-ref="${esc(r.id)}" data-prod-ref-status="rejected">Reject</button>` : ''}</div></div>`).join('');
+  return `<h3 class="subhead">References</h3>
+    <p class="muted">Add references from sources you have checked. Only references marked verified (after a person has confirmed them against PubMed, the DOI or the journal) are given to the AI. Drafts citing any other DOI or PMID cannot be approved.</p>
+    ${rows || '<div class="empty">No references yet.</div>'}
+    <form id="prodRefForm" class="form-grid" novalidate style="margin-top:12px">
+      <div class="field full"><label for="prodRefCitation">Citation (Vancouver)</label><textarea id="prodRefCitation" required minlength="5" maxlength="2000" style="min-height:60px"></textarea></div>
+      <div class="field"><label for="prodRefDoi">DOI</label><input id="prodRefDoi" placeholder="10.xxxx/…" maxlength="200"></div>
+      <div class="field"><label for="prodRefPmid">PMID</label><input id="prodRefPmid" inputmode="numeric" maxlength="9"></div>
+      <div class="field full"><label for="prodRefUrl">URL</label><input id="prodRefUrl" type="url" maxlength="500"></div>
+      <div class="field full"><button class="btn" type="submit">Add reference (unverified)</button></div>
+    </form><div id="prodRefStatus" class="status-msg" role="status"></div>`;
+}
+
+function prodChecksHtml(v) {
+  const val = v.validation || {};
+  const checks = Array.isArray(val.checks) ? val.checks : [];
+  const blocking = val.has_blocking === true;
+  const lines = [];
+  if (typeof val.placeholders === 'number' && val.placeholders > 0) lines.push(`${val.placeholders} placeholder(s) found by the server: approval is blocked until they are resolved.`);
+  for (const c of checks) if (!/placeholder/i.test(c)) lines.push(c);
+  if (!lines.length) return '<p class="muted">Automated checks found nothing to flag. A person must still check every fact, number and citation.</p>';
+  return `<ul class="prod-checks${blocking ? ' blocking' : ''}">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+}
+
+async function openProdStage(stageId) {
+  const token = ++prodState.token;
+  prodState.stageId = stageId;
+  document.querySelectorAll('[data-prod-stage]').forEach(b => b.classList.toggle('active', b.dataset.prodStage === stageId));
+  const panel = byId('prodStagePanel');
+  if (!panel) return;
+  const [st, vs, rv] = await Promise.all([
+    client.from('production_stages').select('id,stage_key,position,status,inputs,approved_version_id,approved_at').eq('id', stageId).maybeSingle(),
+    client.from('production_versions').select('id,version_no,source,content,ai_provider,ai_model,validation,created_at').eq('stage_id', stageId).order('version_no', { ascending: false }),
+    client.from('production_reviews').select('id,version_id,decision,notes,attested,created_at').eq('stage_id', stageId).order('created_at', { ascending: false })
+  ]);
+  if (token !== prodState.token) return;
+  if (st.error || vs.error || rv.error || !st.data) { panel.innerHTML = `<div class="status-msg is-error">${esc(errText(st.error || vs.error || rv.error || { message: 'Stage not found' }))}</div>`; return; }
+  const s = st.data, versions = vs.data || [], reviews = rv.data || [];
+  const latest = versions[0];
+  const brief = typeof s.inputs?.brief === 'string' ? s.inputs.brief : '';
+  const reviewsFor = id => reviews.filter(r => r.version_id === id);
+  panel.innerHTML = `<div class="section-head" style="margin-bottom:8px"><div><h3 class="subhead" style="margin:0">${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</h3></div>${prodStatusChip(s.status)}</div>
+    <div class="prod-grid2">
+      <form id="prodBriefForm" novalidate>
+        <div class="field"><label for="prodBrief">Stage brief and source material</label>
+        <textarea id="prodBrief" maxlength="20000" style="min-height:140px" placeholder="Facts for this stage: guide's instructions, university format, the student's real data or analysis output. The AI uses only what is written here and in approved stages.">${esc(brief)}</textarea>
+        <span class="hint">Do not paste the student's name, phone or email. Never invent data here.</span></div>
+        <button class="btn small ghost" type="submit">Save brief</button>
+      </form>
+      <form id="prodAiForm" novalidate>
+        <div class="field"><label for="prodAiInstructions">Instructions for an AI draft (optional)</label>
+        <textarea id="prodAiInstructions" maxlength="4000" style="min-height:140px" placeholder="e.g. Follow the university's 3,000-word limit; use STROBE headings."></textarea>
+        <span class="hint">The draft is saved as a new, unapproved version. It cannot be approved until a person has checked it.</span></div>
+        <button class="btn small" type="submit">Generate AI draft</button>
+      </form>
+    </div>
+    <div id="prodStageStatus" class="status-msg" role="status"></div>
+    <form id="prodManualForm" novalidate style="margin-top:14px">
+      <div class="field"><label for="prodManualContent">${latest ? 'Edit the latest version and save as a new version' : 'Write the first version by hand'}</label>
+      <textarea id="prodManualContent" maxlength="200000" style="min-height:200px">${esc(latest ? latest.content : '')}</textarea>
+      <span class="hint">Use [citation needed] or [data needed: …] instead of guessing. The server counts placeholders and blocks approval until they are gone.</span></div>
+      <button class="btn small ghost" type="submit">Save as new manual version</button>
+      ${latest && ['drafting', 'changes_requested'].includes(s.status) ? '<button class="btn small" type="button" data-prod-submit-review>Send latest version for review</button>' : ''}
+    </form>
+    <h3 class="subhead" style="margin-top:18px">Version history</h3>
+    ${versions.length ? versions.map(v => `<div class="prod-version${v.id === s.approved_version_id ? ' approved' : ''}">
+      <div class="prod-project"><div><strong>Version ${v.version_no}</strong> · ${v.source === 'ai' ? `AI-assisted (${esc(v.ai_model || v.ai_provider || 'AI')})` : 'Manual'} · ${esc(fmtDateTime(v.created_at))}
+        ${v.id === s.approved_version_id ? ' · <span class="st st-approved">Approved</span>' : ''}</div></div>
+      ${prodChecksHtml(v)}
+      <details><summary>Show content</summary><pre>${esc(v.content)}</pre></details>
+      ${reviewsFor(v.id).map(r => `<div class="muted">${r.decision === 'approved' ? 'Approved' : 'Changes requested'} · ${esc(fmtDateTime(r.created_at))}${r.notes ? ': ' + esc(r.notes) : ''}</div>`).join('')}
+      ${v.id === latest.id && v.id !== s.approved_version_id ? `<form class="prod-review-form" data-prod-review="${esc(v.id)}" data-prod-source="${esc(v.source)}" novalidate style="margin-top:10px">
+        <div class="form-grid">
+          <div class="field"><label>Decision</label><select name="decision"><option value="changes_requested">Request changes</option><option value="approved">Approve this version</option></select></div>
+          <div class="field"><label>Review notes</label><textarea name="notes" maxlength="5000" style="min-height:60px" placeholder="What you checked (facts, numbers, each citation) or what must change"></textarea></div>
+          <div class="field full"><label style="font-weight:400"><input type="checkbox" name="attest" style="width:auto"> I am qualified to review this stage, and I have checked its facts, numbers and citations against the sources.</label></div>
+        </div>
+        <button class="btn small" type="submit">Record review</button></form>` : ''}
+    </div>`).join('') : '<div class="empty">No versions yet. Generate an AI draft or write one by hand.</div>'}`;
+}
+
+function prodBusy(fn) {
+  return async (...args) => {
+    if (prodState.busy) return;
+    prodState.busy = true;
+    try { await fn(...args); } catch (error) { console.error('Production error:', error); prodNotice('error', friendlyError(error)); }
+    finally { prodState.busy = false; }
+  };
+}
+
+async function prodFunctionError(error) {
+  try { const body = await error.context.json(); if (body && body.error) return body.error; } catch (_) { /* not JSON */ }
+  return friendlyError(error, 'The AI draft service is not available. Check that the thesis-ai-draft function is deployed.');
+}
+
+// Reloads the project list, then reopens the current project and stage.
+async function prodRefreshStage() { await loadProduction(); }
+
+const prodHandlers = {
+  start: prodBusy(async () => {
+    const id = byId('prodStartRequest').value;
+    if (!id) { prodNotice('error', 'Select an accepted thesis request.'); return; }
+    const { data, error } = await client.rpc('prod_create_project', { p_request_id: id });
+    if (error) { prodNotice('error', errText(error)); return; }
+    prodState.projectId = data; prodState.stageId = null;
+    prodNotice('success', 'Production project started with eight stages.');
+    await loadProduction();
+  }),
+  brief: prodBusy(async () => {
+    const st = await client.from('production_stages').select('inputs').eq('id', prodState.stageId).maybeSingle();
+    if (st.error || !st.data) { setStatus(byId('prodStageStatus'), 'error', errText(st.error || { message: 'Stage not found' })); return; }
+    const inputs = { ...(st.data.inputs || {}), brief: byId('prodBrief').value.trim() };
+    const { error } = await client.from('production_stages').update({ inputs }).eq('id', prodState.stageId);
+    setStatus(byId('prodStageStatus'), error ? 'error' : 'success', error ? errText(error) : 'Brief saved.');
+  }),
+  ai: prodBusy(async () => {
+    const stage = prodState.stages.find(s => s.id === prodState.stageId);
+    let reopen = false;
+    if (stage && stage.status === 'approved') {
+      if (!confirm('This stage is approved. A new draft will reopen it for review. Continue?')) return;
+      reopen = true;
+    }
+    if (!confirm('Generate an AI draft for this stage? This uses the paid AI service. No student name, email or phone is sent.')) return;
+    setStatus(byId('prodStageStatus'), 'info', 'Generating a draft. This can take a few minutes…');
+    const { data, error } = await client.functions.invoke('thesis-ai-draft', {
+      body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen }
+    });
+    if (error) { setStatus(byId('prodStageStatus'), 'error', await prodFunctionError(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodStageStatus'), 'success', `AI draft saved as version ${String(data && data.version_no || '')} (unapproved). Review it below before approval.`);
+  }),
+  manual: prodBusy(async () => {
+    const content = byId('prodManualContent').value.trim();
+    if (!content) { setStatus(byId('prodStageStatus'), 'error', 'Write some content first.'); return; }
+    const { error } = await client.from('production_versions').insert({ stage_id: prodState.stageId, source: 'manual', content });
+    if (error) { setStatus(byId('prodStageStatus'), 'error', errText(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodStageStatus'), 'success', 'New manual version saved.');
+  }),
+  submitReview: prodBusy(async () => {
+    const { error } = await client.rpc('prod_submit_for_review', { p_stage_id: prodState.stageId });
+    if (error) { setStatus(byId('prodStageStatus'), 'error', errText(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodStageStatus'), 'success', 'Sent for review.');
+  }),
+  review: prodBusy(async form => {
+    const decision = form.elements.decision.value, notes = form.elements.notes.value.trim(), attest = form.elements.attest.checked;
+    const status = byId('prodStageStatus');
+    if (decision === 'approved' && !attest) { setStatus(status, 'error', 'Tick the confirmation that a qualified person checked this version.'); return; }
+    if (decision === 'approved' && form.dataset.prodSource === 'ai' && !notes) { setStatus(status, 'error', 'Record what you checked before approving an AI-assisted draft.'); return; }
+    if (decision === 'changes_requested' && !notes) { setStatus(status, 'error', 'Describe the changes needed.'); return; }
+    if (decision === 'approved' && !confirm('Approve this version? It becomes the approved text for this stage.')) return;
+    const { error } = await client.rpc('prod_review_version', { p_version_id: form.dataset.prodReview, p_decision: decision, p_notes: notes || null, p_attest: attest });
+    if (error) { setStatus(status, 'error', errText(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodStageStatus'), 'success', decision === 'approved' ? 'Version approved.' : 'Changes requested.');
+  }),
+  addRef: prodBusy(async () => {
+    const citation = byId('prodRefCitation').value.trim();
+    const doi = byId('prodRefDoi').value.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') || null;
+    const pmid = byId('prodRefPmid').value.trim() || null;
+    const url = byId('prodRefUrl').value.trim() || null;
+    const status = byId('prodRefStatus');
+    if (citation.length < 5) { setStatus(status, 'error', 'Enter the full citation.'); return; }
+    if (doi && !/^10\.\d{4,9}\/\S+$/i.test(doi)) { setStatus(status, 'error', 'The DOI should look like 10.1016/j.ophtha.2020.01.001.'); return; }
+    if (pmid && !/^\d{1,9}$/.test(pmid)) { setStatus(status, 'error', 'The PMID should be digits only.'); return; }
+    if (url && !/^https?:\/\/\S+$/i.test(url)) { setStatus(status, 'error', 'The URL should start with https://.'); return; }
+    const { error } = await client.from('production_references').insert({ project_id: prodState.projectId, citation, doi, pmid, url });
+    if (error) { setStatus(status, 'error', errText(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodRefStatus'), 'success', 'Reference added as unverified.');
+  }),
+  verifyRef: prodBusy(async (id, newStatus) => {
+    const notes = prompt(newStatus === 'verified' ? 'How did you verify this reference? (e.g. checked on PubMed)' : 'Why is this reference rejected?');
+    if (notes === null) return;
+    if (newStatus === 'verified' && notes.trim().length < 3) { setStatus(byId('prodRefStatus'), 'error', 'Record how the reference was verified.'); return; }
+    const { error } = await client.rpc('prod_verify_reference', { p_reference_id: id, p_status: newStatus, p_notes: notes.trim() || null });
+    if (error) { setStatus(byId('prodRefStatus'), 'error', errText(error)); return; }
+    await prodRefreshStage();
+    setStatus(byId('prodRefStatus'), 'success', newStatus === 'verified' ? 'Reference verified.' : 'Reference rejected.');
+  })
+};
+
+(function wireProduction() {
+  const root = byId('admin-production');
+  if (!root) return;
+  root.addEventListener('submit', e => {
+    const f = e.target;
+    if (!isOcuEdAdmin) return;
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef' };
+    if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](); }
+    else if (f.dataset.prodReview) { e.preventDefault(); prodHandlers.review(f); }
+  });
+  root.addEventListener('click', e => {
+    if (!isOcuEdAdmin) return;
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.prodOpen) { prodState.stageId = null; openProdProject(t.dataset.prodOpen).catch(err => prodNotice('error', friendlyError(err))); }
+    else if (t.dataset.prodStage) openProdStage(t.dataset.prodStage).catch(err => prodNotice('error', friendlyError(err)));
+    else if (t.hasAttribute('data-prod-submit-review')) prodHandlers.submitReview();
+    else if (t.dataset.prodRef) prodHandlers.verifyRef(t.dataset.prodRef, t.dataset.prodRefStatus);
+  });
+})();
 
 /* ---------- admin: Update Thesis (progress + messages) ---------- */
 
