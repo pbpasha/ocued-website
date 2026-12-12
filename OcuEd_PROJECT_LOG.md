@@ -1,14 +1,44 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-12 18:14 IST (12:44 UTC)
-**Repository:** `/workspace/OcuEd` (GitHub remote: `origin` → `pbpasha/ocued-website`)
-**Branch:** `feature/supabase-integration` (main branch: `main`)
-**Last commit:** `4b577a3` — Phase 1 Step 2: admin mobile layout and sidebar backdrop
-**Current work:** Admin sidebar expansion. It is an **approved draft, backed up in `tests/admin-sidebar/`, and has not been applied to `index.html`**.
+**Last updated:** 2026-12-12 (cloud session, branch `feature/admin-command-centre`)
+**Repository:** GitHub `pbpasha/ocued-website`
+**Branch:** `feature/admin-command-centre` (built on `37281f7`; `main` untouched)
+**Commits this session (local, see "Push status"):** `64a4021` security hardening (002) + real RLS tests · `5a61bed` CSP · `972702b` Thesis Production backend (003, Edge Function, AI adapter) · `f6c56a4` Thesis Production admin workspace · docs commit
+**Current work:** Command Centre hardened; Thesis Production Engine (admin-only, supervised AI) implemented. **No migration has been applied to Supabase.**
 
-> The application is a single-page site in `index.html`, containing HTML, CSS and JavaScript, with Supabase for authentication and data. All admin-sidebar work was done on a copy. `index.html`, Supabase, authentication, the database and RLS were **not** changed.
+> Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
 
-> **Standing rule:** when the user asks to finish a development session, Claude Code updates this file first. `copy_report.html` always shows the latest version of this file.
+## 0. Session: Command Centre hardening and Thesis Production Engine (cloud)
+
+### Done
+- **Security review of 001** with a real PostgreSQL RLS harness (`tests/rls/`). 001 alone: 42 passed, 43 failed — confirmed weaknesses F1–F11 (quiz answer keys public, anon EXECUTE, message impersonation/back-dating, deletable payments, cascade deletes, broad grants, `search_path=public`). Details: `docs/SECURITY.md`.
+- **Migration 002** (`20261213_002_security_hardening.sql`): fixes F1–F11. 001 left unchanged (may be live).
+- **Frontend**: quiz via RPCs; quotation acceptance confirms the amount; payments voided instead of deleted; SRI-pinned supabase-js (F12); CSP (F13); shared-device data clearing and session-end handling, profile row creation (F14).
+- **Migration 003** (`20261213_003_thesis_production.sql`): admin-only production projects, 8 stages, immutable versions/reviews, references with verification, approval only via `prod_review_version()` with attestation; placeholders block approval on the server.
+- **Edge Function `thesis-ai-draft`** + provider-neutral `AIProvider` with a Claude adapter (official SDK). Admin check before any AI call; caller's JWT (no service key); no student personal data in prompts; drafts saved unapproved.
+- **Admin workspace** (`#admin-production`): projects, 8 stage cards, brief, AI draft, manual versions, history with checks, review/approval, references.
+- **Docs**: `README.md`, `docs/*.md`, `docs/sql/inspect_live_schema.sql`.
+
+### Test results (exact)
+| Suite | Result |
+|---|---|
+| `tests/rls/run_rls_tests.sh` (001+002+003, PostgreSQL 16.15, applied twice) | 128 passed, 0 failed |
+| `tests/rls/run_rls_tests.sh --only-001` | 42 passed, 43 failed (evidence) |
+| `node tests/phase2/phase2.test.js` (mock) | 172 passed, 0 failed |
+| `tests/admin-sidebar` draft mode (mock) | 106 passed, 0 failed |
+| `node tests/production/production_core.test.mjs` | 47 passed, 0 failed |
+| `tsc --strict` over Edge Function code with real SDK types | no errors |
+
+Not run: live Supabase tests; real AI call; sidebar `baseline` mode (needs the Termux-only `index_before_admin_sidebar.html`); jsDelivr SRI check in a real browser (CDN not reachable from the sandbox).
+
+### Needs administrator decision
+1. Run `docs/sql/inspect_live_schema.sql` and review `is_ocued_admin()`.
+2. Apply 002 then 003 on staging, then production (`docs/MIGRATIONS.md`). The new `index.html` needs 002.
+3. Approve the paid AI API (cost estimate in `docs/AI_ENGINE.md`), set secrets, deploy `thesis-ai-draft`.
+4. Delete obsolete `index (8).html`? (left untouched.)
+
+### Push status
+GitHub push from the cloud session was refused (403: the Claude GitHub App has no access to the repository). Commits were delivered as a git bundle; see the session report.
 
 ---
 
