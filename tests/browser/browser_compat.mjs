@@ -1,0 +1,365 @@
+// Real-browser compatibility checks, driven by tests/browser/run_browser_tests.sh.
+//   node browser_compat.mjs before   -> live-like database, before the OcuEd deploy
+//   node browser_compat.mjs after    -> the same database after deploy/02_ocued_deploy.sql
+// Chromium loads the page; every https://lnmkirecnigsybzbcqeg.supabase.co request is answered
+// locally: /rest/v1 goes to the real PostgREST, /auth/v1 to a small Auth stub that issues
+// HS256 JWTs PostgREST verifies. Results are printed as PASS/FAIL lines.
+import { createRequire } from 'node:module';
+import { createHmac, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// require() also finds a globally installed Playwright (NODE_PATH), which ESM import does not.
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const PHASE = process.argv[2];
+const { OCUED_PGRST: PGRST, OCUED_JWT_SECRET: SECRET, OCUED_WORK: WORK, OCUED_SUPABASE_JS: SBJS, OCUED_PSQL: PSQL } = process.env;
+const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
+const SITE = 'https://ocued.test';
+const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
+const USERS_FILE = `${WORK}/auth_users.json`;
+const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};
+const saveUsers = () => writeFileSync(USERS_FILE, JSON.stringify(users));
+
+let pass = 0, fail = 0;
+function check(ok, name, detail) {
+  if (ok) pass++; else fail++;
+  console.log(`  ${ok ? 'PASS' : 'FAIL'} [${PHASE}] ${name}${!ok && detail !== undefined ? ' — ' + String(detail).slice(0, 300) : ''}`);
+}
+
+// ---------- database (as the owner, for setup and for checking what really got stored) ----------
+function sql(q) {
+  return execFileSync('bash', ['-c', `${PSQL} -A -t -F '|'`], { input: q, encoding: 'utf8' }).trim();
+}
+const lit = (s) => (s === null || s === undefined) ? 'null' : `'${String(s).replace(/'/g, "''")}'`;
+
+// ---------- Auth stub ----------
+const b64u = (b) => Buffer.from(b).toString('base64url');
+function jwt(user) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = b64u(JSON.stringify({ sub: user.id, email: user.email, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600 }));
+  const sig = createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url');
+  return `${head}.${body}.${sig}`;
+}
+function ourJwt(token) {
+  const p = (token || '').split('.');
+  return p.length === 3 && createHmac('sha256', SECRET).update(`${p[0]}.${p[1]}`).digest('base64url') === p[2];
+}
+function userJson(u) {
+  return { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: new Date().toISOString(),
+    user_metadata: u.meta || {}, app_metadata: { provider: 'email', providers: ['email'] }, created_at: new Date().toISOString() };
+}
+function session(u) {
+  const now = Math.floor(Date.now() / 1000);
+  return { access_token: jwt(u), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r-' + u.id, user: userJson(u) };
+}
+function signUp(email, password, meta) {
+  if (users[email]) return { status: 422, body: { code: 422, error_code: 'user_already_exists', msg: 'User already registered' } };
+  const u = { id: randomUUID(), email, password, meta: meta || {} };
+  // The real sign-up trigger (on_auth_user_created -> handle_new_user) runs on this insert.
+  sql(`insert into auth.users(id, email, raw_user_meta_data) values (${lit(u.id)}, ${lit(email)}, ${lit(JSON.stringify(u.meta))}::jsonb)`);
+  users[email] = u; saveUsers();
+  return { status: 200, body: session(u) };
+}
+function authRoute(path, search, body) {
+  if (path === '/auth/v1/signup') return signUp(body.email, body.password, body.data);
+  if (path === '/auth/v1/token') {
+    const grant = new URLSearchParams(search).get('grant_type');
+    if (grant === 'password') {
+      const u = users[body.email];
+      if (!u || u.password !== body.password) return { status: 400, body: { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' } };
+      return { status: 200, body: session(u) };
+    }
+    if (grant === 'refresh_token') {
+      const u = Object.values(users).find(x => 'r-' + x.id === body.refresh_token);
+      return u ? { status: 200, body: session(u) } : { status: 400, body: { msg: 'Invalid Refresh Token' } };
+    }
+  }
+  if (path === '/auth/v1/logout') return { status: 204, body: null };
+  if (path === '/auth/v1/user') return { status: 401, body: { msg: 'not used in this test' } };
+  return { status: 404, body: { msg: 'not stubbed: ' + path } };
+}
+
+// ---------- browser ----------
+const CORS = { 'access-control-allow-origin': SITE, 'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
+  'access-control-expose-headers': 'content-range, content-profile' };
+const browser = await chromium.launch();
+const restLog = [];
+
+async function newPage(kind) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.dialogs = [];
+  page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('') : d.accept(); });
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  await ctx.route('**/*', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin === SITE) return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES[kind] });
+    if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('@supabase/supabase-js')) {
+      return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(SBJS) });
+    }
+    if (url.origin !== SUPA) return route.abort();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const raw = req.postData();
+    if (url.pathname.startsWith('/auth/v1/')) {
+      const r = authRoute(url.pathname, url.search, raw ? JSON.parse(raw) : {});
+      return route.fulfill({ status: r.status, headers: { ...CORS, 'content-type': 'application/json' }, body: r.body === null ? '' : JSON.stringify(r.body) });
+    }
+    if (url.pathname.startsWith('/rest/v1/')) {
+      const h = req.headers();
+      const fwd = {};
+      for (const k of ['content-type', 'accept', 'prefer', 'range', 'accept-profile', 'content-profile']) if (h[k]) fwd[k] = h[k];
+      // Like the Supabase gateway: a publishable/anon key in Authorization means "anon".
+      const token = (h.authorization || '').replace(/^Bearer /i, '');
+      if (token && ourJwt(token)) fwd.authorization = 'Bearer ' + token;
+      else if (token && token !== h.apikey) fwd.authorization = 'Bearer ' + token;   // a bad JWT: PostgREST answers 401
+      const res = await fetch(PGRST + url.pathname.slice('/rest/v1'.length) + url.search, { method: req.method(), headers: fwd, body: raw ?? undefined });
+      const text = await res.text();
+      restLog.push({ kind, method: req.method(), path: url.pathname, status: res.status });
+      const headers = { ...CORS };
+      res.headers.forEach((v, k) => { if (!['content-length', 'content-encoding', 'transfer-encoding', 'connection'].includes(k)) headers[k] = v; });
+      return route.fulfill({ status: res.status, headers, body: text });
+    }
+    if (url.pathname.startsWith('/functions/v1/')) return route.fulfill({ status: 404, headers: CORS, body: '{"msg":"not deployed in this test"}' });
+    return route.abort();
+  });
+  await page.goto(SITE + '/');
+  await page.waitForFunction(() => document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== '', null, { timeout: 15000 });
+  return page;
+}
+const entered = (page) => page.waitForFunction(() => document.getElementById('appShell').classList.contains('entered'), null, { timeout: 15000 });
+async function register(page, name, email, pw) {
+  await page.click('#authRegisterTab');
+  await page.fill('#authName', name); await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
+  await page.click('#authSubmit');
+  await entered(page);
+  return page.textContent('#authMessage');
+}
+async function login(page, email, pw) {
+  await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
+  await page.click('#authSubmit');
+  await entered(page);
+}
+async function nav(page, id) { await page.click(`#sidebar a[data-page="${id}"]`); await page.waitForSelector(`#${id}.page.active`); }
+async function waitText(page, sel, busy) {
+  await page.waitForFunction(([s, b]) => { const t = document.querySelector(s)?.textContent.trim() || ''; return t && !b.some(x => t.startsWith(x)); },
+    [sel, busy], { timeout: 15000 });
+  return (await page.textContent(sel)).trim();
+}
+// Fill a field the way a user can: read-only fields (the new page locks the email) are left alone.
+async function fillIf(page, sel, v) { if (await page.locator(sel).isEditable()) await page.fill(sel, v); }
+async function saveProfile(page, p) {
+  await nav(page, 'profile');
+  await page.fill('#profileForm [name=name]', p.name);
+  await fillIf(page, '#profileForm [name=email]', p.email);
+  await page.fill('#profileForm [name=phone]', p.phone);
+  await page.fill('#profileForm [name=college]', p.college);
+  await page.fill('#profileForm [name=university]', p.university);
+  await page.evaluate(() => { document.getElementById('profileSuccess').textContent = ''; });
+  await page.click('#profileForm button');
+  return waitText(page, '#profileSuccess', ['Saving']);
+}
+async function submitRequest(page, r) {
+  await nav(page, 'submit');
+  for (const [k, v] of Object.entries({ name: r.name, email: r.email, phone: r.phone, college: r.college, university: r.university, topic: r.topic, message: r.message })) {
+    await fillIf(page, `#requestForm [name=${k}]`, v);
+  }
+  await page.selectOption('#requestForm [name=service]', r.service);
+  await page.click('#requestForm button');
+  return waitText(page, '#requestSuccess', ['Processing']);
+}
+async function adminSave(page, topic, status, quotation) {
+  await nav(page, 'admin');
+  const form = page.locator('article', { hasText: topic }).locator('form.adminRequestForm');
+  await form.waitFor({ timeout: 15000 });
+  await form.locator('select[name=status]').selectOption(status);
+  await form.locator('input[name=quotation]').fill(String(quotation));
+  const before = page.dialogs.length;
+  await form.locator('button').click();
+  for (let i = 0; i < 75; i++) {
+    const row = sql(`select status || '|' || coalesce(quotation::text, '') from public.thesis_requests where thesis_topic = ${lit(topic)}`);
+    if (row === `${status}|${Number(quotation).toFixed(2)}`) return { ok: true, row };
+    if (page.dialogs.length > before) return { ok: false, row, dialog: page.dialogs.at(-1) };
+    await page.waitForTimeout(200);
+  }
+  return { ok: false, row: sql(`select status || '|' || coalesce(quotation::text, '') from public.thesis_requests where thesis_topic = ${lit(topic)}`) };
+}
+async function adminCounts(page) {
+  await nav(page, 'admin');
+  await page.waitForFunction(() => /request\(s\) found|No thesis requests/.test(document.getElementById('adminMessage').textContent), null, { timeout: 15000 });
+  return { students: Number(await page.textContent('#adminStudentCount')), requests: Number(await page.textContent('#adminRequestCount')) };
+}
+
+// ---------- direct HTTP (what a student could forge outside the website) ----------
+async function rest(method, path, { user, body, prefer } = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (user) headers.authorization = 'Bearer ' + jwt(user);
+  if (prefer) headers.prefer = prefer;
+  const res = await fetch(PGRST + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* empty */ }
+  return { status: res.status, json, text };
+}
+
+// ---------- flows ----------
+const PW = 'correct-horse-9';
+function profileFor(tag, email) {
+  return { name: `Student ${tag}`, email, phone: '+91000000' + tag.length, college: `College ${tag}`, university: `University ${tag}` };
+}
+async function studentFlow(kind, tag) {
+  const email = `${tag}@example.test`;
+  const page = await newPage(kind);
+  const msg = await register(page, `Student ${tag}`, email, PW);
+  check(/Account created/.test(msg), `${kind} page: register a new student (${tag})`, msg);
+  const prow = sql(`select coalesce(full_name, '') || '|' || coalesce(email, '') from public.profiles where email = ${lit(email)}`);
+  check(prow === `Student ${tag}|${email}`, `${kind} page: sign-up trigger created the profile (${tag})`, prow);
+
+  const p = profileFor(tag, 'typed-other@example.test');
+  const pmsg = await saveProfile(page, p);
+  check(/saved securely/.test(pmsg), `${kind} page: save profile (${tag})`, pmsg);
+  const saved = sql(`select mobile || '|' || college || '|' || university || '|' || email from public.profiles where email = ${lit(email)}`);
+  check(saved === `${p.phone}|${p.college}|${p.university}|${email}`, `${kind} page: profile stored, email kept as the login email (${tag})`, saved);
+
+  const topic = `Topic ${tag}`;
+  const rmsg = await submitRequest(page, { ...p, email, topic, message: `notes ${tag}`, service: 'Statistical Analysis' });
+  check(/Success!/.test(rmsg), `${kind} page: submit a thesis request (${tag})`, rmsg);
+  const rrow = sql(`select status || '|' || coalesce(quotation::text, '-') || '|' || service_type from public.thesis_requests where thesis_topic = ${lit(topic)}`);
+  check(rrow === 'submitted|-|Statistical Analysis', `${kind} page: request stored as submitted with no quotation (${tag})`, rrow);
+  check(page.errors.length === 0, `${kind} page: no JavaScript errors (${tag})`, page.errors.join(' | '));
+  await page.context().close();
+  return { email, topic };
+}
+async function adminFlow(kind, topics, expectCounts) {
+  const page = await newPage(kind);
+  await login(page, 'admin@ocued.test', PW);
+  const c = await adminCounts(page);
+  check(c.students === expectCounts.students && c.requests === expectCounts.requests,
+    `${kind} page: admin dashboard lists every student and request`, JSON.stringify(c) + ' expected ' + JSON.stringify(expectCounts));
+  for (const [topic, status, q] of topics) {
+    const r = await adminSave(page, topic, status, q);
+    check(r.ok, `${kind} page: admin sets "${topic}" to ${status}, quotation ${q}`, JSON.stringify(r));
+  }
+  check(page.errors.length === 0, `${kind} page: no JavaScript errors (admin)`, page.errors.join(' | '));
+  await page.context().close();
+}
+async function oldQuizDemo() {
+  const page = await newPage('old');
+  await page.click('#enterOcuEd');
+  await entered(page);
+  await nav(page, 'quiz');
+  await page.check('#quizForm input[value=C]');
+  await page.click('#quizForm button');
+  const t = await waitText(page, '#quizResult', []);
+  check(/Correct|Endothelium/i.test(t), 'old page: demo quiz button answers', t);
+  await page.context().close();
+}
+
+if (PHASE === 'before') {
+  // Administrator, created the way the live site has it: an auth user plus a row in admin_users.
+  signUp('admin@ocued.test', PW, { full_name: 'OcuEd Admin' });
+  sql(`insert into public.admin_users(user_id) select id from auth.users where email = 'admin@ocued.test'`);
+
+  await oldQuizDemo();
+  const a = await studentFlow('old', 'oldbefore');
+  const counts = () => ({ students: Number(sql('select count(*) from public.profiles')), requests: Number(sql('select count(*) from public.thesis_requests')) });
+  await adminFlow('old', [[a.topic, 'quoted', 6500]], counts());
+  // The new page published BEFORE the database deploy: the core student actions must still work.
+  const n = await studentFlow('new', 'newbefore');
+  await adminFlow('new', [[n.topic, 'quoted', 3000]], counts());
+  // Evidence (not counted): what a student can forge on the CURRENT live schema, which the deploy fixes.
+  const st = Object.values(users).find(u => u.email === n.email);
+  await rest('POST', '/thesis_requests', { user: st, body: { student_id: st.id, service_type: 'x', thesis_topic: 'evidence forged insert', status: 'accepted', quotation: 1 } });
+  const ev = sql(`select coalesce(string_agg(status || ':' || coalesce(quotation::text, '-'), ','), 'refused') from public.thesis_requests where thesis_topic = 'evidence forged insert'`);
+  console.log(`  INFO [before] live schema today: a student's forged request with status "accepted" and quotation 1 is stored as ${ev}`);
+  sql(`delete from public.thesis_requests where thesis_topic = 'evidence forged insert'`);
+} else {
+  const counts = () => ({ students: Number(sql('select count(*) from public.profiles')), requests: Number(sql('select count(*) from public.thesis_requests')) });
+  // Rows created before the deploy are still there, unchanged.
+  const pre = sql(`select string_agg(thesis_topic || ':' || status || ':' || coalesce(quotation::text, '-'), ',' order by thesis_topic)
+                   from public.thesis_requests where thesis_topic in ('Topic oldbefore', 'Topic newbefore', 'Legacy quoted')`);
+  check(pre === 'Legacy quoted:quoted:4500.00,Topic newbefore:quoted:3000.00,Topic oldbefore:quoted:6500.00', 'requests made before the deploy are unchanged', pre);
+
+  // The existing live page keeps working after the deploy (no downtime for it).
+  await oldQuizDemo();
+  const a = await studentFlow('old', 'oldafter');
+  await adminFlow('old', [[a.topic, 'quoted', 7000], ['Legacy odd status', 'reviewing', 0], ['Topic oldbefore', 'accepted', 6500]], counts());
+
+  // The new page after the deploy.
+  const n = await studentFlow('new', 'newafter');
+  await adminFlow('new', [[n.topic, 'quoted', 9000]], counts());
+  {
+    const page = await newPage('new');
+    await login(page, n.email, PW);
+    await nav(page, 'updates');
+    await page.waitForSelector('[data-quote-accept]', { timeout: 15000 });
+    await page.click('[data-quote-accept]');
+    const t = await waitText(page, '#myRequestsStatus', ['Accepting']);
+    const row = sql(`select status || '|' || coalesce(quotation_accepted_amount::text, '-') from public.thesis_requests where thesis_topic = ${lit(n.topic)}`);
+    check(/Quotation accepted/.test(t) && row === 'accepted|9000.00', 'new page: student accepts the quotation (respond_to_quotation)', t + ' / ' + row);
+    check(page.errors.length === 0, 'new page: no JavaScript errors (quotation)', page.errors.join(' | '));
+    await page.context().close();
+  }
+  {
+    sql(`insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, published)
+         values ('Which nerve supplies the superior oblique?', 'III', 'IV', 'VI', 'V', 'B', 'Trochlear nerve.', current_date, true)`);
+    const page = await newPage('new');
+    await page.click('#enterOcuEd');
+    await entered(page);
+    await nav(page, 'quiz');
+    const form = page.locator('#quizLive form.live-quiz').first();
+    await form.waitFor({ timeout: 15000 });
+    check(!(await page.content()).includes('Trochlear nerve.'), 'new page: quiz answer and explanation not sent before answering');
+    await form.locator('input[value=B]').check();
+    await form.locator('button').click();
+    const t = await waitText(page, '#quizLive [data-qresult]', ['Checking']);
+    check(/Correct/.test(t), 'new page: visitor answers the live quiz (ocued_check_quiz_answer)', t);
+    await page.context().close();
+  }
+
+  // Forged requests with a real student login, straight to PostgREST (bypassing the website).
+  const s = Object.values(users).find(u => u.email === n.email);
+  const other = Object.values(users).find(u => u.email === a.email);
+  const mine = sql(`select id from public.thesis_requests where thesis_topic = ${lit(a.topic)}`);
+  const patchQ = await rest('PATCH', `/thesis_requests?id=eq.${mine}`, { user: other, body: { quotation: 1 } });
+  check(sql(`select quotation from public.thesis_requests where id = ${lit(mine)}`) === '7000.00', 'forged: student cannot change own quotation', patchQ.status + ' ' + patchQ.text);
+  const patchS = await rest('PATCH', `/thesis_requests?id=eq.${mine}`, { user: other, body: { status: 'completed' } });
+  check(sql(`select status from public.thesis_requests where id = ${lit(mine)}`) === 'quoted', 'forged: student cannot change own status', patchS.status + ' ' + patchS.text);
+  const ins = await rest('POST', '/thesis_requests', { user: other, body: { student_id: other.id, service_type: 'x', thesis_topic: 'forged insert', status: 'accepted', quotation: 1 } });
+  const insRow = sql(`select coalesce(string_agg(status || ':' || coalesce(quotation::text, '-'), ','), 'none') from public.thesis_requests where thesis_topic = 'forged insert'`);
+  check(insRow === 'none' || insRow === 'submitted:-', 'forged: student cannot submit a request already accepted or priced', ins.status + ' ' + insRow);
+  const insOther = await rest('POST', '/thesis_requests', { user: other, body: { student_id: s.id, service_type: 'x', thesis_topic: 'forged for someone else' } });
+  check(insOther.status >= 400 && sql(`select count(*) from public.thesis_requests where thesis_topic = 'forged for someone else'`) === '0', 'forged: student cannot submit a request in another student\'s name', insOther.status);
+  const del = await rest('DELETE', `/thesis_requests?id=eq.${mine}`, { user: other });
+  check(sql(`select count(*) from public.thesis_requests where id = ${lit(mine)}`) === '1', 'forged: student cannot delete a request', del.status);
+  const readOthers = await rest('GET', '/thesis_requests?select=id,student_id', { user: other });
+  check(Array.isArray(readOthers.json) && readOthers.json.every(r => r.student_id === other.id), 'forged: student reads only own requests', readOthers.text);
+  const readProfiles = await rest('GET', '/profiles?select=id', { user: other });
+  check(Array.isArray(readProfiles.json) && readProfiles.json.length === 1 && readProfiles.json[0].id === other.id, 'forged: student reads only own profile', readProfiles.text);
+  const otherProf = await rest('PATCH', `/profiles?id=eq.${s.id}`, { user: other, body: { full_name: 'hijacked' }, prefer: 'return=representation' });
+  check(sql(`select full_name from public.profiles where id = ${lit(s.id)}`) !== 'hijacked', 'forged: student cannot edit another student\'s profile', otherProf.text);
+  await rest('PATCH', `/profiles?id=eq.${other.id}`, { user: other, body: { email: 'admin@ocued.test' } });
+  check(sql(`select email from public.profiles where id = ${lit(other.id)}`) === other.email, 'forged: student cannot set a different email on own profile');
+  const adm = await rest('POST', '/admin_users', { user: other, body: { user_id: other.id } });
+  check(sql(`select count(*) from public.admin_users where user_id = ${lit(other.id)}`) === '0', 'forged: student cannot make themselves an administrator', adm.status);
+  const isAdm = await rest('POST', '/rpc/is_ocued_admin', { user: other, body: {} });
+  check(isAdm.json === false, 'forged: is_ocued_admin() is false for a student', isAdm.text);
+  const proj = await rest('POST', '/rpc/prod_create_project', { user: other, body: { p_request_id: mine } });
+  check(proj.status >= 400 && sql('select count(*) from public.production_projects') === '0', 'forged: student cannot start Thesis Production', proj.status + ' ' + proj.text);
+  const prodRead = await rest('GET', '/production_versions?select=id', { user: other });
+  check(Array.isArray(prodRead.json) ? prodRead.json.length === 0 : prodRead.status >= 400, 'forged: student reads no production drafts', prodRead.text);
+  const anonQuiz = await rest('GET', '/quiz_questions?select=correct_option');
+  check(anonQuiz.status >= 400, 'forged: visitor cannot read quiz answer keys', anonQuiz.status);
+  const anonProf = await rest('GET', '/profiles?select=email');
+  check(anonProf.status >= 400 || (Array.isArray(anonProf.json) && anonProf.json.length === 0), 'forged: visitor reads no profiles', anonProf.text);
+  const acceptOther = await rest('POST', '/rpc/respond_to_quotation', { user: s, body: { p_request_id: mine, p_accept: true, p_note: null, p_expected_quotation: 7000 } });
+  check(acceptOther.status >= 400 && sql(`select status from public.thesis_requests where id = ${lit(mine)}`) === 'quoted', 'forged: student cannot accept another student\'s quotation', acceptOther.status);
+}
+
+const errors = restLog.filter(r => r.status >= 500);
+check(errors.length === 0, 'no server errors from PostgREST during the page flows', JSON.stringify(errors));
+await browser.close();
+console.log(`RESULT browser (${PHASE} deploy, Chromium + PostgREST 12.2.3 + real PostgreSQL): ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

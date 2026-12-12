@@ -38,5 +38,14 @@ checks(ord, ok, check_name) as (
   union all select 16, exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and not tgisinternal), 'sign-up trigger still present'
   union all select 17, (select confdeltype from pg_constraint where conrelid = 'public.payments'::regclass and contype = 'f'
              and confrelid = 'public.thesis_requests'::regclass) = 'r', 'deleting a request cannot delete its payments'
+  union all select 18, not exists (select 1 from pg_event_trigger where evtname = 'ensure_rls')
+             or exists (select 1 from pg_event_trigger where evtname = 'ensure_rls' and evtenabled <> 'D'), 'ensure_rls event trigger still enabled'
+  union all select 19, exists (select 1 from pub_fn where proname = 'is_ocued_admin' and prosecdef)
+             and exists (select 1 from pub_fn where proname = 'handle_new_user'), 'is_ocued_admin and handle_new_user still present'
+  union all select 20, has_table_privilege('authenticated', 'public.thesis_requests', 'SELECT')
+             and has_column_privilege('authenticated', 'public.thesis_requests', 'thesis_topic', 'INSERT')
+             and has_column_privilege('authenticated', 'public.profiles', 'full_name', 'UPDATE')
+             and not has_column_privilege('authenticated', 'public.thesis_requests', 'created_at', 'UPDATE'),
+             'website can still read requests, submit requests and save profiles'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;

@@ -54,69 +54,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 
--- ---------- baseline application schema (live-like) ----------
-create table if not exists public.admin_users (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
-);
-alter table public.admin_users enable row level security;
--- Excessive Supabase default privileges are left in place on purpose (as on live).
-
-create or replace function public.is_ocued_admin() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from admin_users a where a.user_id = auth.uid())
-$$;
-
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  full_name text, email text, mobile text, course text, college text, university text,
-  created_at timestamptz not null default now()
-);
-alter table public.profiles enable row level security;
-create policy "Students view own profile" on public.profiles for select to authenticated using (id = auth.uid());
-create policy "Students update own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
-create policy "Admins view all profiles" on public.profiles for select to authenticated using (public.is_ocued_admin());
-
--- Registration trigger (Supabase template style).
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, new.email, new.raw_user_meta_data ->> 'full_name')
-  on conflict (id) do nothing;
-  return new;
-end $$;
 alter table auth.users add column if not exists raw_user_meta_data jsonb default '{}'::jsonb;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
 
-create table if not exists public.thesis_requests (
-  id uuid primary key default gen_random_uuid(),
-  student_id uuid not null default auth.uid() references auth.users(id),
-  service_type text,
-  thesis_topic text,
-  requirements text,
-  deadline date,
-  status text not null default 'submitted',
-  quotation numeric(12,2),
-  created_at timestamptz not null default now()
-);
-alter table public.thesis_requests enable row level security;
-create policy "Students submit own requests" on public.thesis_requests for insert to authenticated with check (student_id = auth.uid());
-create policy "Students view own requests" on public.thesis_requests for select to authenticated using (student_id = auth.uid());
-create policy "Admins view all requests" on public.thesis_requests for select to authenticated using (public.is_ocued_admin());
-create policy "Admins update all requests" on public.thesis_requests for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
-
--- Event trigger ensure_rls: enables RLS on every new table in public (live behaviour).
-create or replace function public.rls_auto_enable() returns event_trigger
-language plpgsql as $$
-declare r record;
-begin
-  for r in select * from pg_event_trigger_ddl_commands() where command_tag = 'CREATE TABLE' and schema_name = 'public' loop
-    execute format('alter table %s enable row level security', r.object_identity);
-  end loop;
-end $$;
-drop event trigger if exists ensure_rls;
-create event trigger ensure_rls on ddl_command_end when tag in ('CREATE TABLE')
-  execute function public.rls_auto_enable();
+-- ---------- baseline application schema (live-like): the same file a new project would use ----------
+\ir deploy/fresh_project/00_base_schema.sql
