@@ -137,11 +137,13 @@ begin
     if new.student_id is distinct from auth.uid() then
       raise exception 'A request must belong to the signed-in student' using errcode = '42501';
     end if;
-    if coalesce(new.status, 'submitted') <> 'submitted' or new.quotation is not null
-       or new.quotation_accepted_amount is not null or new.quotation_responded_at is not null then
-      raise exception 'Only the OcuEd team can set status or quotation' using errcode = '42501';
-    end if;
+    -- Overwrite rather than reject: column defaults (whatever the live table uses)
+    -- are already applied here, so a student's new request always starts as
+    -- 'submitted' with no quotation, and nothing a client sends can change that.
     new.status := 'submitted';
+    new.quotation := null;
+    new.quotation_accepted_amount := null;
+    new.quotation_responded_at := null;
     new.created_at := now();
   else
     if new.status is distinct from old.status

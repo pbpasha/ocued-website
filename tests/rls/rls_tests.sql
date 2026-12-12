@@ -125,6 +125,8 @@ select tests.check('updates: admin cannot forge created_by',
 select tests.superuser();
 create policy "TEST risky student update own request" on public.thesis_requests
   for update to authenticated using (student_id = auth.uid()) with check (student_id = auth.uid());
+-- 004 limits client UPDATE columns; grant one non-financial column for this probe only.
+grant update (requirements) on public.thesis_requests to authenticated;
 select tests.login(tests.id('b1'));
 select tests.check('guard: student cannot self-accept by setting status directly',
   tests.affected($q$update public.thesis_requests set status = 'accepted' where id = tests.id('c1')$q$) <= 0);
@@ -134,11 +136,23 @@ select tests.check('guard: student can still edit non-financial fields if a poli
   tests.affected($q$update public.thesis_requests set requirements = 'more detail' where id = tests.id('c3')$q$) = 1);
 select tests.superuser();
 drop policy "TEST risky student update own request" on public.thesis_requests;
+revoke update (requirements) on public.thesis_requests from authenticated;
+do $$ begin if to_regclass('public.production_projects') is null then grant update on public.thesis_requests to authenticated; end if; end $$;  -- 001-only mode: restore default
 select tests.login(tests.id('b1'));
-select tests.check('guard: student cannot insert a request already accepted',
-  tests.try($q$insert into public.thesis_requests(student_id, service_type, thesis_topic, status) values (tests.id('b1'), 'x', 'y', 'accepted')$q$) <> 'OK');
-select tests.check('guard: student cannot insert a request with a quotation',
-  tests.try($q$insert into public.thesis_requests(student_id, service_type, thesis_topic, quotation) values (tests.id('b1'), 'x', 'y', 1)$q$) <> 'OK');
+select tests.try($q$insert into public.thesis_requests(student_id, service_type, thesis_topic, status, quotation) values (tests.id('b1'), 'x', 'guard forged insert', 'accepted', 1)$q$);
+select tests.check('guard: a student request sent as accepted is stored as submitted',
+  coalesce(tests.val($q$select status from public.thesis_requests where thesis_topic = 'guard forged insert'$q$), 'refused (004 column grants)') in ('submitted', 'refused (004 column grants)'));
+select tests.check('guard: a student request sent with a quotation is stored without one',
+  tests.val($q$select coalesce(quotation::text, 'null') from public.thesis_requests where thesis_topic = 'guard forged insert'$q$) is distinct from '1.00');
+select tests.superuser();
+alter table public.thesis_requests alter column status set default 'pending';
+select tests.login(tests.id('b1'));
+select tests.check('guard: student request works whatever the live status default is (default pending -> submitted)',
+  tests.try($q$insert into public.thesis_requests(student_id, service_type, thesis_topic) values (tests.id('b1'), 'x', 'guard default test')$q$) = 'OK'
+  and tests.val($q$select status from public.thesis_requests where thesis_topic = 'guard default test'$q$) = 'submitted');
+select tests.superuser();
+alter table public.thesis_requests alter column status set default 'submitted';
+select tests.login(tests.id('b1'));
 select tests.check('guard: student cannot create a request for another student',
   tests.try($q$insert into public.thesis_requests(student_id, service_type, thesis_topic) values (tests.id('b2'), 'x', 'y')$q$) <> 'OK');
 select tests.check('guard: normal student request is accepted with status submitted',

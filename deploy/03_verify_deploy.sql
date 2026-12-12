@@ -1,0 +1,42 @@
+-- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
+-- Reads the system catalogue only. Every row should say PASS.
+with
+pub_fn as (
+  select p.oid, p.proname, p.prosecdef, p.proconfig
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
+),
+checks(ord, ok, check_name) as (
+  select 1, (select count(*) from unnest(array['thesis_updates','thesis_messages','payments','conferences','quiz_questions','digest_posts',
+             'ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references']) t
+             where to_regclass('public.' || t) is not null) = 12, 'all 12 OcuEd tables exist'
+  union all select 2, to_regprocedure('public.respond_to_quotation(uuid,boolean,text,numeric)') is not null
+             and to_regprocedure('public.respond_to_quotation(uuid,boolean,text)') is null, 'quotation function v2 only'
+  union all select 3, to_regprocedure('public.ocued_released_quiz(integer)') is not null and to_regprocedure('public.ocued_check_quiz_answer(uuid,text)') is not null,
+             'quiz functions exist'
+  union all select 4, to_regprocedure('public.prod_review_version(uuid,text,text,boolean)') is not null, 'production review function exists'
+  union all select 5, to_regprocedure('public.ocued_guard_profile()') is not null, 'migration 004 applied'
+  union all select 6, not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quiz_questions'
+             and ('anon' = any(roles) or 'public' = any(roles))), 'quiz answers not readable by visitors'
+  union all select 7, not has_table_privilege('anon', 'public.quiz_questions', 'SELECT'), 'anon has no access to quiz_questions'
+  union all select 8, not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity), 'RLS on every public table'
+  union all select 9, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public'
+             and grantee = 'anon' and privilege_type in ('INSERT','UPDATE','DELETE','TRUNCATE')), 'anon cannot write any table'
+  union all select 10, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public'
+             and grantee in ('anon','authenticated') and privilege_type = 'TRUNCATE'), 'no TRUNCATE for API roles'
+  union all select 11, not has_table_privilege('authenticated', 'public.profiles', 'DELETE')
+             and not has_table_privilege('authenticated', 'public.thesis_requests', 'DELETE'), 'profiles / requests cannot be deleted from the app'
+  union all select 12, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public'
+             and table_name like 'production_%' and grantee = 'anon'), 'visitors have no access to production tables'
+  union all select 13, not exists (select 1 from pub_fn where (proname like 'ocued_%' or proname like 'prod_%' or proname = 'respond_to_quotation')
+             and prosecdef and not (coalesce(proconfig, '{}') @> array['search_path=""'])), 'OcuEd definer functions use an empty search_path'
+  union all select 14, not exists (select 1 from pub_fn where (proname like 'prod_%' or proname = 'respond_to_quotation' or proname = 'ocued_void_payment')
+             and has_function_privilege('anon', oid, 'execute')), 'visitors cannot call production / payment / quotation functions'
+  union all select 15, not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relforcerowsecurity
+             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references')),
+             'OcuEd tables do not FORCE RLS'
+  union all select 16, exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and not tgisinternal), 'sign-up trigger still present'
+  union all select 17, (select confdeltype from pg_constraint where conrelid = 'public.payments'::regclass and contype = 'f'
+             and confrelid = 'public.thesis_requests'::regclass) = 'r', 'deleting a request cannot delete its payments'
+)
+select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;

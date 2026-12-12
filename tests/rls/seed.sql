@@ -5,11 +5,12 @@ insert into auth.users(id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'admin@example.test'),
   ('00000000-0000-0000-0000-0000000000b1', 's1@example.test'),
   ('00000000-0000-0000-0000-0000000000b2', 's2@example.test');
-insert into public.ocued_admins values ('00000000-0000-0000-0000-0000000000a1');
+insert into public.admin_users(user_id) values ('00000000-0000-0000-0000-0000000000a1');
 insert into public.profiles(id, full_name, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'Admin', 'admin@example.test'),
   ('00000000-0000-0000-0000-0000000000b1', 'Student One', 's1@example.test'),
-  ('00000000-0000-0000-0000-0000000000b2', 'Student Two', 's2@example.test');
+  ('00000000-0000-0000-0000-0000000000b2', 'Student Two', 's2@example.test')
+on conflict (id) do update set full_name = excluded.full_name;  -- rows already created by on_auth_user_created
 
 insert into public.thesis_requests(id, student_id, service_type, thesis_topic, status, quotation) values
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'Full Thesis Support', 'Glaucoma', 'quoted', 8000),
