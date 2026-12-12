@@ -1,0 +1,40 @@
+# OPTIONAL GitHub Actions workflow: runs every OcuEd test suite on GitHub's servers, so the
+# tests can be run from a browser without Termux or a computer.
+#
+# Not active while it lives in docs/ci/. To enable it (browser only): on GitHub, on the
+# feature/admin-command-centre branch, Add file -> Create new file, name it
+# .github/workflows/tests.yml, paste this file, commit. Then Actions -> "OcuEd tests" -> Run workflow.
+# (Kept out of .github/ on purpose: pushing workflow files needs an extra GitHub permission.)
+#
+# Cost: free for public repositories; private repositories use the account's included
+# Actions minutes (one run takes a few minutes). Never connects to Supabase or Anthropic,
+# needs no secrets. NOT YET RUN on GitHub: check the first run's log.
+name: OcuEd tests
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql
+          (cd tests/admin-sidebar && npm ci)
+          npm install -g playwright@1
+          npx playwright install --with-deps chromium
+      - name: Run all suites
+        run: |
+          export PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          export NODE_PATH="$(npm root -g)" DENO="$(command -v deno)"
+          tests/run_all.sh

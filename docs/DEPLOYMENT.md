@@ -13,21 +13,20 @@ browsers call.
 
 ## Checklist
 
-**Step-by-step commands for Android/Termux: `docs/DEPLOY_TERMUX.md`.** Summary:
+**Step-by-step, browser only: `docs/DEPLOY_BROWSER.md`** (terminal-only tasks: `docs/DEPLOY_TERMUX.md`). Summary:
 
-1. [ ] Back up the database (`pg_dump`).
+1. [ ] Back up: Dashboard backups (paid plans) and/or a CSV export or `pg_dump`; run `deploy/00_backup_snapshot.sql`.
 2. [ ] Run `deploy/01_preflight_check.sql`: no STOP.
-3. [ ] Apply `deploy/02_ocued_deploy.sql` (001–004, one transaction). Optional: on a test project first.
-4. [ ] Run `deploy/03_verify_deploy.sql`: all PASS.
-5. [ ] Check the supabase-js SRI hash against jsDelivr (one `curl | openssl` command).
-6. [ ] Publish the new `index.html` immediately (the old page's quiz and quotation buttons stop working after step 3).
-7. [ ] **Optional, paid — needs approval:** create an Anthropic API key with a monthly spend limit, then:
-       ```
-       supabase secrets set ANTHROPIC_API_KEY=... OCUED_ALLOWED_ORIGINS=https://<your-site>
-       supabase functions deploy thesis-ai-draft
-       ```
-       or, without the CLI, paste `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor and add
-       the secrets in the dashboard. Keep JWT verification enabled unless it rejects valid logins.
+3. [ ] Apply `deploy/02_ocued_deploy.sql` (001–004, one transaction). Optional: on a staging project first
+       (`deploy/fresh_project/00_base_schema.sql`).
+4. [ ] Run `deploy/03_verify_deploy.sql`: all 20 PASS.
+5. [ ] Optional: check the supabase-js SRI hash on jsDelivr's package page.
+6. [ ] Publish the new `index.html` (merge to `main`). No hurry: the current live page keeps working after step 3
+       (tested in a real browser).
+7. [ ] **Optional, paid — needs approval:** create an Anthropic API key with a monthly spend limit, paste
+       `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor (or `supabase functions deploy
+       thesis-ai-draft`), and add `ANTHROPIC_API_KEY` and `OCUED_ALLOWED_ORIGINS` as Edge Function secrets.
+       Keep Verify JWT on.
 8. [ ] Smoke test as admin: start a production project on a test request, generate one AI draft, confirm it is
        saved as an unapproved version with checks, request changes, add a manual version, approve.
 9. [ ] Smoke test as a student: quiz works and shows no answer before answering; accept a test quotation; the
@@ -37,7 +36,7 @@ browsers call.
 ## Known limitations
 
 - The bodies of `is_ocued_admin()`, `handle_new_user()` and `rls_auto_enable()` were not supplied; the preflight checks what the migrations rely on.
-- The AI adapter has not made a live call; drafts longer than `OCUED_AI_TIMEOUT_MS` (default 140 s) are stopped.
+- The AI adapter has not made a live call; drafts longer than `OCUED_AI_TIMEOUT_MS` (default 140 s, capped at 145 s because of Supabase's 150 s request idle limit) are stopped.
 - Only one AI provider (Claude) is implemented.
 - Approved production work is not shared with students automatically (by design; there is no "deliver" step yet).
 - No file uploads (student data files, analysis output) — admins paste the material into the stage brief.

@@ -1,12 +1,47 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-12 (cloud session, round 2)
+**Last updated:** 2026-12-12 (cloud session, round 3)
 **Repository:** GitHub `pbpasha/ocued-website`
 **Branch:** `feature/admin-command-centre` (`main` untouched). GitHub had `d694056` at the start of round 2.
-**Current work:** Deployment prepared against the live schema; nothing applied to Supabase; nothing deployed.
-**Next action for the administrator:** `docs/DEPLOY_TERMUX.md`, step 1.
+**Current work:** Deployment prepared and tested (incl. real browser + rollback); nothing applied to Supabase; nothing deployed.
+**Next action for the administrator:** `PROJECT_HANDOVER.md`, then `docs/DEPLOY_BROWSER.md` step 1 (browser only).
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
+
+## 0c. Round 3: browser-only deployment, compatibility and rollback (cloud)
+
+### Done
+- **No Termux needed to deploy**: `docs/DEPLOY_BROWSER.md` (SQL Editor + GitHub). Terminal only for a downloadable
+  full backup (`docs/DEPLOY_TERMUX.md`, now short).
+- **Compatibility**: the live page (`4b577a3`) uses only profiles / thesis_requests / `is_ocued_admin`; it keeps
+  working after the deploy. Earlier claim ("old quiz and quotation buttons break") was about the unreleased
+  `37281f7` page and is withdrawn. Order: database first, then the page; no downtime.
+- **Backup / rollback**: `deploy/00_backup_snapshot.sql` (private `ocued_backup` schema), `deploy/99_rollback.sql`
+  (gated; exact restore of permissions, policies, triggers; refuses to lose data).
+- **Base schema for new projects**: `deploy/fresh_project/00_base_schema.sql` (also the test baseline).
+- **Verify** now 20 checks (adds `ensure_rls`, `is_ocued_admin`/`handle_new_user`, website permissions).
+- **Real-browser test** `tests/browser/run_browser_tests.sh`: Chromium + PostgREST 12.2.3 + PostgreSQL; old and new
+  pages before and after deploy; 16 forged requests. Confirmed L3 on the live-like schema before the deploy.
+- **AI function**: timeout capped at 145 s (Supabase request idle limit is 150 s on every plan); Verify JWT stays on
+  (it accepts the new signing keys); 401 message updated. Earlier advice to raise the timeout to 380 s or switch
+  Verify JWT off is withdrawn.
+- `PROJECT_HANDOVER.md`, `docs/INDEPENDENT_SETUP.md` (setup from scratch, backups, recovery, costs, maintenance),
+  optional GitHub Actions workflow `docs/ci/tests.yml` (not yet run on GitHub).
+
+### Test results (exact, round 3, `tests/run_all.sh`)
+| Suite | Result |
+|---|---|
+| RLS, all migrations | 155 passed, 0 failed |
+| RLS, deploy file (+ data preservation, rollback round trip, refusals, ensure_rls) | 155 passed, 0 failed |
+| Browser before / after deploy | 22 / 45 passed, 0 failed |
+| Phase 2 (mock) | 174 passed, 0 failed |
+| Sidebar draft (mock) | 106 passed, 0 failed |
+| Production core | 65 passed, 0 failed |
+| Edge Function e2e (source / bundle) | 23 / 23 passed, 0 failed |
+| RLS, 001 only (evidence) | 42 passed, 44 failed |
+
+### Push status
+Still 403 from the cloud session. Delivered as a git bundle; GitHub App permissions in `PROJECT_HANDOVER.md` §5.
 
 ## 0b. Round 2: deployment preparation against the live schema (cloud)
 

@@ -1,0 +1,98 @@
+# OcuEd — Project handover
+
+**Date:** 2026-12-12 · **Repository:** `pbpasha/ocued-website` · **Work branch:** `feature/admin-command-centre`
+(`main` untouched) · **Supabase project:** `lnmkirecnigsybzbcqeg`
+
+**State:** everything is prepared and tested; **nothing has been applied to Supabase and nothing is published**.
+The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termux).
+
+## 1. What was built
+
+| Area | Result |
+|---|---|
+| Admin Command Centre | Requests, quotations, progress updates, messages, payments (void instead of delete), conferences, quiz, digest. |
+| Security hardening (migration 002) | Students cannot set their own status or price; quotation acceptance only through a checked function; quiz answers never sent before answering; audit log; payment history immutable. |
+| Thesis Production Engine (migration 003) | Admin-only, 8 stages, immutable versions, human review and approval, placeholder and reference checks. Students have no access (tested). |
+| Live-schema privileges (migration 004) | Least privilege on `profiles`, `thesis_requests`, `admin_users`; profile email locked to the login email; no FORCE RLS. |
+| AI drafting (optional) | Edge Function `thesis-ai-draft` (Claude, admin-only, drafts saved unapproved, invented references flagged). Off until configured. |
+| Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–004) · 03 verify (read-only, 20 checks) · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
+
+## 2. Safety of the deployment (tested, not assumed)
+
+| Requirement | Evidence |
+|---|---|
+| Existing `profiles` / `thesis_requests` data preserved | Row fingerprints identical before and after deploy, and after rollback (`run_rls_tests.sh --deploy-file`). Requests made before the deploy unchanged (browser test). |
+| `handle_new_user()` / `on_auth_user_created` keep working | Real sign-ups through PostgREST after the deploy create the profile (browser test); verify check 16. |
+| `is_ocued_admin()` keeps working | Not modified by any migration; admin dashboard works on old and new page after deploy; false for students. |
+| `ensure_rls` keeps working | A table created after the deploy gets RLS automatically; verify check 18. |
+| Students cannot manipulate status or quotation | Forged HTTP requests with a real student login refused (browser test, 16 forgery checks; RLS suite). **Today's live schema allows it** — the test stores a forged `accepted` request with quotation 1 before the deploy. |
+| Thesis Production admin-only | Student cannot start a project, read drafts or call production functions (RLS suite + browser forgery checks). |
+| Legitimate app operations still work | Old live page (commit `4b577a3`) and the new page, in Chromium against real PostgREST + PostgreSQL, before and after the deploy: register, login, profile save, thesis request, admin quotation, demo quiz; new page also quotation acceptance and live quiz. |
+| No avoidable downtime | Deploy the database first; the current live page keeps working with it (tested), then publish the new page. |
+| Reversible | `99_rollback.sql` restores the recorded permissions, policies and triggers exactly (164 catalogue items compared) and refuses when it would lose data. |
+
+What the tests do **not** cover: Supabase's real Auth server (simulated by a stub that issues real JWTs), the
+Supabase Dashboard itself, email delivery, and the real Anthropic API (mocked). The live checks in
+`docs/DEPLOY_BROWSER.md` step 6 cover those after deployment. The live schema was modelled from the description you
+supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed before anything is changed.
+
+## 3. Test results (2026-12-12, `tests/run_all.sh`)
+
+| Suite | Result |
+|---|---|
+| RLS, all migrations, real PostgreSQL 16 | 155 passed, 0 failed |
+| RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 155 passed, 0 failed |
+| Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests | 45 passed, 0 failed |
+| Phase 2 UI (jsdom, mock backend — UI behaviour only) | 174 passed, 0 failed |
+| Sidebar draft (jsdom, mock) | 106 passed, 0 failed |
+| Production core | 65 passed, 0 failed |
+| Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |
+| Migration 001 alone (evidence of the original flaws) | 42 passed, 44 failed — expected |
+
+## 4. Your steps (all in a browser)
+
+1. Backup + snapshot — `docs/DEPLOY_BROWSER.md` step 1.
+2. Preflight (read-only) — step 2. Send me any STOP/WARN.
+3. Apply `02_ocued_deploy.sql` — step 3 (**your approval**).
+4. Verify — step 4.
+5. Merge the pull request to `main` — step 5 (**your approval**).
+6. Live checks — step 6.
+7. Optional, paid: AI drafting — steps 7–10.
+
+Only a downloadable full backup needs a terminal (`docs/DEPLOY_TERMUX.md`); a browser CSV export is the alternative.
+
+## 5. GitHub access for Claude (to push without bundles)
+
+Claude's pushes to this repository are currently refused (HTTP 403: no GitHub access for this organization).
+To allow pushes to **this repository only**:
+
+1. Connect GitHub to Claude: `https://claude.ai/connect-github` (or Claude → Settings → Connectors → GitHub).
+2. Install the **Claude** GitHub App: `https://github.com/apps/claude/installations/select_target` → your account
+   `pbpasha` → **Only select repositories** → `pbpasha/ocued-website` → Install.
+3. Permissions the push needs: **Contents: Read and write** (push commits to a branch) and **Metadata: Read**
+   (always included). **Pull requests: Read and write** only if you want Claude to open the pull request.
+   Not needed: Workflows, Administration, Secrets. Claude works only on `feature/admin-command-centre` /
+   `claude/*` branches and never pushes to `main`.
+
+Until then, commits arrive as a git bundle (see the latest report for its file name and base commit).
+
+## 6. Where things are
+
+| You want to… | Read |
+|---|---|
+| Deploy now | `docs/DEPLOY_BROWSER.md` |
+| Run, rebuild, back up, recover, costs, maintenance | `docs/INDEPENDENT_SETUP.md` |
+| Know what each migration does | `docs/MIGRATIONS.md` |
+| Security findings and fixes | `docs/SECURITY.md` |
+| AI drafting design, limits, cost | `docs/AI_ENGINE.md` |
+| What the tests prove | `docs/TESTING.md` |
+| Full history | `OcuEd_PROJECT_LOG.md` |
+
+## 7. Open items
+
+- Deployment steps above (yours).
+- After deployment: decide the Supabase plan (Free has no backups and may pause; see `docs/INDEPENDENT_SETUP.md` §8–9).
+- Optional: enable the GitHub Actions test workflow (`docs/ci/tests.yml`; not yet run on GitHub).
+- Optional: AI drafting (paid; needs your approval and a spend limit).
+- File uploads for synopses are not built (the form says so).

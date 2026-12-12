@@ -10,7 +10,10 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | How to apply the SQL migrations safely |
 | [docs/AI_ENGINE.md](docs/AI_ENGINE.md) | Thesis Production AI engine, configuration, cost |
 | [docs/TESTING.md](docs/TESTING.md) | Test suites and how to run them |
-| [docs/DEPLOY_TERMUX.md](docs/DEPLOY_TERMUX.md) | **Step-by-step deployment from Android/Termux** |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | **Start here: state, evidence, your next steps** |
+| [docs/DEPLOY_BROWSER.md](docs/DEPLOY_BROWSER.md) | **Step-by-step deployment from a browser (no Termux)** |
+| [docs/INDEPENDENT_SETUP.md](docs/INDEPENDENT_SETUP.md) | Setup from scratch, backups, recovery, costs, maintenance |
+| [docs/DEPLOY_TERMUX.md](docs/DEPLOY_TERMUX.md) | The few tasks that need a terminal (downloadable backup) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Environment, deployment checklist, known limitations, roadmap |
 | [OcuEd_PROJECT_LOG.md](OcuEd_PROJECT_LOG.md) | Development log and checkpoints |
 
