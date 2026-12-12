@@ -35,7 +35,16 @@
 .auth-message{font-size:12px;color:#176044;margin:10px 0 0;overflow-wrap:anywhere}
 .auth-message.error{color:#a12d2d}
 
+/* Phase 1: shared status messages (hidden until a state class is set) */
+.status-msg{display:none;padding:12px;border-radius:9px;margin-top:13px;font-size:13px;overflow-wrap:anywhere}
+.status-msg.is-info,.status-msg.is-success,.status-msg.is-error{display:block}
+.status-msg.is-info{background:#fff8e8;color:#735d2d}
+.status-msg.is-success{background:#e8f6f0;color:#176044}
+.status-msg.is-error{background:#fff0f0;color:#8b2525}
+.service-banner{position:sticky;top:0;z-index:30;margin:0;border-radius:0;text-align:center}
+
 </style></head><body>
+<div id="serviceBanner" class="status-msg service-banner" role="alert"></div>
 <section class="welcome-screen" id="welcomeScreen" aria-label="Welcome to OcuEd">
   <div class="welcome-card">
     <div class="welcome-copy">
@@ -116,10 +125,67 @@
 const SUPABASE_URL = "https://lnmkirecnigsybzbcqeg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eiZmqNcB0rQ-lFw_YWH9KA_U6Sqw0mM";
 
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+/* ---------- Phase 1 shared helpers ---------- */
+
+// Show a message in a status element. type: 'info' | 'success' | 'error'; falsy type hides it.
+function setStatus(el, type, text) {
+  if (!el) return;
+  el.classList.add('status-msg');
+  el.classList.remove('is-info', 'is-success', 'is-error');
+  el.textContent = text || '';
+  if (type) el.classList.add('is-' + type);
+}
+
+// Convert Supabase / network errors into readable messages.
+function friendlyError(error, fallback = 'Something went wrong. Please try again.') {
+  const msg = String((error && (error.message || error.error_description)) || '');
+  const code = error && error.code;
+  if ((typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      /failed to fetch|networkerror|load failed|network request failed/i.test(msg)) {
+    return 'Network problem. Please check your internet connection and try again.';
+  }
+  if (code === '42501' || /row-level security|permission denied/i.test(msg)) {
+    return 'You do not have permission to perform this action.';
+  }
+  if (['23502', '23514', '22P02'].includes(code)) {
+    return 'Some of the information entered is not valid. Please check and try again.';
+  }
+  return msg || fallback;
+}
+
+// Disable a button and show busy text while an async task runs; always restores it.
+async function withBusy(button, busyText, fn) {
+  if (!button) return fn();
+  if (button.dataset.busy === '1') return undefined; // ignore double submits
+  const originalText = button.textContent;
+  button.dataset.busy = '1';
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  if (busyText) button.textContent = busyText;
+  try {
+    return await fn();
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+    button.removeAttribute('aria-busy');
+    delete button.dataset.busy;
+  }
+}
+
+/* ---------- Supabase client (guarded against CDN load failure) ---------- */
+
+const supabaseAvailable = !!(window.supabase && typeof window.supabase.createClient === 'function');
+const client = supabaseAvailable
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
+
+const SERVICE_UNAVAILABLE_MESSAGE =
+  'OcuEd services are temporarily unavailable. Please check your connection and refresh the page.';
+
+if (!supabaseAvailable) {
+  console.error('Supabase library failed to load; account features are disabled.');
+  setStatus(document.getElementById('serviceBanner'), 'error', SERVICE_UNAVAILABLE_MESSAGE);
+}
 
 const welcomeScreen = document.getElementById('welcomeScreen');
 const appShell = document.getElementById('appShell');
@@ -271,6 +337,10 @@ async function updateAuthInterface(user) {
 
 authForm.addEventListener('submit', async e => {
   e.preventDefault();
+  if (!client) {
+    showAuthMessage(SERVICE_UNAVAILABLE_MESSAGE, true);
+    return;
+  }
   showAuthMessage('Please wait…');
   authSubmit.disabled = true;
 
@@ -318,6 +388,7 @@ authForm.addEventListener('submit', async e => {
 });
 
 authLogout.addEventListener('click', async () => {
+  if (!client) return;
   const { error } = await client.auth.signOut();
   if (error) {
     showAuthMessage(error.message, true);
@@ -333,7 +404,7 @@ authLogout.addEventListener('click', async () => {
   showAuthMessage('You have been logged out.');
 });
 
-client.auth.onAuthStateChange((_event, session) => {
+if (client) client.auth.onAuthStateChange((_event, session) => {
   const user = session?.user || null;
   currentUser = user;
 
@@ -601,6 +672,10 @@ document.getElementById('adminRequestsList').addEventListener('submit', async e 
 showPage(location.hash.slice(1) || 'home');
 
 (async () => {
+  if (!client) {
+    showAuthMessage(SERVICE_UNAVAILABLE_MESSAGE, true);
+    return;
+  }
   const { data, error } = await client.auth.getSession();
   if (error) {
     showAuthMessage(error.message, true);
