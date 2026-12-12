@@ -43,6 +43,25 @@
 .status-msg.is-error{background:#fff0f0;color:#8b2525}
 .service-banner{position:sticky;top:0;z-index:30;margin:0;border-radius:0;text-align:center}
 
+/* Phase 1 Step 2: Admin Command Centre layout + mobile sidebar backdrop */
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.admin-stats .admin-stat-value{font-size:28px;font-weight:800;line-height:1.1;color:var(--navy);margin-top:4px}
+.admin-list{display:grid;gap:14px;margin-top:14px}
+.admin-request{display:grid;gap:14px}
+.admin-request-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.admin-request-head h3{margin:0;font-size:17px;color:var(--navy);overflow-wrap:anywhere}
+.admin-badge{font-size:11px;font-weight:700;text-transform:capitalize;background:#e8f6f3;color:#14776f;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.admin-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.admin-meta div{min-width:0}
+.admin-meta .wide{grid-column:1/-1}
+.admin-meta dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.admin-meta dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
+.admin-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 12px;align-items:end;padding-top:14px;border-top:1px solid var(--line)}
+.admin-form label{display:flex;flex-direction:column;gap:6px}
+.sidebar-backdrop{display:none}
+@media(max-width:650px){.admin-stats{gap:8px}.admin-stats .card{padding:12px 10px}.admin-stats .card h3{font-size:12px;margin:0}.admin-stats .admin-stat-value{font-size:22px}.admin-request{padding:15px}.admin-meta{grid-template-columns:1fr;gap:8px}.admin-form{grid-template-columns:1fr 1fr}.admin-form .btn{grid-column:1/-1;width:100%;padding:13px}.sidebar.open+.sidebar-backdrop{display:block;position:fixed;inset:0;background:#102b3f66;z-index:9}}
+@media(max-width:380px){.admin-form{grid-template-columns:1fr}}
+
 </style></head><body>
 <div id="serviceBanner" class="status-msg service-banner" role="alert"></div>
 <section class="welcome-screen" id="welcomeScreen" aria-label="Welcome to OcuEd">
@@ -88,6 +107,7 @@
 </section>
 <div class="app-shell" id="appShell">
 <aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><div class="nav-label">My account</div><nav class="menu"><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a><a href="#admin" data-page="admin" id="adminNav" style="display:none"><span class="ico">⚙️</span>Admin Command Centre</a></nav><div class="sidebar-note">Ophthalmology research support<br>One speciality. One simple place.</div></aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 <div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit">Submit request</a></div></header><main class="content">
 <section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
 <section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
@@ -105,15 +125,15 @@
     <div><h2>Admin Command Centre</h2><p>Manage students and thesis requests.</p></div>
     <button class="btn" id="adminRefresh" type="button">Refresh</button>
   </div>
-  <div class="grid">
-    <article class="card"><h3>Total Students</h3><p id="adminStudentCount">—</p></article>
-    <article class="card"><h3>Total Requests</h3><p id="adminRequestCount">—</p></article>
-    <article class="card"><h3>Pending Requests</h3><p id="adminPendingCount">—</p></article>
+  <div class="admin-stats">
+    <article class="card"><h3>Total Students</h3><p id="adminStudentCount" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Pending Requests</h3><p id="adminPendingCount" class="admin-stat-value">—</p></article>
   </div>
   <div class="section">
     <div class="section-head"><div><h2>Thesis Requests</h2><p>Review requests, quotations and progress.</p></div></div>
     <div id="adminMessage" class="empty">Administrator dashboard ready.</div>
-    <div id="adminRequestsList" style="display:grid;gap:14px;margin-top:14px"></div>
+    <div id="adminRequestsList" class="admin-list"></div>
   </div>
 </section>
 
@@ -277,7 +297,7 @@ function showPage(id) {
     a.classList.toggle('active', a.dataset.page === id)
   );
   document.getElementById('crumb').textContent = labels[id] || 'OcuEd';
-  sidebar.classList.remove('open');
+  setSidebarOpen(false);
   window.scrollTo(0, 0);
 }
 
@@ -291,9 +311,21 @@ links.forEach(a => a.addEventListener('click', e => {
   }
 }));
 
+// Mobile sidebar: toggle button, backdrop tap and Escape all use one function.
+function setSidebarOpen(open) {
+  sidebar.classList.toggle('open', open);
+  const toggle = document.getElementById('menuToggle');
+  if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+setSidebarOpen(false);
 document.getElementById('menuToggle').addEventListener('click', () =>
-  sidebar.classList.toggle('open')
+  setSidebarOpen(!sidebar.classList.contains('open'))
 );
+document.getElementById('sidebarBackdrop').addEventListener('click', () => setSidebarOpen(false));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sidebar.classList.contains('open')) setSidebarOpen(false);
+});
 
 function fillProfileForm(profile, user) {
   const form = document.getElementById('profileForm');
@@ -607,17 +639,22 @@ async function loadAdminDashboard() {
       ).join('');
 
       return `
-        <article class="panel">
-          <h3>${adminEscape(student.full_name || 'Student')}</h3>
-          <p><strong>Email:</strong> ${adminEscape(student.email)}</p>
-          <p><strong>Mobile:</strong> ${adminEscape(student.mobile)}</p>
-          <p><strong>College:</strong> ${adminEscape(student.college)}</p>
-          <p><strong>Service:</strong> ${adminEscape(r.service_type)}</p>
-          <p><strong>Topic:</strong> ${adminEscape(r.thesis_topic)}</p>
-          <p><strong>Requirements:</strong> ${adminEscape(r.requirements || 'None')}</p>
-          <p><strong>Deadline:</strong> ${adminEscape(r.deadline || 'Not specified')}</p>
-          <p><strong>Submitted:</strong> ${adminEscape(r.created_at || '')}</p>
-          <form class="adminRequestForm" data-id="${adminEscape(r.id)}" style="display:grid;gap:10px;margin-top:14px">
+        <article class="panel admin-request">
+          <div class="admin-request-head">
+            <h3>${adminEscape(student.full_name || 'Student')}</h3>
+            <span class="admin-badge">${adminEscape(String(r.status || 'no status').replace('_',' '))}</span>
+          </div>
+          <dl class="admin-meta">
+            <div><dt>Service</dt><dd>${adminEscape(r.service_type || '—')}</dd></div>
+            <div><dt>Deadline</dt><dd>${adminEscape(r.deadline || 'Not specified')}</dd></div>
+            <div class="wide"><dt>Topic</dt><dd>${adminEscape(r.thesis_topic || '—')}</dd></div>
+            <div class="wide"><dt>Requirements</dt><dd>${adminEscape(r.requirements || 'None')}</dd></div>
+            <div><dt>Email</dt><dd>${adminEscape(student.email || '—')}</dd></div>
+            <div><dt>Mobile</dt><dd>${adminEscape(student.mobile || '—')}</dd></div>
+            <div><dt>College</dt><dd>${adminEscape(student.college || '—')}</dd></div>
+            <div><dt>Submitted</dt><dd>${adminEscape(r.created_at || '—')}</dd></div>
+          </dl>
+          <form class="adminRequestForm admin-form" data-id="${adminEscape(r.id)}">
             <label>Status<select name="status">${options}</select></label>
             <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${r.quotation ?? ''}"></label>
             <button class="btn" type="submit">Save changes</button>
