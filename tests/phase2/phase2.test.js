@@ -11,8 +11,10 @@ const { JSDOM } = require(require.resolve('jsdom', { paths: [path.join(__dirname
 
 const file = process.argv[2] || path.join(__dirname, '../../index.html');
 const SRC = fs.readFileSync(file, 'utf8');
-const CDN = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
-if (!SRC.includes(CDN)) throw new Error('Supabase CDN tag not found');
+// The Supabase CDN <script> (pinned version + SRI) is replaced by the fake client below.
+const CDN_RE = /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/;
+const CDN = (SRC.match(CDN_RE) || [])[0];
+if (!CDN) throw new Error('Supabase CDN tag not found');
 
 const today = (() => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; })();
 const shift = days => { const d = new Date(); d.setDate(d.getDate() + days); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
@@ -83,7 +85,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       case 'thesis_updates': return r.visible_to_student && own(r.request_id);
       case 'thesis_messages': case 'payments': return own(r.request_id);
       case 'conferences': return r.published;
-      case 'quiz_questions': case 'digest_posts': return r.published && r.publish_date <= TODAY;
+      case 'quiz_questions': return false; // migration 002: answer keys are admin-only; students use the RPCs
+      case 'digest_posts': return r.published && r.publish_date <= TODAY;
     }
     return false;
   }
@@ -92,6 +95,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     if (table === 'thesis_messages' && op === 'insert') return row.sender_role === 'student' && row.sender_id === UID && !row.admin_read && own(row.request_id);
     if (table === 'thesis_requests' && op === 'insert') return row.student_id === UID;
     if (table === 'profiles' && op === 'update') return true;
+    if (table === 'profiles' && op === 'insert') return row.id === UID;
     return false;
   }
   function builder(table){
@@ -123,11 +127,13 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       const upd = q.ops.find(o => o[0] === 'update');
       if (upd) {
         if (!canWrite(table, 'update', upd[1])) return {data:null, error:null}; // RLS: silently 0 rows
-        rows.filter(r => visible(table, r) && match(r)).forEach(r => Object.assign(r, upd[1]));
-        return {data:null, error:null};
+        const hit = rows.filter(r => visible(table, r) && match(r));
+        hit.forEach(r => Object.assign(r, upd[1]));
+        return {data: q.ops.some(o => o[0] === 'select') ? hit.map(r => ({id: r.id})) : null, error:null};
       }
       if (q.ops.some(o => o[0] === 'delete')) {
         if (ROLE !== 'admin') return {data:null, error:null};
+        if (table === 'payments') return {data:null, error:{code:'42501', message:'Payment records cannot be deleted. Void the payment instead.'}};
         window.__db[table] = rows.filter(r => !match(r));
         return {data:null, error:null};
       }
@@ -158,10 +164,33 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
         const r = window.__db.thesis_requests.find(x => x.id === args.p_request_id && x.student_id === UID);
         if (!r) return {data:null, error:{code:'42501', message:'Request not found'}};
         if (r.status !== 'quoted') return {data:null, error:{code:'22023', message:'This request has no open quotation'}};
+        if (args.p_expected_quotation != null && Number(args.p_expected_quotation) !== Number(r.quotation))
+          return {data:null, error:{code:'22023', message:'The quotation has changed. Please reload the page and review the new amount.'}};
         r.status = args.p_accept ? 'accepted' : 'reviewing';
+        if (args.p_accept) r.quotation_accepted_amount = r.quotation;
         window.__db.thesis_messages.push({id:'n'+(++seq), request_id:r.id, sender_role:'student', sender_id:UID, kind: args.p_accept ? 'message' : 'change_request',
           body: args.p_accept ? 'Quotation accepted.' : 'Quotation declined.' + (args.p_note ? ' Reason: ' + args.p_note : ''), admin_read:false, created_at:new Date().toISOString()});
         return {data:r.status, error:null};
+      }
+      const released = q => q.published && q.publish_date <= TODAY;
+      if (name === 'ocued_released_quiz') {
+        if (window.__missing.includes('quiz_questions')) return {data:null, error:{code:'PGRST202', message:'Could not find the function'}};
+        const rows = window.__db.quiz_questions.filter(released).sort((a, b) => a.publish_date < b.publish_date ? 1 : -1)
+          .slice(0, args.p_limit || 5)
+          .map(({id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date}) => ({id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date}));
+        return {data: rows, error:null};
+      }
+      if (name === 'ocued_check_quiz_answer') {
+        const q = window.__db.quiz_questions.find(x => x.id === args.p_question_id && released(x));
+        if (!q) return {data:null, error:{code:'P0002', message:'This question is not available'}};
+        return {data:[{correct: args.p_answer === q.correct_option, correct_option: q.correct_option, explanation: q.explanation}], error:null};
+      }
+      if (name === 'ocued_void_payment') {
+        if (ROLE !== 'admin') return {data:null, error:{code:'42501', message:'Administrator access required'}};
+        const pm = window.__db.payments.find(x => x.id === args.p_payment_id && !x.voided_at);
+        if (!pm) return {data:null, error:{code:'P0002', message:'Payment not found or already voided'}};
+        pm.voided_at = new Date().toISOString(); pm.void_reason = args.p_reason;
+        return {data:null, error:null};
       }
       return {data:null, error:{message:'unknown rpc'}};
     },
@@ -324,8 +353,20 @@ async function load(role, hash = '', opts = {}) {
     check('payment inserted (rounded to paise)', pay && pay.amount === 16000.56 && pay.status === 'received' && pay.method === 'Bank transfer' && pay.request_id === 'r1', JSON.stringify(pay));
     check('outstanding recalculated (₹0)', p.text('#payOutstanding') === '₹0', p.text('#payOutstanding'));
     check('success message', /Payment recorded/.test(p.text('#payStatus')));
-    await p.click(p.$(`#payList [data-pay-delete="${pay.id}"]`));
-    check('payment deleted after confirm', !p.db().payments.some(x => x.id === pay.id) && p.text('#payOutstanding') === '₹16,000');
+    check('no Delete button for payments (append-only ledger)', !p.$('#payList [data-pay-delete]'));
+    p.w.__prompt = null;
+    await p.click(p.$(`#payList [data-pay-void="${pay.id}"]`));
+    check('void cancelled at prompt → nothing changed', !p.w.__calls.some(c => c.rpc === 'ocued_void_payment') && !pay.voided_at);
+    p.w.__prompt = 'x';
+    await p.click(p.$(`#payList [data-pay-void="${pay.id}"]`));
+    check('void without a real reason rejected', /at least 3 characters/.test(p.text('#payStatus')) && !p.w.__calls.some(c => c.rpc === 'ocued_void_payment'));
+    p.w.__prompt = 'Duplicate entry';
+    await p.click(p.$(`#payList [data-pay-void="${pay.id}"]`));
+    const vc = p.w.__calls.find(c => c.rpc === 'ocued_void_payment');
+    check('void calls ocued_void_payment(id, reason)', vc && vc.args.p_payment_id === pay.id && vc.args.p_reason === 'Duplicate entry');
+    check('voided payment kept in history, excluded from totals', p.db().payments.some(x => x.id === pay.id) && p.text('#payOutstanding') === '₹16,000' && p.text('#payReceived') === '₹4,000', p.text('#payOutstanding'));
+    check('voided payment shows reason and has no Void button', /Reason: Duplicate entry/.test(p.text('#payList')) && !p.$(`#payList [data-pay-void="${pay.id}"]`));
+    check('netReceived ignores voided records', p.w.netReceived([{amount: 10, status: 'received'}, {amount: 5, status: 'received', voided_at: 'x'}, {amount: 3, status: 'refunded'}]) === 7);
   }
 
   // ---------------- Admin: content manager ----------------
@@ -410,7 +451,7 @@ async function load(role, hash = '', opts = {}) {
     p.w.__confirm = true;
     await p.click(p.$('#myRequests [data-quote-accept="r3"]'));
     const rpc = p.w.__calls.find(c => c.rpc === 'respond_to_quotation');
-    check('accept calls respond_to_quotation(r3, true)', rpc && rpc.args.p_request_id === 'r3' && rpc.args.p_accept === true);
+    check('accept calls respond_to_quotation(r3, true, expected 8000)', rpc && rpc.args.p_request_id === 'r3' && rpc.args.p_accept === true && rpc.args.p_expected_quotation === 8000, JSON.stringify(rpc && rpc.args));
     check('status now accepted and buttons gone', p.db().thesis_requests.find(r => r.id === 'r3').status === 'accepted' && !p.$('#myRequests [data-quote-accept]'));
     check('acceptance confirmation shown', /Quotation accepted/.test(p.text('#myRequestsStatus')));
 
@@ -539,6 +580,79 @@ async function load(role, hash = '', opts = {}) {
     await p.clickNav('updates');
     p.d.getElementById('authLogout').click(); await tick(80);
     check('logout clears the student request view', !p.$$('#myRequests .student-request').length && /Log in/.test(p.text('#myRequests')));
+  }
+
+  // ---------------- Migration 002 frontend hardening ----------------
+  console.log('\n[Shared-device privacy: logout and session end]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('profile');
+    check('profile form filled while signed in', p.$('#profileForm').elements.name.value === 'Asha Rao');
+    p.d.getElementById('authLogout').click(); await tick(80);
+    const pf = p.$('#profileForm').elements, rf = p.$('#requestForm').elements;
+    check('logout clears the profile form (name, mobile, college)', pf.name.value === '' && pf.phone.value === '' && pf.college.value === '', [pf.name.value, pf.phone.value, pf.college.value].join('|'));
+    check('logout clears the request form', rf.name.value === '' && rf.phone.value === '' && rf.university.value === '');
+    check('logout returns to the welcome screen', p.d.getElementById('welcomeScreen').style.display === 'flex');
+  }
+  {
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin');
+    check('admin data on screen before sign-out', p.$$('#adminRequestsList .admin-request').length === 4);
+    p.w.__authCb('SIGNED_OUT', null); await tick(80);
+    check('sign-out elsewhere (other tab / expiry) clears admin data', !p.$$('#adminRequestsList .admin-request').length && !p.$$('#adminStudentsList .admin-student').length && p.text('#adminStudentCount') === '—');
+    check('sign-out elsewhere hides admin navigation and shows welcome', p.$('#adminNav').style.display === 'none' && p.d.getElementById('welcomeScreen').style.display === 'flex' && /session has ended/i.test(p.text('#authMessage')));
+    check('admin page blocked after sign-out elsewhere', (await p.go('admin'), p.active()) === 'home');
+  }
+
+  console.log('\n[Profile save: missing row, read-only email]');
+  {
+    const p = await load('student');
+    p.db().profiles = p.db().profiles.filter(x => x.id !== 's1');
+    p.enter();
+    await p.clickNav('profile');
+    const f = p.$('#profileForm');
+    check('email fields are read-only (always the login email)', f.elements.email.readOnly && p.$('#requestForm').elements.email.readOnly);
+    f.elements.name.value = 'Asha New'; f.elements.phone.value = '999';
+    await p.submit(f);
+    const row = p.db().profiles.find(x => x.id === 's1');
+    check('profile row created when none existed (no false "saved")', row && row.full_name === 'Asha New' && /saved securely/.test(p.text('#profileSuccess')), JSON.stringify(row));
+    f.elements.name.value = '   ';
+    await p.submit(f);
+    check('blank name rejected before any request', /enter your full name/i.test(p.text('#profileSuccess')));
+  }
+
+  console.log('\n[Quiz answer keys never reach the browser]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.go('quiz');
+    check('quiz loaded through ocued_released_quiz RPC', p.w.__calls.some(c => c.rpc === 'ocued_released_quiz'));
+    check('no direct quiz_questions table query from student pages', p.calls('quiz_questions').length === 0);
+    check('no answer key or explanation in page before answering', !/Trochlear/.test(p.$('#appShell').innerHTML) && !p.w.eval('quizRows').some(q => 'correct_option' in q || 'explanation' in q));
+    const form = p.$('#quizLive .live-quiz');
+    form.querySelector('input[value="B"]').checked = true;
+    await p.submit(form);
+    const cc = p.w.__calls.find(c => c.rpc === 'ocued_check_quiz_answer');
+    check('answer checked server-side with question id and choice', cc && cc.args.p_question_id === 'q1' && cc.args.p_answer === 'B');
+    check('explanation shown only after answering', /^Correct\. Trochlear/.test(p.text('#quizLive [data-qresult]')));
+  }
+
+  console.log('\n[Quotation changed while the student was looking]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('updates');
+    p.db().thesis_requests.find(r => r.id === 'r3').quotation = 9500; // admin revises in the meantime
+    await p.click(p.$('#myRequests [data-quote-accept="r3"]'));
+    check('stale acceptance refused with a clear message', /quotation has changed/i.test(p.text('#myRequestsStatus')) && p.db().thesis_requests.find(r => r.id === 'r3').status === 'quoted', p.text('#myRequestsStatus'));
+  }
+
+  console.log('\n[Supabase library integrity]');
+  {
+    check('supabase-js pinned to an exact version', /supabase-js@\d+\.\d+\.\d+\/dist\/umd\/supabase\.js/.test(CDN));
+    check('supabase-js loaded with Subresource Integrity', /integrity="sha384-[A-Za-z0-9+/=]{64}"/.test(CDN) && /crossorigin="anonymous"/.test(CDN));
   }
 
   console.log(`\nRESULT phase2: ${pass} passed, ${fail} failed`);

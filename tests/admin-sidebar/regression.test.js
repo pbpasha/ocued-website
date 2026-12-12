@@ -7,8 +7,9 @@ const { JSDOM } = require('jsdom');
 const [file, mode] = process.argv.slice(2);
 const isDraft = mode === 'draft';
 const SRC = fs.readFileSync(file, 'utf8');
-const CDN = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
-if (!SRC.includes(CDN)) throw new Error('Supabase CDN tag not found');
+// The Supabase CDN <script> (pinned version + SRI) is replaced by the fake client.
+const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
+if (!CDN) throw new Error('Supabase CDN tag not found');
 
 const SEVEN = [
   ['admin', 'Admin Common Interface'],
@@ -130,7 +131,12 @@ async function load(role, hash = '') {
       JSON.stringify(links.map(a => [a.dataset.page, a.querySelector('.nav-text').textContent])) === JSON.stringify(SEVEN));
     const asideLinks = [...p.d.querySelectorAll('#sidebar a[data-page]')].map(a => a.dataset.page);
     check('sidebar = brand + student group (9 links) + admin group (7 items)', JSON.stringify(asideLinks) === JSON.stringify(['home', ...STUDENT_NAV, ...SEVEN.map(x => x[0])]), asideLinks.join(','));
-    const base = require('fs').readFileSync(require('path').join(__dirname, '../../index_before_admin_sidebar.html'), 'utf8');
+    // Pre-sidebar index.html. The untracked backup exists only in the original Termux checkout;
+    // otherwise read the same file from git (commit 4b577a3, SHA-256 924c5e61…6a26c281).
+    const basePath = require('path').join(__dirname, '../../index_before_admin_sidebar.html');
+    const base = require('fs').existsSync(basePath)
+      ? require('fs').readFileSync(basePath, 'utf8')
+      : require('child_process').execFileSync('git', ['show', '4b577a3:index.html'], { cwd: __dirname, encoding: 'utf8' });
     const studentHtml = p.d.getElementById('studentNav').innerHTML;
     check('student links are byte-identical to the current index.html', base.includes(studentHtml.replace(/^<div class="nav-label">My account<\/div>/, '')));
     check('student group labelled "My account"', p.d.querySelector('#studentNav .nav-label')?.textContent === 'My account');

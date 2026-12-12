@@ -38,6 +38,7 @@
 /* Phase 1: shared status messages (hidden until a state class is set) */
 .status-msg{display:none;padding:12px;border-radius:9px;margin-top:13px;font-size:13px;overflow-wrap:anywhere}
 .status-msg.is-info,.status-msg.is-success,.status-msg.is-error{display:block}
+.item.voided h3{text-decoration:line-through;opacity:.7}
 .status-msg.is-info{background:#fff8e8;color:#735d2d}
 .status-msg.is-success{background:#e8f6f0;color:#176044}
 .status-msg.is-error{background:#fff0f0;color:#8b2525}
@@ -157,8 +158,8 @@
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 <div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit" id="topSubmitBtn">Submit request</a></div></header><main class="content">
 <section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
-<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
-<section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" required></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
+<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" readonly aria-describedby="profileEmailHint" placeholder="name@example.com"><span class="hint" id="profileEmailHint">Your login email. It cannot be changed here.</span></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
+<section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
@@ -320,7 +321,8 @@
 
 </main></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- supabase-js pinned to an exact version with Subresource Integrity (see docs/SECURITY.md, F12). -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 
 <script>
 const SUPABASE_URL = "https://lnmkirecnigsybzbcqeg.supabase.co";
@@ -380,8 +382,8 @@ async function withBusy(button, busyText, fn) {
 function isMissingTable(error) {
   if (!error) return false;
   const msg = String(error.message || '');
-  return ['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error.code) ||
-    /relation .* does not exist|could not find the (table|function)|schema cache/i.test(msg);
+  return ['42P01', '42883', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(error.code) ||
+    /relation .* does not exist|column .* does not exist|could not find the (table|function)|schema cache/i.test(msg);
 }
 
 // scrollIntoView is missing in some embedded browsers / test DOMs.
@@ -662,23 +664,17 @@ authLogout.addEventListener('click', async () => {
     showAuthMessage(error.message, true);
     return;
   }
-  currentUser = null;
-  isOcuEdAdmin = false;
-  applyNavRole();
-  resetSessionData();
-  authPassword.value = '';
-  appShell.classList.remove('entered');
-  welcomeScreen.style.display = 'flex';
-  showAuthMessage('You have been logged out.');
+  showSignedOut('You have been logged out.');
 });
 
 if (client) client.auth.onAuthStateChange((_event, session) => {
   const user = session?.user || null;
+  const hadUser = !!currentUser;
   currentUser = user;
 
   if (!user) {
-    isOcuEdAdmin = false;
-    applyNavRole();
+    if (hadUser) showSignedOut('Your session has ended. Please log in again.');
+    else { isOcuEdAdmin = false; applyNavRole(); }
     return;
   }
 
@@ -713,11 +709,13 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
   };
 
   const message = document.getElementById('profileSuccess');
+  if (!profile.full_name) {
+    message.style.display = 'block';
+    message.textContent = 'Please enter your full name.';
+    return;
+  }
   await withBusy(form.querySelector('button'), 'Saving…', async () => {
-    const { error } = await client
-      .from('profiles')
-      .update(profile)
-      .eq('id', currentUser.id);
+    const error = await saveOwnProfile(profile);
 
     message.style.display = 'block';
     if (error) {
@@ -728,6 +726,17 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
     message.textContent = 'Your profile has been saved securely.';
   });
 });
+
+// Update the signed-in user's profile row; create it if it does not exist yet.
+// (An UPDATE that matches no row is not an error in PostgREST, so check the result.)
+// Returns null on success or the Supabase error.
+async function saveOwnProfile(profile) {
+  const upd = await client.from('profiles').update(profile).eq('id', currentUser.id).select('id');
+  if (upd.error) return upd.error;
+  if (upd.data && upd.data.length) return null;
+  const ins = await client.from('profiles').insert({ id: currentUser.id, ...profile });
+  return ins.error || null;
+}
 
 document.getElementById('requestForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -780,12 +789,8 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 
   try {
-    const profileResult = await client
-      .from('profiles')
-      .update(profile)
-      .eq('id', currentUser.id);
-
-    if (profileResult.error) throw profileResult.error;
+    const profileError = await saveOwnProfile(profile);
+    if (profileError) throw profileError;
 
     const { error } = await client
       .from('thesis_requests')
@@ -910,7 +915,7 @@ const byId = id => document.getElementById(id);
 const esc = adminEscape;
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
-const SETUP_HINT = 'Database setup incomplete: run supabase/migrations/20261212_001_command_centre.sql in the Supabase SQL Editor.';
+const SETUP_HINT = 'Database setup incomplete: run supabase/migrations/20261212_001_command_centre.sql and the later migrations in supabase/migrations/, in order, in the Supabase SQL Editor (see docs/MIGRATIONS.md).';
 const ACCEPTED_STATUSES = ['accepted', 'in_progress', 'completed'];
 
 function errText(error) { return isMissingTable(error) ? SETUP_HINT : friendlyError(error); }
@@ -938,9 +943,10 @@ function statusLabel(s) { return String(s || 'no status').replace(/_/g, ' '); }
 function trunc(t, n) { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 function textOrNull(v) { const t = String(v ?? '').trim(); return t ? t : null; }
 function pct(v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }
-// Net amount received: received minus refunded; pending is not counted.
+// Net amount received: received minus refunded; pending and voided records are not counted.
 function netReceived(list) {
-  return list.reduce((sum, p) => sum + (p.status === 'received' ? Number(p.amount) : p.status === 'refunded' ? -Number(p.amount) : 0), 0);
+  return list.reduce((sum, p) => p.voided_at ? sum
+    : sum + (p.status === 'received' ? Number(p.amount) : p.status === 'refunded' ? -Number(p.amount) : 0), 0);
 }
 function groupBy(rows, key) {
   const map = new Map();
@@ -973,12 +979,41 @@ function onPageShown(id) {
   if (table) return run(() => cmLoad(table));
 }
 
+// Clears every piece of personal or admin data left in the page, so the next person
+// using a shared device sees nothing from the previous session.
 function resetSessionData() {
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
+  lastProfile = null;
   byId('myRequests').innerHTML = '<div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div>';
   setStatus(byId('myRequestsStatus'), null);
+  for (const id of ['profileForm', 'requestForm', 'atUpdateForm', 'atMessageForm', 'payForm']) {
+    const f = byId(id); if (f) f.reset();
+  }
+  for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
+  for (const id of ['adminRequestsList', 'adminStudentsList', 'atUpdates', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace']) {
+    const el = byId(id); if (el) el.innerHTML = '';
+  }
+  for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
+    'payQuoted', 'payReceived', 'payOutstanding']) { const el = byId(id); if (el) el.textContent = '—'; }
+  const summary = byId('atSummary'); if (summary) summary.innerHTML = '';
+  const ws = byId('atWorkspace'); if (ws) ws.style.display = 'none';
+  if (typeof CM === 'object') for (const t of Object.keys(CM)) { CM[t].rows = []; const l = cmList(t); if (l) l.innerHTML = ''; }
+}
+
+// Shared sign-out UI: used by the Logout button and when the session ends elsewhere
+// (another tab, token expiry).
+function showSignedOut(message) {
+  currentUser = null;
+  isOcuEdAdmin = false;
+  applyNavRole();
+  resetSessionData();
+  authPassword.value = '';
+  authLogout.style.display = 'none';
+  appShell.classList.remove('entered');
+  welcomeScreen.style.display = 'flex';
+  showAuthMessage(message);
 }
 
 /* ---------- admin: shared data ---------- */
@@ -1006,7 +1041,7 @@ async function loadAdminExtras() {
   try {
     [m, p] = await Promise.all([
       client.from('thesis_messages').select('id,request_id').eq('sender_role', 'student').eq('admin_read', false),
-      client.from('payments').select('amount,status')
+      client.from('payments').select('amount,status,voided_at')
     ]);
   } catch (e) { m = p = { error: e }; }
   adminData.unread = new Map();
@@ -1305,12 +1340,13 @@ async function loadPayments() {
     </article>`).join('') : '<div class="empty">No quotations or payments yet.</div>';
 
   const reqMap = new Map(adminData.requests.map(r => [r.id, r]));
-  byId('payList').innerHTML = payments.length ? payments.map(p => `<article class="item">
-      <div class="item-head"><h3>${esc(fmtINR(p.amount))}</h3><span class="admin-badge${p.status === 'received' ? '' : ' draft'}">${esc(p.status)}</span></div>
+  byId('payList').innerHTML = payments.length ? payments.map(p => `<article class="item${p.voided_at ? ' voided' : ''}">
+      <div class="item-head"><h3>${esc(fmtINR(p.amount))}</h3><span class="admin-badge${p.status === 'received' && !p.voided_at ? '' : ' draft'}">${p.voided_at ? 'voided' : esc(p.status)}</span></div>
       <div class="meta">${esc([reqMap.get(p.request_id) ? requestLabel(reqMap.get(p.request_id)) : 'Unknown request',
         p.paid_on ? fmtDate(p.paid_on) : 'date not recorded', p.method, p.reference ? 'Ref ' + p.reference : ''].filter(Boolean).join(' · '))}</div>
       ${p.note ? `<p class="pre">${esc(p.note)}</p>` : ''}
-      <div class="row-actions"><button type="button" class="btn danger small" data-pay-delete="${esc(p.id)}">Delete</button></div>
+      ${p.voided_at ? `<div class="meta">Voided ${esc(fmtDateTime(p.voided_at))} · Reason: ${esc(p.void_reason || '')}</div>`
+        : `<div class="row-actions"><button type="button" class="btn danger small" data-pay-void="${esc(p.id)}">Void…</button></div>`}
     </article>`).join('') : '<div class="empty">No payments recorded yet.</div>';
 }
 
@@ -1338,14 +1374,23 @@ byId('payForm').addEventListener('submit', async e => {
 });
 
 byId('payList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-pay-delete]');
+  // Payments are never deleted (migration 002, F7): a mistaken record is voided with a reason,
+  // stays visible in the history and the audit log, and is excluded from totals.
+  const b = e.target.closest('[data-pay-void]');
   if (!b || !requireAdmin()) return;
-  if (!confirm('Delete this payment record? This cannot be undone.')) return;
   const st = byId('payStatus');
-  const { error } = await client.from('payments').delete().eq('id', b.dataset.payDelete);
-  if (error) return setStatus(st, 'error', 'Delete failed: ' + errText(error));
+  const reason = prompt('Why is this payment being voided? (required, e.g. "duplicate entry")', '');
+  if (reason === null) return;
+  if (reason.trim().length < 3) return setStatus(st, 'error', 'Enter a reason of at least 3 characters to void a payment.');
+  let ok = false;
+  await withBusy(b, 'Voiding…', async () => {
+    const { error } = await client.rpc('ocued_void_payment', { p_payment_id: b.dataset.payVoid, p_reason: reason.trim() });
+    if (error) return setStatus(st, 'error', 'Void failed: ' + errText(error));
+    ok = true;
+  });
+  if (!ok) return;
   await loadPayments();
-  setStatus(st, 'success', 'Payment deleted.');
+  setStatus(st, 'success', 'Payment voided. It stays in the history and is no longer counted.');
 });
 
 /* ---------- admin: content manager (quiz, digest, conferences) ---------- */
@@ -1563,9 +1608,9 @@ async function loadPublicQuiz() {
   if (!client) return;
   const box = byId('quizLive'), demo = byId('quizDemo');
   const today = localISODate();
-  const { data, error } = await client.from('quiz_questions')
-    .select('id,question,option_a,option_b,option_c,option_d,correct_option,explanation,subspecialty,publish_date')
-    .eq('published', true).lte('publish_date', today).order('publish_date', { ascending: false }).limit(5);
+  // Answer keys never reach the browser before an answer is submitted: the RPC returns
+  // question text and options only (migration 002, finding F1).
+  const { data, error } = await client.rpc('ocued_released_quiz', { p_limit: 5 });
   if (error) console.error('Quiz load error:', error);
   quizRows = error ? [] : (data || []);
   demo.style.display = quizRows.length ? 'none' : '';
@@ -1580,7 +1625,7 @@ async function loadPublicQuiz() {
     </article>`).join('');
 }
 
-byId('quizLive').addEventListener('submit', e => {
+byId('quizLive').addEventListener('submit', async e => {
   const form = e.target.closest('.live-quiz');
   if (!form) return;
   e.preventDefault();
@@ -1589,9 +1634,13 @@ byId('quizLive').addEventListener('submit', e => {
   const v = new FormData(form).get('answer');
   if (!q) return;
   if (!v) return setStatus(out, 'error', 'Choose an answer first.');
-  const right = v === q.correct_option;
-  setStatus(out, right ? 'success' : 'error',
-    (right ? 'Correct. ' : `Not quite. The correct answer is ${q.correct_option}. `) + (q.explanation || ''));
+  await withBusy(form.querySelector('button[type="submit"]'), 'Checking…', async () => {
+    const { data, error } = await client.rpc('ocued_check_quiz_answer', { p_question_id: q.id, p_answer: v });
+    const res = Array.isArray(data) ? data[0] : data;
+    if (error || !res) return setStatus(out, 'error', 'Could not check your answer: ' + friendlyError(error, 'Please try again.'));
+    setStatus(out, res.correct ? 'success' : 'error',
+      (res.correct ? 'Correct. ' : `Not quite. The correct answer is ${res.correct_option}. `) + (res.explanation || ''));
+  });
 });
 
 async function loadDigest() {
@@ -1643,7 +1692,7 @@ async function loadMyRequests() {
         .in('request_id', ids).eq('visible_to_student', true).order('created_at', { ascending: false }),
       client.from('thesis_messages').select('id,request_id,sender_role,kind,body,created_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
-      client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note')
+      client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note,voided_at')
         .in('request_id', ids).order('created_at', { ascending: true })
     ]);
   } catch (e) { u = m = p = { error: e }; }
@@ -1673,7 +1722,7 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
       <div><dt>Quotation</dt><dd>${showQuote ? esc(fmtINR(q)) : 'Not yet quoted'}</dd></div>
     </dl>
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
-      <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}">Decline / ask for changes</button></div></div>` : ''}
+      <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
     <div>
       <h4 class="subhead">Progress</h4>
       ${latest ? `<div class="meta">${esc(STAGES[latest.stage] || latest.stage)} · ${pct(latest.progress)}%</div>
@@ -1683,7 +1732,7 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
     </div>
     ${payments.length ? `<div><h4 class="subhead">Payments</h4>
       <div class="meta">Received ${esc(fmtINR(got))}${q != null ? ' · Balance ' + esc(fmtINR(Math.max(0, q - got))) : ''}</div>
-      <div class="stack" style="margin-top:8px">${payments.map(pm => `<div class="meta">${esc([fmtINR(pm.amount), pm.status, pm.paid_on ? fmtDate(pm.paid_on) : 'date not recorded', pm.method, pm.reference ? 'Ref ' + pm.reference : ''].filter(Boolean).join(' · '))}${pm.note ? '<br>' + esc(pm.note) : ''}</div>`).join('')}</div></div>` : ''}
+      <div class="stack" style="margin-top:8px">${payments.map(pm => `<div class="meta">${esc([fmtINR(pm.amount), pm.voided_at ? 'voided' : pm.status, pm.paid_on ? fmtDate(pm.paid_on) : 'date not recorded', pm.method, pm.reference ? 'Ref ' + pm.reference : ''].filter(Boolean).join(' · '))}${pm.note ? '<br>' + esc(pm.note) : ''}</div>`).join('')}</div></div>` : ''}
     ${canMessage ? `<div><h4 class="subhead">Messages</h4><div class="thread">${renderThread(messages)}</div>
       <form class="student-message-form stack" data-request="${id}" style="margin-top:10px">
         <div class="field"><label>Type</label><select name="kind"><option value="message">Message / question</option><option value="change_request">Change request</option></select></div>
@@ -1725,14 +1774,17 @@ byId('myRequests').addEventListener('click', async e => {
   const requestId = b.dataset.quoteAccept || b.dataset.quoteDecline;
   let note = null;
   if (accept) {
-    if (!confirm('Accept this quotation? The OcuEd team will contact you about the next steps and payment.')) return;
+    if (!confirm(`Accept this quotation of ${fmtINR(b.dataset.quoteAmount)}? The OcuEd team will contact you about the next steps and payment.`)) return;
   } else {
     note = prompt('Tell us what you would like changed (optional):', '');
     if (note === null) return;
   }
   let ok = false;
   await withBusy(b, accept ? 'Accepting…' : 'Sending…', async () => {
-    const { error } = await client.rpc('respond_to_quotation', { p_request_id: requestId, p_accept: accept, p_note: textOrNull(note) });
+    // p_expected_quotation: the amount the student saw. The server rejects the response if the
+    // quotation changed in the meantime (migration 002, finding F5).
+    const expected = b.dataset.quoteAmount !== undefined && b.dataset.quoteAmount !== '' ? Number(b.dataset.quoteAmount) : null;
+    const { error } = await client.rpc('respond_to_quotation', { p_request_id: requestId, p_accept: accept, p_note: textOrNull(note), p_expected_quotation: expected });
     if (error) return setStatus(st, 'error', (accept ? 'Could not accept the quotation: ' : 'Could not send your response: ') + friendlyError(error));
     ok = true;
   });
