@@ -250,7 +250,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     from: builder,
     functions: { invoke: async (fn, opts) => {
       window.__calls.push({fn, body: opts && opts.body});
-      if (window.__fnError) return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{json: async () => ({error: window.__fnError})}}};
+      if (window.__fnError) return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{status:500, json: async () => ({error: window.__fnError})}}};
+      if (window.__fnStatus) return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{status: window.__fnStatus, json: async () => ({code:'NOT_FOUND', message:'Requested function was not found'})}}};
       if (ROLE !== 'admin') return {data:null, error:{message:'Edge Function returned a non-2xx status code', context:{json: async () => ({error:'Administrator access required.'})}}};
       const row = prodPrepare({stage_id: opts.body.stage_id, source:'ai', content: window.__aiText || 'AI draft [citation needed]\\n## For the reviewer\\n- assumptions', ai_provider:'anthropic', ai_model:'claude-opus-5-5', validation:{validated:false, checks:['1 placeholder(s) must be resolved by a human before approval.']}});
       row.id = 'n' + (++seq); row.created_at = new Date(Date.now() + seq * 1000).toISOString();
@@ -795,6 +796,13 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(p.$('#prodAiForm')); await tick(80);
     check('AI function error message shown', /ANTHROPIC_API_KEY is not set/.test(p.text('#prodStageStatus')));
     p.w.__fnError = undefined;
+    p.w.__fnStatus = 404;
+    await p.submit(p.$('#prodAiForm')); await tick(80);
+    check('function not deployed -> clear message', /not deployed yet/.test(p.text('#prodStageStatus')), p.text('#prodStageStatus'));
+    p.w.__fnStatus = 401;
+    await p.submit(p.$('#prodAiForm')); await tick(80);
+    check('gateway rejects login -> Verify JWT hint', /Verify JWT/.test(p.text('#prodStageStatus')));
+    p.w.__fnStatus = undefined;
 
     // references
     p.$('#prodRefCitation').value = 'Smith J. Cataract outcomes. Ophthalmology. 2020;127:1-9.';

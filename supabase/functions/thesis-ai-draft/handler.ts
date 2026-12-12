@@ -21,9 +21,29 @@ export interface DbClient {
 }
 export interface Deps {
   env: { get(name: string): string | undefined };
-  createUserClient(authHeader: string): DbClient;
+  createUserClient(authHeader: string, supabaseUrl: string, publishableKey: string): DbClient;
   getProvider(env: Deps['env']): AIProvider;
   log?: (...args: unknown[]) => void;
+}
+
+// The browser-safe project key used to talk to Supabase as the caller.
+// Supabase provides SUPABASE_ANON_KEY (legacy) or SUPABASE_PUBLISHABLE_KEYS (JSON, new API keys);
+// OCUED_SUPABASE_PUBLISHABLE_KEY can be set by hand if neither is present. Never a secret/service key.
+export function publishableKey(env: Deps['env']): string | null {
+  const legacy = env.get('SUPABASE_ANON_KEY');
+  if (legacy) return legacy;
+  const keys = env.get('SUPABASE_PUBLISHABLE_KEYS');
+  if (keys) {
+    try {
+      const parsed = JSON.parse(keys);
+      if (typeof parsed === 'string') return parsed;
+      if (parsed && typeof parsed === 'object') {
+        const v = (parsed as Record<string, unknown>).default ?? Object.values(parsed)[0];
+        if (typeof v === 'string' && v) return v;
+      }
+    } catch { if (keys.startsWith('sb_publishable_')) return keys; }
+  }
+  return env.get('OCUED_SUPABASE_PUBLISHABLE_KEY') || null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,11 +68,20 @@ export async function handleDraftRequest(req: Request, deps: Deps): Promise<Resp
 
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed' });
-  if (origin && allowed.length && !allowed.includes(origin)) return json(403, { error: 'Origin not allowed' });
+  // Browsers always send Origin: only listed sites may call this function (fail closed when unset).
+  if (origin && !allowed.includes(origin)) {
+    return json(403, { error: allowed.length ? 'Origin not allowed.' : 'OCUED_ALLOWED_ORIGINS is not configured for this function.' });
+  }
 
   const auth = req.headers.get('authorization') || '';
   if (!/^Bearer\s+\S+/.test(auth)) return json(401, { error: 'Sign in as an OcuEd administrator.' });
-  const db = deps.createUserClient(auth);
+  const supabaseUrl = deps.env.get('SUPABASE_URL');
+  const key = publishableKey(deps.env);
+  if (!supabaseUrl || !key) {
+    log('missing SUPABASE_URL or publishable key');
+    return json(503, { error: 'The function is missing its Supabase configuration (see docs/AI_ENGINE.md).', kind: 'config' });
+  }
+  const db = deps.createUserClient(auth, supabaseUrl, key);
 
   const admin = await db.rpc('is_ocued_admin');
   if (admin.error || admin.data !== true) return json(403, { error: 'Administrator access required.' });

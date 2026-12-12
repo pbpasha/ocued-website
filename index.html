@@ -1380,7 +1380,13 @@ function prodBusy(fn) {
 }
 
 async function prodFunctionError(error) {
-  try { const body = await error.context.json(); if (body && body.error) return body.error; } catch (_) { /* not JSON */ }
+  const status = error && error.context && error.context.status;
+  let body = null;
+  try { body = await error.context.json(); } catch (_) { /* not JSON */ }
+  if (body && body.error) return body.error;               // message from the function itself
+  if (status === 404) return 'The AI draft function (thesis-ai-draft) is not deployed yet. Write this version manually for now.';
+  if (status === 401) return 'Supabase rejected your login for the AI function. Log out and in again; if it continues, see "Verify JWT" in docs/DEPLOY_TERMUX.md.';
+  if (status === 546 || status === 504) return 'The AI draft took too long and was stopped. Narrow the brief and try again.';
   return friendlyError(error, 'The AI draft service is not available. Check that the thesis-ai-draft function is deployed.');
 }
 

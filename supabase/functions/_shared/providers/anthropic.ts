@@ -2,8 +2,11 @@
 // Configuration (Supabase Edge Function secrets, never in the repository):
 //   ANTHROPIC_API_KEY  required
 //   OCUED_AI_MODEL     optional, default "claude-opus-5-5"
-//   OCUED_AI_EFFORT    optional: low | medium | high | xhigh | max (default "high";
-//                      Claude Opus 5.5's own default is "medium", so it is set explicitly)
+//   OCUED_AI_EFFORT    optional: low | medium | high | xhigh | max (default "medium", which is
+//                      also Claude Opus 5.5's own default; "high" gives deeper drafts but takes
+//                      longer and may exceed the Edge Function time limit on the free plan)
+//   OCUED_AI_TIMEOUT_MS optional: give up on the AI call after this many ms (default 140000,
+//                      under the free plan's 150 s wall-clock limit; raise it on paid plans)
 import Anthropic from '@anthropic-ai/sdk';
 import { type AIProvider, type DraftRequest, type DraftResult, ProviderError } from '../thesis_production.ts';
 
@@ -15,8 +18,10 @@ export function createAnthropicProvider(env: { get(name: string): string | undef
   if (!apiKey) throw new ProviderError('ANTHROPIC_API_KEY is not configured for this function.', 'config');
   const model = env.get('OCUED_AI_MODEL') || 'claude-opus-5-5';
   const effortSetting = env.get('OCUED_AI_EFFORT') as Effort | undefined;
-  const effort: Effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : 'high';
-  const client = new Anthropic({ apiKey });
+  const effort: Effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : 'medium';
+  const timeoutMs = Number(env.get('OCUED_AI_TIMEOUT_MS')) > 0 ? Number(env.get('OCUED_AI_TIMEOUT_MS')) : 140000;
+  // No automatic retries: a retried long request would overrun the function's time limit.
+  const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries: 0 });
 
   return {
     name: 'anthropic',
@@ -38,6 +43,7 @@ export function createAnthropicProvider(env: { get(name: string): string | undef
       try {
         message = await stream.finalMessage();
       } catch (error) {
+        if (error instanceof Anthropic.APIConnectionTimeoutError) throw new ProviderError('The AI draft took too long. Narrow the brief or set a lower OCUED_AI_EFFORT, then try again.', 'upstream');
         if (error instanceof Anthropic.AuthenticationError) throw new ProviderError('The AI provider rejected the configured API key.', 'config');
         if (error instanceof Anthropic.RateLimitError) throw new ProviderError('The AI provider is rate limiting requests. Try again shortly.', 'upstream');
         if (error instanceof Anthropic.APIError) throw new ProviderError(`AI provider error (${error.status ?? 'network'}).`, 'upstream');

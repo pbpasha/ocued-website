@@ -3,7 +3,7 @@
 // These are UNIT tests with fakes. They do not call any AI provider and do not test database security
 // (that is tests/rls/run_rls_tests.sh, against a real PostgreSQL).
 import { STAGES, buildDraftPrompt, validateDraft, ProviderError, SYSTEM_PROMPT } from '../../supabase/functions/_shared/thesis_production.ts';
-import { handleDraftRequest } from '../../supabase/functions/thesis-ai-draft/handler.ts';
+import { handleDraftRequest, publishableKey } from '../../supabase/functions/thesis-ai-draft/handler.ts';
 
 let pass = 0, fail = 0;
 function check(name, cond, detail = '') {
@@ -89,15 +89,16 @@ function makeProvider(impl) {
   return prov;
 }
 const okProvider = () => makeProvider(() => ({ text: 'Draft [citation needed]\n## For the reviewer\n- x', provider: 'fake', model: 'fake-1', stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 2 } }));
-function env(vars = {}) { const m = { OCUED_ALLOWED_ORIGINS: 'https://ocued.example', ...vars }; return { get: k => m[k] }; }
-async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://ocued.example', body = { stage_id: STAGE_ID }, db = makeDb(), provider = okProvider() } = {}) {
+function env(vars = {}) { const m = { OCUED_ALLOWED_ORIGINS: 'https://ocued.example', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon-key', ...vars }; return { get: k => m[k] }; }
+async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://ocued.example', body = { stage_id: STAGE_ID }, db = makeDb(), provider = okProvider(), envVars = {} } = {}) {
   const headers = { 'content-type': 'application/json' };
   if (auth) headers.authorization = auth;
   if (origin) headers.origin = origin;
   const req = new Request('https://fn.example/thesis-ai-draft', { method, headers, body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
-  const res = await handleDraftRequest(req, { env: env(), createUserClient: () => db, getProvider: () => provider, log: () => {} });
+  const clientArgs = [];
+  const res = await handleDraftRequest(req, { env: env(envVars), createUserClient: (...a) => { clientArgs.push(a); return db; }, getProvider: () => provider, log: () => {} });
   let json = null; try { json = await res.clone().json(); } catch {}
-  return { res, json, db, provider };
+  return { res, json, db, provider, clientArgs };
 }
 
 {
@@ -136,6 +137,19 @@ async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://oc
   check('admin checked before provider', r.db.calls.rpc[0] === 'is_ocued_admin');
 }
 { const r = await call({ db: makeDb({ insertError: { message: 'rls' } }) }); check('insert failure -> 500', r.res.status === 500); }
+
+{ const r = await call({ envVars: { OCUED_ALLOWED_ORIGINS: undefined } }); check('browser origin refused when OCUED_ALLOWED_ORIGINS unset (fail closed)', r.res.status === 403 && /not configured/.test(r.json.error) && r.provider.calls.length === 0); }
+{ const r = await call({ origin: null, envVars: { OCUED_ALLOWED_ORIGINS: undefined } }); check('server-to-server call (no Origin) still needs admin JWT and works', r.res.status === 200); }
+{ const r = await call({ envVars: { SUPABASE_ANON_KEY: undefined } }); check('missing Supabase key -> 503 config, no DB or AI call', r.res.status === 503 && r.json.kind === 'config' && r.clientArgs.length === 0 && r.provider.calls.length === 0); }
+{ const r = await call(); check('user client gets caller JWT, project URL and publishable key (never a service key)', JSON.stringify(r.clientArgs[0]) === JSON.stringify(['Bearer tok', 'https://x.supabase.co', 'anon-key'])); }
+{
+  const e = o => ({ get: k => o[k] });
+  check('publishableKey: legacy anon key first', publishableKey(e({ SUPABASE_ANON_KEY: 'a', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_x"}' })) === 'a');
+  check('publishableKey: SUPABASE_PUBLISHABLE_KEYS JSON default', publishableKey(e({ SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_x"}' })) === 'sb_publishable_x');
+  check('publishableKey: plain sb_publishable_ value', publishableKey(e({ SUPABASE_PUBLISHABLE_KEYS: 'sb_publishable_y' })) === 'sb_publishable_y');
+  check('publishableKey: manual OCUED_SUPABASE_PUBLISHABLE_KEY fallback', publishableKey(e({ OCUED_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_z' })) === 'sb_publishable_z');
+  check('publishableKey: never falls back to a service/secret key', publishableKey(e({ SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_s"}' })) === null);
+}
 
 console.log(`RESULT production_core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
