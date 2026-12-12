@@ -59,9 +59,56 @@
 .admin-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 12px;align-items:end;padding-top:14px;border-top:1px solid var(--line)}
 .admin-form label{display:flex;flex-direction:column;gap:6px}
 .sidebar-backdrop{display:none}
+
+/* Admin sidebar (seven items) + admin Coming Soon pages */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}
+.nav-group{display:flex;flex-direction:column;gap:6px}
+.admin-nav-group{flex-direction:column;gap:6px}
+.nav-group .nav-label,.admin-nav-group .nav-label{padding-bottom:3px}
+.admin-nav-group .nav-text{flex:1;min-width:0;line-height:1.3}
+.soon-tag{flex:none;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:#ffffff1f;color:#9fc4ce;border-radius:20px;padding:2px 8px}
+.soon-list{margin:12px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.module-card{background:white;border:1px solid var(--line);border-radius:12px;padding:15px}
+.module-card h3{display:flex;gap:8px;align-items:baseline;font-size:15px;color:var(--navy);margin:0 0 4px}
+.module-num{flex:none;font-size:11px;font-weight:800;color:var(--teal)}
+.module-card .tag{margin-top:9px}
+@media(max-width:650px){.sidebar{padding-bottom:32px}.module-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.admin-stats{gap:8px}.admin-stats .card{padding:12px 10px}.admin-stats .card h3{font-size:12px;margin:0}.admin-stats .admin-stat-value{font-size:22px}.admin-request{padding:15px}.admin-meta{grid-template-columns:1fr;gap:8px}.admin-form{grid-template-columns:1fr 1fr}.admin-form .btn{grid-column:1/-1;width:100%;padding:13px}.sidebar.open+.sidebar-backdrop{display:block;position:fixed;inset:0;background:#102b3f66;z-index:9}}
 @media(max-width:380px){.admin-form{grid-template-columns:1fr}}
 
+/* Phase 2: admin tools, messaging, progress, published content */
+.admin-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}
+.toolbar .field{flex:1 1 180px;min-width:0}
+.btn.small{padding:7px 12px;font-size:12px}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.danger{background:#a12d2d}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.item-list{display:grid;gap:12px;margin-top:14px}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;display:grid;gap:9px;min-width:0}
+.item-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.item-head h3{margin:0;font-size:16px;color:var(--navy);overflow-wrap:anywhere}
+.item .meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.admin-badge.draft{background:#f1f3f5;color:#5b6872}
+.admin-badge.alert{background:#fff1dc;color:#8a5a12}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:14px}
+.thread{display:grid;gap:8px;max-height:440px;overflow-y:auto;padding:4px 0}
+.bubble{padding:10px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.bubble.student{background:#eef4f7;justify-self:start}
+.bubble.admin{background:#e8f6f3;justify-self:end}
+.bubble.change_request{border-left:4px solid #c98a1a}
+.bubble small{display:block;color:var(--muted);font-size:11px;margin-top:4px;white-space:normal}
+.progress{height:10px;background:#e7eef1;border-radius:10px;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--teal)}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.subhead{font-size:15px;color:var(--navy);margin:0 0 10px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.check input{width:auto}
+.stack{display:grid;gap:10px}
+@media(max-width:850px){.two-col{grid-template-columns:1fr}}
+@media(max-width:650px){.toolbar .field{flex-basis:100%}.bubble{max-width:100%}}
 </style></head><body>
 <div id="serviceBanner" class="status-msg service-banner" role="alert"></div>
 <section class="welcome-screen" id="welcomeScreen" aria-label="Welcome to OcuEd">
@@ -106,19 +153,19 @@
   </div>
 </section>
 <div class="app-shell" id="appShell">
-<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><div class="nav-label">My account</div><nav class="menu"><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a><a href="#admin" data-page="admin" id="adminNav" style="display:none"><span class="ico">⚙️</span>Admin Command Centre</a></nav><div class="sidebar-note">Ophthalmology research support<br>One speciality. One simple place.</div></aside>
+<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><nav class="menu" aria-label="Main navigation"><div class="nav-group" id="studentNav"><div class="nav-label">My account</div><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></div><div class="admin-nav-group" id="adminNav" style="display:none"><div class="nav-label">Administration</div><a href="#admin" data-page="admin"><span class="ico">⚙️</span><span class="nav-text">Admin Common Interface</span></a><a href="#admin-quiz" data-page="admin-quiz"><span class="ico">🧠</span><span class="nav-text">Add Daily Quiz</span></a><a href="#admin-digest" data-page="admin-digest"><span class="ico">📰</span><span class="nav-text">Daily Digest</span></a><a href="#admin-thesis" data-page="admin-thesis"><span class="ico">🗂️</span><span class="nav-text">Update Thesis</span></a><a href="#admin-production" data-page="admin-production"><span class="ico">🛠️</span><span class="nav-text">Thesis Production — AI / Manual</span><span class="soon-tag">Soon</span></a><a href="#admin-payments" data-page="admin-payments"><span class="ico">💳</span><span class="nav-text">Payments</span></a><a href="#admin-conferences" data-page="admin-conferences"><span class="ico">📅</span><span class="nav-text">Update Conferences</span></a></div></nav></aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
-<div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit">Submit request</a></div></header><main class="content">
+<div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit" id="topSubmitBtn">Submit request</a></div></header><main class="content">
 <section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
 <section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
 <section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" required></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
-<section class="page" id="updates"><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div class="panel"><div class="empty">Your thesis updates will appear here after student accounts and the admin dashboard are connected. You will be able to view quotation status, payment confirmation, work progress and shared deliverables.</div></div></section>
-<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div class="panel"><div class="empty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
+<section class="page" id="updates"><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
+<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
-<section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Sample question</span></div><div class="panel"><div class="eyebrow" style="color:var(--teal)">Cornea · Demonstration</div><h3 style="color:var(--navy);margin:8px 0">Which layer of the cornea is primarily responsible for maintaining corneal deturgescence?</h3><form id="quizForm"><div style="display:grid;gap:10px;margin:16px 0"><label><input type="radio" name="answer" value="A" required style="width:auto"> A. Epithelium</label><label><input type="radio" name="answer" value="B" style="width:auto"> B. Bowman layer</label><label><input type="radio" name="answer" value="C" style="width:auto"> C. Endothelium</label><label><input type="radio" name="answer" value="D" style="width:auto"> D. Descemet membrane</label></div><button class="btn" type="submit">Check answer</button></form><div class="success" id="quizResult"></div><p class="hint" style="margin-top:12px">This is a demonstration question. Published quizzes will include references and explanations.</p></div></section>
+<section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Sample question</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel" id="quizDemo"><div class="eyebrow" style="color:var(--teal)">Cornea · Demonstration</div><h3 style="color:var(--navy);margin:8px 0">Which layer of the cornea is primarily responsible for maintaining corneal deturgescence?</h3><form id="quizForm"><div style="display:grid;gap:10px;margin:16px 0"><label><input type="radio" name="answer" value="A" required style="width:auto"> A. Epithelium</label><label><input type="radio" name="answer" value="B" style="width:auto"> B. Bowman layer</label><label><input type="radio" name="answer" value="C" style="width:auto"> C. Endothelium</label><label><input type="radio" name="answer" value="D" style="width:auto"> D. Descemet membrane</label></div><button class="btn" type="submit">Check answer</button></form><div class="success" id="quizResult"></div><p class="hint" style="margin-top:12px">This is a demonstration question. Published quizzes will include references and explanations.</p></div></section>
 <section class="page" id="telegram"><div class="section-head"><div><h2>Telegram Community</h2><p>PG announcements, learning resources and community updates.</p></div></div><div class="panel"><div class="ico">✈️</div><h3 style="color:var(--navy)">Ophthalmology PG Telegram Channel</h3><p class="muted">A place for thesis notices, conference updates, academic discussions and links to legally accessible learning resources.</p><div class="notice">We can share textbooks and study materials only where distribution is authorised, such as open-access books, publisher-approved resources and public-domain materials. We cannot host or link to unauthorised copyrighted textbook PDFs.</div><a class="btn" href="#" aria-disabled="true">Telegram invite link to be added</a><p class="hint">Add your official Telegram invite link before launch.</p></div></section>
 <section class="page" id="contact"><div class="section-head"><div><h2>Contact Us</h2><p>Questions about services, quotations or conference listings?</p></div></div><div class="panel"><strong>OcuEd — Ocular Education & Research</strong><p class="muted" style="margin-top:8px">Business email and WhatsApp contact details will be added here before launch.</p><span class="tag">Email support</span> <span class="tag">WhatsApp enquiries</span></div></section>
-<section class="page" id="dailyblog"><div class="section-head"><div><h2>Daily Ophthalmology Digest</h2><p>Short ophthalmology learning posts, clinical discussions and important updates.</p></div><span class="tag">Knowledge hub</span></div><div class="grid"><article class="card"><div class="ico">🧠</div><h3>Clinical Pearls</h3><p>Short, high-yield examination and clinical points for ophthalmology residents.</p></article><article class="card"><div class="ico">👁️</div><h3>Case Discussions</h3><p>De-identified clinical cases with discussion questions, differential diagnoses and learning points.</p></article><article class="card"><div class="ico">📢</div><h3>Ophthalmology Updates</h3><p>Guideline updates, new evidence, journal highlights and important announcements.</p></article></div><div class="section"><div class="panel"><strong>Latest posts</strong><div class="empty" style="margin-top:12px">No posts published yet. New posts will appear here, newest first. The admin panel will allow you to publish a title, date, category, short summary, full post and optional image or reference links.</div></div></div><div class="notice">Case discussions must be educational and de-identified. Do not publish patient names, hospital numbers, identifiable photographs or other private clinical information without appropriate consent and authorisation.</div></section>
+<section class="page" id="dailyblog"><div class="section-head"><div><h2>Daily Ophthalmology Digest</h2><p>Short ophthalmology learning posts, clinical discussions and important updates.</p></div><span class="tag">Knowledge hub</span></div><div class="grid"><article class="card"><div class="ico">🧠</div><h3>Clinical Pearls</h3><p>Short, high-yield examination and clinical points for ophthalmology residents.</p></article><article class="card"><div class="ico">👁️</div><h3>Case Discussions</h3><p>De-identified clinical cases with discussion questions, differential diagnoses and learning points.</p></article><article class="card"><div class="ico">📢</div><h3>Ophthalmology Updates</h3><p>Guideline updates, new evidence, journal highlights and important announcements.</p></article></div><div class="section"><div class="panel"><strong>Latest posts</strong><div id="digestList" class="item-list"></div><div class="empty" id="digestEmpty" style="margin-top:12px">No posts published yet. New posts will appear here, newest first.</div></div></div><div class="notice">Case discussions must be educational and de-identified. Do not publish patient names, hospital numbers, identifiable photographs or other private clinical information without appropriate consent and authorisation.</div></section>
 
 <section class="page" id="admin">
   <div class="section-head">
@@ -129,11 +176,145 @@
     <article class="card"><h3>Total Students</h3><p id="adminStudentCount" class="admin-stat-value">—</p></article>
     <article class="card"><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
     <article class="card"><h3>Pending Requests</h3><p id="adminPendingCount" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Unread Messages</h3><p id="adminUnreadCount" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Payments Received</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
   </div>
+  <div id="adminSetupNotice" class="notice" style="display:none"></div>
   <div class="section">
     <div class="section-head"><div><h2>Thesis Requests</h2><p>Review requests, quotations and progress.</p></div></div>
+    <div class="toolbar">
+      <div class="field"><label for="adminRequestSearch">Search</label><input id="adminRequestSearch" type="search" placeholder="Student, topic, service or email"></div>
+      <div class="field"><label for="adminStatusFilter">Status</label><select id="adminStatusFilter"><option value="">All statuses</option><option value="open">Open (submitted / reviewing)</option><option value="submitted">submitted</option><option value="reviewing">reviewing</option><option value="quoted">quoted</option><option value="accepted">accepted</option><option value="in_progress">in progress</option><option value="completed">completed</option><option value="rejected">rejected</option></select></div>
+    </div>
+    <div id="adminSaveStatus" class="status-msg" role="status"></div>
     <div id="adminMessage" class="empty">Administrator dashboard ready.</div>
     <div id="adminRequestsList" class="admin-list"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div><h2>Students</h2><p>Registered students, their contact details and requests.</p></div></div>
+    <div class="toolbar"><div class="field"><label for="adminStudentSearch">Search students</label><input id="adminStudentSearch" type="search" placeholder="Name, email, mobile, college or university"></div></div>
+    <div id="adminStudentsList" class="item-list"></div>
+  </div>
+</section>
+
+<section class="page" id="admin-quiz">
+  <div class="section-head">
+    <div><h2>Add Daily Quiz</h2><p>Write, schedule and publish Daily Quiz questions. Students see a question only when it is published and its date has arrived.</p></div>
+  </div>
+  <div class="panel"><h3 class="subhead" data-cm-formtitle="quiz_questions">Add new</h3><form class="cm-form" data-cm="quiz_questions" novalidate></form><div class="status-msg" data-cm-status="quiz_questions" role="status"></div></div>
+  <div class="section">
+    <div class="section-head"><div><h2>Questions</h2></div><button class="btn ghost small" type="button" data-cm-refresh="quiz_questions">Refresh</button></div>
+    <div class="item-list" data-cm-list="quiz_questions"></div>
+  </div>
+</section>
+
+<section class="page" id="admin-digest">
+  <div class="section-head">
+    <div><h2>Daily Digest</h2><p>Write and publish Daily Ophthalmology Digest posts. Drafts stay hidden from students.</p></div>
+  </div>
+  <div class="panel"><h3 class="subhead" data-cm-formtitle="digest_posts">Add new</h3><form class="cm-form" data-cm="digest_posts" novalidate></form><div class="status-msg" data-cm-status="digest_posts" role="status"></div></div>
+  <div class="section">
+    <div class="section-head"><div><h2>Posts</h2></div><button class="btn ghost small" type="button" data-cm-refresh="digest_posts">Refresh</button></div>
+    <div class="item-list" data-cm-list="digest_posts"></div>
+  </div>
+</section>
+
+<section class="page" id="admin-thesis">
+  <div class="section-head">
+    <div><h2>Update Thesis</h2><p>Post progress updates and message the student for each thesis request. Students see only updates you publish.</p></div>
+    <button class="btn ghost small" id="atRefresh" type="button">Refresh</button>
+  </div>
+  <div class="panel">
+    <div class="field"><label for="atRequest">Thesis request</label><select id="atRequest"><option value="">Select a request</option></select></div>
+    <div id="atStatus" class="status-msg" role="status"></div>
+    <div id="atSummary" style="margin-top:12px"></div>
+  </div>
+  <div class="two-col section" id="atWorkspace" style="display:none">
+    <div class="panel">
+      <h3 class="subhead">Progress updates</h3>
+      <form id="atUpdateForm" class="stack">
+        <div class="form-grid">
+          <div class="field"><label>Stage</label><select name="stage"><option value="intake">Intake</option><option value="synopsis">Synopsis</option><option value="data_collection">Data collection</option><option value="analysis">Analysis</option><option value="writing">Writing</option><option value="review">Review</option><option value="final">Final</option><option value="delivered">Delivered</option></select></div>
+          <div class="field"><label>Progress (%)</label><input name="progress" type="number" min="0" max="100" step="1" value="0" required></div>
+          <div class="field full"><label>Title</label><input name="title" maxlength="200" required placeholder="e.g. Synopsis draft reviewed"></div>
+          <div class="field full"><label>Details</label><textarea name="body" maxlength="10000" placeholder="What was done, what is next, anything needed from the student"></textarea></div>
+        </div>
+        <label class="check"><input type="checkbox" name="visible"> Publish to the student now (leave unticked to save as an internal draft)</label>
+        <div><button class="btn" type="submit">Add update</button></div>
+      </form>
+      <div id="atUpdateStatus" class="status-msg" role="status"></div>
+      <div id="atUpdates" class="item-list"></div>
+    </div>
+    <div class="panel">
+      <h3 class="subhead">Messages with the student</h3>
+      <div id="atThread" class="thread"></div>
+      <form id="atMessageForm" class="stack" style="margin-top:10px">
+        <div class="field"><label>Reply</label><textarea name="body" maxlength="5000" required placeholder="Write a message to the student"></textarea></div>
+        <div><button class="btn" type="submit">Send to student</button></div>
+      </form>
+      <div id="atMessageStatus" class="status-msg" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-production">
+  <div class="section-head">
+    <div><h2>Thesis Production — AI / Manual</h2><p>Admin-only workspace for producing thesis work, module by module.</p></div>
+    <span class="tag">Coming soon</span>
+  </div>
+  <div class="panel">
+    <div class="empty"><strong>The production workspace is coming soon.</strong><br>Eight internal modules for producing thesis work with AI assistance or manually. Nothing is shared with a student until an admin approves it.</div>
+    <div class="module-grid">
+    <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Overview of every active thesis project, its stage and upcoming deadlines.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">Project files for each accepted request: scope, timeline and assigned work.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafting of thesis sections, always checked by an admin before use.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write and edit thesis sections by hand, with version history.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Questions, clarifications and updates exchanged with each student.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Quality checks and admin sign-off before work is shared with a student.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Reference notes, guidelines and trusted sources for ophthalmology topics.</p><span class="tag">Coming soon</span></article>
+    <article class="module-card"><h3><span class="module-num">08</span>Publication Studio</h3><p class="muted">Turn completed theses into manuscripts, posters and journal submissions.</p><span class="tag">Coming soon</span></article>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="admin-payments">
+  <div class="section-head">
+    <div><h2>Payments</h2><p>Record payments against thesis requests and track balances. Students see the payments recorded for their own requests.</p></div>
+    <button class="btn ghost small" id="payRefresh" type="button">Refresh</button>
+  </div>
+  <div class="admin-stats">
+    <article class="card"><h3>Accepted Quotations</h3><p id="payQuoted" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Received (net)</h3><p id="payReceived" class="admin-stat-value">—</p></article>
+    <article class="card"><h3>Outstanding</h3><p id="payOutstanding" class="admin-stat-value">—</p></article>
+  </div>
+  <div class="panel section">
+    <h3 class="subhead">Record a payment</h3>
+    <form id="payForm">
+      <div class="form-grid">
+        <div class="field full"><label>Thesis request *</label><select name="request_id" required><option value="">Select a request</option></select></div>
+        <div class="field"><label>Amount (INR) *</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>Status</label><select name="status"><option value="received">received</option><option value="pending">pending</option><option value="refunded">refunded</option></select></div>
+        <div class="field"><label>Payment date</label><input name="paid_on" type="date"></div>
+        <div class="field"><label>Method</label><select name="method"><option value="">Not specified</option><option>UPI</option><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Other</option></select></div>
+        <div class="field full"><label>Reference / transaction ID</label><input name="reference" maxlength="120"></div>
+        <div class="field full"><label>Note (visible to the student)</label><textarea name="note" maxlength="1000"></textarea></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn" type="submit">Save payment</button></div>
+    </form>
+    <div id="payStatus" class="status-msg" role="status"></div>
+  </div>
+  <div class="section"><div class="section-head"><div><h2>Balances by request</h2><p>Requests with a quotation or a recorded payment.</p></div></div><div id="payBalances" class="item-list"></div></div>
+  <div class="section"><div class="section-head"><div><h2>Payment history</h2></div></div><div id="payList" class="item-list"></div></div>
+</section>
+
+<section class="page" id="admin-conferences">
+  <div class="section-head">
+    <div><h2>Update Conferences</h2><p>Add and maintain the conference calendar. Only published, upcoming conferences appear on the student Conferences page.</p></div>
+  </div>
+  <div class="panel"><h3 class="subhead" data-cm-formtitle="conferences">Add new</h3><form class="cm-form" data-cm="conferences" novalidate></form><div class="status-msg" data-cm-status="conferences" role="status"></div></div>
+  <div class="section">
+    <div class="section-head"><div><h2>Conferences</h2></div><button class="btn ghost small" type="button" data-cm-refresh="conferences">Refresh</button></div>
+    <div class="item-list" data-cm-list="conferences"></div>
   </div>
 </section>
 
@@ -164,6 +345,9 @@ function friendlyError(error, fallback = 'Something went wrong. Please try again
       /failed to fetch|networkerror|load failed|network request failed/i.test(msg)) {
     return 'Network problem. Please check your internet connection and try again.';
   }
+  if (isMissingTable(error)) {
+    return 'This feature is not set up yet. An administrator needs to run the OcuEd database migration.';
+  }
   if (code === '42501' || /row-level security|permission denied/i.test(msg)) {
     return 'You do not have permission to perform this action.';
   }
@@ -190,6 +374,19 @@ async function withBusy(button, busyText, fn) {
     button.removeAttribute('aria-busy');
     delete button.dataset.busy;
   }
+}
+
+// True when Supabase reports a table/function that does not exist (migration not yet applied).
+function isMissingTable(error) {
+  if (!error) return false;
+  const msg = String(error.message || '');
+  return ['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error.code) ||
+    /relation .* does not exist|could not find the (table|function)|schema cache/i.test(msg);
+}
+
+// scrollIntoView is missing in some embedded browsers / test DOMs.
+function scrollToEl(el) {
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 /* ---------- Supabase client (guarded against CDN load failure) ---------- */
@@ -223,6 +420,15 @@ let currentUser = null;
 let pendingPage = 'home';
 let isOcuEdAdmin = false;
 
+// Role-based sidebar: admins see only the Administration group; everyone else sees the student links.
+function applyNavRole() {
+  const admin = isOcuEdAdmin === true;
+  const adminNav = document.getElementById('adminNav');
+  const studentNav = document.getElementById('studentNav');
+  if (adminNav) adminNav.style.display = admin ? 'flex' : 'none';
+  if (studentNav) studentNav.style.display = admin ? 'none' : 'flex';
+}
+
 async function refreshAdminStatus(user) {
   isOcuEdAdmin = false;
 
@@ -235,8 +441,7 @@ async function refreshAdminStatus(user) {
     }
   }
 
-  const nav = document.getElementById('adminNav');
-  if (nav) nav.style.display = isOcuEdAdmin ? 'flex' : 'none';
+  applyNavRole();
   return isOcuEdAdmin;
 }
 
@@ -283,15 +488,26 @@ const labels = {
   telegram:'Community / Telegram',
   contact:'Support / Contact us',
   dailyblog:'Community / Daily Ophthalmology Digest',
-  admin:'Administration / Command Centre'
+  admin:'Administration / Command Centre',
+  'admin-quiz':'Administration / Add Daily Quiz',
+  'admin-digest':'Administration / Daily Digest',
+  'admin-thesis':'Administration / Update Thesis',
+  'admin-production':'Administration / Thesis Production',
+  'admin-payments':'Administration / Payments',
+  'admin-conferences':'Administration / Update Conferences'
 };
 
+const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
+  'admin-production', 'admin-payments', 'admin-conferences'];
+
 function showPage(id) {
-  if (id === 'admin' && (!currentUser || !isOcuEdAdmin)) {
+  if (ADMIN_PAGES.includes(id) && (!currentUser || !isOcuEdAdmin)) {
     id = 'home';
     showAuthMessage('Administrator access required.', true);
   }
   if (!document.getElementById(id)) id = 'home';
+  // Student-facing action: hidden on every admin page.
+  document.getElementById('topSubmitBtn').style.display = ADMIN_PAGES.includes(id) ? 'none' : '';
   pages.forEach(p => p.classList.toggle('active', p.id === id));
   document.querySelectorAll('.menu a').forEach(a =>
     a.classList.toggle('active', a.dataset.page === id)
@@ -299,6 +515,7 @@ function showPage(id) {
   document.getElementById('crumb').textContent = labels[id] || 'OcuEd';
   setSidebarOpen(false);
   window.scrollTo(0, 0);
+  onPageShown(id);
 }
 
 links.forEach(a => a.addEventListener('click', e => {
@@ -336,6 +553,25 @@ function fillProfileForm(profile, user) {
   form.elements.course.value = profile?.course || 'MS Ophthalmology';
   form.elements.college.value = profile?.college || '';
   form.elements.university.value = profile?.university || '';
+  lastProfile = {
+    full_name: form.elements.name.value, email: user.email || '', mobile: profile?.mobile || '',
+    course: profile?.course || '', college: profile?.college || '', university: profile?.university || ''
+  };
+  prefillRequestForm(lastProfile);
+}
+
+let lastProfile = null;
+
+// Fill the quotation request form from the saved profile, only while it is untouched.
+function prefillRequestForm(p) {
+  const f = document.getElementById('requestForm');
+  if (!f || !p || f.elements.name.value) return;
+  f.elements.name.value = p.full_name || '';
+  f.elements.email.value = p.email || '';
+  f.elements.phone.value = p.mobile || '';
+  f.elements.college.value = p.college || '';
+  f.elements.university.value = p.university || '';
+  if (p.course && [...f.elements.course.options].some(o => o.value === p.course)) f.elements.course.value = p.course;
 }
 
 async function loadStudentProfile(user) {
@@ -428,8 +664,8 @@ authLogout.addEventListener('click', async () => {
   }
   currentUser = null;
   isOcuEdAdmin = false;
-  const adminNav = document.getElementById('adminNav');
-  if (adminNav) adminNav.style.display = 'none';
+  applyNavRole();
+  resetSessionData();
   authPassword.value = '';
   appShell.classList.remove('entered');
   welcomeScreen.style.display = 'flex';
@@ -442,8 +678,7 @@ if (client) client.auth.onAuthStateChange((_event, session) => {
 
   if (!user) {
     isOcuEdAdmin = false;
-    const nav = document.getElementById('adminNav');
-    if (nav) nav.style.display = 'none';
+    applyNavRole();
     return;
   }
 
@@ -477,20 +712,21 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
     university: d.university.trim()
   };
 
-  const { error } = await client
-    .from('profiles')
-    .update(profile)
-    .eq('id', currentUser.id);
-
   const message = document.getElementById('profileSuccess');
-  message.style.display = 'block';
+  await withBusy(form.querySelector('button'), 'Saving…', async () => {
+    const { error } = await client
+      .from('profiles')
+      .update(profile)
+      .eq('id', currentUser.id);
 
-  if (error) {
-    message.textContent = 'Could not save profile: ' + error.message;
-    return;
-  }
-
-  message.textContent = 'Your profile has been saved securely.';
+    message.style.display = 'block';
+    if (error) {
+      message.textContent = 'Could not save profile: ' + friendlyError(error);
+      return;
+    }
+    lastProfile = { ...profile };
+    message.textContent = 'Your profile has been saved securely.';
+  });
 });
 
 document.getElementById('requestForm').addEventListener('submit', async e => {
@@ -507,6 +743,10 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
 
   if (!currentUser) {
     message.textContent = 'Please log in before submitting your request.';
+    pendingPage = 'submit';
+    welcomeScreen.style.display = 'flex';
+    appShell.classList.remove('entered');
+    showAuthMessage('Please log in to submit your thesis request.');
     return;
   }
 
@@ -555,15 +795,17 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
 
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
-    message.textContent = 'Success! Your quotation request has been received. We will review it and get back to you.';
+    message.textContent = 'Success! Your quotation request has been received. We will review it and get back to you. You can follow it on the Thesis Update page.';
+    lastProfile = { ...profile };
     form.reset();
-    message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    prefillRequestForm(lastProfile);
+    scrollToEl(message);
 
   } catch (error) {
     message.style.color = '#8b2525';
     message.style.background = '#fff0f0';
-    message.textContent = 'Submission failed: ' + (error.message || 'Please try again.');
-    message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    message.textContent = 'Submission failed: ' + friendlyError(error, 'Please try again.');
+    scrollToEl(message);
 
   } finally {
     if (button) {
@@ -604,66 +846,20 @@ async function loadAdminDashboard() {
   list.innerHTML = '';
 
   try {
-    const [pr, rr] = await Promise.all([
-      client.from('profiles').select('id,full_name,email,mobile,college,course'),
-      client.from('thesis_requests')
-        .select('id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
-        .order('created_at', {ascending:false})
-    ]);
-
-    if (pr.error) throw pr.error;
-    if (rr.error) throw rr.error;
-
-    const profiles = pr.data || [];
-    const requests = rr.data || [];
-    const profileMap = new Map(profiles.map(x => [x.id, x]));
+    await fetchAdminCore();
+    const { profiles, requests } = adminData;
 
     document.getElementById('adminStudentCount').textContent = profiles.length;
     document.getElementById('adminRequestCount').textContent = requests.length;
     document.getElementById('adminPendingCount').textContent =
       requests.filter(x => ['submitted','reviewing'].includes(x.status)).length;
 
-    if (!requests.length) {
-      message.textContent = 'No thesis requests found.';
-      return;
-    }
-
-    message.textContent = requests.length + ' request(s) found.';
-
-    const statuses = ['submitted','reviewing','quoted','accepted','in_progress','completed','rejected'];
-
-    list.innerHTML = requests.map(r => {
-      const student = profileMap.get(r.student_id) || {};
-      const options = statuses.map(status =>
-        `<option value="${status}" ${r.status === status ? 'selected' : ''}>${status.replace('_',' ')}</option>`
-      ).join('');
-
-      return `
-        <article class="panel admin-request">
-          <div class="admin-request-head">
-            <h3>${adminEscape(student.full_name || 'Student')}</h3>
-            <span class="admin-badge">${adminEscape(String(r.status || 'no status').replace('_',' '))}</span>
-          </div>
-          <dl class="admin-meta">
-            <div><dt>Service</dt><dd>${adminEscape(r.service_type || '—')}</dd></div>
-            <div><dt>Deadline</dt><dd>${adminEscape(r.deadline || 'Not specified')}</dd></div>
-            <div class="wide"><dt>Topic</dt><dd>${adminEscape(r.thesis_topic || '—')}</dd></div>
-            <div class="wide"><dt>Requirements</dt><dd>${adminEscape(r.requirements || 'None')}</dd></div>
-            <div><dt>Email</dt><dd>${adminEscape(student.email || '—')}</dd></div>
-            <div><dt>Mobile</dt><dd>${adminEscape(student.mobile || '—')}</dd></div>
-            <div><dt>College</dt><dd>${adminEscape(student.college || '—')}</dd></div>
-            <div><dt>Submitted</dt><dd>${adminEscape(r.created_at || '—')}</dd></div>
-          </dl>
-          <form class="adminRequestForm admin-form" data-id="${adminEscape(r.id)}">
-            <label>Status<select name="status">${options}</select></label>
-            <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${r.quotation ?? ''}"></label>
-            <button class="btn" type="submit">Save changes</button>
-          </form>
-        </article>`;
-    }).join('');
+    await loadAdminExtras();
+    renderAdminStudents();
+    renderAdminRequests();
   } catch (error) {
     console.error(error);
-    message.textContent = 'Unable to load records: ' + error.message;
+    message.textContent = 'Unable to load records: ' + friendlyError(error);
   }
 }
 
@@ -698,12 +894,852 @@ document.getElementById('adminRequestsList').addEventListener('submit', async e 
 
     if (error) throw error;
     await loadAdminDashboard();
-    showAuthMessage('Request updated successfully.');
+    setStatus(document.getElementById('adminSaveStatus'), 'success', 'Request updated successfully.');
   } catch (error) {
-    alert('Update failed: ' + error.message);
+    setStatus(document.getElementById('adminSaveStatus'), 'error', 'Update failed: ' + friendlyError(error));
     button.disabled = false;
     button.textContent = 'Save changes';
   }
+});
+
+/* ================= Phase 2: Command Centre data, progress, messaging, payments, published content ================= */
+// Every permission is enforced in Supabase by RLS (supabase/migrations/20261212_001_command_centre.sql).
+// The checks below only keep the interface tidy.
+
+const byId = id => document.getElementById(id);
+const esc = adminEscape;
+const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
+  writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
+const SETUP_HINT = 'Database setup incomplete: run supabase/migrations/20261212_001_command_centre.sql in the Supabase SQL Editor.';
+const ACCEPTED_STATUSES = ['accepted', 'in_progress', 'completed'];
+
+function errText(error) { return isMissingTable(error) ? SETUP_HINT : friendlyError(error); }
+function localISODate(d = new Date()) {
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+function parseDate(v) {
+  if (!v) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+  const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(v);
+  return isNaN(d) ? null : d;
+}
+function fmtDate(v) {
+  const d = parseDate(v);
+  return d ? d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) : (v ? String(v) : '—');
+}
+function fmtDateTime(v) {
+  const d = parseDate(v);
+  return d ? d.toLocaleString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : (v ? String(v) : '—');
+}
+function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function safeUrl(u) { const v = String(u || '').trim(); return /^https?:\/\/[^\s<>"'`]+$/i.test(v) ? v : ''; }
+function statusLabel(s) { return String(s || 'no status').replace(/_/g, ' '); }
+function trunc(t, n) { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function textOrNull(v) { const t = String(v ?? '').trim(); return t ? t : null; }
+function pct(v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }
+// Net amount received: received minus refunded; pending is not counted.
+function netReceived(list) {
+  return list.reduce((sum, p) => sum + (p.status === 'received' ? Number(p.amount) : p.status === 'refunded' ? -Number(p.amount) : 0), 0);
+}
+function groupBy(rows, key) {
+  const map = new Map();
+  for (const x of rows || []) { if (!map.has(x[key])) map.set(x[key], []); map.get(x[key]).push(x); }
+  return map;
+}
+function requireAdmin() {
+  if (currentUser && isOcuEdAdmin) return true;
+  alert('Administrator access required.');
+  return false;
+}
+function goTo(id) { history.replaceState(null, '', '#' + id); showPage(id); }
+
+function renderThread(messages) {
+  if (!messages.length) return '<div class="empty">No messages yet.</div>';
+  return messages.map(m => `<div class="bubble ${m.sender_role === 'admin' ? 'admin' : 'student'}${m.kind === 'change_request' ? ' change_request' : ''}">${m.kind === 'change_request' ? '<strong>Change request</strong>\n' : ''}${esc(m.body)}<small>${m.sender_role === 'admin' ? 'OcuEd team' : 'Student'} · ${esc(fmtDateTime(m.created_at))}</small></div>`).join('');
+}
+
+// Runs the data loader for a page after it is shown. Errors are logged, never thrown.
+function onPageShown(id) {
+  const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
+  if (id === 'updates') return run(loadMyRequests);
+  if (id === 'conferences') return run(loadPublicConferences);
+  if (id === 'quiz') return run(loadPublicQuiz);
+  if (id === 'dailyblog') return run(loadDigest);
+  if (!currentUser || !isOcuEdAdmin) return;
+  if (id === 'admin-thesis') return run(openAdminThesis);
+  if (id === 'admin-payments') return run(loadPayments);
+  const table = Object.keys(CM).find(k => CM[k].page === id);
+  if (table) return run(() => cmLoad(table));
+}
+
+function resetSessionData() {
+  adminData.loaded = false;
+  adminData.profiles = []; adminData.requests = [];
+  adminData.profileMap = new Map(); adminData.unread = new Map();
+  byId('myRequests').innerHTML = '<div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div>';
+  setStatus(byId('myRequestsStatus'), null);
+}
+
+/* ---------- admin: shared data ---------- */
+
+const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map() };
+
+async function fetchAdminCore() {
+  const [pr, rr] = await Promise.all([
+    client.from('profiles').select('id,full_name,email,mobile,college,course,university'),
+    client.from('thesis_requests')
+      .select('id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
+      .order('created_at', {ascending:false})
+  ]);
+  if (pr.error) throw pr.error;
+  if (rr.error) throw rr.error;
+  adminData.profiles = pr.data || [];
+  adminData.requests = rr.data || [];
+  adminData.profileMap = new Map(adminData.profiles.map(x => [x.id, x]));
+  adminData.loaded = true;
+}
+
+// Unread student messages and payments total. Missing tables are reported, not fatal.
+async function loadAdminExtras() {
+  let m, p;
+  try {
+    [m, p] = await Promise.all([
+      client.from('thesis_messages').select('id,request_id').eq('sender_role', 'student').eq('admin_read', false),
+      client.from('payments').select('amount,status')
+    ]);
+  } catch (e) { m = p = { error: e }; }
+  adminData.unread = new Map();
+  if (!m.error) for (const x of m.data || []) adminData.unread.set(x.request_id, (adminData.unread.get(x.request_id) || 0) + 1);
+  byId('adminUnreadCount').textContent = m.error ? '—' : (m.data || []).length;
+  byId('adminReceivedTotal').textContent = p.error ? '—' : fmtINR(netReceived(p.data || []));
+  const missing = isMissingTable(m.error) || isMissingTable(p.error);
+  const notice = byId('adminSetupNotice');
+  notice.style.display = missing ? 'block' : 'none';
+  notice.textContent = missing ? SETUP_HINT + ' It enables messages, progress updates, payments, conferences, quiz and digest.' : '';
+}
+
+function studentOf(r) { return adminData.profileMap.get(r.student_id) || {}; }
+function requestLabel(r) {
+  return `${studentOf(r).full_name || 'Student'} — ${trunc(r.thesis_topic || r.service_type || 'Request', 60)} (${statusLabel(r.status)})`;
+}
+function fillRequestSelect(select, want) {
+  const cur = want ?? select.value;
+  select.innerHTML = '<option value="">Select a request</option>' + adminData.requests.map(r => {
+    const n = adminData.unread.get(r.id);
+    return `<option value="${esc(r.id)}">${esc(requestLabel(r))}${n ? ` • ${n} new message(s)` : ''}</option>`;
+  }).join('');
+  if (cur && adminData.requests.some(r => String(r.id) === String(cur))) select.value = String(cur);
+}
+
+/* ---------- admin: Command Centre lists ---------- */
+
+const REQUEST_STATUSES = ['submitted','reviewing','quoted','accepted','in_progress','completed','rejected'];
+
+function renderAdminRequests() {
+  const message = byId('adminMessage'), list = byId('adminRequestsList');
+  const all = adminData.requests;
+  const q = byId('adminRequestSearch').value.trim().toLowerCase();
+  const f = byId('adminStatusFilter').value;
+  if (!all.length) { message.textContent = 'No thesis requests found.'; list.innerHTML = ''; return; }
+  const rows = all.filter(r => {
+    if (f === 'open' ? !['submitted','reviewing'].includes(r.status) : (f && r.status !== f)) return false;
+    if (!q) return true;
+    const s = studentOf(r);
+    return [s.full_name, s.email, s.mobile, r.thesis_topic, r.service_type, r.requirements].join(' ').toLowerCase().includes(q);
+  });
+  message.textContent = (q || f) ? `Showing ${rows.length} of ${all.length} request(s).` : all.length + ' request(s) found.';
+
+  list.innerHTML = rows.map(r => {
+    const student = studentOf(r);
+    const unread = adminData.unread.get(r.id);
+    const options = REQUEST_STATUSES.map(status =>
+      `<option value="${status}" ${r.status === status ? 'selected' : ''}>${status.replace('_',' ')}</option>`
+    ).join('');
+    return `
+      <article class="panel admin-request">
+        <div class="admin-request-head">
+          <h3>${esc(student.full_name || 'Student')}</h3>
+          <div class="row-actions">
+            ${unread ? `<span class="admin-badge alert">${unread} new message(s)</span>` : ''}
+            <span class="admin-badge">${esc(statusLabel(r.status))}</span>
+          </div>
+        </div>
+        <dl class="admin-meta">
+          <div><dt>Service</dt><dd>${esc(r.service_type || '—')}</dd></div>
+          <div><dt>Deadline</dt><dd>${esc(r.deadline ? fmtDate(r.deadline) : 'Not specified')}</dd></div>
+          <div class="wide"><dt>Topic</dt><dd>${esc(r.thesis_topic || '—')}</dd></div>
+          <div class="wide"><dt>Requirements</dt><dd>${esc(r.requirements || 'None')}</dd></div>
+          <div><dt>Email</dt><dd>${esc(student.email || '—')}</dd></div>
+          <div><dt>Mobile</dt><dd>${esc(student.mobile || '—')}</dd></div>
+          <div><dt>College</dt><dd>${esc(student.college || '—')}</dd></div>
+          <div><dt>Submitted</dt><dd>${esc(fmtDateTime(r.created_at))}</dd></div>
+        </dl>
+        <form class="adminRequestForm admin-form" data-id="${esc(r.id)}">
+          <label>Status<select name="status">${options}</select></label>
+          <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${esc(r.quotation ?? '')}"></label>
+          <button class="btn" type="submit">Save changes</button>
+        </form>
+        <div><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open progress &amp; messages →</button></div>
+      </article>`;
+  }).join('') || '<div class="empty">No requests match the current search or filter.</div>';
+}
+
+function renderAdminStudents() {
+  const el = byId('adminStudentsList');
+  const q = byId('adminStudentSearch').value.trim().toLowerCase();
+  const byStudent = groupBy(adminData.requests, 'student_id');
+  const rows = adminData.profiles
+    .filter(p => !q || [p.full_name, p.email, p.mobile, p.college, p.university, p.course].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
+  if (!rows.length) {
+    el.innerHTML = `<div class="empty">${adminData.profiles.length ? 'No students match your search.' : 'No students registered yet.'}</div>`;
+    return;
+  }
+  el.innerHTML = rows.map(p => {
+    const reqs = byStudent.get(p.id) || [];
+    return `<article class="item admin-student">
+      <div class="item-head"><h3>${esc(p.full_name || 'Unnamed student')}</h3><span class="tag">${reqs.length} request(s)</span></div>
+      <dl class="admin-meta">
+        <div><dt>Email</dt><dd>${esc(p.email || '—')}</dd></div>
+        <div><dt>Mobile</dt><dd>${esc(p.mobile || '—')}</dd></div>
+        <div><dt>Course</dt><dd>${esc(p.course || '—')}</dd></div>
+        <div><dt>College</dt><dd>${esc(p.college || '—')}</dd></div>
+        <div class="wide"><dt>University</dt><dd>${esc(p.university || '—')}</dd></div>
+      </dl>
+      ${reqs.map(r => `<div class="item-head"><span class="meta">${esc(trunc(r.thesis_topic || r.service_type, 80))} · ${esc(statusLabel(r.status))}</span><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open</button></div>`).join('')}
+    </article>`;
+  }).join('');
+}
+
+byId('adminRequestSearch').addEventListener('input', renderAdminRequests);
+byId('adminStatusFilter').addEventListener('change', renderAdminRequests);
+byId('adminStudentSearch').addEventListener('input', renderAdminStudents);
+
+let atPendingId = null;
+function openRequestWorkspace(id) { atPendingId = id; goTo('admin-thesis'); }
+for (const listId of ['adminRequestsList', 'adminStudentsList']) {
+  byId(listId).addEventListener('click', e => {
+    const b = e.target.closest('[data-open-request]');
+    if (b) openRequestWorkspace(b.dataset.openRequest);
+  });
+}
+
+/* ---------- admin: Update Thesis (progress + messages) ---------- */
+
+const atState = { requestId: null, token: 0 };
+
+async function openAdminThesis() {
+  const select = byId('atRequest');
+  const want = atPendingId || select.value || null;
+  atPendingId = null;
+  setStatus(byId('atStatus'), null);
+  try {
+    await fetchAdminCore();
+    await loadAdminExtras();
+  } catch (error) {
+    setStatus(byId('atStatus'), 'error', 'Unable to load requests: ' + friendlyError(error));
+    return;
+  }
+  fillRequestSelect(select, want);
+  await loadThesisWorkspace(select.value);
+}
+
+async function loadThesisWorkspace(id) {
+  const token = ++atState.token;
+  atState.requestId = id || null;
+  const ws = byId('atWorkspace'), summary = byId('atSummary');
+  setStatus(byId('atStatus'), null);
+  setStatus(byId('atUpdateStatus'), null);
+  setStatus(byId('atMessageStatus'), null);
+  const r = id && adminData.requests.find(x => String(x.id) === String(id));
+  if (!r) {
+    atState.requestId = null;
+    ws.style.display = 'none';
+    summary.innerHTML = '<div class="empty">Select a thesis request to post progress updates and message the student.</div>';
+    return;
+  }
+  const s = studentOf(r);
+  summary.innerHTML = `<dl class="admin-meta">
+    <div><dt>Student</dt><dd>${esc(s.full_name || 'Student')}</dd></div>
+    <div><dt>Email</dt><dd>${esc(s.email || '—')}</dd></div>
+    <div><dt>Service</dt><dd>${esc(r.service_type || '—')}</dd></div>
+    <div><dt>Status</dt><dd>${esc(statusLabel(r.status))}</dd></div>
+    <div><dt>Quotation</dt><dd>${r.quotation != null ? esc(fmtINR(r.quotation)) : 'Not quoted'}</dd></div>
+    <div><dt>Deadline</dt><dd>${esc(r.deadline ? fmtDate(r.deadline) : 'Not specified')}</dd></div>
+    <div class="wide"><dt>Topic</dt><dd>${esc(r.thesis_topic || '—')}</dd></div>
+  </dl>`;
+  ws.style.display = '';
+  byId('atUpdates').innerHTML = '<div class="empty">Loading…</div>';
+  byId('atThread').innerHTML = '';
+  try {
+    const [u, m] = await Promise.all([
+      client.from('thesis_updates').select('*').eq('request_id', r.id).order('created_at', {ascending:false}),
+      client.from('thesis_messages').select('*').eq('request_id', r.id).order('created_at', {ascending:true})
+    ]);
+    if (token !== atState.token) return;
+    if (u.error) throw u.error;
+    if (m.error) throw m.error;
+    renderAdminUpdates(u.data || []);
+    const thread = byId('atThread');
+    thread.innerHTML = renderThread(m.data || []);
+    thread.scrollTop = thread.scrollHeight;
+    if ((m.data || []).some(x => x.sender_role === 'student' && !x.admin_read)) {
+      const res = await client.from('thesis_messages').update({ admin_read: true })
+        .eq('request_id', r.id).eq('sender_role', 'student').eq('admin_read', false);
+      if (!res.error) { adminData.unread.delete(r.id); fillRequestSelect(byId('atRequest')); }
+    }
+  } catch (error) {
+    if (token !== atState.token) return;
+    byId('atUpdates').innerHTML = '';
+    setStatus(byId('atStatus'), 'error', 'Unable to load updates and messages: ' + errText(error));
+  }
+}
+
+function renderAdminUpdates(list) {
+  byId('atUpdates').innerHTML = list.length ? list.map(u => `<article class="item">
+      <div class="item-head"><h3>${esc(u.title)}</h3><span class="admin-badge${u.visible_to_student ? '' : ' draft'}">${u.visible_to_student ? 'Published' : 'Draft'}</span></div>
+      <div class="meta">${esc(STAGES[u.stage] || u.stage)} · ${pct(u.progress)}% · ${esc(fmtDateTime(u.created_at))}</div>
+      <div class="progress"><span style="width:${pct(u.progress)}%"></span></div>
+      ${u.body ? `<p class="pre">${esc(u.body)}</p>` : ''}
+      <div class="row-actions">
+        <button type="button" class="btn ghost small" data-upd-toggle="${esc(u.id)}" data-visible="${u.visible_to_student ? '1' : '0'}">${u.visible_to_student ? 'Unpublish' : 'Publish to student'}</button>
+        <button type="button" class="btn danger small" data-upd-delete="${esc(u.id)}">Delete</button>
+      </div>
+    </article>`).join('') : '<div class="empty">No progress updates yet.</div>';
+}
+
+byId('atRequest').addEventListener('change', e => loadThesisWorkspace(e.target.value).catch(console.error));
+byId('atRefresh').addEventListener('click', () => openAdminThesis().catch(console.error));
+
+byId('atUpdateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!requireAdmin()) return;
+  const form = e.currentTarget, st = byId('atUpdateStatus'), id = atState.requestId;
+  if (!id) return setStatus(st, 'error', 'Select a thesis request first.');
+  const title = form.elements.title.value.trim();
+  const progress = Number(form.elements.progress.value);
+  if (!title) return setStatus(st, 'error', 'Enter a title for the update.');
+  if (!Number.isInteger(progress) || progress < 0 || progress > 100) return setStatus(st, 'error', 'Progress must be a whole number from 0 to 100.');
+  const row = { request_id: id, stage: form.elements.stage.value, progress, title,
+    body: textOrNull(form.elements.body.value), visible_to_student: form.elements.visible.checked };
+  let ok = false;
+  await withBusy(form.querySelector('button[type="submit"]'), 'Saving…', async () => {
+    const { error } = await client.from('thesis_updates').insert(row);
+    if (error) return setStatus(st, 'error', 'Could not save the update: ' + errText(error));
+    ok = true;
+  });
+  if (!ok) return;
+  form.elements.title.value = ''; form.elements.body.value = ''; form.elements.visible.checked = false;
+  await loadThesisWorkspace(id);
+  setStatus(st, 'success', row.visible_to_student ? 'Update published to the student.' : 'Update saved as an internal draft (not visible to the student).');
+});
+
+byId('atUpdates').addEventListener('click', async e => {
+  const b = e.target.closest('[data-upd-toggle],[data-upd-delete]');
+  if (!b || !requireAdmin()) return;
+  const st = byId('atUpdateStatus'), id = atState.requestId;
+  if (b.dataset.updDelete) {
+    if (!confirm('Delete this progress update? This cannot be undone.')) return;
+    const { error } = await client.from('thesis_updates').delete().eq('id', b.dataset.updDelete);
+    if (error) return setStatus(st, 'error', 'Delete failed: ' + errText(error));
+    await loadThesisWorkspace(id);
+    return setStatus(st, 'success', 'Update deleted.');
+  }
+  const visible = b.dataset.visible !== '1';
+  const { error } = await client.from('thesis_updates').update({ visible_to_student: visible }).eq('id', b.dataset.updToggle);
+  if (error) return setStatus(st, 'error', 'Change failed: ' + errText(error));
+  await loadThesisWorkspace(id);
+  setStatus(st, 'success', visible ? 'Update published to the student.' : 'Update hidden from the student.');
+});
+
+byId('atMessageForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!requireAdmin()) return;
+  const form = e.currentTarget, st = byId('atMessageStatus'), id = atState.requestId;
+  const body = form.elements.body.value.trim();
+  if (!id) return setStatus(st, 'error', 'Select a thesis request first.');
+  if (!body) return setStatus(st, 'error', 'Write a message first.');
+  let ok = false;
+  await withBusy(form.querySelector('button[type="submit"]'), 'Sending…', async () => {
+    const { error } = await client.from('thesis_messages')
+      .insert({ request_id: id, sender_role: 'admin', sender_id: currentUser.id, kind: 'message', body });
+    if (error) return setStatus(st, 'error', 'Message not sent: ' + errText(error));
+    ok = true;
+  });
+  if (!ok) return;
+  form.reset();
+  await loadThesisWorkspace(id);
+  setStatus(st, 'success', 'Message sent to the student.');
+});
+
+/* ---------- admin: Payments ---------- */
+
+async function loadPayments() {
+  const st = byId('payStatus');
+  try { await fetchAdminCore(); }
+  catch (error) { return setStatus(st, 'error', 'Unable to load requests: ' + friendlyError(error)); }
+  fillRequestSelect(byId('payForm').elements.request_id);
+  const { data, error } = await client.from('payments').select('*').order('created_at', {ascending:false});
+  if (error) {
+    ['payQuoted', 'payReceived', 'payOutstanding'].forEach(i => { byId(i).textContent = '—'; });
+    byId('payBalances').innerHTML = ''; byId('payList').innerHTML = '';
+    return setStatus(st, 'error', 'Unable to load payments: ' + errText(error));
+  }
+  const payments = data || [];
+  const byReq = groupBy(payments, 'request_id');
+  let quoted = 0, outstanding = 0;
+  const rows = adminData.requests.filter(r => r.quotation != null || byReq.has(r.id)).map(r => {
+    const got = netReceived(byReq.get(r.id) || []);
+    const q = Number(r.quotation) || 0;
+    if (ACCEPTED_STATUSES.includes(r.status)) { quoted += q; outstanding += Math.max(0, q - got); }
+    return { r, got, q };
+  });
+  byId('payQuoted').textContent = fmtINR(quoted);
+  byId('payReceived').textContent = fmtINR(netReceived(payments));
+  byId('payOutstanding').textContent = fmtINR(outstanding);
+
+  byId('payBalances').innerHTML = rows.length ? rows.map(({ r, got, q }) => `<article class="item">
+      <div class="item-head"><h3>${esc(requestLabel(r))}</h3><span class="admin-badge${q - got > 0 ? ' alert' : ''}">${q - got > 0 ? 'Balance ' + esc(fmtINR(q - got)) : q - got < 0 ? 'Overpaid ' + esc(fmtINR(got - q)) : 'Settled'}</span></div>
+      <div class="meta">Quotation ${r.quotation != null ? esc(fmtINR(q)) : 'not set'} · Received ${esc(fmtINR(got))}</div>
+    </article>`).join('') : '<div class="empty">No quotations or payments yet.</div>';
+
+  const reqMap = new Map(adminData.requests.map(r => [r.id, r]));
+  byId('payList').innerHTML = payments.length ? payments.map(p => `<article class="item">
+      <div class="item-head"><h3>${esc(fmtINR(p.amount))}</h3><span class="admin-badge${p.status === 'received' ? '' : ' draft'}">${esc(p.status)}</span></div>
+      <div class="meta">${esc([reqMap.get(p.request_id) ? requestLabel(reqMap.get(p.request_id)) : 'Unknown request',
+        p.paid_on ? fmtDate(p.paid_on) : 'date not recorded', p.method, p.reference ? 'Ref ' + p.reference : ''].filter(Boolean).join(' · '))}</div>
+      ${p.note ? `<p class="pre">${esc(p.note)}</p>` : ''}
+      <div class="row-actions"><button type="button" class="btn danger small" data-pay-delete="${esc(p.id)}">Delete</button></div>
+    </article>`).join('') : '<div class="empty">No payments recorded yet.</div>';
+}
+
+byId('payRefresh').addEventListener('click', () => { setStatus(byId('payStatus'), null); loadPayments().catch(console.error); });
+
+byId('payForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!requireAdmin()) return;
+  const form = e.currentTarget, f = form.elements, st = byId('payStatus');
+  const amount = Number(f.amount.value);
+  if (!f.request_id.value) return setStatus(st, 'error', 'Select a thesis request.');
+  if (!f.amount.value.trim() || !Number.isFinite(amount) || amount <= 0) return setStatus(st, 'error', 'Enter an amount greater than zero.');
+  const row = { request_id: f.request_id.value, amount: Math.round(amount * 100) / 100, status: f.status.value,
+    paid_on: f.paid_on.value || null, method: textOrNull(f.method.value), reference: textOrNull(f.reference.value), note: textOrNull(f.note.value) };
+  let ok = false;
+  await withBusy(form.querySelector('button[type="submit"]'), 'Saving…', async () => {
+    const { error } = await client.from('payments').insert(row);
+    if (error) return setStatus(st, 'error', 'Could not save the payment: ' + errText(error));
+    ok = true;
+  });
+  if (!ok) return;
+  form.reset();
+  await loadPayments();
+  setStatus(st, 'success', 'Payment recorded.');
+});
+
+byId('payList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pay-delete]');
+  if (!b || !requireAdmin()) return;
+  if (!confirm('Delete this payment record? This cannot be undone.')) return;
+  const st = byId('payStatus');
+  const { error } = await client.from('payments').delete().eq('id', b.dataset.payDelete);
+  if (error) return setStatus(st, 'error', 'Delete failed: ' + errText(error));
+  await loadPayments();
+  setStatus(st, 'success', 'Payment deleted.');
+});
+
+/* ---------- admin: content manager (quiz, digest, conferences) ---------- */
+
+const CM = {
+  quiz_questions: {
+    page: 'admin-quiz', order: 'publish_date', asc: false,
+    fields: [
+      { name:'question', label:'Question', type:'textarea', required:true, full:true, max:2000 },
+      { name:'option_a', label:'Option A', type:'text', required:true, max:500 },
+      { name:'option_b', label:'Option B', type:'text', required:true, max:500 },
+      { name:'option_c', label:'Option C', type:'text', required:true, max:500 },
+      { name:'option_d', label:'Option D', type:'text', required:true, max:500 },
+      { name:'correct_option', label:'Correct option', type:'select', options:['A','B','C','D'], required:true },
+      { name:'subspecialty', label:'Subspecialty', type:'text', max:80 },
+      { name:'publish_date', label:'Publish date', type:'date', required:true, today:true },
+      { name:'explanation', label:'Explanation and reference', type:'textarea', full:true, max:5000 },
+      { name:'published', label:'Published (students see it from the publish date)', type:'checkbox' }
+    ],
+    title: r => r.question,
+    meta: r => ['Correct: ' + r.correct_option, r.subspecialty, 'Publish date ' + fmtDate(r.publish_date)],
+    body: r => ['A','B','C','D'].map(k => `${k}. ${r['option_' + k.toLowerCase()]}`).join('\n') + (r.explanation ? '\n\nExplanation: ' + r.explanation : '')
+  },
+  digest_posts: {
+    page: 'admin-digest', order: 'publish_date', asc: false,
+    fields: [
+      { name:'title', label:'Title', type:'text', required:true, full:true, max:200 },
+      { name:'category', label:'Category', type:'select', options:['Clinical Pearls','Case Discussions','Ophthalmology Updates','Journal Highlights','Announcements'], required:true },
+      { name:'publish_date', label:'Publish date', type:'date', required:true, today:true },
+      { name:'body', label:'Post', type:'textarea', required:true, full:true, max:20000 },
+      { name:'source', label:'Source / reference (link or citation)', type:'text', full:true, max:500 },
+      { name:'published', label:'Published (students see it from the publish date)', type:'checkbox' }
+    ],
+    title: r => r.title,
+    meta: r => [r.category, 'Publish date ' + fmtDate(r.publish_date), r.source ? 'Source: ' + r.source : ''],
+    body: r => r.body
+  },
+  conferences: {
+    page: 'admin-conferences', order: 'start_date', asc: true,
+    fields: [
+      { name:'name', label:'Conference name', type:'text', required:true, full:true, max:200 },
+      { name:'city', label:'City', type:'text', max:100 },
+      { name:'state', label:'State', type:'text', max:100 },
+      { name:'start_date', label:'Start date', type:'date', required:true },
+      { name:'end_date', label:'End date', type:'date' },
+      { name:'registration_deadline', label:'Registration deadline', type:'date' },
+      { name:'fees', label:'Fees', type:'text', max:300 },
+      { name:'website', label:'Official website', type:'url', full:true, max:500 },
+      { name:'notes', label:'Notes', type:'textarea', full:true, max:2000 },
+      { name:'published', label:'Published (visible to students)', type:'checkbox' }
+    ],
+    validate: r => r.end_date && r.end_date < r.start_date ? 'The end date cannot be before the start date.' : '',
+    title: r => r.name,
+    meta: r => [dateRange(r), [r.city, r.state].filter(Boolean).join(', '),
+      r.registration_deadline ? 'Registration closes ' + fmtDate(r.registration_deadline) : '', r.fees ? 'Fees: ' + r.fees : ''],
+    body: r => r.notes,
+    link: r => r.website
+  }
+};
+
+function dateRange(c) {
+  return c.end_date && c.end_date !== c.start_date ? `${fmtDate(c.start_date)} – ${fmtDate(c.end_date)}` : fmtDate(c.start_date);
+}
+const cmForm = t => document.querySelector(`form[data-cm="${t}"]`);
+const cmStatus = t => document.querySelector(`[data-cm-status="${t}"]`);
+const cmList = t => document.querySelector(`[data-cm-list="${t}"]`);
+
+function cmFieldHtml(table, f) {
+  const id = `cm-${table}-${f.name}`;
+  if (f.type === 'checkbox') return `<label class="check field full" for="${id}"><input id="${id}" type="checkbox" name="${f.name}"> ${esc(f.label)}</label>`;
+  const req = f.required ? ' required' : '', max = f.max ? ` maxlength="${f.max}"` : '';
+  let input;
+  if (f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}"${req}${max}></textarea>`;
+  else if (f.type === 'select') input = `<select id="${id}" name="${f.name}"${req}>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+  else input = `<input id="${id}" name="${f.name}" type="${f.type}"${req}${max}${f.type === 'url' ? ' placeholder="https://"' : ''}>`;
+  return `<div class="field${f.full ? ' full' : ''}"><label for="${id}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}</div>`;
+}
+
+function cmReset(table) {
+  const form = cmForm(table);
+  form.reset();
+  delete form.dataset.editId;
+  for (const f of CM[table].fields) if (f.today) form.elements[f.name].value = localISODate();
+  document.querySelector(`[data-cm-formtitle="${table}"]`).textContent = 'Add new';
+  form.querySelector('button[type="submit"]').textContent = 'Save';
+  form.querySelector('[data-cm-cancel]').style.display = 'none';
+}
+
+function cmCollect(table) {
+  const cfg = CM[table], form = cmForm(table), row = {}, missing = [];
+  for (const f of cfg.fields) {
+    const el = form.elements[f.name];
+    if (f.type === 'checkbox') { row[f.name] = el.checked; continue; }
+    const v = textOrNull(el.value);
+    if (f.required && !v) missing.push(f.label);
+    if (f.type === 'url' && v && !safeUrl(v)) return { error: `${f.label} must be a full link starting with http:// or https://` };
+    row[f.name] = v;
+  }
+  if (missing.length) return { error: 'Please fill in: ' + missing.join(', ') + '.' };
+  const problem = cfg.validate && cfg.validate(row);
+  return problem ? { error: problem } : { row };
+}
+
+async function cmLoad(table) {
+  const cfg = CM[table], list = cmList(table);
+  list.innerHTML = '<div class="empty">Loading…</div>';
+  const { data, error } = await client.from(table).select('*').order(cfg.order, { ascending: cfg.asc });
+  if (error) { list.innerHTML = ''; return setStatus(cmStatus(table), 'error', 'Unable to load: ' + errText(error)); }
+  cfg.rows = data || [];
+  list.innerHTML = cfg.rows.length ? cfg.rows.map(r => {
+    const link = cfg.link && safeUrl(cfg.link(r));
+    const body = cfg.body && cfg.body(r);
+    return `<article class="item">
+      <div class="item-head"><h3>${esc(trunc(cfg.title(r), 160))}</h3><span class="admin-badge${r.published ? '' : ' draft'}">${r.published ? 'Published' : 'Draft'}</span></div>
+      <div class="meta">${esc(cfg.meta(r).filter(Boolean).join(' · '))}</div>
+      ${body ? `<p class="pre">${esc(trunc(body, 700))}</p>` : ''}
+      ${link ? `<a class="meta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>` : ''}
+      <div class="row-actions">
+        <button type="button" class="btn ghost small" data-cm-edit="${esc(r.id)}">Edit</button>
+        <button type="button" class="btn ghost small" data-cm-publish="${esc(r.id)}">${r.published ? 'Unpublish' : 'Publish'}</button>
+        <button type="button" class="btn danger small" data-cm-delete="${esc(r.id)}">Delete</button>
+      </div>
+    </article>`;
+  }).join('') : '<div class="empty">Nothing added yet.</div>';
+}
+
+for (const table of Object.keys(CM)) {
+  const cfg = CM[table], form = cmForm(table);
+  form.innerHTML = `<div class="form-grid">${cfg.fields.map(f => cmFieldHtml(table, f)).join('')}</div>
+    <div class="row-actions" style="margin-top:12px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-cm-cancel style="display:none">Cancel edit</button></div>`;
+  cmReset(table);
+
+  form.querySelector('[data-cm-cancel]').addEventListener('click', () => { cmReset(table); setStatus(cmStatus(table), null); });
+  document.querySelector(`[data-cm-refresh="${table}"]`).addEventListener('click', () => cmLoad(table).catch(console.error));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!requireAdmin()) return;
+    const st = cmStatus(table);
+    const { row, error } = cmCollect(table);
+    if (error) return setStatus(st, 'error', error);
+    const editId = form.dataset.editId;
+    let ok = false;
+    await withBusy(form.querySelector('button[type="submit"]'), 'Saving…', async () => {
+      const res = editId ? await client.from(table).update(row).eq('id', editId) : await client.from(table).insert(row);
+      if (res.error) return setStatus(st, 'error', 'Could not save: ' + errText(res.error));
+      ok = true;
+    });
+    if (!ok) return;
+    cmReset(table);
+    await cmLoad(table);
+    setStatus(st, 'success', editId ? 'Changes saved.' : (row.published ? 'Saved and published.' : 'Saved as a draft (not visible to students).'));
+  });
+
+  cmList(table).addEventListener('click', async e => {
+    const b = e.target.closest('[data-cm-edit],[data-cm-publish],[data-cm-delete]');
+    if (!b || !requireAdmin()) return;
+    const st = cmStatus(table);
+    const id = b.dataset.cmEdit || b.dataset.cmPublish || b.dataset.cmDelete;
+    const row = (cfg.rows || []).find(r => String(r.id) === id);
+    if (!row) return;
+    if (b.dataset.cmEdit) {
+      cmReset(table);
+      for (const f of cfg.fields) {
+        const el = form.elements[f.name];
+        if (f.type === 'checkbox') el.checked = !!row[f.name];
+        else el.value = f.type === 'date' ? String(row[f.name] || '').slice(0, 10) : (row[f.name] ?? '');
+      }
+      form.dataset.editId = id;
+      document.querySelector(`[data-cm-formtitle="${table}"]`).textContent = 'Edit';
+      form.querySelector('button[type="submit"]').textContent = 'Update';
+      form.querySelector('[data-cm-cancel]').style.display = '';
+      setStatus(st, 'info', 'Editing an existing item. Save to apply your changes, or cancel.');
+      scrollToEl(form);
+      return;
+    }
+    if (b.dataset.cmDelete) {
+      if (!confirm('Delete this item? This cannot be undone.')) return;
+      const { error } = await client.from(table).delete().eq('id', id);
+      if (error) return setStatus(st, 'error', 'Delete failed: ' + errText(error));
+      if (form.dataset.editId === id) cmReset(table);
+      await cmLoad(table);
+      return setStatus(st, 'success', 'Deleted.');
+    }
+    const { error } = await client.from(table).update({ published: !row.published }).eq('id', id);
+    if (error) return setStatus(st, 'error', 'Change failed: ' + errText(error));
+    await cmLoad(table);
+    setStatus(st, 'success', row.published ? 'Unpublished: hidden from students.' : 'Published.');
+  });
+}
+
+/* ---------- student: published conferences, quiz and digest ---------- */
+
+async function loadPublicConferences() {
+  if (!client) return;
+  const list = byId('confList'), empty = byId('confEmpty');
+  const { data, error } = await client.from('conferences').select('*').eq('published', true).order('start_date', { ascending: true });
+  if (error) { console.error('Conferences load error:', error); list.innerHTML = ''; empty.style.display = ''; return; }
+  const today = localISODate();
+  const rows = (data || []).filter(c => String(c.end_date || c.start_date) >= today);
+  empty.style.display = rows.length ? 'none' : '';
+  list.innerHTML = rows.map(c => {
+    const link = safeUrl(c.website);
+    return `<article class="item">
+      <div class="item-head"><h3>${esc(c.name)}</h3><span class="tag">${esc(dateRange(c))}</span></div>
+      <div class="meta">${esc([[c.city, c.state].filter(Boolean).join(', '), c.registration_deadline ? 'Registration closes ' + fmtDate(c.registration_deadline) : '', c.fees ? 'Fees: ' + c.fees : ''].filter(Boolean).join(' · '))}</div>
+      ${c.notes ? `<p class="pre">${esc(c.notes)}</p>` : ''}
+      ${link ? `<div><a class="btn ghost small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Official website ↗</a></div>` : ''}
+    </article>`;
+  }).join('');
+}
+
+let quizRows = [];
+async function loadPublicQuiz() {
+  if (!client) return;
+  const box = byId('quizLive'), demo = byId('quizDemo');
+  const today = localISODate();
+  const { data, error } = await client.from('quiz_questions')
+    .select('id,question,option_a,option_b,option_c,option_d,correct_option,explanation,subspecialty,publish_date')
+    .eq('published', true).lte('publish_date', today).order('publish_date', { ascending: false }).limit(5);
+  if (error) console.error('Quiz load error:', error);
+  quizRows = error ? [] : (data || []);
+  demo.style.display = quizRows.length ? 'none' : '';
+  box.innerHTML = quizRows.map(q => `<article class="panel">
+      <div class="eyebrow" style="color:var(--teal)">${esc([q.subspecialty, String(q.publish_date) === today ? "Today's question" : fmtDate(q.publish_date)].filter(Boolean).join(' · '))}</div>
+      <h3 class="pre" style="color:var(--navy);margin:8px 0">${esc(q.question)}</h3>
+      <form class="live-quiz" data-qid="${esc(q.id)}">
+        <div style="display:grid;gap:10px;margin:16px 0">${['A','B','C','D'].map(k => `<label><input type="radio" name="answer" value="${k}" style="width:auto"> ${k}. ${esc(q['option_' + k.toLowerCase()])}</label>`).join('')}</div>
+        <button class="btn" type="submit">Check answer</button>
+      </form>
+      <div class="status-msg" data-qresult role="status"></div>
+    </article>`).join('');
+}
+
+byId('quizLive').addEventListener('submit', e => {
+  const form = e.target.closest('.live-quiz');
+  if (!form) return;
+  e.preventDefault();
+  const q = quizRows.find(x => String(x.id) === form.dataset.qid);
+  const out = form.parentElement.querySelector('[data-qresult]');
+  const v = new FormData(form).get('answer');
+  if (!q) return;
+  if (!v) return setStatus(out, 'error', 'Choose an answer first.');
+  const right = v === q.correct_option;
+  setStatus(out, right ? 'success' : 'error',
+    (right ? 'Correct. ' : `Not quite. The correct answer is ${q.correct_option}. `) + (q.explanation || ''));
+});
+
+async function loadDigest() {
+  if (!client) return;
+  const list = byId('digestList'), empty = byId('digestEmpty');
+  const { data, error } = await client.from('digest_posts')
+    .select('id,title,category,body,source,publish_date')
+    .eq('published', true).lte('publish_date', localISODate()).order('publish_date', { ascending: false }).limit(20);
+  if (error) console.error('Digest load error:', error);
+  const rows = error ? [] : (data || []);
+  empty.style.display = rows.length ? 'none' : '';
+  list.innerHTML = rows.map(p => {
+    const link = safeUrl(p.source);
+    return `<article class="item">
+      <div class="item-head"><h3>${esc(p.title)}</h3><span class="tag">${esc(p.category)}</span></div>
+      <div class="meta">${esc(fmtDate(p.publish_date))}</div>
+      <p class="pre">${esc(p.body)}</p>
+      ${p.source ? (link ? `<a class="meta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : `<div class="meta">Source: ${esc(p.source)}</div>`) : ''}
+    </article>`;
+  }).join('');
+}
+
+/* ---------- student: Thesis Update (requests, quotation, progress, payments, messages) ---------- */
+
+async function loadMyRequests() {
+  const box = byId('myRequests'), st = byId('myRequestsStatus');
+  setStatus(st, null);
+  if (!currentUser) {
+    box.innerHTML = '<div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div>';
+    return;
+  }
+  if (!client) { box.innerHTML = ''; return setStatus(st, 'error', SERVICE_UNAVAILABLE_MESSAGE); }
+  const uid = currentUser.id;
+  const rr = await client.from('thesis_requests')
+    .select('id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
+    .eq('student_id', uid).order('created_at', { ascending: false });
+  if (currentUser?.id !== uid) return;
+  if (rr.error) { box.innerHTML = ''; return setStatus(st, 'error', 'Unable to load your requests: ' + friendlyError(rr.error)); }
+  const requests = rr.data || [];
+  if (!requests.length) {
+    box.innerHTML = '<div class="empty">You have not submitted a thesis request yet. <a href="#submit" data-goto="submit"><strong>Submit your requirements</strong></a> to receive a quotation.</div>';
+    return;
+  }
+  const ids = requests.map(r => r.id);
+  let u, m, p;
+  try {
+    [u, m, p] = await Promise.all([
+      client.from('thesis_updates').select('id,request_id,stage,progress,title,body,created_at')
+        .in('request_id', ids).eq('visible_to_student', true).order('created_at', { ascending: false }),
+      client.from('thesis_messages').select('id,request_id,sender_role,kind,body,created_at')
+        .in('request_id', ids).order('created_at', { ascending: true }),
+      client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note')
+        .in('request_id', ids).order('created_at', { ascending: true })
+    ]);
+  } catch (e) { u = m = p = { error: e }; }
+  if (currentUser?.id !== uid) return;
+  if (u.error || m.error || p.error) {
+    console.error('Thesis update extras:', u.error || m.error || p.error);
+    setStatus(st, 'info', 'Progress updates, messages and payments are not available right now. Your requests are shown below.');
+  }
+  const U = groupBy(u.error ? [] : u.data, 'request_id');
+  const M = groupBy(m.error ? [] : m.data, 'request_id');
+  const P = groupBy(p.error ? [] : p.data, 'request_id');
+  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error)).join('');
+}
+
+function studentRequestCard(r, updates, messages, payments, canMessage) {
+  const id = esc(r.id);
+  const latest = updates[0];
+  const q = r.quotation != null ? Number(r.quotation) : null;
+  const showQuote = q != null && ['quoted', ...ACCEPTED_STATUSES].includes(r.status);
+  const got = netReceived(payments);
+  return `<article class="panel item student-request" data-request="${id}">
+    <div class="item-head"><h3>${esc(r.thesis_topic || r.service_type || 'Thesis request')}</h3><span class="admin-badge">${esc(statusLabel(r.status))}</span></div>
+    <dl class="admin-meta">
+      <div><dt>Service</dt><dd>${esc(r.service_type || '—')}</dd></div>
+      <div><dt>Submitted</dt><dd>${esc(fmtDate(r.created_at))}</dd></div>
+      <div><dt>Deadline</dt><dd>${esc(r.deadline ? fmtDate(r.deadline) : 'Not specified')}</dd></div>
+      <div><dt>Quotation</dt><dd>${showQuote ? esc(fmtINR(q)) : 'Not yet quoted'}</dd></div>
+    </dl>
+    ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
+      <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}">Decline / ask for changes</button></div></div>` : ''}
+    <div>
+      <h4 class="subhead">Progress</h4>
+      ${latest ? `<div class="meta">${esc(STAGES[latest.stage] || latest.stage)} · ${pct(latest.progress)}%</div>
+        <div class="progress" role="progressbar" aria-valuenow="${pct(latest.progress)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct(latest.progress)}%"></span></div>
+        <div class="item-list">${updates.map(x => `<div class="item"><div class="item-head"><strong>${esc(x.title)}</strong><span class="meta">${esc(fmtDate(x.created_at))}</span></div>${x.body ? `<p class="pre">${esc(x.body)}</p>` : ''}</div>`).join('')}</div>`
+        : '<div class="meta">No progress updates yet.</div>'}
+    </div>
+    ${payments.length ? `<div><h4 class="subhead">Payments</h4>
+      <div class="meta">Received ${esc(fmtINR(got))}${q != null ? ' · Balance ' + esc(fmtINR(Math.max(0, q - got))) : ''}</div>
+      <div class="stack" style="margin-top:8px">${payments.map(pm => `<div class="meta">${esc([fmtINR(pm.amount), pm.status, pm.paid_on ? fmtDate(pm.paid_on) : 'date not recorded', pm.method, pm.reference ? 'Ref ' + pm.reference : ''].filter(Boolean).join(' · '))}${pm.note ? '<br>' + esc(pm.note) : ''}</div>`).join('')}</div></div>` : ''}
+    ${canMessage ? `<div><h4 class="subhead">Messages</h4><div class="thread">${renderThread(messages)}</div>
+      <form class="student-message-form stack" data-request="${id}" style="margin-top:10px">
+        <div class="field"><label>Type</label><select name="kind"><option value="message">Message / question</option><option value="change_request">Change request</option></select></div>
+        <div class="field"><label>Your message</label><textarea name="body" maxlength="5000" required></textarea></div>
+        <div><button class="btn" type="submit">Send</button></div>
+        <div class="status-msg" role="status"></div>
+      </form></div>` : ''}
+  </article>`;
+}
+
+byId('myRequests').addEventListener('submit', async e => {
+  const form = e.target.closest('.student-message-form');
+  if (!form) return;
+  e.preventDefault();
+  const out = form.querySelector('.status-msg');
+  if (!currentUser) return setStatus(out, 'error', 'Please log in again.');
+  const body = form.elements.body.value.trim();
+  const kind = form.elements.kind.value === 'change_request' ? 'change_request' : 'message';
+  if (!body) return setStatus(out, 'error', 'Write a message first.');
+  let ok = false;
+  await withBusy(form.querySelector('button[type="submit"]'), 'Sending…', async () => {
+    const { error } = await client.from('thesis_messages')
+      .insert({ request_id: form.dataset.request, sender_role: 'student', sender_id: currentUser.id, kind, body });
+    if (error) return setStatus(out, 'error', 'Message not sent: ' + friendlyError(error));
+    ok = true;
+  });
+  if (!ok) return;
+  await loadMyRequests();
+  setStatus(byId('myRequestsStatus'), 'success', kind === 'change_request' ? 'Change request sent to the OcuEd team.' : 'Message sent to the OcuEd team.');
+});
+
+byId('myRequests').addEventListener('click', async e => {
+  const link = e.target.closest('[data-goto]');
+  if (link) { e.preventDefault(); return goTo(link.dataset.goto); }
+  const b = e.target.closest('[data-quote-accept],[data-quote-decline]');
+  if (!b || !currentUser) return;
+  const st = byId('myRequestsStatus');
+  const accept = !!b.dataset.quoteAccept;
+  const requestId = b.dataset.quoteAccept || b.dataset.quoteDecline;
+  let note = null;
+  if (accept) {
+    if (!confirm('Accept this quotation? The OcuEd team will contact you about the next steps and payment.')) return;
+  } else {
+    note = prompt('Tell us what you would like changed (optional):', '');
+    if (note === null) return;
+  }
+  let ok = false;
+  await withBusy(b, accept ? 'Accepting…' : 'Sending…', async () => {
+    const { error } = await client.rpc('respond_to_quotation', { p_request_id: requestId, p_accept: accept, p_note: textOrNull(note) });
+    if (error) return setStatus(st, 'error', (accept ? 'Could not accept the quotation: ' : 'Could not send your response: ') + friendlyError(error));
+    ok = true;
+  });
+  if (!ok) return;
+  await loadMyRequests();
+  setStatus(st, 'success', accept ? 'Quotation accepted. The OcuEd team will contact you about the next steps.'
+    : 'Your response was sent. The request is back under review and you will receive a revised quotation.');
 });
 
 showPage(location.hash.slice(1) || 'home');
@@ -719,9 +1755,11 @@ showPage(location.hash.slice(1) || 'home');
     return;
   }
   await updateAuthInterface(data.session?.user || null);
-  if (location.hash === '#admin' && isOcuEdAdmin) {
-    showPage('admin');
-    await loadAdminDashboard();
+  if (document.querySelector('.page.active')?.id === 'updates') onPageShown('updates');
+  const hashPage = location.hash.slice(1);
+  if (ADMIN_PAGES.includes(hashPage) && isOcuEdAdmin) {
+    showPage(hashPage);
+    if (hashPage === 'admin') await loadAdminDashboard();
   }
 
 })();

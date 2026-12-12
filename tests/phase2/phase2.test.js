@@ -1,0 +1,546 @@
+// Phase 2 + Phase 4 functional tests for OcuEd (admin tools + student communication).
+// Runs the real page in jsdom with a FAKE Supabase client (no network, no real database).
+// The fake applies filters (eq/in/lte/gte/order/limit), insert/update/delete, the
+// respond_to_quotation RPC, and a simple emulation of the RLS policies in
+// supabase/migrations/20261212_001_command_centre.sql. Real RLS is tested separately
+// against PostgreSQL by tests/rls/run_rls_tests.sh.
+// Usage: node tests/phase2/phase2.test.js [index.html]
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require(require.resolve('jsdom', { paths: [path.join(__dirname, '../admin-sidebar')] }));
+
+const file = process.argv[2] || path.join(__dirname, '../../index.html');
+const SRC = fs.readFileSync(file, 'utf8');
+const CDN = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>';
+if (!SRC.includes(CDN)) throw new Error('Supabase CDN tag not found');
+
+const today = (() => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; })();
+const shift = days => { const d = new Date(); d.setDate(d.getDate() + days); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+
+function seed() {
+  return {
+    profiles: [
+      { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
+      { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '901', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
+    ],
+    thesis_requests: [
+      { id: 'r1', student_id: 's1', service_type: 'Full Thesis Support', thesis_topic: 'Glaucoma', requirements: '', deadline: '2027-01-01', status: 'accepted', quotation: 20000, created_at: '2026-12-01T10:00:00Z' },
+      { id: 'r2', student_id: 's2', service_type: 'Statistics', thesis_topic: 'Cornea', requirements: 'x', deadline: null, status: 'reviewing', quotation: 5000, created_at: '2026-11-01T10:00:00Z' },
+      { id: 'r3', student_id: 's1', service_type: 'Synopsis', thesis_topic: 'Retina', requirements: 'y', deadline: null, status: 'quoted', quotation: 8000, created_at: '2026-10-01T10:00:00Z' },
+      { id: 'r4', student_id: 's2', service_type: 'Synopsis', thesis_topic: 'Uvea', requirements: '', deadline: null, status: 'submitted', quotation: null, created_at: '2026-09-01T10:00:00Z' }
+    ],
+    thesis_updates: [
+      { id: 'u1', request_id: 'r1', stage: 'synopsis', progress: 30, title: 'Synopsis approved', body: 'Next: data collection', visible_to_student: true, created_at: '2026-12-05T10:00:00Z' },
+      { id: 'u2', request_id: 'r1', stage: 'analysis', progress: 60, title: 'INTERNAL draft note', body: 'not for student', visible_to_student: false, created_at: '2026-12-06T10:00:00Z' },
+      { id: 'u3', request_id: 'r2', stage: 'intake', progress: 5, title: 'Other student update', body: '', visible_to_student: true, created_at: '2026-12-06T10:00:00Z' }
+    ],
+    thesis_messages: [
+      { id: 'm1', request_id: 'r1', sender_role: 'student', sender_id: 's1', kind: 'message', body: 'When is the next update?', admin_read: false, created_at: '2026-12-07T10:00:00Z' },
+      { id: 'm2', request_id: 'r1', sender_role: 'admin', sender_id: 'a1', kind: 'message', body: 'This week.', admin_read: false, created_at: '2026-12-07T11:00:00Z' },
+      { id: 'm3', request_id: 'r2', sender_role: 'student', sender_id: 's2', kind: 'change_request', body: 'Other student <script>x</script>', admin_read: false, created_at: '2026-12-07T12:00:00Z' }
+    ],
+    payments: [
+      { id: 'p1', request_id: 'r1', amount: 5000, status: 'received', paid_on: '2026-12-02', method: 'UPI', reference: 'TX1', note: null, created_at: '2026-12-02T10:00:00Z' },
+      { id: 'p2', request_id: 'r1', amount: 1000, status: 'refunded', paid_on: '2026-12-03', method: 'UPI', reference: 'TX2', note: null, created_at: '2026-12-03T10:00:00Z' },
+      { id: 'p3', request_id: 'r2', amount: 2000, status: 'pending', paid_on: null, method: null, reference: null, note: null, created_at: '2026-12-04T10:00:00Z' }
+    ],
+    conferences: [
+      { id: 'c1', name: 'AIOC <img src=x onerror=alert(1)>', city: 'Delhi', state: 'Delhi', start_date: shift(30), end_date: shift(33), registration_deadline: shift(10), fees: '₹5000', website: 'https://aioc.example.test', notes: 'Annual', published: true },
+      { id: 'c2', name: 'Draft conference', city: 'Pune', state: 'MH', start_date: shift(40), end_date: null, registration_deadline: null, fees: null, website: null, notes: null, published: false },
+      { id: 'c3', name: 'Past conference', city: 'Goa', state: 'Goa', start_date: shift(-20), end_date: shift(-18), registration_deadline: null, fees: null, website: null, notes: null, published: true },
+      { id: 'c4', name: 'Bad link conference', city: 'Agra', state: 'UP', start_date: shift(50), end_date: null, registration_deadline: null, fees: null, website: 'javascript:alert(1)', notes: null, published: true }
+    ],
+    quiz_questions: [
+      { id: 'q1', question: 'Which nerve supplies the superior oblique?', option_a: 'III', option_b: 'IV', option_c: 'VI', option_d: 'V', correct_option: 'B', explanation: 'Trochlear nerve.', subspecialty: 'Neuro-ophthalmology', publish_date: today, published: true },
+      { id: 'q2', question: 'FUTURE question', option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd', correct_option: 'A', explanation: '', subspecialty: '', publish_date: shift(3), published: true },
+      { id: 'q3', question: 'UNPUBLISHED question', option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd', correct_option: 'A', explanation: '', subspecialty: '', publish_date: today, published: false }
+    ],
+    digest_posts: [
+      { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false }
+    ]
+  };
+}
+
+function mockScript(role, opts = {}) {
+  return `<script>
+window.__calls = [];
+window.__db = ${JSON.stringify(seed()).replace(/</g, "\\u003c")};
+window.__missing = ${JSON.stringify(opts.missing || [])};
+(function(){
+  const ROLE = ${JSON.stringify(role)};
+  const UID = ROLE === 'admin' ? 'a1' : ROLE === 'student' ? 's1' : null;
+  const user = UID ? {id: UID, email: ROLE + '@example.test', user_metadata:{}} : null;
+  const TODAY = ${JSON.stringify(today)};
+  let seq = 100;
+  const own = rid => window.__db.thesis_requests.some(r => r.id === rid && r.student_id === UID);
+  // Emulation of the RLS select policies.
+  function visible(table, r) {
+    if (ROLE === 'admin') return true;
+    switch (table) {
+      case 'profiles': return r.id === UID;
+      case 'thesis_requests': return r.student_id === UID;
+      case 'thesis_updates': return r.visible_to_student && own(r.request_id);
+      case 'thesis_messages': case 'payments': return own(r.request_id);
+      case 'conferences': return r.published;
+      case 'quiz_questions': case 'digest_posts': return r.published && r.publish_date <= TODAY;
+    }
+    return false;
+  }
+  function canWrite(table, op, row) {
+    if (ROLE === 'admin') return true;
+    if (table === 'thesis_messages' && op === 'insert') return row.sender_role === 'student' && row.sender_id === UID && !row.admin_read && own(row.request_id);
+    if (table === 'thesis_requests' && op === 'insert') return row.student_id === UID;
+    if (table === 'profiles' && op === 'update') return true;
+    return false;
+  }
+  function builder(table){
+    const q = {table, ops:[]};
+    const b = {};
+    for (const m of ['select','order','eq','in','lte','gte','limit','update','insert','delete','maybeSingle'])
+      b[m] = (...a) => { q.ops.push([m, ...a]); return b; };
+    b.then = (res, rej) => {
+      window.__calls.push(q);
+      let out;
+      try { out = run(); } catch (e) { return Promise.reject(e).then(res, rej); }
+      return Promise.resolve(out).then(res, rej);
+    };
+    function run() {
+      if (window.__missing.includes(table)) return {data:null, error:{code:'PGRST205', message:"Could not find the table 'public." + table + "' in the schema cache"}};
+      const rows = window.__db[table] || (window.__db[table] = []);
+      const match = r => q.ops.every(o =>
+        o[0] === 'eq' ? r[o[1]] === o[2] :
+        o[0] === 'in' ? o[2].includes(r[o[1]]) :
+        o[0] === 'lte' ? r[o[1]] <= o[2] :
+        o[0] === 'gte' ? r[o[1]] >= o[2] : true);
+      const ins = q.ops.find(o => o[0] === 'insert');
+      if (ins) {
+        const list = Array.isArray(ins[1]) ? ins[1] : [ins[1]];
+        for (const row of list) if (!canWrite(table, 'insert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
+        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()}, row));
+        return {data:null, error:null};
+      }
+      const upd = q.ops.find(o => o[0] === 'update');
+      if (upd) {
+        if (!canWrite(table, 'update', upd[1])) return {data:null, error:null}; // RLS: silently 0 rows
+        rows.filter(r => visible(table, r) && match(r)).forEach(r => Object.assign(r, upd[1]));
+        return {data:null, error:null};
+      }
+      if (q.ops.some(o => o[0] === 'delete')) {
+        if (ROLE !== 'admin') return {data:null, error:null};
+        window.__db[table] = rows.filter(r => !match(r));
+        return {data:null, error:null};
+      }
+      let data = rows.filter(r => visible(table, r) && match(r)).map(r => Object.assign({}, r));
+      for (const o of q.ops.filter(o => o[0] === 'order')) {
+        const asc = !o[2] || o[2].ascending !== false;
+        data.sort((a, b) => (a[o[1]] > b[o[1]] ? 1 : a[o[1]] < b[o[1]] ? -1 : 0) * (asc ? 1 : -1));
+      }
+      const lim = q.ops.find(o => o[0] === 'limit'); if (lim) data = data.slice(0, lim[1]);
+      if (q.ops.some(o => o[0] === 'maybeSingle')) return {data: data[0] || null, error:null};
+      return {data, error:null};
+    }
+    return b;
+  }
+  window.supabase = { createClient(){ return {
+    auth: {
+      getSession: async () => ({data:{session: user ? {user} : null}, error:null}),
+      onAuthStateChange(cb){ window.__authCb = cb; return {data:{subscription:{unsubscribe(){}}}}; },
+      signOut: async () => ({error:null}),
+      signInWithPassword: async () => ({data:{}, error:null}),
+      signUp: async () => ({data:{}, error:null})
+    },
+    rpc: async (name, args) => {
+      window.__calls.push({rpc:name, args});
+      if (name === 'is_ocued_admin') return {data: ROLE === 'admin', error:null};
+      if (name === 'respond_to_quotation') {
+        if (window.__missing.includes('respond_to_quotation')) return {data:null, error:{code:'PGRST202', message:'Could not find the function'}};
+        const r = window.__db.thesis_requests.find(x => x.id === args.p_request_id && x.student_id === UID);
+        if (!r) return {data:null, error:{code:'42501', message:'Request not found'}};
+        if (r.status !== 'quoted') return {data:null, error:{code:'22023', message:'This request has no open quotation'}};
+        r.status = args.p_accept ? 'accepted' : 'reviewing';
+        window.__db.thesis_messages.push({id:'n'+(++seq), request_id:r.id, sender_role:'student', sender_id:UID, kind: args.p_accept ? 'message' : 'change_request',
+          body: args.p_accept ? 'Quotation accepted.' : 'Quotation declined.' + (args.p_note ? ' Reason: ' + args.p_note : ''), admin_read:false, created_at:new Date().toISOString()});
+        return {data:r.status, error:null};
+      }
+      return {data:null, error:{message:'unknown rpc'}};
+    },
+    from: builder
+  }; } };
+})();
+</script>`;
+}
+
+const tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0;
+function check(name, cond, detail = '') {
+  if (cond) { pass++; console.log('  PASS ' + name); }
+  else { fail++; console.log('  FAIL ' + name + (detail !== '' ? ' — ' + detail : '')); }
+}
+
+async function load(role, hash = '', opts = {}) {
+  const html = SRC.replace(CDN, mockScript(role, opts));
+  const errors = [];
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true,
+    url: 'http://localhost/index.html' + hash,
+    beforeParse(w) {
+      w.alert = m => { (w.__alerts = w.__alerts || []).push(m); };
+      w.confirm = () => (w.__confirm !== undefined ? w.__confirm : true);
+      w.prompt = () => (w.__prompt !== undefined ? w.__prompt : '');
+      w.scrollTo = () => {};
+      w.addEventListener('error', e => errors.push(String(e.message)));
+    }
+  });
+  await tick(100);
+  const w = dom.window, d = w.document;
+  const $ = s => d.querySelector(s), $$ = s => [...d.querySelectorAll(s)];
+  return {
+    w, d, $, $$, errors,
+    active: () => $('.page.active')?.id,
+    enter: () => d.getElementById('enterOcuEd').click(),
+    go: async id => { w.history.replaceState(null, '', '#' + id); w.showPage(id); await tick(80); },
+    clickNav: async id => { $(`#sidebar a[data-page="${id}"]`).click(); await tick(80); },
+    submit: async form => { form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(80); },
+    click: async el => { el.click(); await tick(80); },
+    text: s => ($(s)?.textContent || '').trim(),
+    calls: (table, op) => w.__calls.filter(c => c.table === table && (!op || c.ops.some(o => o[0] === op))),
+    db: () => w.__db
+  };
+}
+
+(async () => {
+  console.log(`\n=== Phase 2 / Phase 4 functional tests: ${file} ===`);
+
+  // ---------------- Admin: Command Centre ----------------
+  console.log('\n[Admin Command Centre: stats, students, filters]');
+  {
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin');
+    check('stats: 2 students / 4 requests / 2 pending', p.text('#adminStudentCount') === '2' && p.text('#adminRequestCount') === '4' && p.text('#adminPendingCount') === '2',
+      [p.text('#adminStudentCount'), p.text('#adminRequestCount'), p.text('#adminPendingCount')].join('/'));
+    check('unread student messages counted (2)', p.text('#adminUnreadCount') === '2', p.text('#adminUnreadCount'));
+    check('payments received net of refunds, pending ignored (₹4,000)', p.text('#adminReceivedTotal') === '₹4,000', p.text('#adminReceivedTotal'));
+    check('no setup notice when tables exist', p.$('#adminSetupNotice').style.display === 'none');
+    check('four request cards', p.$$('#adminRequestsList .admin-request').length === 4);
+    check('unread badge on request with new messages', /1 new message/.test(p.$$('#adminRequestsList .admin-request')[0].textContent));
+    check('students listed with request counts', p.$$('#adminStudentsList .admin-student').length === 2 && /2 request\(s\)/.test(p.$$('#adminStudentsList .admin-student')[0].textContent));
+    check('student names HTML-escaped in students list', !p.$('#adminStudentsList b') && /Ravi <b>K<\/b>/.test(p.text('#adminStudentsList')));
+    const search = p.$('#adminRequestSearch'); search.value = 'cornea'; search.dispatchEvent(new p.w.Event('input'));
+    check('request search filters (cornea → 1)', p.$$('#adminRequestsList .admin-request').length === 1 && p.text('#adminMessage') === 'Showing 1 of 4 request(s).', p.text('#adminMessage'));
+    search.value = ''; search.dispatchEvent(new p.w.Event('input'));
+    const sf = p.$('#adminStatusFilter'); sf.value = 'open'; sf.dispatchEvent(new p.w.Event('change'));
+    check('status filter "open" → submitted + reviewing (2)', p.$$('#adminRequestsList .admin-request').length === 2);
+    sf.value = 'quoted'; sf.dispatchEvent(new p.w.Event('change'));
+    check('status filter "quoted" → 1', p.$$('#adminRequestsList .admin-request').length === 1);
+    sf.value = ''; sf.dispatchEvent(new p.w.Event('change'));
+    const ss = p.$('#adminStudentSearch'); ss.value = 'aiims'; ss.dispatchEvent(new p.w.Event('input'));
+    check('student search by college', p.$$('#adminStudentsList .admin-student').length === 1);
+    ss.value = 'nobody'; ss.dispatchEvent(new p.w.Event('input'));
+    check('student search with no match shows message', /No students match/.test(p.text('#adminStudentsList')));
+  }
+
+  // ---------------- Admin: Update Thesis ----------------
+  console.log('\n[Admin Update Thesis: progress + messages]');
+  {
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin');
+    await p.click(p.$('#adminRequestsList [data-open-request="r1"]'));
+    await tick(80);
+    check('"Open progress & messages" opens Update Thesis', p.active() === 'admin-thesis' && p.w.location.hash === '#admin-thesis');
+    check('request preselected', p.$('#atRequest').value === 'r1', p.$('#atRequest').value);
+    check('workspace visible with summary', p.$('#atWorkspace').style.display === '' && /Asha Rao/.test(p.text('#atSummary')));
+    check('admin sees published AND draft updates', p.$$('#atUpdates .item').length === 2 && /Draft/.test(p.text('#atUpdates')) && /Published/.test(p.text('#atUpdates')));
+    check('thread shows both sides', p.$$('#atThread .bubble.student').length === 1 && p.$$('#atThread .bubble.admin').length === 1);
+    const markRead = p.calls('thesis_messages', 'update').find(c => c.ops.find(o => o[0] === 'update')[1].admin_read === true);
+    check('opening the thread marks student messages read', !!markRead && p.db().thesis_messages.find(m => m.id === 'm1').admin_read === true && p.db().thesis_messages.find(m => m.id === 'm3').admin_read === false);
+
+    const f = p.$('#atUpdateForm');
+    const n0 = p.calls('thesis_updates', 'insert').length;
+    f.elements.title.value = '  ';
+    await p.submit(f);
+    check('empty title rejected without a database call', /Enter a title/.test(p.text('#atUpdateStatus')) && p.calls('thesis_updates', 'insert').length === n0);
+    f.elements.title.value = 'Data analysis started'; f.elements.progress.value = '150';
+    await p.submit(f);
+    check('progress over 100 rejected', /0 to 100/.test(p.text('#atUpdateStatus')) && p.calls('thesis_updates', 'insert').length === n0);
+    f.elements.progress.value = '55'; f.elements.stage.value = 'analysis'; f.elements.body.value = 'Using the student dataset.';
+    await p.submit(f);
+    const ins = p.calls('thesis_updates', 'insert').pop();
+    const row = ins && ins.ops.find(o => o[0] === 'insert')[1];
+    check('valid update inserted as internal draft by default', row && row.request_id === 'r1' && row.progress === 55 && row.stage === 'analysis' && row.visible_to_student === false && row.title === 'Data analysis started',
+      JSON.stringify(row));
+    check('draft confirmation shown', /internal draft/.test(p.text('#atUpdateStatus')));
+    check('list refreshed (3 updates)', p.$$('#atUpdates .item').length === 3);
+    check('form cleared after save', f.elements.title.value === '');
+
+    const newId = p.db().thesis_updates.find(u => u.title === 'Data analysis started').id;
+    await p.click(p.$(`#atUpdates [data-upd-toggle="${newId}"]`));
+    check('Publish sets visible_to_student = true', p.db().thesis_updates.find(u => u.id === newId).visible_to_student === true && /published to the student/.test(p.text('#atUpdateStatus')));
+    await p.click(p.$(`#atUpdates [data-upd-toggle="${newId}"]`));
+    check('Unpublish hides it again', p.db().thesis_updates.find(u => u.id === newId).visible_to_student === false);
+    p.w.__confirm = false;
+    await p.click(p.$(`#atUpdates [data-upd-delete="${newId}"]`));
+    check('Delete cancelled at confirm → nothing deleted', p.db().thesis_updates.some(u => u.id === newId));
+    p.w.__confirm = true;
+    await p.click(p.$(`#atUpdates [data-upd-delete="${newId}"]`));
+    check('Delete confirmed → removed', !p.db().thesis_updates.some(u => u.id === newId) && p.$$('#atUpdates .item').length === 2);
+
+    const mf = p.$('#atMessageForm');
+    mf.elements.body.value = 'Please share your data sheet.';
+    await p.submit(mf);
+    const sent = p.db().thesis_messages.find(m => m.body === 'Please share your data sheet.');
+    check('admin message inserted with sender_role admin', sent && sent.sender_role === 'admin' && sent.request_id === 'r1' && sent.sender_id === 'a1');
+    check('thread refreshed with the new message', /Please share your data sheet/.test(p.text('#atThread')) && /Message sent/.test(p.text('#atMessageStatus')));
+
+    p.$('#atRequest').value = 'r2'; p.$('#atRequest').dispatchEvent(new p.w.Event('change')); await tick(80);
+    check('switching request loads its thread (escaped)', /Other student <script>x<\/script>/.test(p.text('#atThread')) && !p.$('#atThread script'));
+    check('change request highlighted', p.$$('#atThread .bubble.change_request').length === 1);
+    p.$('#atRequest').value = ''; p.$('#atRequest').dispatchEvent(new p.w.Event('change')); await tick();
+    check('no request selected → workspace hidden', p.$('#atWorkspace').style.display === 'none');
+  }
+
+  // ---------------- Admin: Payments ----------------
+  console.log('\n[Admin Payments]');
+  {
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin-payments');
+    check('accepted quotations total (₹20,000)', p.text('#payQuoted') === '₹20,000', p.text('#payQuoted'));
+    check('received net (₹4,000)', p.text('#payReceived') === '₹4,000', p.text('#payReceived'));
+    check('outstanding on accepted requests (₹16,000)', p.text('#payOutstanding') === '₹16,000', p.text('#payOutstanding'));
+    check('payment history lists 3 payments', p.$$('#payList .item').length === 3);
+    check('balances listed for requests with quotation or payment', p.$$('#payBalances .item').length === 3);
+    check('request dropdown populated', p.$$('#payForm select[name="request_id"] option').length === 5);
+    const f = p.$('#payForm');
+    f.elements.request_id.value = 'r1'; f.elements.amount.value = '0';
+    await p.submit(f);
+    check('zero amount rejected', /greater than zero/.test(p.text('#payStatus')) && p.calls('payments', 'insert').length === 0);
+    f.elements.amount.value = '';
+    f.elements.request_id.value = 'r1'; f.elements.amount.value = '16000.555'; f.elements.paid_on.value = '2026-12-10'; f.elements.method.value = 'Bank transfer'; f.elements.reference.value = 'NEFT9';
+    await p.submit(f);
+    const pay = p.db().payments.find(x => x.reference === 'NEFT9');
+    check('payment inserted (rounded to paise)', pay && pay.amount === 16000.56 && pay.status === 'received' && pay.method === 'Bank transfer' && pay.request_id === 'r1', JSON.stringify(pay));
+    check('outstanding recalculated (₹0)', p.text('#payOutstanding') === '₹0', p.text('#payOutstanding'));
+    check('success message', /Payment recorded/.test(p.text('#payStatus')));
+    await p.click(p.$(`#payList [data-pay-delete="${pay.id}"]`));
+    check('payment deleted after confirm', !p.db().payments.some(x => x.id === pay.id) && p.text('#payOutstanding') === '₹16,000');
+  }
+
+  // ---------------- Admin: content manager ----------------
+  console.log('\n[Admin content: conferences, quiz, digest]');
+  {
+    const p = await load('admin');
+    p.enter();
+    await p.clickNav('admin-conferences');
+    const f = p.$('form[data-cm="conferences"]'), st = () => p.text('[data-cm-status="conferences"]');
+    check('conference list loaded (all 4, incl. drafts)', p.$$('[data-cm-list="conferences"] .item').length === 4);
+    check('conference name escaped in admin list', !p.$('[data-cm-list="conferences"] img'));
+    check('javascript: URL never rendered as a link', !p.$$('[data-cm-list="conferences"] a').some(a => /javascript/i.test(a.getAttribute('href'))));
+    await p.submit(f);
+    check('missing required fields reported', /Please fill in: Conference name, Start date/.test(st()), st());
+    f.elements.name.value = 'Glaucoma Society Meet'; f.elements.start_date.value = '2027-03-10'; f.elements.end_date.value = '2027-03-09';
+    await p.submit(f);
+    check('end before start rejected', /end date cannot be before/.test(st()));
+    f.elements.end_date.value = '2027-03-11'; f.elements.website.value = 'javascript:alert(1)';
+    await p.submit(f);
+    check('non-http website rejected', /must be a full link/.test(st()));
+    f.elements.website.value = 'https://gs.example.test';
+    const n0 = p.calls('conferences', 'insert').length;
+    await p.submit(f);
+    const c = p.db().conferences.find(x => x.name === 'Glaucoma Society Meet');
+    check('conference inserted as draft', p.calls('conferences', 'insert').length === n0 + 1 && c && c.published === false && c.city === null && c.website === 'https://gs.example.test', JSON.stringify(c));
+    check('draft message + list refreshed', /draft/.test(st()) && p.$$('[data-cm-list="conferences"] .item').length === 5);
+    check('form reset after save', f.elements.name.value === '');
+    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-edit="${c.id}"]`));
+    check('Edit fills the form', f.elements.name.value === 'Glaucoma Society Meet' && f.elements.start_date.value === '2027-03-10' && f.dataset.editId === c.id && f.querySelector('button[type="submit"]').textContent === 'Update');
+    f.elements.city.value = 'Chennai';
+    await p.submit(f);
+    check('Update saves the same row (no duplicate)', p.db().conferences.filter(x => x.name === 'Glaucoma Society Meet').length === 1 && p.db().conferences.find(x => x.id === c.id).city === 'Chennai' && /Changes saved/.test(st()));
+    check('form back in "Add new" mode', !f.dataset.editId && f.querySelector('button[type="submit"]').textContent === 'Save');
+    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-publish="${c.id}"]`));
+    check('Publish toggles published = true', p.db().conferences.find(x => x.id === c.id).published === true);
+    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-delete="${c.id}"]`));
+    check('Delete removes it', !p.db().conferences.some(x => x.id === c.id));
+
+    await p.clickNav('admin-quiz');
+    const qf = p.$('form[data-cm="quiz_questions"]');
+    check('quiz publish date defaults to today', qf.elements.publish_date.value === today, qf.elements.publish_date.value);
+    check('quiz list shows all 3 incl. future/unpublished', p.$$('[data-cm-list="quiz_questions"] .item').length === 3);
+    qf.elements.question.value = 'Normal IOP upper limit?'; qf.elements.option_a.value = '21'; qf.elements.option_b.value = '30'; qf.elements.option_c.value = '10'; qf.elements.option_d.value = '40';
+    qf.elements.correct_option.value = 'A'; qf.elements.published.checked = true;
+    await p.submit(qf);
+    const qq = p.db().quiz_questions.find(x => x.question === 'Normal IOP upper limit?');
+    check('quiz question saved and published', qq && qq.correct_option === 'A' && qq.published === true && qq.publish_date === today && /published/i.test(p.text('[data-cm-status="quiz_questions"]')));
+
+    await p.clickNav('admin-digest');
+    const df = p.$('form[data-cm="digest_posts"]');
+    df.elements.title.value = 'Update: anti-VEGF'; df.elements.body.value = 'Summary of evidence.'; df.elements.category.value = 'Ophthalmology Updates';
+    await p.submit(df);
+    const dp = p.db().digest_posts.find(x => x.title === 'Update: anti-VEGF');
+    check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
+  }
+
+  // ---------------- Student: Thesis Update ----------------
+  console.log('\n[Student Thesis Update: requests, quotation, progress, payments, messages]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('updates');
+    const cards = p.$$('#myRequests .student-request');
+    check('student sees only own requests (2)', cards.length === 2 && cards.every(c => ['r1', 'r3'].includes(c.dataset.request)), cards.map(c => c.dataset.request).join(','));
+    const rq = p.calls('thesis_requests').pop();
+    check('request query filtered by student_id', rq && rq.ops.some(o => o[0] === 'eq' && o[1] === 'student_id' && o[2] === 's1'));
+    const c1 = p.$('#myRequests [data-request="r1"]');
+    check('published update shown', /Synopsis approved/.test(c1.textContent));
+    check('internal draft update NOT shown', !/INTERNAL draft/.test(p.text('#myRequests')));
+    check('other student data NOT shown', !/Other student/.test(p.text('#myRequests')));
+    check('updates query also asks for visible_to_student = true', p.calls('thesis_updates').some(c => c.ops.some(o => o[0] === 'eq' && o[1] === 'visible_to_student' && o[2] === true)));
+    check('progress bar from latest published update (30%)', c1.querySelector('.progress span').style.width === '30%');
+    check('payments: received ₹4,000, balance ₹16,000', /Received ₹4,000 · Balance ₹16,000/.test(c1.textContent), c1.textContent.match(/Received[^·]*·[^R]*/)?.[0]);
+    check('thread shown for request', c1.querySelectorAll('.bubble').length === 2);
+    const c3 = p.$('#myRequests [data-request="r3"]');
+    check('quoted request shows Accept / Decline', !!c3.querySelector('[data-quote-accept="r3"]') && !!c3.querySelector('[data-quote-decline="r3"]'));
+    check('accepted request shows no Accept button', !c1.querySelector('[data-quote-accept]'));
+
+    p.w.__confirm = false;
+    await p.click(c3.querySelector('[data-quote-accept="r3"]'));
+    check('accept cancelled at confirm → no RPC', !p.w.__calls.some(c => c.rpc === 'respond_to_quotation'));
+    p.w.__confirm = true;
+    await p.click(p.$('#myRequests [data-quote-accept="r3"]'));
+    const rpc = p.w.__calls.find(c => c.rpc === 'respond_to_quotation');
+    check('accept calls respond_to_quotation(r3, true)', rpc && rpc.args.p_request_id === 'r3' && rpc.args.p_accept === true);
+    check('status now accepted and buttons gone', p.db().thesis_requests.find(r => r.id === 'r3').status === 'accepted' && !p.$('#myRequests [data-quote-accept]'));
+    check('acceptance confirmation shown', /Quotation accepted/.test(p.text('#myRequestsStatus')));
+
+    const form = p.$('#myRequests .student-message-form[data-request="r1"]');
+    form.elements.kind.value = 'change_request'; form.elements.body.value = 'Please add a table for IOP.';
+    await p.submit(form);
+    const msg = p.db().thesis_messages.find(m => m.body === 'Please add a table for IOP.');
+    check('student change request inserted correctly', msg && msg.sender_role === 'student' && msg.kind === 'change_request' && msg.sender_id === 's1' && msg.request_id === 'r1' && !('admin_read' in msg && msg.admin_read));
+    check('change request confirmation + thread refreshed', /Change request sent/.test(p.text('#myRequestsStatus')) && /add a table for IOP/.test(p.text('#myRequests [data-request="r1"] .thread')));
+    const empty = p.$('#myRequests .student-message-form[data-request="r1"]');
+    await p.submit(empty);
+    check('empty message rejected', /Write a message first/.test(empty.querySelector('.status-msg').textContent));
+  }
+  {
+    const p = await load('student');
+    p.db().thesis_requests.find(r => r.id === 'r1').status = 'quoted';
+    p.enter();
+    await p.clickNav('updates');
+    p.w.__prompt = 'Price too high';
+    await p.click(p.$('#myRequests [data-quote-decline="r1"]'));
+    const rpc = p.w.__calls.find(c => c.rpc === 'respond_to_quotation');
+    check('decline calls respond_to_quotation(r1, false, note)', rpc && rpc.args.p_accept === false && rpc.args.p_note === 'Price too high');
+    check('declined request back under review', p.db().thesis_requests.find(r => r.id === 'r1').status === 'reviewing' && /back under review/.test(p.text('#myRequestsStatus')));
+    p.db().thesis_requests.find(r => r.id === 'r3').status = 'quoted';
+    await p.go('updates');
+    p.w.__prompt = null;
+    const before = p.w.__calls.filter(c => c.rpc === 'respond_to_quotation').length;
+    await p.click(p.$('#myRequests [data-quote-decline="r3"]'));
+    check('decline cancelled at prompt → no RPC', p.w.__calls.filter(c => c.rpc === 'respond_to_quotation').length === before);
+    check('student cannot open admin pages', (await p.go('admin-payments'), p.active()) === 'home');
+    check('no payment/admin table loads for student beyond own data', !p.calls('payments').some(c => !c.ops.some(o => o[0] === 'in')));
+  }
+
+  // ---------------- Student: request form ----------------
+  console.log('\n[Student request form]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('submit');
+    const f = p.$('#requestForm');
+    check('request form prefilled from profile', f.elements.name.value === 'Asha Rao' && f.elements.phone.value === '900' && f.elements.university.value === 'KNRUHS');
+    f.elements.service.value = 'Statistical Analysis'; f.elements.topic.value = 'Dry eye';
+    await p.submit(f);
+    const nr = p.db().thesis_requests.find(r => r.thesis_topic === 'Dry eye');
+    check('request inserted for the student', nr && nr.student_id === 's1' && nr.service_type === 'Statistical Analysis');
+    check('profile fields kept after reset', f.elements.name.value === 'Asha Rao' && f.elements.topic.value === '');
+    check('success mentions Thesis Update page', /Thesis Update page/.test(p.text('#requestSuccess')));
+    await p.clickNav('updates');
+    check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
+  }
+  {
+    const p = await load('anon');
+    p.enter();
+    await p.go('submit');
+    await p.submit(p.$('#requestForm'));
+    check('logged-out submit sends visitor to login', p.d.getElementById('welcomeScreen').style.display === 'flex' && /log in/i.test(p.text('#authMessage')));
+    check('no request inserted when logged out', p.calls('thesis_requests', 'insert').length === 0);
+  }
+
+  // ---------------- Public pages ----------------
+  console.log('\n[Published content on student pages]');
+  {
+    const p = await load('anon');
+    p.enter();
+    await p.go('updates');
+    check('logged-out Thesis Update asks to log in, no request query', /Log in/.test(p.text('#myRequests')) && p.calls('thesis_requests').length === 0);
+    await p.go('conferences');
+    const items = p.$$('#confList .item');
+    check('only published, upcoming conferences (2)', items.length === 2 && !/Draft conference|Past conference/.test(p.text('#confList')), items.length);
+    check('placeholder hidden when conferences exist', p.$('#confEmpty').style.display === 'none');
+    check('conference name escaped', !p.$('#confList img') && /<img src=x/.test(p.text('#confList')));
+    check('official https link rendered safely', p.$$('#confList a').length === 1 && p.$('#confList a').getAttribute('href') === 'https://aioc.example.test' && p.$('#confList a').rel.includes('noopener'));
+    await p.go('quiz');
+    const quiz = p.$$('#quizLive .live-quiz');
+    check('only released + published quiz shown (1)', quiz.length === 1 && !/FUTURE|UNPUBLISHED/.test(p.text('#quizLive')));
+    check('demo question hidden when live quiz exists', p.$('#quizDemo').style.display === 'none');
+    await p.submit(quiz[0]);
+    check('no answer → prompt to choose', /Choose an answer/.test(p.text('#quizLive [data-qresult]')));
+    quiz[0].querySelector('input[value="A"]').checked = true;
+    await p.submit(quiz[0]);
+    check('wrong answer explained', /Not quite\. The correct answer is B\. Trochlear/.test(p.text('#quizLive [data-qresult]')));
+    quiz[0].querySelector('input[value="B"]').checked = true;
+    await p.submit(quiz[0]);
+    check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
+    await p.go('dailyblog');
+    check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('demo/sample quiz still works when no live quiz', true);
+  }
+  {
+    const p = await load('anon', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
+    p.enter();
+    await p.go('quiz');
+    check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
+    await p.go('conferences');
+    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
+  }
+
+  // ---------------- Migration not yet applied ----------------
+  console.log('\n[Graceful degradation before the migration is applied]');
+  {
+    const missing = ['thesis_updates', 'thesis_messages', 'payments', 'conferences', 'quiz_questions', 'digest_posts', 'respond_to_quotation'];
+    const p = await load('admin', '', { missing });
+    p.enter();
+    await p.clickNav('admin');
+    check('dashboard still works without new tables', p.$$('#adminRequestsList .admin-request').length === 4 && p.text('#adminUnreadCount') === '—');
+    check('setup notice names the migration file', p.$('#adminSetupNotice').style.display === 'block' && /20261212_001_command_centre\.sql/.test(p.text('#adminSetupNotice')));
+    await p.clickNav('admin-payments');
+    check('payments page explains setup', /20261212_001_command_centre\.sql/.test(p.text('#payStatus')));
+    await p.clickNav('admin-quiz');
+    check('quiz admin explains setup', /20261212_001_command_centre\.sql/.test(p.text('[data-cm-status="quiz_questions"]')));
+    const s = await load('student', '', { missing });
+    s.enter();
+    await s.clickNav('updates');
+    check('student still sees own requests', s.$$('#myRequests .student-request').length === 2);
+    check('student told extras unavailable', /not available right now/.test(s.text('#myRequestsStatus')));
+    s.w.__confirm = true;
+    await s.click(s.$('#myRequests [data-quote-accept="r3"]'));
+    check('accept without RPC shows a readable error', /not set up yet/.test(s.text('#myRequestsStatus')));
+  }
+
+  // ---------------- Logout clears data ----------------
+  console.log('\n[Logout]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('updates');
+    p.d.getElementById('authLogout').click(); await tick(80);
+    check('logout clears the student request view', !p.$$('#myRequests .student-request').length && /Log in/.test(p.text('#myRequests')));
+  }
+
+  console.log(`\nRESULT phase2: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

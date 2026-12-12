@@ -1,0 +1,371 @@
+# OcuEd — Development Checkpoint
+
+**Last updated:** 2026-12-12 18:14 IST (12:44 UTC)
+**Repository:** `/workspace/OcuEd` (GitHub remote: `origin` → `pbpasha/ocued-website`)
+**Branch:** `feature/supabase-integration` (main branch: `main`)
+**Last commit:** `4b577a3` — Phase 1 Step 2: admin mobile layout and sidebar backdrop
+**Current work:** Admin sidebar expansion. It is an **approved draft, backed up in `tests/admin-sidebar/`, and has not been applied to `index.html`**.
+
+> The application is a single-page site in `index.html`, containing HTML, CSS and JavaScript, with Supabase for authentication and data. All admin-sidebar work was done on a copy. `index.html`, Supabase, authentication, the database and RLS were **not** changed.
+
+> **Standing rule:** when the user asks to finish a development session, Claude Code updates this file first. `copy_report.html` always shows the latest version of this file.
+
+---
+
+## 1. What has been completed
+
+### Earlier, already committed
+| Commit | Date (IST) | Summary |
+|---|---|---|
+| `77b32a8` | 2026-12-12 09:10 | Complete Supabase integration and thesis request workflow |
+| `2547d4b` | 2026-12-12 15:18 | Checkpoint: working Admin Command Centre |
+| `fca4216` | 2026-12-12 16:49 | Phase 1 Step 1: shared helpers, status CSS and Supabase load guard |
+| `4b577a3` | 2026-12-12 17:11 | Phase 1 Step 2: admin mobile layout and sidebar backdrop |
+
+Existing working features in `index.html` (from these commits):
+- Welcome screen with student login and registration through Supabase Auth.
+- Student pages: Home, Profile, Submit Your Thesis, Thesis Update, Conferences, Daily Digest, Journal Updates, Daily Quiz, Telegram, Contact.
+- Profile load and save through the `profiles` table.
+- Thesis quotation requests through the `thesis_requests` table.
+- Admin role check through the Supabase RPC `is_ocued_admin()`.
+- **Admin Command Centre** (`#admin`):
+  - Stats: total students, total requests, pending (`submitted` and `reviewing`).
+  - A request list joined with student profiles, newest first, with HTML-escaped output.
+  - A per-request form to update status and quotation (INR), with validation.
+  - Refresh button.
+- Supabase load guard: if the CDN library fails to load, a service banner is shown and account features are disabled.
+- Mobile layout: slide-in sidebar, backdrop tap or Escape to close, and responsive admin cards.
+
+### This session, part 1: admin sidebar expansion (draft, approved, not yet applied)
+The approved decisions were made in the order below.
+
+1. "Admin Common Interface" opens the existing Admin Command Centre. Its page heading stays **"Admin Command Centre"**.
+2. "Update Thesis" is a separate Coming Soon section for thesis progress, milestones and deliverables.
+3. The sidebar contains **only** these seven items, in this order, under an **"Administration"** heading:
+
+| # | Sidebar label | Route / page id | State |
+|---|---|---|---|
+| 1 | Admin Common Interface | `#admin` | Live (existing Command Centre) |
+| 2 | Add Daily Quiz | `#admin-quiz` | Coming Soon |
+| 3 | Daily Digest | `#admin-digest` | Coming Soon |
+| 4 | Update Thesis | `#admin-thesis` | Coming Soon |
+| 5 | Thesis Production — AI / Manual | `#admin-production` | Coming Soon workspace with 8 modules |
+| 6 | Payments | `#admin-payments` | Coming Soon |
+| 7 | Update Conferences | `#admin-conferences` | Coming Soon |
+
+4. The student sidebar links, the "My account" label and the sidebar tagline ("Ophthalmology research support / One speciality. One simple place.") are removed **from the sidebar only**. No student pages, accounts, requests, records or features were deleted.
+5. The sidebar scrolls on mobile (`overflow-y:auto`, plus extra bottom padding at ≤650px).
+6. The top-bar **"Submit request"** button (now `id="topSubmitBtn"`) is hidden on all seven admin pages and shown on every student page.
+7. **Thesis Production — AI / Manual** is an admin-only workspace with eight internal modules, each marked "Coming soon":
+
+| # | Module | Description |
+|---|---|---|
+| 01 | Production Dashboard | Overview of every active thesis project, its stage and upcoming deadlines. |
+| 02 | Thesis Projects | Project files for each accepted request: scope, timeline and assigned work. |
+| 03 | AI Production Studio | AI-assisted drafting of thesis sections, always checked by an admin before use. |
+| 04 | Manual Production | Write and edit thesis sections by hand, with version history. |
+| 05 | Student Messages | Questions, clarifications and updates exchanged with each student. |
+| 06 | Review & Approval | Quality checks and admin sign-off before work is shared with a student. |
+| 07 | Ophthalmology Knowledge Base | Reference notes, guidelines and trusted sources for ophthalmology topics. |
+| 08 | Publication Studio | Turn completed theses into manuscripts, posters and journal submissions. |
+
+8. The user reviewed the mobile preview and **approved the visual layout**.
+
+### Technical design of the draft
+- **Sidebar:** the admin group is a `<div class="admin-nav-group" id="adminNav" style="display:none">` inside `<nav class="menu">`. It keeps `id="adminNav"`, so the existing show/hide code works unchanged:
+  - `refreshAdminStatus()` sets `display:flex` for admins.
+  - Logout and `onAuthStateChange` set `display:none`.
+- **Admin-only routes:** a new `const ADMIN_PAGES = ['admin','admin-quiz','admin-digest','admin-thesis','admin-production','admin-payments','admin-conferences']`.
+  - `showPage()` now blocks **every** admin page unless `currentUser && isOcuEdAdmin`; otherwise it sends the user to `home` with "Administrator access required."
+  - `showPage()` also hides or shows `#topSubmitBtn` with `ADMIN_PAGES.includes(id)`.
+- **Direct links:** after the session is restored, a link to any admin page (for example `#admin-production`) opens that page for admins. `loadAdminDashboard()` is called only for `#admin`.
+- **Page titles in the top bar:** the `labels` map has new entries `Administration / …` for each admin page.
+- **New CSS:** `.admin-nav-group`, `.nav-text`, `.soon-tag`, `.soon-list`, `.module-grid`, `.module-card`, `.module-num`, a sidebar scroll rule, and a mobile media query for single-column module cards.
+- **Unchanged:** no Supabase calls were added or changed. `loadAdminDashboard()`, the request update form, authentication, profile and request code are all unchanged.
+
+### This session, part 2: tools and backups
+1. **`OcuEd_PROJECT_LOG.md`** (this file): the development checkpoint.
+2. **`copy_report.html`**: a phone-friendly page for moving this report to ChatGPT.
+   - It now loads this file **live** every time it opens or refreshes, when it comes back into view, and when 🔄 Reload is tapped. Requests use `fetch('OcuEd_PROJECT_LOG.md?t=<now>', {cache:'no-store'})`.
+   - It keeps **no embedded copy**. The first version had one, which went stale; it was removed.
+   - Buttons: **📋 COPY ALL** copies the entire latest report, and **⬇️ Download .TXT** saves it as `OcuEd_report_YYYY-MM-DD_HHMM.txt`.
+   - Timestamps: **"Report last updated"** comes from the file's `Last-Modified` header; **"Loaded on this page"** is when the page last loaded it.
+   - Clipboard fallback: it tries `navigator.clipboard.writeText` first, then `document.execCommand('copy')`. If both are blocked, it shows the full report in a text box, already selected, with "tap and hold → Copy" instructions.
+   - Errors: if the page is opened as a file, the log is missing or the server is down, it shows a clear error with the server command and disables the buttons. It never shows an old report.
+   - It reads the log only and never touches `index.html`, Supabase or app data.
+3. **Local server on port 8081**, serving `/workspace/OcuEd` at `http://127.0.0.1:8081/copy_report.html`.
+4. **Scratchpad work backed up** to `tests/admin-sidebar/`: 9 files, each verified by SHA-256 against its original (details in Section 2).
+
+---
+
+## 2. Files created, modified or deleted
+
+### In the project directory (`/workspace/OcuEd`)
+| File | Action | Notes |
+|---|---|---|
+| `OcuEd_PROJECT_LOG.md` | **Created**, then updated | This file |
+| `copy_report.html` | **Created**, then rewritten (live-loading version) | SHA-256 `4a115e5260db5c393b885e7421da0e97114fa2be0e4a33b160f84c17f726ea07` |
+| `tests/admin-sidebar/` | **Created** (folder with 9 copied files) | See the table below |
+| `index.html` | **Not modified** | SHA-256 `924c5e6108217a62c3de76c5967f034779fee5f555b3d80031a995446a26c281`, identical to `HEAD` (`4b577a3`), 729 lines |
+| everything else | Not modified, nothing deleted | — |
+
+`tests/admin-sidebar/` (copied with `cp -p -n`; originals kept in the scratchpad):
+| File | Bytes | SHA-256 (first 16) | What it is |
+|---|---|---|---|
+| `index.draft.html` | 53,646 | `d70dd361a5e9ed56` | **The approved draft** of the new `index.html` |
+| `preview.html` | 54,279 | `ba11aa4a3244bcd2` | The approved preview: the draft plus a fake admin login and a "PREVIEW" badge. **Never use it as `index.html`.** |
+| `admin-sidebar.diff` | 18,483 | `f3ca8c7e84975d61` | Unified diff `index.html` → draft |
+| `build_draft.py` | 8,146 | `588fe00f0675809e` | Rebuilds the draft from `index.html` |
+| `regression.test.js` | 13,705 | `4c9d29b4c01568e7` | jsdom regression suite (fake Supabase) |
+| `draft.log` | 3,886 | `3b2149396f83af91` | Draft results: 83 passed |
+| `baseline.log` | 1,640 | `3581fcbce7604227` | Baseline results: 37 passed |
+| `package.json` | 255 | `c93f0fbe3a7f4f53` | Declares jsdom@26 |
+| `package-lock.json` | 17,842 | `cf9f5822435b3824` | Exact dependency versions, for `npm ci` |
+
+`node_modules/` was **not** copied; run `npm ci` in `tests/admin-sidebar/` to recreate it.
+
+Untracked files that already existed before this session (left untouched):
+- `index_before_admin_dashboard.html`, `index_before_admin_ui.html`, `index_before_phase1.html` and `index_before_request_fix.html`: backups of earlier versions of `index.html`.
+- `ocued_check.js`: an extracted copy of the page JavaScript from an earlier version.
+- `patch_admin.py`: an earlier patch script.
+
+Tracked files: `index.html` and `index (8).html`.
+
+### Still only in the Claude Code scratchpad (temporary; may be cleared on reboot)
+Scratchpad root: `/tmp/claude-1001/s/785685139159/scratchpad/`
+| File | Purpose |
+|---|---|
+| `admin-sidebar/*` | Originals of the backed-up files |
+| `testenv/node_modules/` | Installed jsdom@26 |
+| `testenv/copy_report_live.test.js` | Tests for the live-loading `copy_report.html` (19 checks, against the real port 8081 server) |
+| `testenv/copy_report.test.js` | Tests for the first (embedded) version of `copy_report.html`; out of date |
+| `copy_report/template.html`, `copy_report/build.py` | Template and build script for the first version; no longer needed |
+
+---
+
+## 3. Git status and recent commits
+
+```
+## feature/supabase-integration...origin/feature/supabase-integration [ahead 3]
+?? OcuEd_PROJECT_LOG.md
+?? copy_report.html
+?? index_before_admin_dashboard.html
+?? index_before_admin_ui.html
+?? index_before_phase1.html
+?? index_before_request_fix.html
+?? ocued_check.js
+?? patch_admin.py
+?? tests/
+```
+- The local branch is **3 commits ahead of `origin`**: `2547d4b`, `fca4216` and `4b577a3` are not pushed.
+- No commits or pushes were made this session.
+- Branches: `feature/supabase-integration` (current) and `main`; remotes `origin/main` and `origin/feature/supabase-integration`.
+
+Recent commits:
+```
+4b577a3 2026-12-12 17:11 Phase 1 Step 2: admin mobile layout and sidebar backdrop
+fca4216 2026-12-12 16:49 Phase 1 Step 1: shared helpers, status CSS and Supabase load guard
+2547d4b 2026-12-12 15:18 Checkpoint: working admin command centre
+77b32a8 2026-12-12 09:10 Complete Supabase integration and thesis request workflow
+0049f4d 2026-12-11 19:46 Add files via upload
+95b1b30 2026-12-11 19:43 Delete index.html
+4f8a0bc 2026-12-11 19:41 Add files via upload
+1c93181 2026-12-11 19:06 Add files via upload
+```
+
+---
+
+## 4. Regression test results and errors
+
+### A. Admin sidebar draft (`regression.test.js`)
+**Method:**
+- jsdom@26 on Node v24.23.0 runs the real page JavaScript.
+- The Supabase CDN `<script>` tag is replaced with a **fake client**. Nothing connects to the network or the real database.
+- The fake provides:
+  - `auth.getSession`, `onAuthStateChange`, `signOut`, `signInWithPassword` and `signUp`.
+  - `rpc('is_ocued_admin')`, which returns true only for the admin role.
+  - `from(table)` with `select`, `order`, `eq`, `update` and `maybeSingle` over in-memory data: 2 profiles and 3 requests (statuses `submitted`, `reviewing`, `quoted`).
+- Three roles were tested: logged out, student (not admin) and admin.
+
+| Target | Passed | Failed |
+|---|---|---|
+| Draft (`index.draft.html`) | **83** | **0** |
+| Baseline (current `index.html`, the tests that apply to it) | **37** | **0** |
+
+| Area | Checks | Result |
+|---|---|---|
+| Sidebar structure | Seven items in the exact order and labels; no student links; tagline removed; Administration heading; a page for each item; Soon tags on the six unfinished items; "Coming soon" text; the eight Thesis Production modules, each Coming soon; Command Centre heading unchanged; sidebar scroll; all 10 student pages still present | 13/13 |
+| Logged-out visitor | Admin group hidden; all 7 admin routes send the visitor to home with "Administrator access required."; no admin data requested | 9/9 |
+| Student | Admin check runs; admin group hidden; all 10 student pages open; Submit request visible; profile loads; all 7 admin routes blocked; `loadAdminDashboard()` refuses; a direct link to an admin page sends the student home | 23/23 |
+| Admin: the seven sidebar routes | Each item opens the right page, title, highlight and address; Submit request hidden on each; restored on student pages; sidebar closes after a tap; admin can open student pages; direct links to all 7 admin pages work | 25/25 |
+| Admin Command Centre | Stats 2/3/2; "3 request(s) found."; 3 cards; names joined from profiles; HTML escaped; ordered by `created_at`; Save sends `update({status:'quoted', quotation:12000}).eq('id','r1')`; reloads (pending → 1); success message; a negative quotation is rejected with no database call; Refresh reloads; logout hides the admin group and blocks `#admin` | 13/13 |
+
+**Other checks:**
+- `node --check`: `index.draft.html` (1 inline script) OK; `preview.html` (2 inline scripts) OK.
+- `git diff --no-index --check index.html index.draft.html`: no whitespace errors. Exit code 1 only means the files differ.
+- `git diff --check` (working tree): clean, exit 0.
+
+### B. Live-loading `copy_report.html` (`copy_report_live.test.js`): **19 passed, 0 failed**
+- Loads the real log from the running port 8081 server, with a cache-busting query and `no-store`. The page holds no embedded copy.
+- Shows the exact text of the log, the "Live" status, the "Report last updated" time (from `Last-Modified`) and the "Loaded on this page" time.
+- COPY ALL and Download TXT both contain the entire latest report.
+- After the log changes, 🔄 Reload shows the new text and COPY ALL and Download use it. Returning to the tab also reloads it.
+- If the clipboard API is rejected, `execCommand` copies the report. If both are blocked, the full text is shown and selected (selection 0 → end).
+- Opened as a file, log missing (404) or server down: a clear error, buttons disabled, and no old report shown.
+- `node --check` on the page script: OK.
+
+### Errors met (all fixed; none were in the application)
+1. `regression.test.js` first run: `TypeError: Cannot read properties of undefined (reading 'some')` at line 240. A **test-harness bug** (recorded RPC calls have no `ops`). Fixed with `c.ops && c.ops.some(...)`.
+2. First `copy_report.html` test: `w.__blob.text is not a function`. jsdom's `Blob` has no `.text()`, so the test now reads it with `FileReader`.
+3. First `copy_report.html`: **real page bug**. The "Show plain text" button checked the wrong condition and did nothing on the first tap. Fixed, and kept in the rewrite.
+4. First `copy_report.html` showed an **out-of-date report**. It did load the live log, but the log had not been updated, and the page also kept a stale embedded copy. Fixed: the embedded copy was removed, timestamps and Reload were added, and this log was updated.
+
+### Not covered by the tests
+- The real Supabase `is_ocued_admin()` function and the RLS policies (the client was fake).
+- Visual rendering. jsdom doesn't draw anything; the sidebar layout was checked manually on the phone preview and approved.
+- Clipboard behaviour in your actual phone browser (simulated in jsdom).
+
+---
+
+## 5. Supabase / database status
+- **No changes this session** to the Supabase project, tables, RPC functions, RLS policies, authentication settings or keys.
+- Nothing run by Claude Code this session connected to Supabase. Tests used a fake client. The phone preview runs the real page code, so on load it may make read-only Supabase calls (for example `auth.getSession`). It writes nothing.
+- The Supabase project URL and publishable key are set at the top of the `index.html` script (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). They are unchanged.
+- Objects the app depends on, as used in code:
+  - Tables `profiles` (`id, full_name, email, mobile, college, course, university, …`) and `thesis_requests` (`id, student_id, service_type, thesis_topic, requirements, deadline, status, quotation, created_at`).
+  - The RPC `is_ocued_admin()`.
+  - Request statuses: `submitted, reviewing, quoted, accepted, in_progress, completed, rejected`.
+- The new admin sections are UI only. None of them read or write data yet.
+
+---
+
+## 6. Current application and server status
+- **Production code:** `index.html` at commit `4b577a3`, the working Admin Command Centre with the Phase 1 mobile layout. Unchanged.
+- **Admin sidebar draft:** approved visually, passing all tests and backed up in `tests/admin-sidebar/`; waiting for approval to apply.
+- **Servers running at checkpoint time** (both bound to `127.0.0.1`, so only this phone can reach them):
+
+| Port | Serves | Background task | URL |
+|---|---|---|---|
+| 8080 | `/tmp/claude-1001/s/785685139159/scratchpad/admin-sidebar` (preview) | `boc0xd52y` (started by the user) | `http://127.0.0.1:8080/preview.html#admin-production` |
+| 8081 | `/workspace/OcuEd` (project folder) | `bizflzjjw` (started by Claude Code) | `http://127.0.0.1:8081/copy_report.html` |
+
+  - The 8080 server was started with `--bind 0.0.0.0`, so other devices on the same Wi-Fi may be able to reach it.
+  - The 8081 server makes every file in the project folder readable by this phone's browser while it runs.
+  - Both stop when the Claude Code session ends, or by asking Claude Code to stop the task.
+- **Environment:** Termux on Android, with a PRoot-Distro Linux and Node v24.23.0. `/tmp` lives inside the proot filesystem. The phone's shared storage is visible at `/sdcard` (`/storage/emulated/0`).
+
+---
+
+## 7. Pending tasks
+1. **Decide on student navigation.** The sidebar is shared, so non-admin students would see an empty sidebar (only the OcuEd logo, which links to Home). Their pages still work through Home, the top Submit request button and direct links. Options:
+   - (a) Keep it as is.
+   - (b) Show student links to non-admins and only the seven admin items to admins.
+2. **Apply the draft to `index.html`** once approved (commands below), then rerun the tests against `index.html`.
+3. **Commit** on `feature/supabase-integration`, for example "Phase 1 Step 3: admin sidebar with seven sections and Thesis Production workspace". Also decide whether to commit `tests/`, `copy_report.html` and this log.
+4. **Push** the branch. It is already 3 commits ahead of `origin`, plus any new ones.
+5. **Live test with the real Supabase:**
+   - Log in as the real admin and as a real student.
+   - Confirm `is_ocued_admin()` and RLS behave as the fake did.
+   - Confirm the seven routes work and the Command Centre save still works.
+6. **Optionally copy `copy_report_live.test.js` into the repo** (for example `tests/copy-report/`). It is still only in the scratchpad.
+7. **Tidy the untracked backup files** (`index_before_*.html`, `ocued_check.js`, `patch_admin.py`): commit them, move them out of the repo or add them to `.gitignore`. This is your decision; nothing was deleted.
+8. **Build the Coming Soon sections**, one per phase: Add Daily Quiz, Daily Digest, Update Thesis, Thesis Production (8 modules), Payments, Update Conferences. Each will need its own Supabase tables and RLS policies, designed and approved separately.
+9. Stop the preview servers when they're no longer needed.
+
+---
+
+## 8. Exact commands to continue development
+
+Run these inside the PRoot Linux shell. From Claude Code, prefix a command with `!`.
+
+```bash
+# Go to the project and check state
+cd /workspace/OcuEd
+git status --short --branch
+git log --oneline -5
+sha256sum index.html        # expect 924c5e61...6a26c281 until the draft is applied
+
+# Report page for ChatGPT (always shows the latest OcuEd_PROJECT_LOG.md)
+cd /workspace/OcuEd && python3 -m http.server 8081 --bind 127.0.0.1
+#   open http://127.0.0.1:8081/copy_report.html on the phone (Ctrl+C to stop)
+
+# Preview the admin sidebar draft from the durable backup (port 8082 avoids clashes)
+cd /workspace/OcuEd/tests/admin-sidebar && python3 -m http.server 8082 --bind 127.0.0.1
+#   open http://127.0.0.1:8082/preview.html#admin-production
+
+# Run the regression tests from the durable backup
+cd /workspace/OcuEd/tests/admin-sidebar
+npm ci --no-audit --no-fund          # first time only: installs jsdom@26 from package-lock.json
+node regression.test.js index.draft.html draft
+node regression.test.js /workspace/OcuEd/index.html baseline
+
+# Regenerate the draft and diff from the current index.html (if needed)
+cd /workspace/OcuEd/tests/admin-sidebar
+python3 -I build_draft.py /workspace/OcuEd/index.html index.draft.html
+diff -u /workspace/OcuEd/index.html index.draft.html > admin-sidebar.diff
+
+# Syntax-check the draft's JavaScript
+cd /workspace/OcuEd/tests/admin-sidebar
+python3 -c "import re;s=open('index.draft.html').read();open('/tmp/_chk.js','w').write(re.findall(r'<script>(.*?)</script>',s,re.S)[0])" && node --check /tmp/_chk.js && echo OK; rm -f /tmp/_chk.js
+
+# --- ONLY AFTER APPROVAL: apply, verify, commit, push ---
+cd /workspace/OcuEd
+cp index.html index_before_admin_sidebar.html            # backup
+cp tests/admin-sidebar/index.draft.html index.html
+git diff --check && git diff --stat
+(cd tests/admin-sidebar && node regression.test.js /workspace/OcuEd/index.html draft)
+git add index.html
+git commit -m "Phase 1 Step 3: admin sidebar with seven sections and Thesis Production workspace"
+git push origin feature/supabase-integration
+
+# Roll back the working copy before committing, if needed
+git checkout -- index.html
+```
+
+---
+
+## 9. Updated checkpoint — 2026-12-12 (local Termux verification)
+
+**Current branch:** `feature/supabase-integration`
+**Local HEAD:** `4b577a3`
+**Remote feature branch:** `77b32a8`
+**Commits ahead of origin:** 3
+
+### Current implementation
+- The approved seven-item admin sidebar is implemented in the current working `index.html`.
+- Admin and student navigation are separated by role.
+- Admin routes are protected from logged-out users and students.
+- Thesis Update includes progress tracking, student messaging and quotation responses.
+- Admin Payments and content-management pages are implemented.
+- Conference, quiz and digest features are implemented.
+- Supabase migration file exists at `supabase/migrations/20261212_001_command_centre.sql`.
+
+### Local test results
+- Phase 2 functional tests: 115 passed, 0 failed.
+- Admin sidebar regression tests: 104 passed, 0 failed.
+- Sidebar regression tests produced mock-client JavaScript errors because some newer Supabase query methods are not implemented in that test mock. Navigation and stated assertions passed.
+- These are simulated tests, not live Supabase or PostgreSQL security verification.
+
+### Database verification
+- Migration file is present locally.
+- Whether the migration has been applied to the live Supabase project is unverified.
+- No PostgreSQL RLS test files were found under `tests/`.
+- Real admin/student authentication and RLS behaviour still require live testing.
+
+### Git working state
+- `index.html` has uncommitted changes.
+- `supabase/` and `tests/` contain untracked project files.
+- `.gitignore` now excludes `node_modules/`.
+- Local backup HTML files, helper scripts and preview artifacts remain untracked.
+- No files have been staged, committed or pushed during this synchronization review.
+
+### Next actions
+1. Review the complete `index.html` changes and supporting files.
+2. Decide which source files and tests belong in GitHub.
+3. Keep backups and temporary artifacts out of the production repository.
+4. Review the migration and verify it against the actual Supabase schema before applying it.
+5. Add and run real PostgreSQL RLS tests.
+6. Stage, commit and push only after reviewing the final Git diff.
+7. Recheck the GitHub branch and have the cloud coding session audit the synchronized version.
+
+**Important:** The earlier sections of this log describe historical checkpoints. This section records the newer local state and supersedes conflicting statements about the sidebar still being a draft.
