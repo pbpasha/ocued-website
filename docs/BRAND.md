@@ -42,15 +42,27 @@ footer and opening intro. Nothing was redrawn or recoloured.
 editable vector masters. Obtain a clean vector SVG before print-critical use. When vector masters arrive,
 `node tools/brand/build_assets.mjs <folder>` regenerates every size from them.
 
-### Known issues in the v1.0 artwork (to fix at the source, not in code)
+### Corrections applied (2026-12-13, approved visual review)
 
-1. Horizontal logos: the bottom of the tagline ("Learn. Research. Connect. Advance.") is clipped by the crop.
-2. Primary logos: the tagline is cut off on the left ("rn. Research…"), and the vertical divider from the
-   horizontal layout remains to the left of "OcuEd".
-3. Reversed logos: the tagline and the darker part of "Ed" are dark teal on navy and hard to read.
-4. Maskable and iPhone icons: the navy cap and book outline almost disappear on the navy background.
-5. At header size (44–52 px) the descriptor and tagline inside the logo are too small to read; the page text
-   carries them, so nothing is lost.
+- **Divider** (horizontal and reversed masters): the tapered, uneven stroke was replaced by one continuous straight
+  line at the same position (x≈697.5, y 100–475 on the 2005×589 master), colour (sampled) and typical thickness
+  (8 px). Nothing else in the artwork was touched.
+- **Reversed tagline**: recoloured from dark teal `#057270` (2.44 : 1 on navy, unreadable) to brand teal `#00A79D`
+  (4.69 : 1). Letter shapes unchanged.
+- **Standalone light symbol** `assets/brand/ocued-symbol-reversed.png` (+ `-web.png`): extracted unchanged from the
+  reversed logo (left of the divider, above the tagline). Used in the student dashboard hero.
+- **iPhone and Android maskable icons** rebuilt from that light symbol on navy (the navy cap and book of the dark
+  symbol disappeared on navy). Favicon and `icon-192/512` unchanged (dark symbol, transparent).
+
+### Remaining artwork issues (need the uncropped original artwork)
+
+1. The tagline's letters are cut off at the bottom (about 5 px of a ~44 px cap height on the master) in every
+   supplied file. The missing pixels cannot be restored without redrawing the lettering.
+2. Primary (stacked) logos: tagline cut on the left ("rn. Research…") and a stray divider fragment. Not used on the
+   website; not corrected.
+3. At sidebar/header size (44–61 px high) the descriptor and tagline are 4–6 px tall: present and complete in the
+   artwork, but too small to read at that size.
+4. The reversed symbol's pupil highlight is navy rather than white (as supplied).
 
 ## Opening intro
 

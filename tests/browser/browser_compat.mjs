@@ -405,6 +405,8 @@ async function brandChecks(studentEmail) {
     check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown when the browser asks for reduced motion');
     await login(page, studentEmail, PW);
     check(await loaded(page, '.brand-logo') === '572x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
+    check(await loaded(page, '.hero-art img') === '320x264' && await page.evaluate(() => !!document.querySelector('.hero-art img').offsetParent),
+      'brand: student dashboard hero shows the OcuEd symbol', await loaded(page, '.hero-art img'));
     await page.reload(); await entered(page); await page.waitForLoadState('load'); await page.waitForTimeout(300);
     check(await page.evaluate(() => scrollY) === 0, 'dashboard opens at the top after a reload (no jump to the #page anchor)', await page.evaluate(() => scrollY));
     check(page.csp.length === 0 && page.errors.length === 0, 'brand: no security-policy blocks or JavaScript errors', page.csp.concat(page.errors).join(' | '));

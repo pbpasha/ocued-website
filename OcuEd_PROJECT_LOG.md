@@ -492,3 +492,12 @@ Problem: the live site opened straight into the student dashboard without a logi
 - Fixed: the dashboard opened 98 px down (Chrome scrolled to the #page anchor at load completion).
 - Tests: new asset suite 32/32; browser 22 + 80; all other suites unchanged and passing.
 - Artwork issues for the designer listed in docs/BRAND.md.
+
+## 2026-12-13 — Approved visual-review corrections (branch `claude/ocued-project-audit-njaek5`)
+
+- Logo divider repaired (one continuous line) in the horizontal and reversed masters; web copies regenerated.
+- Reversed logo tagline recoloured to brand teal for readability on navy.
+- Student dashboard hero: emoji eye replaced by the OcuEd symbol (light version extracted from the reversed logo).
+- iPhone and maskable app icons rebuilt from the light symbol on navy.
+- Tests: assets 40/40 (new divider, tagline colour and hero checks); browser 22 + 81; all suites pass.
+- Remaining: tagline bottom clipped in the supplied artwork (needs the uncropped original).
