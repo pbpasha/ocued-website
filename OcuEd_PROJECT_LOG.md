@@ -1,12 +1,28 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-13 (cloud session, production audit after migration 005)
+**Last updated:** 2026-12-13 (cloud session, final thesis-production / publication audit)
 **Repository:** GitHub `pbpasha/ocued-website`
 **Branch:** `feature/admin-command-centre` (`main` untouched). GitHub had `d694056` at the start of round 2.
 **Current work:** Deployment prepared and tested (incl. real browser + rollback); nothing applied to Supabase; nothing deployed.
 **Next action for the administrator:** `PROJECT_HANDOVER.md`, then `docs/DEPLOY_BROWSER.md` step 1 (browser only).
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
+
+## 0h. Final thesis-production / publication audit (cloud, 2026-12-13)
+
+- State given by the administrator: 005 and 006 applied in production (verify 23/23 and 25/25); PR #7 merged.
+  The TEST DRAFT (Stage 1, unapproved) and the verified, unlinked OHTS entry are preserved; nothing touched.
+- Database: no defect found; no migration added. New `tests/rls/rls_tests_007_final_audit.sql` (16 checks).
+- Website fixes (frontend only):
+  - an approved package re-checks live on opening and shows "Approved — no longer valid" after a stage or
+    reference it relies on changes (only Return to draft is offered)
+  - a slow package load can no longer replace a later choice
+  - unconfirmed journal limits are labelled "entered, NOT confirmed"
+  - no journal suggestions until a topic is detected; no journal disabled by the hard-coded article-type list
+  - linking the same Knowledge Base source to a project twice adds nothing
+- Limitation kept: an older (superseded) version can still be approved through the API.
+- Tests: RLS 233, browser 22 + 142, phase2 334, production core 67, all others unchanged and passing.
+- One pull request, not merged.
 
 ## 0g. Production audit after migration 005 (cloud, 2026-12-13)
 

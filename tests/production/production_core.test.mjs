@@ -64,11 +64,15 @@ const STAGE_ID = '11111111-1111-4111-8111-111111111111';
 function makeDb({ admin = true, stage = { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: { brief: 'brief text' }, status: 'drafting' }, insertError = null } = {}) {
   const calls = { inserts: [], rpc: [] };
   const tables = {
-    production_stages: [stage, { stage_key: 'setup_protocol', position: 1, approved_version_id: 'v1', status: 'approved', project_id: 'p1' }].filter(Boolean),
+    production_stages: [stage, { stage_key: 'setup_protocol', position: 1, approved_version_id: 'v1', status: 'approved', project_id: 'p1' },
+      { stage_key: 'results', position: 6, approved_version_id: null, status: 'drafting', project_id: 'p1' }].filter(Boolean),
     production_projects: [{ id: 'p1', title: 'Project T', request_id: 'r1' }],
     thesis_requests: [{ id: 'r1', service_type: 'full_thesis', thesis_topic: 'T', requirements: 'req', full_name: 'Student Name', email: 'student@example.com', phone: '9999999999' }],
-    production_versions: [{ id: 'v1', content: 'approved protocol' }],
-    production_references: [{ project_id: 'p1', citation: 'Ref A', doi: '10.1000/a', pmid: null, url: null, verification_status: 'verified' }],
+    production_versions: [{ id: 'v1', content: 'approved protocol' }, { id: 'v9', stage_key: 'results', content: 'TEST DRAFT unapproved text' }],
+    production_references: [{ project_id: 'p1', citation: 'Ref A', doi: '10.1000/a', pmid: null, url: null, verification_status: 'verified' },
+      { project_id: 'p1', citation: 'Ref UNVERIFIED linked from the Knowledge Base', doi: '10.1000/unv', pmid: '11111111', url: null, verification_status: 'unverified' },
+      { project_id: 'p1', citation: 'Ref REJECTED retracted', doi: '10.1000/rej', pmid: '22222222', url: null, verification_status: 'rejected' },
+      { project_id: 'p2', citation: 'Ref OTHER PROJECT', doi: '10.1000/other', pmid: null, url: null, verification_status: 'verified' }],
   };
   const db = {
     calls,
@@ -141,6 +145,9 @@ async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://oc
   check('prompt excludes student name/email/phone', !sent.includes('Student Name') && !sent.includes('student@example.com') && !sent.includes('9999999999'));
   check('prompt includes brief, instructions, approved stage, verified ref', sent.includes('brief text') && sent.includes('STROBE') && sent.includes('approved protocol') && sent.includes('10.1000/a'));
   check('admin checked before provider', r.db.calls.rpc[0] === 'is_ocued_admin');
+  check('only VERIFIED references of THIS project reach the AI (unverified, rejected and other projects\' references never do)',
+    !/UNVERIFIED|REJECTED|OTHER PROJECT|10\.1000\/unv|10\.1000\/rej|10\.1000\/other|11111111|22222222/.test(sent));
+  check('unapproved stage text never reaches the AI', !/TEST DRAFT/.test(sent));
 }
 { const r = await call({ db: makeDb({ insertError: { message: 'rls' } }) }); check('insert failure -> 500', r.res.status === 500); }
 

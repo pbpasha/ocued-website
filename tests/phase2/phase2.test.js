@@ -1194,6 +1194,11 @@ async function load(role, hash = '', opts = {}) {
     await p.click(entryCard.querySelector('[data-kb-to-project]')); await tick(60);
     const pr = p.calls('production_references', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1]).pop();
     check('adding to a project creates an UNVERIFIED project reference (verified again per project)', pr && pr.project_id === 'pj1' && !('verification_status' in pr) && /unverified reference/.test(p.text('#kbNotice')));
+    { const n0 = p.calls('production_references', 'insert').length, rows0 = p.db().production_references.length;
+      const again = p.$$('#kbResults .kb-item').find(x => /Target IOP/.test(x.textContent));
+      await p.click(again.querySelector('[data-kb-to-project]')); await tick(60);
+      check('linking the same Knowledge Base entry to the same project again adds nothing (no duplicate reference)',
+        p.calls('production_references', 'insert').length === n0 && p.db().production_references.length === rows0 && /already a reference of that project \(unverified\)\. Nothing was added/.test(p.text('#kbNotice')), p.text('#kbNotice')); }
 
     const m = await load('admin', '', { missing: ['production_knowledge'] });
     m.enter();
@@ -1211,7 +1216,9 @@ async function load(role, hash = '', opts = {}) {
       db.production_stages.push({id:'ps' + i, project_id:'pj1', stage_key:k, position:i + 1, status: k === 'methodology' || k === 'results' ? 'approved' : 'drafting', inputs:{}, approved_version_id: k === 'methodology' ? 'pv1' : k === 'results' ? 'pv2' : null}));
     db.production_versions.push({id:'pv1', stage_id:'ps3', version_no:1, source:'manual', content:'Prospective study of 60 eyes with glaucoma after trabeculectomy.', validation:{}},
       {id:'pv2', stage_id:'ps5', version_no:2, source:'manual', content:'Mean IOP fell from 28 to 14 mmHg (doi:10.1016/j.ophtha.2020.01.001).', validation:{}},
-      {id:'pv3', stage_id:'ps6', version_no:1, source:'manual', content:'UNAPPROVED discussion text', validation:{}});
+      {id:'pv3', stage_id:'ps6', version_no:1, source:'manual', content:'UNAPPROVED discussion text', validation:{}},
+      // like the live record: an unapproved manual test version in Stage 1
+      {id:'pv0', stage_id:'ps0', version_no:1, source:'manual', content:'TEST DRAFT — OcuEd manual version workflow verification only. Not for academic use.', validation:{}});
     db.production_references.push({id:'ref1', project_id:'pj1', citation:'Smith J. Trabeculectomy outcomes. Ophthalmology. 2020.', doi:'10.1016/j.ophtha.2020.01.001', verification_status:'verified', created_at:'2026-12-08T10:00:00Z'});
     await p.clickNav('admin-publication');
     check('Publication Studio is its own admin page, highlighted in the sidebar', p.active() === 'admin-publication' && p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Publication Studio');
@@ -1222,6 +1229,8 @@ async function load(role, hash = '', opts = {}) {
     await p.click(p.$('#pubBuild')); await tick(60);
     const ms = p.$('#pubManuscript').value;
     check('manuscript built only from APPROVED stage versions', /Prospective study of 60 eyes/.test(ms) && /Mean IOP fell/.test(ms) && !/UNAPPROVED/.test(ms), ms.slice(0, 200));
+    check('an unapproved Stage 1 TEST DRAFT version never reaches the manuscript, and the build changes no stage or version',
+      !/TEST DRAFT/.test(ms) && p.db().production_stages[0].status === 'drafting' && !p.calls('production_stages', 'update').length && !p.calls('production_versions', 'insert').length && !p.w.__calls.some(c => c.rpc === 'prod_review_version'));
     check('missing (unapproved) sections become blocking [data needed] markers', /Discussion\n\[data needed: Discussion and conclusion \(not approved yet\)\]/.test(ms));
     check('reference list uses verified references only', /References\n1\. Smith J\. Trabeculectomy outcomes/.test(ms));
     p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
@@ -1237,7 +1246,13 @@ async function load(role, hash = '', opts = {}) {
       check('topics are detected from tonometry abbreviations in the title alone (NCT, GAT, CCT → glaucoma, cornea)',
         /Detected topics: Glaucoma, Cornea/.test(p.text('#pubJournalList')) && /Glaucoma/.test(top), p.text('#pubJournalList').slice(0, 120));
       p.$('#pubTitle').value = 'An unrelated title'; p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
-      check('with no recognisable terms the page says so instead of guessing', /none yet — build or write the manuscript first/.test(p.text('#pubJournalList')));
+      check('with no recognisable terms the page says so and suggests no journals', /none yet — build or write the manuscript first/.test(p.text('#pubJournalList')) && /No journal suggestions until a topic is detected/.test(p.text('#pubJournalList')) && !p.$('#pubJournalList [data-pub-journal]'));
+      p.$('#pubTitle').value = 'Trabeculectomy outcomes in glaucoma'; const keepType = p.$('#pubType').value; p.$('#pubType').value = 'case_report';
+      p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
+      const rows = p.$$('#pubJournalList .queue-row');
+      check('article types are not presented as a journal policy: no suggested journal is disabled; the page says to check scope, article types and requirements in the journal\'s instructions',
+        rows.length === 8 && !rows.some(r => r.querySelector('button').disabled) && /Ranked by topic only\. Check scope, accepted article types and every requirement/.test(p.text('#pubJournalList')), JSON.stringify(rows.map(r => r.querySelector('button').disabled)));
+      p.$('#pubType').value = keepType;
       p.$('#pubTitle').value = keepT; p.$('#pubManuscript').value = keepM; }
     check('journal requirements start unconfirmed, and the page says approval needs an administrator\'s confirmation',
       !p.$('#pubReqConfirm').checked && /approval is refused until an administrator confirms/.test(p.text('#pubReqConfirmed')) && /never fills them in/.test(p.text('[data-pub-panel="journal"]')));
@@ -1257,6 +1272,11 @@ async function load(role, hash = '', opts = {}) {
     check('citation check flags a DOI that is not verified', /1 identifier\(s\) are not verified/.test(p.text('#pubRefResult')) && /not in project references/.test(p.text('#pubRefResult')));
     p.$('#admin-publication .pub-steps [data-pub-step="format"]').click(); await tick(20);
     check('formatting checks report placeholders and the word limit', /placeholder\(s\)/.test(p.text('#pubFormatResult')) && /limit 3000/.test(p.text('#pubFormatResult')));
+    check('a confirmed limit is labelled as entered by an administrator and confirmed from the journal\'s instructions', /limit 3000 — entered by an administrator and confirmed/.test(p.text('#pubFormatResult')));
+    p.$('#pubReqConfirm').checked = false; await p.click(p.$('#pubFormatCheck') || p.$('#admin-publication .pub-steps [data-pub-step="format"]')); await tick(20);
+    { const li = p.$$('#pubFormatResult li').find(x => /Main text/.test(x.textContent));
+      check('an unconfirmed limit is never shown as the journal\'s rule (labelled NOT confirmed, shown as a warning)', li && /limit 3000 — entered, NOT confirmed against the journal's instructions/.test(li.textContent) && !/ck-ok/.test(li.className), li && li.outerHTML); }
+    p.$('#pubReqConfirm').checked = true;
     p.$('#admin-publication .pub-steps [data-pub-step="submission"]').click(); await tick(20);
     await p.click(p.$('#pubLetterDraft'));
     check('cover letter drafted with journal and title, and [data needed] for author facts', /Glaucoma/.test(p.$('#pubLetter').value) && /“Glaucoma outcomes after trabeculectomy”/.test(p.$('#pubLetter').value) && /\[data needed: ethics committee/.test(p.$('#pubLetter').value));
@@ -1299,6 +1319,9 @@ async function load(role, hash = '', opts = {}) {
     p.$('#pubApprovalNotes').value = 'Submitted by Dr A on the journal portal, ID JG-123';
     await p.click(p.$('#pubApprovalActions [data-pub-status="submitted"]')); await tick(60);
     check('submitted package is frozen (fields disabled, no save)', pk().status === 'submitted' && p.$('#pubManuscript').disabled && p.$('#pubSave').disabled && /frozen/.test(p.text('#pubApprovalInfo')));
+    { const proj = p.$('#pubProject').value, real = pk().id;
+      const slow = p.w.pubOpenPackage(proj, real); p.w.pubOpenPackage(proj, 'new'); await slow; await tick(40);
+      check('a slow answer for the previously chosen package does not replace the package chosen after it', p.w.eval('pubState.current.id') === null && /New package/.test(p.text('#pubTitleShow'))); }
     p.$('#pubPackage').value = 'new'; p.$('#pubPackage').dispatchEvent(new p.w.Event('change', { bubbles: true })); await tick(40);
     check('switching package clears the previous package\'s build, citation and formatting results',
       !p.text('#pubRefResult').trim() && !p.text('#pubFormatResult').trim() && !p.text('#pubBuildInfo').trim() && !p.$('#pubReqConfirm').checked);

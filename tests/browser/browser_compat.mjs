@@ -682,6 +682,27 @@ async function layoutChecks(studentEmail) {
     await page.click('#pubApprovalActions [data-pub-status=approved]');
     await waitStatus(page, 'pubStatus', /Package approved/);
     check(sql(`select status || '|' || (approved_at is not null) from public.production_publications`) === 'approved|true', 'publication: human approval recorded by prod_pub_set_status (real database)');
+    // A stage the package relies on is reopened after approval (a revised Results version):
+    // reopening the page must not show a stale "Approved", and must not offer to record the submission.
+    sql(`insert into public.production_versions(stage_id, content, source) select id, 'Revised results text.', 'manual' from public.production_stages where stage_key = 'results'`);
+    const reopenPub = async () => { await nav(page, 'admin-knowledge'); await nav(page, 'admin-publication');
+      await page.waitForFunction(() => /Approved/.test(document.getElementById('pubStatusChip').textContent), null, { timeout: 15000 });
+      await page.click('#admin-publication .pub-steps [data-pub-step=approval]'); await page.waitForTimeout(150); };
+    await reopenPub();
+    const stale = await page.evaluate(() => ({ chip: document.getElementById('pubStatusChip').textContent, info: document.getElementById('pubApprovalInfo').textContent,
+      acts: [...document.querySelectorAll('#pubApprovalActions [data-pub-status]')].map(b => b.dataset.pubStatus).join(',') }));
+    check(sql(`select status from public.production_stages where stage_key = 'results'`) === 'drafting' && sql('select status from public.production_publications') === 'approved'
+      && /no longer valid/.test(stale.chip) && /This approval is no longer valid/.test(stale.info) && /thesis stages not approved — Results/.test(stale.info) && stale.acts === 'draft',
+      'publication: after a stage is reopened, the approved package shows "no longer valid" (live server check) and offers only Return to draft', JSON.stringify(stale).slice(0, 400));
+    const forged = await page.evaluate(async id => { const r = await client.rpc('prod_pub_set_status', { p_id: id, p_status: 'submitted', p_notes: 'forged' }); return r.error ? r.error.code + ' ' + r.error.message : 'accepted'; },
+      sql('select id from public.production_publications'));
+    check(/^22023 Something changed since approval/.test(forged) && sql('select status from public.production_publications') === 'approved',
+      'publication: a forged API call cannot record the stale package as submitted (server re-checks, real database)', forged);
+    // The revised version is approved again: the approval is valid again and submission can be recorded.
+    sql(`update public.production_stages st set status = 'approved', approved_at = now(), approved_version_id = (select v.id from public.production_versions v where v.stage_id = st.id order by v.version_no desc limit 1) where stage_key = 'results'`);
+    await reopenPub();
+    check(await page.evaluate(() => !/no longer valid/.test(document.getElementById('pubStatusChip').textContent) && !!document.querySelector('#pubApprovalActions [data-pub-status=submitted]')),
+      'publication: once the stage is approved again, the status refreshes and recording the submission is offered');
     await page.fill('#pubApprovalNotes', 'Submitted on the journal portal, ID JG-1');
     await page.click('#pubApprovalActions [data-pub-status=submitted]');
     await waitStatus(page, 'pubStatus', /frozen/);
