@@ -283,6 +283,31 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
           if (args.p_status === 'verified' && (!args.p_method || (args.p_notes || '').length < 3)) return {data:null, error:{code:'22023', message:'Record how the source was verified (method and a note)'}};
           Object.assign(e, {verification_status:args.p_status, verification_method:args.p_method, verification_notes:args.p_notes}); return {data:null, error:null};
         }
+        // Live re-check RPCs. window.__rpcFail = { prod_pub_validate | prod_pub_rules: 'error' | 'empty' | 'throw' } simulates failures.
+        if (name === 'prod_pub_validate' || name === 'prod_pub_rules') {
+          const fail = (window.__rpcFail || {})[name];
+          if (fail === 'throw') throw new Error('network down while calling ' + name);
+          if (fail === 'error') return {data:null, error:{code:'XX000', message:'simulated failure of ' + name}};
+          if (fail === 'empty') return {data:null, error:null};
+          if (name === 'prod_pub_validate') return {data: pubPrepare({project_id: args.p_project_id, manuscript: args.p_text, cover_letter: ''}).validation, error:null};
+          // simplified migration 006 rules
+          const REQ = {original_article:['question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion'],
+            brief_report:['question_objectives','methodology','sample_size_statistics','results','discussion_conclusion'], case_series:['question_objectives','literature_review','methodology','results','discussion_conclusion'],
+            case_report:['literature_review','results','discussion_conclusion'], review:['question_objectives','literature_review','discussion_conclusion'], letter:['discussion_conclusion']};
+          const need = REQ[args.p_article_type] || REQ.original_article;
+          const unapproved = need.filter(k => !db.production_stages.some(x => x.project_id === args.p_project_id && x.stage_key === k && x.status === 'approved'));
+          const lines = String(args.p_manuscript || '').split('\\n'), low = lines.map(l => l.trim().toLowerCase());
+          const hi = Math.max(low.lastIndexOf('references'), low.lastIndexOf('reference list'), low.lastIndexOf('bibliography'));
+          const entries = hi < 0 ? [] : lines.slice(hi + 1).map(l => l.trim()).filter(Boolean);
+          const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const ver = db.production_references.filter(r => r.project_id === args.p_project_id && r.verification_status === 'verified');
+          const unmatched = entries.filter(e => !ver.some(r => (r.doi && e.toLowerCase().includes(String(r.doi).toLowerCase())) || (r.pmid && e.includes(r.pmid)) || (norm(r.citation).length >= 20 && norm(e).includes(norm(r.citation)))));
+          const KEYS = ['ethics','consent','authorship','coi','funding','guideline','registration','title_page','blinded','figures','identifiable','instructions'];
+          const open = KEYS.filter(k => String((args.p_checklist || {})[k]) !== 'true');
+          const rq = args.p_requirements || {}, rc = rq.confirmed === true && /^https?:/.test(rq.instructions_url || '');
+          return {data:{unapproved_stages:unapproved, reference_list: hi >= 0, reference_entries: entries.length, unmatched_references: unmatched, checklist_open: open,
+            requirements_confirmed: rc, rules_blocking: unapproved.length > 0 || hi < 0 || unmatched.length > 0 || open.length > 0 || !rc, rules_checked_at: new Date().toISOString()}, error:null};
+        }
         if (name === 'prod_pub_set_status') {
           const k = (db.production_publications || []).find(x => x.id === args.p_id);
           if (!k) return {data:null, error:{code:'P0002', message:'Publication package not found'}};
@@ -1284,25 +1309,85 @@ async function load(role, hash = '', opts = {}) {
     await p.click(p.$('#pubApprovalActions [data-pub-status="ready_for_approval"]')); await tick(60);
     const pk = () => p.db().production_publications[0];
     check('sent for approval (saved first)', pk().status === 'ready_for_approval');
-    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]'));
-    check('approval blocked until the submission checklist is complete', /submission checklist/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval');
-    check('approval summary says when the database does not yet check stages, reference list, checklist and requirements (before 006)',
-      /migration 006 not applied/.test(p.text('#pubApprovalInfo')));
+    const acts = () => p.$$('#pubApprovalActions [data-pub-status]').map(b => b.dataset.pubStatus).join(',');
+    const gate = () => { const g = p.$('#pubApprovalInfo [data-pub-gate]'); return g ? g.dataset.pubGate : ''; };
+    const reopen = async () => { await p.w.pubOpenPackage(p.$('#pubProject').value, pk().id); await tick(20); p.$('#admin-publication .pub-steps [data-pub-step="approval"]').click(); await tick(20); };
+    const forced = async next => { const n0 = p.w.__calls.filter(c => c.rpc === 'prod_pub_set_status').length; await p.w.eval('pubHandlers.status')(next); await tick(40);
+      return p.w.__calls.filter(c => c.rpc === 'prod_pub_set_status').slice(n0); };
+
+    // 1. Awaiting approval with blocking findings (placeholders, unapproved stages): Approve is not offered.
+    check('awaiting approval with blocking findings: Approve is not offered, Return to draft is (live server check)',
+      acts() === 'draft' && gate() === 'findings' && /Awaiting approval — blocked/.test(p.text('#pubStatusChip')), acts() + ' ' + gate());
+    check('the warning names the blocking findings (placeholders and unapproved thesis stages), not a failed check',
+      /Approval is blocked\. Blocking findings: .*placeholder\(s\).*thesis stages not approved/.test(p.text('#pubApprovalInfo')) && !/could not be run/.test(p.text('#pubApprovalInfo')), p.text('#pubApprovalInfo').slice(0, 400));
     p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
     p.$('[data-pub-check]').dispatchEvent(new p.w.Event('change', { bubbles: true }));
-    check('the approval summary follows the checklist as it is ticked', /12 of 12 done \(saved: /.test(p.text('#pubApprovalInfo')) || /12 of 12 done/.test(p.text('#pubApprovalInfo')));
+    check('the approval summary follows the checklist as it is ticked', /12 of 12 done/.test(p.text('#pubApprovalInfo')));
     p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read everything';
-    const updBefore = p.calls('production_publications', 'update').length;
-    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
-    const cl = p.calls('production_publications', 'update').slice(updBefore).map(c => c.ops.find(o => o[0] === 'update')[1]);
-    check('the ticked checklist is saved before the server is asked to approve (the server checks the saved one)',
-      cl.length === 1 && Object.keys(cl[0]).join() === 'checklist' && Object.values(cl[0].checklist).every(Boolean) && Object.keys(cl[0].checklist).length === 12, JSON.stringify(cl));
-    check('server refuses approval while placeholders / unverified DOIs remain', /Resolve placeholders/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval', p.text('#pubStatus'));
+    { const updBefore = p.calls('production_publications', 'update').length;
+      const sent = await forced('approved');
+      const cl = p.calls('production_publications', 'update').slice(updBefore).map(c => c.ops.find(o => o[0] === 'update')[1]);
+      check('the ticked checklist is saved before the final check (the server checks the saved one)',
+        cl.length === 1 && Object.keys(cl[0]).join() === 'checklist' && Object.values(cl[0].checklist).every(Boolean) && Object.keys(cl[0].checklist).length === 12, JSON.stringify(cl));
+      check('even if Approve is pressed anyway, the fresh check refuses before the server is asked (blocking findings)',
+        !sent.length && pk().status === 'ready_for_approval' && /Not approved: blocking findings: .*placeholder/.test(p.text('#pubStatus')), p.text('#pubStatus')); }
+
+    // 2. Clean content, every required stage approved: the intended workflow still works.
     p.$('#pubManuscript').value = 'Glaucoma outcomes\n\nAbstract\nPurpose: x\nMethods: y\nResults: z\nConclusions: w\n\nIntroduction\nText.\n\nResults\nMean IOP fell (doi:10.1016/j.ophtha.2020.01.001) [1].\n\nReferences\n1. Smith J. Trabeculectomy outcomes. Ophthalmology. 2020.';
     p.$('#pubLetter').value = 'Dear Editor, please consider our manuscript.';
     await p.click(p.$('#pubSave')); await tick(60);
     check('editing returns the package to draft (approval needed again)', pk().status === 'draft' && /needs approval again/.test(p.text('#pubStatus')));
+    p.db().production_stages.forEach(st => { if (st.stage_key !== 'setup_protocol' && st.stage_key !== 'final_compilation') Object.assign(st, { status: 'approved', approved_version_id: st.approved_version_id || 'pv1' }); });
+    check('(setup) the Stage 1 TEST DRAFT-like stage stays unapproved', p.db().production_stages[0].status === 'drafting');
+    p.$('#admin-publication .pub-steps [data-pub-step="approval"]').click(); await tick(20);
     await p.click(p.$('#pubApprovalActions [data-pub-status="ready_for_approval"]')); await tick(60);
+    check('successful live check while awaiting approval: Approve is offered, no warning', pk().status === 'ready_for_approval' && acts() === 'approved,draft' && !gate() && /Server checks run now/.test(p.text('#pubApprovalInfo')), acts() + ' ' + gate() + ' ' + p.text('#pubApprovalInfo').slice(0, 300));
+
+    // 3. Awaiting approval: every kind of failed check, and each kind of blocking finding, blocks Approve.
+    const MODES = [['validation RPC returns an error', { prod_pub_validate: 'error' }, /prod_pub_validate\) returned an error: simulated failure/],
+      ['rules RPC returns an error', { prod_pub_rules: 'error' }, /prod_pub_rules\) returned an error: simulated failure/],
+      ['both RPCs return errors', { prod_pub_validate: 'error', prod_pub_rules: 'error' }, /prod_pub_validate\) returned an error.*prod_pub_rules\) returned an error/],
+      ['validation RPC returns no data', { prod_pub_validate: 'empty' }, /prod_pub_validate\) returned no usable result/],
+      ['rules RPC returns no data', { prod_pub_rules: 'empty' }, /prod_pub_rules\) returned no usable result/],
+      ['an RPC throws', { prod_pub_rules: 'throw' }, /could not be reached/]];
+    const failMatrix = async (state, offered, chip) => {
+      for (const [label, fail, why] of MODES) {
+        p.w.__rpcFail = fail; await reopen();
+        p.$$('[data-pub-check]').forEach(c => { c.checked = true; }); p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Checked; portal ID JG-123';
+        const info = p.text('#pubApprovalInfo');
+        const sent = await forced(offered);
+        check(`${state}, ${label}: fails closed — ${offered === 'approved' ? 'Approve' : 'Record as submitted'} not offered, Return to draft offered, warning says the check failed`,
+          acts() === 'draft' && gate() === 'failed' && new RegExp(chip).test(p.text('#pubStatusChip')) && /The server checks could not be run\..*This is not treated as a pass/.test(info) && why.test(info)
+          && /FAILED; the lines above are from the last save/.test(info) && !sent.length && pk().status === state && /could not be run/.test(p.text('#pubStatus')),
+          acts() + ' | ' + gate() + ' | ' + info.slice(0, 300) + ' | ' + p.text('#pubStatus'));
+      }
+      p.w.__rpcFail = {};
+    };
+    const findingMatrix = async (state, offered, chip, head) => {
+      // blocking publication rules only: a required stage reopened underneath
+      const res = p.db().production_stages.find(x => x.stage_key === 'results'); res.status = 'drafting';
+      await reopen();
+      p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Checked; portal ID JG-123';
+      let sent = await forced(offered);
+      check(`${state}, blocking publication rule (stage reopened): ${offered === 'approved' ? 'Approve' : 'Record as submitted'} blocked; warning lists the finding, not a failure`,
+        acts() === 'draft' && gate() === 'findings' && new RegExp(chip).test(p.text('#pubStatusChip')) && new RegExp(head + ' Blocking findings: thesis stages not approved: Results').test(p.text('#pubApprovalInfo')) && !sent.length && pk().status === state,
+        acts() + ' | ' + p.text('#pubApprovalInfo').slice(0, 300));
+      res.status = 'approved';
+      // blocking validation only: a placeholder in the saved cover letter (the rules check the manuscript only)
+      const keepL = pk().cover_letter; pk().cover_letter = keepL + ' [data needed: ethics approval number]';
+      await reopen();
+      p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Checked; portal ID JG-123';
+      sent = await forced(offered);
+      check(`${state}, blocking validation finding (placeholder in the saved letter): ${offered === 'approved' ? 'Approve' : 'Record as submitted'} blocked; warning lists it`,
+        acts() === 'draft' && gate() === 'findings' && /Blocking findings: 1 placeholder\(s\)/.test(p.text('#pubApprovalInfo')) && !sent.length && pk().status === state,
+        acts() + ' | ' + p.text('#pubApprovalInfo').slice(0, 300));
+      pk().cover_letter = keepL;
+      await reopen();
+    };
+    await failMatrix('ready_for_approval', 'approved', 'Awaiting approval — checks failed');
+    await findingMatrix('ready_for_approval', 'approved', 'Awaiting approval — blocked', 'Approval is blocked\\.');
+    check('after the checks succeed again, Approve is offered again', acts() === 'approved,draft' && !gate());
+
     p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
     p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read the whole package and checked the reference';
     p.w.__confirm = false;
@@ -1311,8 +1396,21 @@ async function load(role, hash = '', opts = {}) {
     p.w.__confirm = true;
     await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
     const ap = p.w.__calls.filter(c => c.rpc === 'prod_pub_set_status').pop();
-    check('approval goes through prod_pub_set_status with attestation and notes', pk().status === 'approved' && ap.args.p_attest === true && /checked the reference/.test(ap.args.p_notes));
-    check('after approval the only forward action is recording a human submission', p.$$('#pubApprovalActions [data-pub-status]').map(b => b.dataset.pubStatus).join(',') === 'submitted,draft' && !p.w.__calls.some(c => c.fn && c.fn !== 'thesis-ai-draft'));
+    check('approval goes through prod_pub_set_status with attestation and notes', pk().status === 'approved' && ap.args.p_status === 'approved' && ap.args.p_attest === true && /checked the reference/.test(ap.args.p_notes));
+    check('after approval the only forward action is recording a human submission', acts() === 'submitted,draft' && !gate() && /^Approved$/.test(p.text('#pubStatusChip').trim()) && !p.w.__calls.some(c => c.fn && c.fn !== 'thesis-ai-draft'));
+
+    // 4. Approved: the same failures and findings block recording the submission.
+    await failMatrix('approved', 'submitted', 'Approved — checks failed');
+    p.$('#pubApprovalNotes').value = 'Submitted by Dr A on the journal portal, ID JG-123';
+    await findingMatrix('approved', 'submitted', 'Approved — no longer valid', 'This approval is no longer valid\\.');
+    check('after the checks succeed again, recording the submission is offered again', acts() === 'submitted,draft' && !gate());
+    { await p.click(p.$('#pubApprovalActions [data-pub-status="draft"]')); await tick(10); }
+    check('(recovery action works) Return to draft is a real server status change', pk().status === 'draft' && p.w.__calls.filter(c => c.rpc === 'prod_pub_set_status').pop().args.p_status === 'draft');
+    await p.click(p.$('#pubApprovalActions [data-pub-status="ready_for_approval"]')); await tick(60);
+    p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
+    p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read the whole package again';
+    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
+    check('(setup) approved again', pk().status === 'approved');
     p.$('#pubApprovalNotes').value = '';
     await p.click(p.$('#pubApprovalActions [data-pub-status="submitted"]'));
     check('recording a submission needs the manuscript ID / where it was submitted', /Record where/.test(p.text('#pubStatus')) && pk().status === 'approved');

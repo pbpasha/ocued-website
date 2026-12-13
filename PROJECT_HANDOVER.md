@@ -47,9 +47,9 @@ supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed bef
 | Upgrade 001–004 → deploy (005 + 006), rollbacks 97 then 98 | 25 passed, 0 failed |
 | Upgrade 001–005 with data → deploy (006 only), rollback 97 | 19 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests, the login gate, logos, intro, the admin review decisions, production workspace, Knowledge Base, Publication Studio (with the 006 rules), project rename, stale-approval detection and messages | 142 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos, intro, the admin review decisions, production workspace, Knowledge Base, Publication Studio (with the 006 rules), project rename, stale-approval detection, fail-closed live checks and messages | 148 passed, 0 failed |
 | Brand asset files | 51 passed, 0 failed |
-| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 334 passed, 0 failed |
+| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 356 passed, 0 failed |
 | Sidebar draft (jsdom, mock) | 160 passed, 0 failed |
 | Production core | 67 passed, 0 failed |
 | Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |

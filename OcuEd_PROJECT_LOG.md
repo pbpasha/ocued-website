@@ -20,8 +20,11 @@
   - unconfirmed journal limits are labelled "entered, NOT confirmed"
   - no journal suggestions until a topic is detected; no journal disabled by the hard-coded article-type list
   - linking the same Knowledge Base source to a project twice adds nothing
+- Follow-up in the same PR: the live re-check now FAILS CLOSED. An error, missing result or exception from
+  `prod_pub_validate` or `prod_pub_rules` blocks Approve / Record as submitted like a finding, with a warning
+  saying whether the check failed or what it found, and Return to draft as the recovery action.
 - Limitation kept: an older (superseded) version can still be approved through the API.
-- Tests: RLS 233, browser 22 + 142, phase2 334, production core 67, all others unchanged and passing.
+- Tests: RLS 233, browser 22 + 148, phase2 356, production core 67, all others unchanged and passing.
 - One pull request, not merged.
 
 ## 0g. Production audit after migration 005 (cloud, 2026-12-13)
