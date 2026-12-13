@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve, extname, sep } from 'node:path';
 // require() also finds a globally installed Playwright (NODE_PATH), which ESM import does not.
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -15,6 +17,9 @@ const PHASE = process.argv[2];
 const { OCUED_PGRST: PGRST, OCUED_JWT_SECRET: SECRET, OCUED_WORK: WORK, OCUED_SUPABASE_JS: SBJS, OCUED_PSQL: PSQL } = process.env;
 const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
 const SITE = 'https://ocued.test';
+// Static files of the site (logos, icons, manifest) are served from the repository root.
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
 const USERS_FILE = `${WORK}/auth_users.json`;
 const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};
@@ -102,10 +107,13 @@ const CORS = { 'access-control-allow-origin': SITE, 'access-control-allow-creden
 const browser = await chromium.launch();
 const restLog = [];
 
-async function newPage(kind, hash = '') {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+// The opening intro is tested separately; elsewhere the browser asks for reduced motion (no intro).
+async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width: 1280, height: 900 }, wait = true } = {}) {
+  const ctx = await browser.newContext({ viewport, reducedMotion: motion });
   const page = await ctx.newPage();
   page.startHash = hash;
+  page.csp = [];
+  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) page.csp.push(m.text()); });
   page.dialogs = [];
   page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('') : d.accept(); });
   page.errors = [];
@@ -113,7 +121,12 @@ async function newPage(kind, hash = '') {
   await ctx.route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
-    if (url.origin === SITE) return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES[kind] });
+    if (url.origin === SITE) {
+      if (url.pathname === '/' || url.pathname === '/index.html') return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES[kind] });
+      const file = resolve(ROOT, '.' + decodeURIComponent(url.pathname));
+      if (file.startsWith(ROOT + sep) && MIME[extname(file)] && existsSync(file)) return route.fulfill({ status: 200, contentType: MIME[extname(file)], body: readFileSync(file) });
+      return route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+    }
     if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('@supabase/supabase-js')) {
       return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(SBJS) });
     }
@@ -143,6 +156,7 @@ async function newPage(kind, hash = '') {
     return route.abort();
   });
   await page.goto(SITE + '/' + (page.startHash || ''));
+  if (!wait) return page;
   // The old page writes a login message when ready; the new page marks <html data-auth-ready>.
   await page.waitForFunction(() => document.documentElement.dataset.authReady === '1' ||
     (document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== ''), null, { timeout: 15000 });
@@ -361,6 +375,75 @@ async function newPageAuthFlows(studentEmail) {
   }
 }
 
+// Logos, icons, manifest and the opening intro on the new page.
+async function brandChecks(studentEmail) {
+  const loaded = (page, sel) => page.evaluate(s => { const i = document.querySelector(s); return !!i && i.complete && i.naturalWidth > 0 ? i.naturalWidth + 'x' + i.naturalHeight : 'not loaded'; }, sel);
+  {
+    const page = await newPage('new');
+    check(await loaded(page, '.lp-brand img') === '572x168', 'brand: homepage header logo loads', await loaded(page, '.lp-brand img'));
+    check(await loaded(page, '.lp-foot-logo') === '572x168', 'brand: footer logo (reversed) loads', await loaded(page, '.lp-foot-logo'));
+    const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(l => l.href));
+    // Playwright cannot intercept /favicon.ico requests, so that one file is checked on disk; the rest load in Chromium.
+    const status = [];
+    for (const href of links) {
+      const path = href.replace(SITE, '');
+      if (path === '/favicon.ico') { status.push((existsSync(resolve(ROOT, 'favicon.ico')) ? '200' : '404') + ' ' + path + ' (file)'); continue; }
+      status.push((await page.evaluate(async h => (await fetch(h)).status, href)) + ' ' + path);
+    }
+    check(links.length === 4 && status.every(x => x.startsWith('200')), 'brand: favicon, app icon, iPhone icon and manifest links resolve', status.join(', '));
+    const man = await page.evaluate(async () => {
+      const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+      const icons = await Promise.all(m.icons.map(ic => new Promise(res => { const i = new Image(); i.onload = () => res(ic.sizes === i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => res(false); i.src = ic.src; })));
+      return { theme: m.theme_color, name: m.short_name, ok: icons.every(Boolean), n: icons.length };
+    });
+    check(man.theme === '#0B2D4D' && man.name === 'OcuEd' && man.ok && man.n === 3, 'brand: manifest valid, navy theme, every icon loads at its stated size', JSON.stringify(man));
+    const icoBuf = readFileSync(resolve(ROOT, 'favicon.ico'));
+    const icoSizes = icoBuf.readUInt16LE(2) === 1 ? Array.from({ length: icoBuf.readUInt16LE(4) }, (_, k) => icoBuf[6 + 16 * k] || 256).join(',') : 'not an icon';
+    check(icoSizes === '16,32,48', 'brand: favicon.ico holds 16, 32 and 48 px icons', icoSizes);
+    const colours = await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.lp-btn.primary')); const r = getComputedStyle(document.documentElement); return [r.getPropertyValue('--navy'), r.getPropertyValue('--teal'), r.getPropertyValue('--blue'), b.backgroundColor, b.color].join(' '); });
+    check(colours === '#0B2D4D #00A79D #08A0E9 rgb(0, 167, 157) rgb(11, 45, 77)', 'brand: approved colours; teal buttons use navy text', colours);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown when the browser asks for reduced motion');
+    await login(page, studentEmail, PW);
+    check(await loaded(page, '.brand-logo') === '572x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
+    await page.reload(); await entered(page); await page.waitForLoadState('load'); await page.waitForTimeout(300);
+    check(await page.evaluate(() => scrollY) === 0, 'dashboard opens at the top after a reload (no jump to the #page anchor)', await page.evaluate(() => scrollY));
+    check(page.csp.length === 0 && page.errors.length === 0, 'brand: no security-policy blocks or JavaScript errors', page.csp.concat(page.errors).join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { viewport: { width: 390, height: 844 } });
+    const m = await page.evaluate(() => { const r = document.querySelector('.lp-logo').getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth, h: Math.round(r.height), reg: !!document.querySelector('.lp-nav [data-auth-open=register]').offsetParent }; });
+    check(!m.over && m.h === 44 && m.reg, 'brand: phone width — no sideways scrolling, 44 px header logo, Register button kept', JSON.stringify(m));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { motion: 'no-preference', wait: false });
+    await page.waitForSelector('#ocuedIntro', { state: 'visible', timeout: 5000 });
+    const shown = await page.evaluate(() => document.documentElement.classList.contains('ocued-intro'));
+    const t0 = Date.now();
+    await page.waitForSelector('#ocuedIntro', { state: 'detached', timeout: 5000 });
+    const ms = Date.now() - t0;
+    check(shown && ms > 1200 && ms < 2600, 'intro: plays on first entry and ends after about 2 seconds', `visible then removed after ~${ms} ms`);
+    check(await page.evaluate(() => !document.documentElement.classList.contains('ocued-intro')), 'intro: page usable afterwards');
+    await page.evaluate(() => window.showPage('profile'));
+    await page.waitForTimeout(100);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown on internal navigation');
+    await page.reload();
+    await page.waitForTimeout(400);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro') || document.documentElement.classList.contains('ocued-intro'))), 'intro: not replayed on reload in the same browser session');
+    await login(page, studentEmail, PW);
+    check(page.errors.length === 0 && page.csp.length === 0, 'intro: login works after the intro, no errors', page.errors.concat(page.csp).join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { motion: 'no-preference', wait: false });
+    await page.waitForSelector('#ocuedIntro', { state: 'visible', timeout: 5000 });
+    await page.click('#ocuedIntro');
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: a tap skips it');
+    await page.context().close();
+  }
+}
+
 if (PHASE === 'before') {
   // Administrator, created the way the live site has it: an auth user plus a row in admin_users.
   signUp('admin@ocued.test', PW, { full_name: 'OcuEd Admin' });
@@ -423,6 +506,7 @@ if (PHASE === 'before') {
   }
 
   await newPageAuthFlows(n.email);
+  await brandChecks(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);

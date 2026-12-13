@@ -43,7 +43,8 @@ supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed bef
 | RLS, all migrations, real PostgreSQL 16 | 155 passed, 0 failed |
 | RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 155 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests and the login gate | 63 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos and intro | 80 passed, 0 failed |
+| Brand asset files | 32 passed, 0 failed |
 | Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 239 passed, 0 failed |
 | Sidebar draft (jsdom, mock) | 116 passed, 0 failed |
 | Production core | 65 passed, 0 failed |

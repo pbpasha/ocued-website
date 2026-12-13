@@ -481,3 +481,14 @@ Problem: the live site opened straight into the student dashboard without a logi
 - Docs: `docs/AUTHENTICATION.md` (Supabase settings), `docs/RESEARCH_ENGINE.md` (future engine, off by default).
 - Tests: RLS 155/155 (×2), browser 22 + 63, Phase 2 239, sidebar 116, production 65, Edge Function 23/23 ×2;
   all passed. 001-only evidence run 42/44 as expected.
+
+## 2026-12-13 — Brand Assets v1.0 and opening intro (branch `claude/ocued-project-audit-njaek5`)
+
+- Added the supplied OcuEd Brand Assets v1.0 (PNG logos, icons, favicon, manifest) unchanged; derived 22 KB web
+  copies of the horizontal logos. Header, sidebar and footer logos; favicon, app icons and manifest linked.
+- Brand colours Navy #0B2D4D, Teal #00A79D, Blue #08A0E9; teal buttons with navy text (Option A); teal/blue no
+  longer used as text colour; blue for step numbers and progress bars.
+- 2-second opening intro, once per browser session, skipped with reduced motion; tap to skip.
+- Fixed: the dashboard opened 98 px down (Chrome scrolled to the #page anchor at load completion).
+- Tests: new asset suite 32/32; browser 22 + 80; all other suites unchanged and passing.
+- Artwork issues for the designer listed in docs/BRAND.md.

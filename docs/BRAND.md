@@ -1,8 +1,7 @@
 # OcuEd — Brand guide
 
-Status: colours and usage **approved**. Logo files **awaited** (prepared separately); the website still shows the
-old text symbol until the generated assets and review sheet are approved. The animated opening intro is a separate
-future task.
+Status: colours, usage and **OcuEd Brand Assets v1.0** (PNG package) **integrated** on the PR #2 branch, not
+yet published. Brand: OcuEd · Descriptor: OCULAR EDUCATION & RESEARCH · Tagline: Learn. Research. Connect. Advance.
 
 ## Colours (approved, unchanged)
 
@@ -22,25 +21,44 @@ future task.
 - Navy on white or the page background: 13–14 : 1.
 - Error, warning and success message colours are separate and stay as they are.
 
-## Logo assets
+## Logo assets (v1.0 package, PNG)
 
-The approved artwork is never redrawn, traced or recoloured. `tools/brand/build_assets.mjs` only scales and
-converts the masters, and places the unchanged icon on a navy square where iOS and Android require a solid
-background.
+Supplied files are used unchanged. The only derived files are `*-web.png`: the horizontal logos scaled to 168 px
+high and reduced to a 256-colour palette (about 22 KB each instead of 600–800 KB) for the page header, sidebar,
+footer and opening intro. Nothing was redrawn or recoloured.
 
-| Master (in `assets/brand/source/`) | Generated | Used for |
-|---|---|---|
-| `horizontal.svg` | `assets/brand/ocued-logo-horizontal.svg`, `.png`, `@2x.png` | Website header (light background) |
-| `horizontal-reversed.svg` | `assets/brand/ocued-logo-horizontal-reversed.*` | Sidebar and footer (navy) |
-| `primary.svg` | `assets/brand/ocued-logo-primary.svg`, `.png` (3000 px), `.pdf` (vector) | Certificates, presentations |
-| `primary-reversed.svg` | `assets/brand/ocued-logo-primary-reversed.*` | The same on dark backgrounds |
-| `icon.svg` | `assets/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.svg`, `/favicon.ico`, `/site.webmanifest` | App/PWA icon, browser tab |
+| File | Used for |
+|---|---|
+| `assets/brand/ocued-logo-horizontal.png` (2005×589) | Master, light backgrounds |
+| `assets/brand/ocued-logo-horizontal-web.png` (572×168, derived) | Homepage header, opening intro |
+| `assets/brand/ocued-logo-horizontal-reversed.png` (2005×589) | Master, dark backgrounds |
+| `assets/brand/ocued-logo-horizontal-reversed-web.png` (572×168, derived) | Dashboard sidebar, homepage footer |
+| `assets/brand/ocued-logo-primary.png`, `-reversed.png` (1312×1168) | Certificates, presentations (not used on the site) |
+| `assets/icons/icon-master.png` (658×658) | Square icon master |
+| `assets/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | App / home-screen icons (`site.webmanifest`) |
+| `favicon.ico` (16, 32, 48 px) | Browser tab |
 
-Masters: SVG with text converted to outlines and no external references (preferred), or transparent PNG of at least
-2000 px. Build: `node tools/brand/build_assets.mjs assets/brand/source` → review `assets/brand/_preview.html`.
+**Source note (from the package):** these are raster PNGs cropped and scaled from the approved artwork, not
+editable vector masters. Obtain a clean vector SVG before print-critical use. When vector masters arrive,
+`node tools/brand/build_assets.mjs <folder>` regenerates every size from them.
 
-## Next steps (each needs approval)
+### Known issues in the v1.0 artwork (to fix at the source, not in code)
 
-1. Receive the masters → generate assets → send the review sheet and phone previews.
-2. After approval: wire the logos, icons and manifest into `index.html`, apply the colours above (Option A), re-run
-   all tests. Homepage layout, sign-in and dashboard behaviour stay unchanged.
+1. Horizontal logos: the bottom of the tagline ("Learn. Research. Connect. Advance.") is clipped by the crop.
+2. Primary logos: the tagline is cut off on the left ("rn. Research…"), and the vertical divider from the
+   horizontal layout remains to the left of "OcuEd".
+3. Reversed logos: the tagline and the darker part of "Ed" are dark teal on navy and hard to read.
+4. Maskable and iPhone icons: the navy cap and book outline almost disappear on the navy background.
+5. At header size (44–52 px) the descriptor and tagline inside the logo are too small to read; the page text
+   carries them, so nothing is lost.
+
+## Opening intro
+
+2 seconds: the horizontal logo scales in on white and fades out. Plays once per browser session on the first page
+load only (`sessionStorage` key `ocuedIntroSeen`), never during navigation inside the site or on reload, and never
+when the device asks for reduced motion. A tap or key press skips it. Login, links and data loading continue
+underneath.
+
+## Next steps
+
+1. Replace the v1.0 PNGs with corrected or vector artwork when available (issues above); file names stay the same.
