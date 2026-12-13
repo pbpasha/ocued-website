@@ -8,6 +8,19 @@
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
 
+## 0f. Migration 005 deployment package (cloud, 2026-12-13)
+
+- `docs/DEPLOY_BROWSER.md` rewritten for the current state:
+  - the site is live from `main`; only the database step remains
+  - one file changes anything (`deploy/02_ocued_deploy.sql`: 001–005, safe whatever is already applied)
+  - preflight and verify are read-only; 005-only and full rollback
+- `docs/MIGRATION_005.md`: exact file (blob, SHA-256), every table, column, policy, function and permission, and the evidence.
+- New `deploy/98_rollback_005.sql`: removes 005 only, after copying its rows to `ocued_backup`; typed confirmation.
+- `deploy/03_verify_deploy.sql`: 23 checks; 21–23 cover 005. `deploy/01_preflight_check.sql`: new row "what the deploy step will do".
+- New `tests/rls/upgrade_005_test.sh` (24 checks): 001–004 with live data → deploy changes no existing row or
+  catalogue item, adds only 005; rollback exact; with data, the rows are kept in `ocued_backup`.
+- **Nothing applied to the live Supabase project.**
+
 ## 0e. UI corrections round (cloud, 2026-12-13)
 
 ### Done

@@ -88,5 +88,13 @@ checks(ord, status, check_name, detail) as (
          'no leftover OcuEd functions without their tables', null
   union all
   select 20, 'INFO', 'rows', (select count(*) from public.profiles)::text || ' profiles, ' || (select count(*) from public.thesis_requests)::text || ' requests'
+  union all
+  select 21, 'INFO', 'what the deploy step will do',
+         case when to_regclass('public.thesis_messages') is null then 'first OcuEd install: adds migrations 001-005 together'
+              when to_regclass('public.production_publications') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
+                then '001-005 already applied: running it again changes nothing'
+              when to_regprocedure('public.ocued_guard_profile()') is not null and to_regclass('public.production_projects') is not null
+                then 'adds migration 005 only (Knowledge Base, Publication Studio); 001-004 and their data stay as they are'
+              else 'completes a partial install: adds whatever of 001-005 is missing' end
 )
 select status, check_name, coalesce(detail, '') as detail from checks order by ord;

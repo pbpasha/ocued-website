@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row should say PASS.
+-- Reads the system catalogue only. Every row (23) should say PASS. Rows 21-23 check migration 005.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -48,5 +48,24 @@ checks(ord, ok, check_name) as (
              and has_column_privilege('authenticated', 'public.profiles', 'full_name', 'UPDATE')
              and not has_column_privilege('authenticated', 'public.thesis_requests', 'created_at', 'UPDATE'),
              'website can still read requests, submit requests and save profiles'
+  union all select 21, (select count(*) from pg_policies where schemaname = 'public'
+             and tablename in ('production_knowledge','production_publications')) = 6
+             and not exists (select 1 from pg_policies where schemaname = 'public'
+             and tablename in ('production_knowledge','production_publications')
+             and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
+                  or coalesce(qual, with_check) !~ 'is_ocued_admin\(\)' or coalesce(with_check, qual) !~ 'is_ocued_admin\(\)')),
+             '005: Knowledge Base and Publication tables are for administrators only (6 policies)'
+  union all select 22, case when to_regclass('public.production_knowledge') is null or to_regclass('public.production_publications') is null then false else
+             not has_table_privilege('authenticated', 'public.production_knowledge', 'DELETE')
+             and not has_table_privilege('authenticated', 'public.production_publications', 'DELETE')
+             and not has_column_privilege('authenticated', 'public.production_knowledge', 'verification_status', 'UPDATE')
+             and not has_column_privilege('authenticated', 'public.production_knowledge', 'verification_status', 'INSERT')
+             and not has_column_privilege('authenticated', 'public.production_publications', 'status', 'UPDATE')
+             and not has_column_privilege('authenticated', 'public.production_publications', 'approved_at', 'INSERT') end,
+             '005: no deletes; verification and approval only through their functions'
+  union all select 23, (select count(*) from pg_trigger where not tgisinternal and tgname in ('prod_guard_knowledge','prod_guard_publication')
+             and tgrelid in (to_regclass('public.production_knowledge'), to_regclass('public.production_publications'))) = 2
+             and (select count(*) from pub_fn where proname in ('prod_kb_verify','prod_pub_set_status') and prosecdef) = 2,
+             '005: guard triggers and admin-checked functions present'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
