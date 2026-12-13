@@ -380,8 +380,8 @@ async function brandChecks(studentEmail) {
   const loaded = (page, sel) => page.evaluate(s => { const i = document.querySelector(s); return !!i && i.complete && i.naturalWidth > 0 ? i.naturalWidth + 'x' + i.naturalHeight : 'not loaded'; }, sel);
   {
     const page = await newPage('new');
-    check(await loaded(page, '.lp-brand img') === '572x168', 'brand: homepage header logo loads', await loaded(page, '.lp-brand img'));
-    check(await loaded(page, '.lp-foot-logo') === '572x168', 'brand: footer logo (reversed) loads', await loaded(page, '.lp-foot-logo'));
+    check(await loaded(page, '.lp-brand img') === '506x168', 'brand: homepage header logo loads', await loaded(page, '.lp-brand img'));
+    check(await loaded(page, '.lp-foot-logo') === '506x168', 'brand: footer logo (reversed) loads', await loaded(page, '.lp-foot-logo'));
     const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(l => l.href));
     // Playwright cannot intercept /favicon.ico requests, so that one file is checked on disk; the rest load in Chromium.
     const status = [];
@@ -404,8 +404,8 @@ async function brandChecks(studentEmail) {
     check(colours === '#0B2D4D #00A79D #08A0E9 rgb(0, 167, 157) rgb(11, 45, 77)', 'brand: approved colours; teal buttons use navy text', colours);
     check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown when the browser asks for reduced motion');
     await login(page, studentEmail, PW);
-    check(await loaded(page, '.brand-logo') === '572x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
-    check(await loaded(page, '.hero-art img') === '320x264' && await page.evaluate(() => !!document.querySelector('.hero-art img').offsetParent),
+    check(await loaded(page, '.brand-logo') === '506x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
+    check(await loaded(page, '.hero-art img') === '261x215' && await page.evaluate(() => !!document.querySelector('.hero-art img').offsetParent),
       'brand: student dashboard hero shows the OcuEd symbol', await loaded(page, '.hero-art img'));
     await page.reload(); await entered(page); await page.waitForLoadState('load'); await page.waitForTimeout(300);
     check(await page.evaluate(() => scrollY) === 0, 'dashboard opens at the top after a reload (no jump to the #page anchor)', await page.evaluate(() => scrollY));
@@ -415,7 +415,7 @@ async function brandChecks(studentEmail) {
   {
     const page = await newPage('new', '', { viewport: { width: 390, height: 844 } });
     const m = await page.evaluate(() => { const r = document.querySelector('.lp-logo').getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth, h: Math.round(r.height), reg: !!document.querySelector('.lp-nav [data-auth-open=register]').offsetParent }; });
-    check(!m.over && m.h === 44 && m.reg, 'brand: phone width — no sideways scrolling, 44 px header logo, Register button kept', JSON.stringify(m));
+    check(!m.over && m.h === 48 && m.reg, 'brand: phone width — no sideways scrolling, 48 px header logo, Register button kept', JSON.stringify(m));
     await page.context().close();
   }
   {

@@ -501,3 +501,13 @@ Problem: the live site opened straight into the student dashboard without a logi
 - iPhone and maskable app icons rebuilt from the light symbol on navy.
 - Tests: assets 40/40 (new divider, tagline colour and hero checks); browser 22 + 81; all suites pass.
 - Remaining: tagline bottom clipped in the supplied artwork (needs the uncropped original).
+
+## 2026-12-13 — Final approved logo reference applied (branch `claude/ocued-project-audit-njaek5`)
+
+- The user's final reference image is now the only logo source (`assets/brand/source/ocued-logo-reference.png`,
+  unchanged). All website logo, symbol and icon files rebuilt from it by `tools/brand/build_from_reference.py`
+  (crop and transparent background only; reversed version shows navy parts in white; nothing redrawn).
+- Applied to the homepage header and footer, the admin and student sidebar, the dashboard hero and the intro;
+  favicon and app icons now show the final symbol on white. Earlier primary (stacked) samples removed.
+- Header logo 60 px (48 px on phones). Tagline complete; divider is the reference's own straight line.
+- Tests: assets 45/45 (new reference-match, completeness, divider and reversed-colour checks); all suites pass.
