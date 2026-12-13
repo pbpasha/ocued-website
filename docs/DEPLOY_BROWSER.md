@@ -1,20 +1,22 @@
-# OcuEd — Database deployment from a browser (migration 005 and everything before it)
+# OcuEd — Database deployment from a browser (migration 006 and everything before it)
 
 Everything here is done in a web browser (it works on an Android phone): the **Supabase Dashboard** and
 **GitHub**. No Termux, no terminal, no command line. Supabase project: `lnmkirecnigsybzbcqeg`.
-What migration 005 adds, object by object, and how it was tested: `docs/MIGRATION_005.md`.
+What migration 006 adds and why: `docs/MIGRATION_006.md`. Migration 005: `docs/MIGRATION_005.md`.
 
 ## Where things stand
 
 - **The website is already live.** `main` deploys automatically to the Cloudflare Worker `ocued-site`.
   It works on the database as it is today: tested in a real browser against the database before the change
-  (sign-up, login, profile, thesis request, quotation, demo quiz). The Knowledge Base and Publication Studio
-  pages show "needs migration 005" and cannot save until the database step below is done.
+  (sign-up, login, profile, thesis request, quotation, demo quiz). Migration 005 is already applied on
+  your project (you ran it and verify showed 23 PASS). Until 006 is applied, the Publication Studio's
+  approval summary shows "migration 006 not applied" and the server checks only placeholders and DOIs / PMIDs.
 - **Only the database step remains.** You run **one** file that changes anything:
-  `deploy/02_ocued_deploy.sql`. It contains migrations 001–005 in a single transaction, and is safe to run
+  `deploy/02_ocued_deploy.sql`. It contains migrations 001–006 in a single transaction, and is safe to run
   whatever the database already has:
-  - **If 001–004 are already applied**, it leaves them and their data exactly as they are and adds 005.
-  - **If they are not**, it adds all five.
+  - **If 001–005 are already applied (your case)**, it leaves them and their data exactly as they are and
+    adds 006: seven functions and two triggers. No table, column, row, policy or permission changes.
+  - **If they are not**, it adds whatever is missing.
 
   Step 2 tells you which case you are in.
   - Tested on a disposable database for both cases.
@@ -41,9 +43,9 @@ this is the result you need. To check that a paste is complete, look at its firs
 | File | Lines | First line starts | Last line |
 |---|---|---|---|
 | `00_backup_snapshot.sql` | 130 | `-- OcuEd deployment step 0: IN-DATABASE SNAPSHOT` | `select 'SNAPSHOT TAKEN' …` |
-| `01_preflight_check.sql` | 100 | `-- OcuEd deployment step 1: PREFLIGHT CHECK` | `select status, check_name, …` |
-| `02_ocued_deploy.sql` | 1,529 (81 KB) | `-- OcuEd deployment step 2: APPLY MIGRATIONS 001-005` | `commit;` |
-| `03_verify_deploy.sql` | 71 | `-- OcuEd deployment step 3: VERIFY` | `select case when ok then 'PASS' …` |
+| `01_preflight_check.sql` | 103 | `-- OcuEd deployment step 1: PREFLIGHT CHECK` | `select status, check_name, …` |
+| `02_ocued_deploy.sql` | 1,747 (96 KB) | `-- OcuEd deployment step 2: APPLY MIGRATIONS 001-006` | `commit;` |
+| `03_verify_deploy.sql` | 83 | `-- OcuEd deployment step 3: VERIFY` | `select case when ok then 'PASS' …` |
 
 ## Step 1 — Backup
 
@@ -62,13 +64,15 @@ Run `01_preflight_check.sql`. Each row says **PASS**, **INFO**, **WARN** or **ST
 - **WARN**: send it to me first. A WARN on "existing request statuses" only means an old request has a status
   the admin page does not list.
 - Read the row **"what the deploy step will do"**:
-  - *adds migration 005 only …*: 001–004 are already applied.
-  - *first OcuEd install: adds migrations 001-005 together*: none of them are applied yet.
-  - *001-005 already applied*: there is nothing to do; skip to step 4.
+  - *adds migration 006 only …*: 001–005 are already applied. **This is the expected answer for your project.**
+  - *adds migrations 005 and 006 …*: 001–004 are applied.
+  - *first OcuEd install: adds migrations 001-006 together*: none of them are applied yet.
+  - *001-006 already applied*: there is nothing to do; skip to step 4.
+- The row **"migration objects already present"** should end with `005` (and `006` only if already applied).
 
 ## Step 3 — Deploy  ⚠ needs your approval
 
-Run `02_ocued_deploy.sql` (copy all 1,529 lines; the last line must be `commit;`).
+Run `02_ocued_deploy.sql` (copy all 1,747 lines; the last line must be `commit;`).
 - The Dashboard will warn that the query contains **destructive operations**. That is expected: the file
   contains `drop policy if exists` / `drop function if exists` / `drop trigger if exists` lines that replace
   OcuEd's own objects. It deletes no row and drops no existing table. Confirm to run.
@@ -78,16 +82,21 @@ Run `02_ocued_deploy.sql` (copy all 1,529 lines; the last line must be `commit;`
 
 ## Step 4 — Verify (read-only)
 
-Run `03_verify_deploy.sql`. All **23** rows must say **PASS** (rows 21–23 check migration 005: administrators
-only, no deletes, verification and approval only through their functions). If any row says FAIL, send me the table.
+Run `03_verify_deploy.sql`. All **25** rows must say **PASS** (rows 21–23 check migration 005: administrators
+only, no deletes, verification and approval only through their functions; rows 24–25 check migration 006: the
+approval rules are in force and cannot be called by visitors). If any row says FAIL, send me the table.
 
 ## Step 5 — Check the live site
 
-As the **admin**, on the live site:
-1. **Thesis Production → Knowledge Base → Add entry**: save a test entry. It appears as *Unverified* in the
-   **Verification queue**. Verify it with a method and a note; it now shows in **Search**.
-2. **Thesis Production → Publication Studio**: the "needs migration 005" notice is gone. Choose a project.
-   **Build from approved thesis content**, then **Save package**.
+As the **admin**, on the live site (after the website change of this round is merged):
+1. **Publication Studio** → your project → **Approval** step: the warning "migration 006 not applied" is gone.
+   Instead you see server checks for thesis stages, the reference list and the journal requirements.
+   Your TEST DRAFT stage is unapproved, so the summary lists stages as *not approved*. That is correct:
+   do **not** approve the test draft.
+2. **Thesis Production** → your project → **Rename** next to the title: correct the misspelt title and
+   **Save title**. Only the title changes.
+
+Nothing else needs testing by hand: the same steps ran in a real browser against a disposable database.
 
 As a **test student** (not a real student):
 1. Type `#admin-knowledge` at the end of the site address: the student is sent back to Home.
@@ -142,19 +151,26 @@ unapproved *AI-assisted* version with its checks. Messages you may see:
 
 ## Rollback (only if something must be undone; send me the error first if you can)
 
+**Remove migration 006 only:** `deploy/97_rollback_006.sql`.
+- Paste it, change `NO` to `YES` on its confirmation line, then **Run**.
+- It removes the two 006 triggers and seven functions. 006 has no tables, so no row is touched.
+- It refuses, changing nothing, while the line still says `NO`, or when 006 is not applied.
+- Result: `MIGRATION 006 REMOVED` with the numbers of packages and references kept.
+
 **Remove migration 005 only:** `deploy/98_rollback_005.sql`.
 - Paste it, change `NO` to `YES` on its confirmation line, then **Run**.
 - It copies any Knowledge Base entries and publication packages into the private schema `ocued_backup`, then
   removes the two tables and their five functions.
 - Everything else stays: profiles, requests, 001–004 and their data.
 - The site keeps working; those two pages show "needs migration 005" again.
-- It refuses, changing nothing, while the line still says `NO`, or when 005 is not applied.
+- It refuses, changing nothing, while the line still says `NO`, when 005 is not applied, or while 006 is
+  still applied (run `97_rollback_006.sql` first).
 - Result: `MIGRATION 005 REMOVED` and what was saved.
 
 **Remove everything OcuEd added:** `deploy/99_rollback.sql`.
-- Only after a *first install* (step 2 said "adds migrations 001-005 together"), and only while the new OcuEd
+- Only after a *first install* (step 2 said "adds migrations 001-006 together"), and only while the new OcuEd
   tables are still empty. It refuses otherwise.
 - It needs the step 1 B snapshot. It puts back the earlier permissions, policies and triggers exactly.
 
 Both were tested on disposable databases: after rollback, the structure, permissions and every row are identical
-to before the deploy (details in `docs/MIGRATION_005.md`, section 4).
+to before the deploy (details in `docs/MIGRATION_005.md`, section 4, and `docs/MIGRATION_006.md`).

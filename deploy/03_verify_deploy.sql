@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (23) should say PASS. Rows 21-23 check migration 005.
+-- Reads the system catalogue only. Every row (25) should say PASS. Rows 21-23 check migration 005, rows 24-25 migration 006.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -67,5 +67,17 @@ checks(ord, ok, check_name) as (
              and tgrelid in (to_regclass('public.production_knowledge'), to_regclass('public.production_publications'))) = 2
              and (select count(*) from pub_fn where proname in ('prod_kb_verify','prod_pub_set_status') and prosecdef) = 2,
              '005: guard triggers and admin-checked functions present'
+  union all select 24, (select count(*) from pg_trigger where not tgisinternal and tgenabled <> 'D'
+             and ((tgname = 'prod_pub_approval_rules' and tgrelid = to_regclass('public.production_publications'))
+               or (tgname = 'prod_reference_note_rule' and tgrelid = to_regclass('public.production_references')))) = 2
+             and (select count(*) from pub_fn where proname in ('prod_pub_required_stages','prod_pub_checklist_keys','prod_pub_reference_check',
+                  'prod_pub_rules','prod_pub_rules_message','prod_pub_approval_rules','prod_reference_note_rule') and not prosecdef) = 7,
+             '006: publication approval rules and reference-note rule in force (2 triggers, 7 functions)'
+  union all select 25, case when to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is null then false else
+             not has_function_privilege('anon', 'public.prod_pub_rules(uuid,text,text,jsonb,jsonb)', 'EXECUTE')
+             and not has_function_privilege('anon', 'public.prod_pub_reference_check(uuid,text)', 'EXECUTE')
+             and not has_function_privilege('authenticated', 'public.prod_pub_approval_rules()', 'EXECUTE')
+             and not has_function_privilege('authenticated', 'public.prod_reference_note_rule()', 'EXECUTE') end,
+             '006: rule functions not callable by visitors; trigger functions not callable from the app'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;

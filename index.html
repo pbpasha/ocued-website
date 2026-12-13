@@ -935,7 +935,9 @@ body.role-admin .main{margin-left:248px}
         <div class="field"><label for="pubRefLimit">Maximum references</label><input id="pubRefLimit" type="number" min="0" step="1"></div>
         <div class="field"><label for="pubRefStyle">Reference style</label><select id="pubRefStyle"><option value="vancouver">Vancouver (numbered)</option><option value="ama">AMA (numbered)</option><option value="author_year">Author–year</option></select></div>
         <div class="field"><label for="pubAbstractType">Abstract</label><select id="pubAbstractType"><option value="structured">Structured</option><option value="unstructured">Unstructured</option><option value="none">None</option></select></div>
-        <div class="field"><label for="pubGuidelineUrl">Author instructions URL</label><input id="pubGuidelineUrl" type="url" maxlength="500" placeholder="https://…"></div>
+        <div class="field"><label for="pubGuidelineUrl">Author instructions URL *</label><input id="pubGuidelineUrl" type="url" maxlength="500" placeholder="https://…"></div>
+        <div class="field full"><label class="check"><input type="checkbox" id="pubReqConfirm"> I entered these requirements myself from this journal's current Instructions for Authors (address above). OcuEd holds no journal limits and never fills them in.</label>
+          <p class="hint" id="pubReqConfirmed"></p></div>
       </div>
     </div>
     <div class="panel pub-panel" data-pub-panel="refs">
@@ -2430,7 +2432,10 @@ async function openProdProject(projectId, stageId) {
   byId('admin-production').classList.add('project-open');
   byId('prodWorkspace').innerHTML = `<div class="panel prod-head">
       <div class="prod-head-row">
-        <div class="prod-head-title"><h3>${esc(project ? trunc(project.title, 120) : 'Project')}</h3>
+        <div class="prod-head-title"><h3 id="prodTitleShow">${esc(project ? trunc(project.title, 120) : 'Project')} <button class="btn small ghost" type="button" data-prod-rename>Rename</button></h3>
+          <form id="prodRenameForm" class="inline-form" style="display:none" novalidate><label class="sr-only" for="prodRenameTitle">Project title</label>
+            <input id="prodRenameTitle" maxlength="300" value="${esc(project ? project.title : '')}">
+            <button class="btn small" type="submit">Save title</button><button class="btn small ghost" type="button" data-prod-rename-cancel>Cancel</button></form>
           <div class="muted">${esc(req ? studentOf(req).full_name || 'Student' : 'Student')} · ${done}/8 stages approved · ${prodState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s)</div></div>
         <div class="prod-head-actions">
           <label class="sr-only" for="prodProjectSwitch">Switch project</label>
@@ -2633,6 +2638,22 @@ function openVerifyForm(button) {
 }
 
 const prodHandlers = {
+  // Only the title changes. Stages, versions, reviews, references and publication packages are
+  // linked by the project's id, so they all stay as they are. The student's own request topic is not changed.
+  rename: prodBusy(async () => {
+    const p = prodState.projects.find(x => x.id === prodState.projectId);
+    const title = byId('prodRenameTitle').value.replace(/\s+/g, ' ').trim();
+    if (!p) return;
+    if (title.length < 3) return prodNotice('error', 'Enter a project title of at least 3 characters.');
+    if (title === p.title) { byId('prodRenameForm').style.display = 'none'; byId('prodTitleShow').style.display = ''; return; }
+    if (!confirm(`Rename this project to "${title}"? Its stages, versions, reviews and references are kept; only the title changes. The student's request topic is not changed.`)) return;
+    const { error } = await client.from('production_projects').update({ title }).eq('id', p.id);
+    if (error) return prodNotice('error', errText(error));
+    p.title = title;
+    renderProdProjects();
+    await openProdProject(p.id, prodState.stageId);
+    prodNotice('success', 'Project renamed. Nothing else was changed.');
+  }),
   start: prodBusy(async () => {
     const id = byId('prodStartRequest').value;
     if (!id) { prodNotice('error', 'Select an accepted thesis request.'); return; }
@@ -2729,7 +2750,7 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
-    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef' };
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
   });
@@ -2751,6 +2772,12 @@ const prodHandlers = {
     if (t.dataset.prodOpen) { prodState.stageId = null; openProdProject(t.dataset.prodOpen).catch(err => prodNotice('error', friendlyError(err))); }
     else if (t.dataset.prodReviewOpen) { setProdMode('review'); openProdProject(t.dataset.prodReviewOpen, t.dataset.stage).catch(err => prodNotice('error', friendlyError(err))); }
     else if (t.hasAttribute('data-prod-close')) closeProdProject();
+    else if (t.hasAttribute('data-prod-rename') || t.hasAttribute('data-prod-rename-cancel')) {
+      const open = t.hasAttribute('data-prod-rename');
+      byId('prodRenameForm').style.display = open ? '' : 'none';
+      byId('prodTitleShow').style.display = open ? 'none' : '';
+      if (open) { const i = byId('prodRenameTitle'); i.focus(); i.select(); }
+    }
     else if (t.dataset.prodStage) openProdStage(t.dataset.prodStage).catch(err => prodNotice('error', friendlyError(err)));
     else if (t.dataset.prodMode) setProdMode(t.dataset.prodMode);
     else if (t.hasAttribute('data-prod-submit-review')) prodHandlers.submitReview();
@@ -2769,9 +2796,9 @@ const KB_SUBS = { general:'General ophthalmology', cornea:'Cornea & external eye
 const KB_TYPES = { clinical_summary:'Clinical summary', guideline:'Guideline', key_study:'Key study', definition:'Definition / classification', research_method:'Research method' };
 // Terms used to recognise a subspecialty in free text (search, reference grouping and journal matching).
 const SUB_TERMS = {
-  cornea: /\b(cornea\w*|kerat\w*|dry eye|pterygium|endotheli\w*|cross-?link\w*|ocular surface)\b/gi,
+  cornea: /\b(cornea\w*|kerat\w*|dry eye|pterygium|endotheli\w*|cross-?link\w*|ocular surface|pachymetr\w*|cct|central corneal thickness)\b/gi,
   cataract: /\b(cataract\w*|phaco\w*|iol|intraocular lens\w*|capsul\w*|lens opacit\w*)\b/gi,
-  glaucoma: /\b(glaucom\w*|iop|intraocular pressure|trabecul\w*|angle[- ]closure|rnfl|cup[- ]to[- ]disc)\b/gi,
+  glaucoma: /\b(glaucom\w*|iop|intraocular pressure|trabecul\w*|angle[- ]closure|rnfl|cup[- ]to[- ]disc|tonometr\w*|tonometer\w*|applanation|goldmann|non-?contact|nct|gat|ocular hypertension|ohts)\b/gi,
   retina: /\b(retin\w*|macul\w*|vitre\w*|anti-?vegf|amd|choroid\w*|oct angiograph\w*)\b/gi,
   uvea: /\b(uveit\w*|uvea\w*|scleritis|vogt|behcet\w*)\b/gi,
   neuro_ophthalmology: /\b(optic neur\w*|papill?oedema|papilledema|visual field\w*|cranial nerve|nerve palsy|neuro-?ophthalm\w*)\b/gi,
@@ -3115,6 +3142,9 @@ async function pubOpenPackage(projectId, id) {
   byId('pubRefStyle').value = rq.reference_style || 'vancouver';
   byId('pubAbstractType').value = rq.abstract_type || 'structured';
   byId('pubGuidelineUrl').value = rq.instructions_url || '';
+  byId('pubReqConfirm').checked = !!rq.confirmed;
+  byId('pubReqConfirmed').textContent = rq.confirmed && rq.confirmed_on ? 'Confirmed by an administrator on ' + rq.confirmed_on + '.' : 'Not confirmed yet: approval is refused until an administrator confirms the requirements and gives the address.';
+  for (const id of ['pubBuildInfo', 'pubRefResult', 'pubFormatResult']) byId(id).textContent = '';   // results of the previous package
   byId('pubLetter').value = pkg.cover_letter || '';
   byId('admin-publication').querySelectorAll('[data-pub-check]').forEach(c => { c.checked = !!(pkg.checklist || {})[c.dataset.pubCheck]; });
   byId('pubWorkspace').style.display = '';
@@ -3139,7 +3169,10 @@ function pubCollect() {
   return { title: byId('pubTitle').value.trim(), journal_name: byId('pubJournal').value.trim(), article_type: byId('pubType').value,
     manuscript: byId('pubManuscript').value, cover_letter: byId('pubLetter').value,
     requirements: { word_limit: num('pubWordLimit'), abstract_limit: num('pubAbstractLimit'), reference_limit: num('pubRefLimit'),
-      reference_style: byId('pubRefStyle').value, abstract_type: byId('pubAbstractType').value, instructions_url: safeUrl(byId('pubGuidelineUrl').value) || null },
+      reference_style: byId('pubRefStyle').value, abstract_type: byId('pubAbstractType').value, instructions_url: safeUrl(byId('pubGuidelineUrl').value) || null,
+      // The date is kept while the confirmation stays ticked, so a later save does not look like a new edit.
+      confirmed: byId('pubReqConfirm').checked,
+      confirmed_on: byId('pubReqConfirm').checked ? ((pubState.current && pubState.current.requirements && pubState.current.requirements.confirmed && pubState.current.requirements.confirmed_on) || new Date().toISOString().slice(0, 10)) : null },
     checklist };
 }
 
@@ -3218,6 +3251,7 @@ function renderPubRefCheck() {
   byId('pubRefResult').innerHTML = `<div class="notice${bad.length ? '' : ' ok-notice'}">${bad.length ? `${bad.length} identifier(s) are not verified for this project. Approval will be refused until they are verified or removed.` : rows.length ? 'Every DOI and PMID in the package is a verified reference of this project.' : 'No DOIs or PMIDs found in the manuscript yet.'}</div>
     ${rows.length ? `<div class="table-wrap"><table class="mini-table"><thead><tr><th>Identifier</th><th>Status</th></tr></thead><tbody>${rows.map(([k, v, r]) =>
       `<tr><td>${k} ${esc(v)}</td><td>${r ? refStatusChip(r.verification_status) : '<span class="st st-changes_requested">not in project references</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${pubState.current && pubState.current.id ? `<ul class="check-list">${pubRulesHtml(pubState.current.validation || {})}</ul><p class="hint">Server checks are from the last save.</p>` : ''}
     <h4 class="subhead">Verified references of this project (${verified.length})</h4>
     ${verified.length ? `<ol class="pub-reflist">${verified.map(r => `<li>${esc(r.citation)}</li>`).join('')}</ol>` : '<div class="empty">None yet. Add and verify references in Thesis Production → References or the Knowledge Base.</div>'}`;
 }
@@ -3324,6 +3358,14 @@ Yours sincerely,
   setStatus(byId('pubStatus'), 'success', 'Cover letter drafted. Replace every [data needed] marker with facts the authors confirm.');
 }
 
+// Findings of migration 006's server rules, from the last save (absent before 006 is applied).
+function pubRulesHtml(v) {
+  if (!v || !v.rules_checked_at) return '<li class="ck-warn">The database does not yet check approved stages, the reference list, the saved checklist and the journal requirements (migration 006 not applied). Check them yourself.</li>';
+  const stages = v.unapproved_stages || [], unmatched = v.unmatched_references || [];
+  return `<li class="ck-${stages.length ? 'fail' : 'ok'}">Server check: ${stages.length ? 'thesis stages not approved — ' + esc(stages.map(k => PROD_STAGE_TITLE.get(k) || k).join(', ')) : 'every stage this article type is built from is approved'}.</li>
+    <li class="ck-${v.reference_list && !unmatched.length ? 'ok' : 'fail'}">Server check: ${!v.reference_list ? 'no reference list (a “References” heading followed by the entries)' : unmatched.length ? unmatched.length + ' of ' + Number(v.reference_entries || 0) + ' reference(s) do not match a verified project reference — ' + esc(unmatched.slice(0, 3).join(' | ')) : Number(v.reference_entries || 0) + ' reference(s), all verified project references'}.</li>
+    <li class="ck-${v.requirements_confirmed ? 'ok' : 'fail'}">Server check: ${v.requirements_confirmed ? 'journal requirements confirmed by an administrator, with the author-instructions address' : 'journal requirements not confirmed (step 2)'}.</li>`;
+}
 function renderPubApproval() {
   const pkg = pubState.current;
   if (!pkg) return;
@@ -3338,7 +3380,8 @@ function renderPubApproval() {
     ${pkg.id ? `<ul class="check-list">
       <li class="ck-${v.placeholders ? 'fail' : 'ok'}">Server check: ${Number(v.placeholders || 0)} placeholder(s).</li>
       <li class="ck-${unv.length ? 'fail' : 'ok'}">Server check: ${unv.length ? 'not verified — ' + esc(unv.join(', ')) : 'every DOI / PMID is a verified project reference'}.</li>
-      <li class="ck-${open ? 'warn' : 'ok'}">Submission checklist: ${checks.length - open} of ${checks.length} done.</li></ul>
+      <li class="ck-${open ? 'warn' : 'ok'}">Submission checklist: ${checks.length - open} of ${checks.length} done${v.checklist_open ? ` (saved: ${checks.length - v.checklist_open.length} of ${checks.length})` : ''}.</li>
+      ${pubRulesHtml(v)}</ul>
       <p class="hint">Server checks are from the last save${pkg.updated_at ? ' (' + esc(fmtDateTime(pkg.updated_at)) + ')' : ''}. Save again after editing.</p>` : '<div class="notice">Save the package first.</div>'}
     ${pkg.approved_at ? `<p class="muted">Approved ${esc(fmtDateTime(pkg.approved_at))}${pkg.approval_notes ? ': ' + esc(pkg.approval_notes) : ''}</p>` : ''}
     ${pkg.submitted_at ? `<div class="notice ok-notice">Recorded as submitted ${esc(fmtDateTime(pkg.submitted_at))}: ${esc(pkg.submission_notes || '')}. This package is frozen; start a new package for a revision or resubmission.</div>` : ''}`;
@@ -3397,7 +3440,14 @@ const pubHandlers = {
       if (open) return setStatus(st, 'error', `Complete the submission checklist first (${open} item(s) open).`);
       if (!attest) return setStatus(st, 'error', 'Tick the confirmation that a qualified person reviewed the whole package.');
       if (!notes) return setStatus(st, 'error', 'Record what you checked before approving.');
+      if (!(pkg.requirements && pkg.requirements.confirmed)) { setPubStep('journal'); return setStatus(st, 'error', 'Confirm the journal requirements in step 2 (from the journal\'s current Instructions for Authors) and save the package first.'); }
       if (!confirm('Approve this package for submission? A person will still submit it on the journal portal.')) return;
+      // The server checks the SAVED checklist: store what is ticked now (this does not reset the approval request).
+      const ticked = pubCollect().checklist, saved = pkg.checklist || {};
+      if (Object.keys(ticked).some(k => !!saved[k] !== ticked[k])) {
+        const { error } = await client.from('production_publications').update({ checklist: ticked }).eq('id', pkg.id);
+        if (error) return setStatus(st, 'error', errText(error));
+      }
     }
     if (next === 'submitted') {
       if (!notes) return setStatus(st, 'error', 'Record where and by whom it was submitted (e.g. the manuscript ID).');
@@ -3433,6 +3483,8 @@ const pubHandlers = {
   byId('pubProject').addEventListener('change', e => { if (isOcuEdAdmin) pubSelectProject(e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
   byId('pubPackage').addEventListener('change', e => { if (isOcuEdAdmin) pubOpenPackage(byId('pubProject').value, e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
   byId('pubType').addEventListener('change', () => { if (pubState.step === 'journal') renderPubJournals(); });
+  // Keep the approval summary in step with the boxes as they are ticked.
+  root.addEventListener('change', e => { if (e.target.matches('[data-pub-check]') && pubState.current) renderPubApproval(); });
 })();
 
 /* ---------- admin: Update Thesis (progress + messages) ---------- */

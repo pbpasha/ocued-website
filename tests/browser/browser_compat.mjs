@@ -550,6 +550,16 @@ async function layoutChecks(studentEmail) {
     check(await tab('manual') === '000100', 'production workspace: Manual Production shows the manual editor only', await parts());
     const stepper = await page.evaluate(() => { const r = document.querySelector('.prod-stepper').getBoundingClientRect(); return { n: document.querySelectorAll('.prod-step').length, h: Math.round(r.height) }; });
     check(stepper.n === 8 && stepper.h < 90, 'production workspace: eight stages in one compact row', JSON.stringify(stepper));
+    // Rename the project (a misspelt title): only the title changes; stages and the student's request are kept.
+    const before = sql(`select string_agg(id::text || stage_key || status, ',' order by position) from public.production_stages`) + '|' + sql(`select thesis_topic from public.thesis_requests where id = ${lit(reqId)}`);
+    await page.click('#prodTitleShow [data-prod-rename]');
+    await page.fill('#prodRenameTitle', 'Comparison of NCT and GAT in relation to CCT');
+    await page.click('#prodRenameForm button[type=submit]');
+    await waitStatus(page, 'prodNotice', /Project renamed/);
+    check(sql('select title from public.production_projects') === 'Comparison of NCT and GAT in relation to CCT'
+      && sql(`select string_agg(id::text || stage_key || status, ',' order by position) from public.production_stages`) + '|' + sql(`select thesis_topic from public.thesis_requests where id = ${lit(reqId)}`) === before
+      && /Comparison of NCT and GAT/.test(await page.textContent('#prodTitleShow')),
+      'production: project renamed in place (real database); stages and the student\'s request topic unchanged');
     // Write on Methodology (stage 4): it maps to the manuscript's Methods section used further below.
     await page.click(`.prod-step[data-prod-stage="${sql(`select id from public.production_stages where stage_key = 'methodology'`)}"]`);
     await page.waitForFunction(() => document.querySelector('.prod-step.active')?.textContent.includes('Methods'), null, { timeout: 15000 });
@@ -629,9 +639,13 @@ async function layoutChecks(studentEmail) {
     check(true, 'publication: manuscript built from the approved stage version');
     await page.click('#admin-publication .pub-steps [data-pub-step=journal]');
     await page.fill('#pubJournal', 'Journal of Glaucoma');
+    await page.fill('#pubGuidelineUrl', 'https://journals.example.org/jog/authors');
+    await page.check('#pubReqConfirm');
     await page.click('#pubSave');
     await waitStatus(page, 'pubStatus', /Package saved/);
     check(sql(`select status || '|' || (validation->>'has_blocking') from public.production_publications`) === 'draft|true', 'publication: saved as draft; the server flags the [data needed] markers');
+    check(sql(`select (requirements->>'confirmed') || '|' || (requirements->>'instructions_url') || '|' || (validation->>'requirements_confirmed') from public.production_publications`) === 'true|https://journals.example.org/jog/authors|true',
+      'publication: the administrator\'s confirmation of the journal requirements is saved and accepted by the server (migration 006)');
     await page.click('#admin-publication .pub-steps [data-pub-step=submission]');
     await page.click('#pubLetterDraft');
     await page.click('#admin-publication .pub-steps [data-pub-step=approval]');
@@ -648,12 +662,23 @@ async function layoutChecks(studentEmail) {
     await page.fill('#pubLetter', 'Dear Editor, please consider our manuscript.');
     await page.click('#pubSave');
     await waitStatus(page, 'pubStatus', /approval again|Package saved/);
-    check(sql(`select status || '|' || (validation->>'has_blocking') from public.production_publications`) === 'draft|false', 'publication: editing returned it to draft; clean text with a verified DOI passes the server check');
+    check(sql(`select status || '|' || (validation->>'placeholders') || '|' || jsonb_array_length(validation->'unverified_dois') || '|' || jsonb_array_length(validation->'unmatched_references') || '|' || (validation->>'reference_list') || '|' || (validation->'unapproved_stages' ? 'results') from public.production_publications`) === 'draft|0|0|0|true|true',
+      'publication: editing returned it to draft; clean text whose reference list matches the verified reference passes; unapproved stages are still flagged (migration 006)',
+      sql(`select validation::text from public.production_publications`));
     await page.click('#admin-publication .pub-steps [data-pub-step=approval]');
     await page.click('#pubApprovalActions [data-pub-status=ready_for_approval]');
     await waitStatus(page, 'pubStatus', /Sent for approval/);
     await page.evaluate(() => document.querySelectorAll('[data-pub-check]').forEach(c => { c.checked = true; }));
     await page.check('#pubAttest'); await page.fill('#pubApprovalNotes', 'Read the whole package and checked the reference');
+    await page.click('#pubApprovalActions [data-pub-status=approved]');
+    await waitStatus(page, 'pubStatus', /Approval refused: .*thesis stages not approved/);
+    check(sql('select status from public.production_publications') === 'ready_for_approval' && sql(`select count(*) from public.production_publications where checklist = '{}'::jsonb`) === '0',
+      'publication: the SERVER refuses approval while thesis stages are unapproved (migration 006); the ticked checklist was saved first');
+    // Approve the other five stages an original article is built from (disposable data, as the database owner).
+    const five = `stage_key in ('question_objectives','literature_review','sample_size_statistics','results','discussion_conclusion')`;
+    sql(`insert into public.production_versions(stage_id, content, source) select id, 'Clean test text.', 'manual' from public.production_stages where ${five}`);
+    sql(`update public.production_stages st set status = 'approved', approved_at = now(), approved_version_id = (select v.id from public.production_versions v where v.stage_id = st.id order by v.created_at desc limit 1) where ${five}`);
+    check(sql(`select count(*) from public.production_stages where status = 'approved'`) === '6', 'publication setup: the six original-article stages are approved');
     await page.click('#pubApprovalActions [data-pub-status=approved]');
     await waitStatus(page, 'pubStatus', /Package approved/);
     check(sql(`select status || '|' || (approved_at is not null) from public.production_publications`) === 'approved|true', 'publication: human approval recorded by prod_pub_set_status (real database)');
