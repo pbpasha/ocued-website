@@ -28,7 +28,9 @@ The **only** approved logo is the reference image kept unchanged at
 samples (the v1.0 package logos, the stacked/primary logos and the earlier corrected files) are superseded; the
 primary logos were removed from the site files.
 
-Every website file is built from it by `python3 -I tools/brand/build_from_reference.py`, which never redraws:
+Every website file is built from it by `python3 -I tools/brand/build_from_reference.py` (the only brand generator;
+the earlier `tools/brand/build_assets.mjs` and the v1.0 package's `README.txt` were retired and remain in git history),
+which never redraws:
 
 - **Light logo**: the reference cropped (12 px margin) with the white canvas made transparent. Over white it matches
   the reference to within 12/255 per colour channel (checked by `tests/assets`). Tagline complete; divider is the

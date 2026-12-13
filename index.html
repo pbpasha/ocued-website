@@ -860,6 +860,9 @@ async function loadStudentProfile(user) {
     console.error('Profile load error:', error);
     return;
   }
+  // The answer can arrive after the session changed (signed out, refused admin login, other account):
+  // only fill the form for the student who is still signed in.
+  if (currentUser?.id !== user.id || isOcuEdAdmin) return;
   fillProfileForm(data, user);
 }
 
@@ -1426,17 +1429,22 @@ async function loadAdminAudit() {
   if (error) { el.innerHTML = `<div class="empty">${esc(errText(error))}</div>`; return; }
   if (!data || !data.length) { el.innerHTML = '<div class="empty">No recorded activity yet.</div>'; return; }
   const who = id => { const p = adminData.profileMap.get(id); return p ? (p.full_name || p.email || 'user') : (id ? 'user ' + String(id).slice(0, 8) : 'system'); };
+  // The database records actions in lower case ('insert', 'update', 'delete'; 'void' for payments) and
+  // stores only status and quotation for requests, so the topic comes from the requests already loaded.
+  const topicOf = id => { const r = adminData.requests.find(x => String(x.id) === String(id)); return r && r.thesis_topic ? trunc(r.thesis_topic, 60) : ''; };
   const summary = a => {
-    const o = a.old_row || {}, n = a.new_row || {};
+    const o = a.old_row || {}, n = a.new_row || {}, act = String(a.action || '').toLowerCase();
     if (a.table_name === 'thesis_requests') {
-      const parts = [];
-      if (a.action === 'INSERT') parts.push('new request' + (n.thesis_topic ? ': ' + trunc(n.thesis_topic, 60) : ''));
+      const parts = [], topic = topicOf(a.row_id);
+      if (act === 'insert') parts.push('new request' + (topic ? ': ' + topic : ''));
       if (o.status !== undefined && n.status !== undefined && o.status !== n.status) parts.push(`status ${statusLabel(o.status)} → ${statusLabel(n.status)}`);
-      if (a.action === 'UPDATE' && String(o.quotation ?? '') !== String(n.quotation ?? '')) parts.push(`quotation ${o.quotation ?? '—'} → ${n.quotation ?? '—'}`);
-      return parts.join('; ') || a.action.toLowerCase();
+      if (act === 'update' && String(o.quotation ?? '') !== String(n.quotation ?? '')) parts.push(`quotation ${o.quotation ?? '—'} → ${n.quotation ?? '—'}`);
+      if (act === 'delete') parts.push('request deleted');
+      const text = parts.join('; ') || act;
+      return act !== 'insert' && topic ? `${text} (${topic})` : text;
     }
-    if (a.table_name === 'payments') return `${a.action.toLowerCase()} payment ${n.amount ?? o.amount ?? ''}${n.voided_at && !o.voided_at ? ' (voided)' : ''}`;
-    return a.action.toLowerCase();
+    if (a.table_name === 'payments') return `${act === 'void' ? 'voided' : act} payment ${n.amount ?? o.amount ?? ''}`.trim();
+    return act;
   };
   el.innerHTML = data.map(a => `<article class="item"><div class="item-head"><h3>${esc(summary(a))}</h3><span class="tag">${esc(a.table_name)}</span></div>
     <div class="meta">${esc(fmtDateTime(a.created_at))} · ${esc(who(a.actor))}</div></article>`).join('');

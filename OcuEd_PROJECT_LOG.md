@@ -511,3 +511,14 @@ Problem: the live site opened straight into the student dashboard without a logi
   favicon and app icons now show the final symbol on white. Earlier primary (stacked) samples removed.
 - Header logo 60 px (48 px on phones). Tagline complete; divider is the reference's own straight line.
 - Tests: assets 45/45 (new reference-match, completeness, divider and reversed-colour checks); all suites pass.
+
+## 2026-12-13 — PR #2 review corrections (branch `claude/ocued-project-audit-njaek5`)
+
+- Audit trail: reads the database's lower-case actions (`insert`, `update`, `delete`, `void`); request topic taken
+  from the requests already loaded (the audit record stores only status and quotation). Mock audit data corrected.
+- New real-database browser tests for all five Command Centre decisions (status, admin messages, student can read
+  them, audit log record, audit trail wording) plus two forgery checks. Run on the local disposable test database.
+- A late profile answer can no longer refill the form after a refused Admin Login or sign-out (no change to sign-in).
+- Retired `README.txt` (v1.0 package notes) and `tools/brand/build_assets.mjs`; `build_from_reference.py` is the only
+  brand generator. Logo files unchanged.
+- Tests: phase2 242/242, browser 22 + 94; all suites pass.

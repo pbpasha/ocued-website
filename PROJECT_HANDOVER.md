@@ -25,7 +25,7 @@ The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termu
 | `handle_new_user()` / `on_auth_user_created` keep working | Real sign-ups through PostgREST after the deploy create the profile (browser test); verify check 16. |
 | `is_ocued_admin()` keeps working | Not modified by any migration; admin dashboard works on old and new page after deploy; false for students. |
 | `ensure_rls` keeps working | A table created after the deploy gets RLS automatically; verify check 18. |
-| Students cannot manipulate status or quotation | Forged HTTP requests with a real student login refused (browser test, 16 forgery checks; RLS suite). **Today's live schema allows it** — the test stores a forged `accepted` request with quotation 1 before the deploy. |
+| Students cannot manipulate status or quotation | Forged HTTP requests with a real student login refused (browser test, 18 forgery checks; RLS suite). **Today's live schema allows it** — the test stores a forged `accepted` request with quotation 1 before the deploy. |
 | Thesis Production admin-only | Student cannot start a project, read drafts or call production functions (RLS suite + browser forgery checks). |
 | Legitimate app operations still work | Old live page (commit `4b577a3`) and the new page, in Chromium against real PostgREST + PostgreSQL, before and after the deploy: register, login, profile save, thesis request, admin quotation, demo quiz; new page also quotation acceptance and live quiz. |
 | No avoidable downtime | Deploy the database first; the current live page keeps working with it (tested), then publish the new page. |
@@ -43,9 +43,9 @@ supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed bef
 | RLS, all migrations, real PostgreSQL 16 | 155 passed, 0 failed |
 | RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 155 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests, the login gate, logos and intro | 81 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos, intro and the admin review decisions | 94 passed, 0 failed |
 | Brand asset files | 40 passed, 0 failed |
-| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 239 passed, 0 failed |
+| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 242 passed, 0 failed |
 | Sidebar draft (jsdom, mock) | 116 passed, 0 failed |
 | Production core | 65 passed, 0 failed |
 | Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |

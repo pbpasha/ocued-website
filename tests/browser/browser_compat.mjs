@@ -115,7 +115,8 @@ async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width:
   page.csp = [];
   page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) page.csp.push(m.text()); });
   page.dialogs = [];
-  page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('') : d.accept(); });
+  // Confirmations are accepted; prompts are answered with page.promptAnswer (empty unless a test sets it).
+  page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept(page.promptAnswer ?? '') : d.accept(); });
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   await ctx.route('**/*', async route => {
@@ -375,6 +376,83 @@ async function newPageAuthFlows(studentEmail) {
   }
 }
 
+// The five review decisions of the Command Centre, against the real database (row-level security,
+// guard trigger, audit triggers): status changes, messages to the student, and the audit trail text.
+async function adminDecisionChecks(studentEmail) {
+  const st = Object.values(users).find(u => u.email === studentEmail);
+  const admin = Object.values(users).find(u => u.email === 'admin@ocued.test');
+  const T = { review: 'Decision submitted', clarify: 'Decision clarify', start: 'Decision accepted', reject: 'Decision reject' };
+  // Seeded as the database owner (as if made earlier); the audit triggers record these inserts.
+  sql(`insert into public.thesis_requests(student_id, service_type, thesis_topic, status, quotation) values
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.review)}, 'submitted', null),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.clarify)}, 'submitted', null),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.start)}, 'accepted', 4000),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.reject)}, 'quoted', 5000)`);
+  const status = (topic) => sql(`select status from public.thesis_requests where thesis_topic = ${lit(topic)}`);
+  const page = await newPage('new');
+  await login(page, 'admin@ocued.test', PW, { admin: true });
+  await adminCounts(page);
+  const card = (topic) => page.locator('article.admin-request', { hasText: topic });
+  async function decide(action, topic, expect, answer) {
+    page.promptAnswer = answer;
+    await card(topic).locator(`[data-req-action="${action}"]`).click();
+    for (let i = 0; i < 75 && status(topic) !== expect; i++) await page.waitForTimeout(200);
+    const t = await waitText(page, '#adminSaveStatus', ['Saving']);
+    page.promptAnswer = undefined;
+    return { row: status(topic), text: t };
+  }
+  const acts = async (topic) => (await card(topic).locator('[data-req-action]').evaluateAll(bs => bs.map(b => b.dataset.reqAction))).join(',');
+  check(await acts(T.review) === 'review,clarify,reject' && await acts(T.start) === 'start' && await acts(T.reject) === 'clarify,reject',
+    'decisions: each request offers only the decisions valid for its status', [await acts(T.review), await acts(T.start), await acts(T.reject)].join(' / '));
+
+  let r = await decide('review', T.review, 'reviewing');
+  check(r.row === 'reviewing' && /Under review|reviewing/.test(r.text), 'decision "Start review": submitted → reviewing', JSON.stringify(r));
+  r = await decide('clarify', T.clarify, 'reviewing', 'Please upload the approved protocol.');
+  const cm = sql(`select m.sender_role || '|' || (m.sender_id = ${lit(admin.id)}) || '|' || m.kind || '|' || m.body from public.thesis_messages m
+                  join public.thesis_requests q on q.id = m.request_id where q.thesis_topic = ${lit(T.clarify)}`);
+  check(r.row === 'reviewing' && cm === 'admin|true|message|Clarification needed: Please upload the approved protocol.',
+    'decision "Request clarification": status reviewing, question stored as an admin message', JSON.stringify(r) + ' / ' + cm);
+  r = await decide('start', T.start, 'in_progress');
+  check(r.row === 'in_progress', 'decision "Approve & start work": accepted → in progress', JSON.stringify(r));
+  r = await decide('complete', T.start, 'completed');
+  check(r.row === 'completed', 'decision "Mark completed": in progress → completed', JSON.stringify(r));
+  r = await decide('reject', T.reject, 'rejected', 'Outside the scope of our services.');
+  const rm = sql(`select m.sender_role || '|' || m.body from public.thesis_messages m join public.thesis_requests q on q.id = m.request_id where q.thesis_topic = ${lit(T.reject)}`);
+  check(r.row === 'rejected' && rm === 'admin|Request rejected: Outside the scope of our services.', 'decision "Reject": quoted → rejected, reason stored as an admin message', JSON.stringify(r) + ' / ' + rm);
+
+  // What the database recorded, and what the Command Centre shows for it.
+  const rec = sql(`select string_agg(a.action || ':' || (a.old_row->>'status') || '>' || (a.new_row->>'status') || ':' || (a.actor = ${lit(admin.id)}), ',' order by a.id)
+                   from public.ocued_audit_log a join public.thesis_requests q on q.id = a.row_id
+                   where a.table_name = 'thesis_requests' and a.action = 'update' and q.thesis_topic like 'Decision %'`);
+  check(rec === 'update:submitted>reviewing:true,update:submitted>reviewing:true,update:accepted>in_progress:true,update:in_progress>completed:true,update:quoted>rejected:true',
+    'decisions: every status change recorded in the audit log (lower-case action, admin as actor)', rec);
+  await page.waitForFunction(() => /rejected \(Decision reject\)/.test(document.getElementById('adminAuditList')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  const shown = await page.$$eval('#adminAuditList .item', items => items.map(i => i.querySelector('h3').textContent + ' · ' + i.querySelector('.meta').textContent));
+  const has = (text, who) => shown.some(x => x.startsWith(text + ' · ') && (!who || x.endsWith(' · ' + who)));
+  const want = [
+    ['status submitted → reviewing (Decision submitted)', 'OcuEd Admin'], ['status submitted → reviewing (Decision clarify)', 'OcuEd Admin'],
+    ['status accepted → in progress (Decision accepted)', 'OcuEd Admin'], ['status in progress → completed (Decision accepted)', 'OcuEd Admin'],
+    ['status quoted → rejected (Decision reject)', 'OcuEd Admin'], ['new request: Decision reject'], ['new request: Decision submitted']
+  ];
+  const missing = want.filter(([t, w]) => !has(t, w)).map(([t]) => t);
+  check(missing.length === 0, 'audit trail shows each decision and new request in plain words', 'missing: ' + missing.join(' | ') + ' — shown: ' + shown.slice(0, 12).join(' | '));
+  check(!shown.some(x => /^(insert|update)\b/.test(x)), 'audit trail never falls back to a bare "insert"/"update"', shown.filter(x => /^(insert|update)\b/.test(x)).join(' | '));
+  check(page.errors.length === 0 && page.dialogs.length === 6, 'decisions: no JavaScript errors; one confirmation or prompt per decision (reject asks twice)',
+    page.errors.join(' | ') + ' dialogs ' + page.dialogs.length);
+  await page.context().close();
+
+  // The student sees the clarification and the rejection reason in their own request thread (student RLS).
+  const msgs = await rest('GET', '/thesis_messages?select=body&sender_role=eq.admin', { user: st });
+  const bodies = Array.isArray(msgs.json) ? msgs.json.map(m => m.body) : [];
+  check(bodies.includes('Clarification needed: Please upload the approved protocol.') && bodies.includes('Request rejected: Outside the scope of our services.'),
+    'student can read the clarification and rejection messages for own requests', msgs.text);
+  // A student cannot use the same decisions (guard trigger and RLS unchanged).
+  const forged = await rest('PATCH', `/thesis_requests?thesis_topic=eq.${encodeURIComponent(T.review)}`, { user: st, body: { status: 'completed' } });
+  check(status(T.review) === 'reviewing', 'forged: student cannot apply a decision to own request', forged.status + ' ' + forged.text);
+  const fakeMsg = await rest('POST', '/thesis_messages', { user: st, body: { request_id: sql(`select id from public.thesis_requests where thesis_topic = ${lit(T.review)}`), sender_role: 'admin', sender_id: admin.id, kind: 'message', body: 'Request rejected: fake' } });
+  check(fakeMsg.status >= 400 && sql(`select count(*) from public.thesis_messages where body = 'Request rejected: fake'`) === '0', 'forged: student cannot post a message as the OcuEd team', fakeMsg.status);
+}
+
 // Logos, icons, manifest and the opening intro on the new page.
 async function brandChecks(studentEmail) {
   const loaded = (page, sel) => page.evaluate(s => { const i = document.querySelector(s); return !!i && i.complete && i.naturalWidth > 0 ? i.naturalWidth + 'x' + i.naturalHeight : 'not loaded'; }, sel);
@@ -509,6 +587,7 @@ if (PHASE === 'before') {
 
   await newPageAuthFlows(n.email);
   await brandChecks(n.email);
+  await adminDecisionChecks(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);

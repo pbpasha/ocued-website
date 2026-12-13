@@ -24,8 +24,11 @@ function seed() {
   return {
     production_projects: [], production_stages: [], production_versions: [], production_reviews: [], production_references: [],
     ocued_audit_log: [
-      { id: 1, table_name: 'thesis_requests', row_id: 'r3', action: 'UPDATE', actor: 'a1', old_row: { status: 'reviewing', quotation: null }, new_row: { status: 'quoted', quotation: 8000 }, created_at: '2026-12-02T10:00:00Z' },
-      { id: 2, table_name: 'thesis_requests', row_id: 'r9', action: 'INSERT', actor: 's2', old_row: null, new_row: { status: 'submitted', thesis_topic: '<img src=x onerror=alert(1)>' }, created_at: '2026-12-03T10:00:00Z' }
+      // Shaped like the real records written by ocued_audit_thesis_request / ocued_audit_payment (migration 002):
+      // lower-case actions, and only status / quotation stored for requests (no topic).
+      { id: 1, table_name: 'thesis_requests', row_id: 'r3', action: 'update', actor: 'a1', old_row: { status: 'reviewing', quotation: null }, new_row: { status: 'quoted', quotation: 8000, quotation_accepted_amount: null }, created_at: '2026-12-02T10:00:00Z' },
+      { id: 2, table_name: 'thesis_requests', row_id: 'r4', action: 'insert', actor: 's2', old_row: null, new_row: { status: 'submitted', quotation: null, quotation_accepted_amount: null }, created_at: '2026-12-03T10:00:00Z' },
+      { id: 3, table_name: 'payments', row_id: 'p9', action: 'void', actor: 'a1', old_row: { amount: 5000, voided_at: null }, new_row: { amount: 5000, voided_at: '2026-12-01T11:00:00Z' }, created_at: '2026-12-01T11:00:00Z' }
     ],
     profiles: [
       { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
@@ -131,7 +134,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       window.__calls.push(q);
       let out;
       try { out = run(); } catch (e) { return Promise.reject(e).then(res, rej); }
-      return Promise.resolve(out).then(res, rej);
+      const wait = (window.__delay || {})[table];   // simulate a slow network answer for one table
+      return (wait ? new Promise(ok => setTimeout(ok, wait)).then(() => out) : Promise.resolve(out)).then(res, rej);
     };
     function run() {
       if (window.__missing.includes(table)) return {data:null, error:{code:'PGRST205', message:"Could not find the table 'public." + table + "' in the schema cache"}};
@@ -183,6 +187,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
         const role = c.email === 'admin@example.test' ? 'admin' : c.email === 'student@example.test' ? 'student' : null;
         if (!role || c.password !== 'correct-pass') return {data:{user:null, session:null}, error:{message:'Invalid login credentials'}};
         become(role);
+        // Like supabase-js: SIGNED_IN reaches onAuthStateChange listeners before signInWithPassword returns.
+        if (OPTS.emitAuthEvents && window.__authCb) window.__authCb('SIGNED_IN', {user});
         return {data:{user, session:{user}}, error:null};
       },
       signUp: async (c) => {
@@ -687,10 +693,14 @@ async function load(role, hash = '', opts = {}) {
     await p.click(card('Glaucoma').querySelector('[data-req-action="start"]')); await tick(120);
     check('cancelled confirmation changes nothing', p.db().thesis_requests.find(r => r.id === 'r1').status === 'accepted');
     p.w.__confirm = true;
+    p.db().thesis_requests.find(r => r.id === 'r4').thesis_topic = '<img src=x onerror=alert(1)>';
     await p.click(card('Glaucoma').querySelector('[data-req-action="start"]')); await tick(120);
     check('"Approve & start work" moves an accepted request to In progress', p.db().thesis_requests.find(r => r.id === 'r1').status === 'in_progress');
-    check('audit trail lists recorded activity, newest first', p.$$('#adminAuditList .item').length === 2 && /new request/.test(p.$$('#adminAuditList .item')[0].textContent));
-    check('audit trail shows status and quotation changes', /status .*→ .*; quotation — → 8000/.test(p.text('#adminAuditList')), p.text('#adminAuditList'));
+    const audit = p.$$('#adminAuditList .item').map(i => i.querySelector('h3').textContent);
+    check('audit trail lists recorded activity, newest first', audit.length === 3 && /^new request/.test(audit[0]), JSON.stringify(audit));
+    check('audit trail: new request (lower-case "insert") named with the topic from the loaded requests', audit[0] === 'new request: <img src=x onerror=alert(1)>', audit[0]);
+    check('audit trail: status and quotation change (lower-case "update"), with the request topic', audit[1] === 'status reviewing → quoted; quotation — → 8000 (Retina)', audit[1]);
+    check('audit trail: voided payment', audit[2] === 'voided payment 5000', audit[2]);
     check('audit trail text is HTML-escaped', !p.$('#adminAuditList img'));
     check('no errors in the Command Centre', !p.errors.length, p.errors.join(' | '));
   }
@@ -777,6 +787,19 @@ async function load(role, hash = '', opts = {}) {
     check('Admin Login refuses a student account', landing(p) && /does not have administrator access/.test(p.text('#authMessage')));
     check('refused admin login is signed out at once', p.w.__authCalls.some(c => c.signOut) && !p.$('#lpSession').classList.contains('shown'));
     check('admin rights checked on the server (is_ocued_admin)', p.w.__calls.some(c => c.rpc === 'is_ocued_admin'));
+  }
+  {
+    // D2: a slow profile answer for the refused account must not refill the form after sign-out.
+    const p = await load('anon', '', { emitAuthEvents: true });
+    p.w.__delay = { profiles: 150 };
+    await fillAuth(p, 'admin', { email: 'student@example.test', password: 'correct-pass' });
+    await tick(400);
+    const v = ['name', 'phone', 'college'].map(n => p.$(`#profileForm [name="${n}"]`).value);
+    check('refused admin login: a late profile answer does not refill the profile form', landing(p) && v.every(x => x === ''), JSON.stringify(v));
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'admin', { email: 'student@example.test', password: 'correct-pass' });
     await fillAuth(p, 'admin', { email: 'admin@example.test', password: 'correct-pass' });
     check('Admin Login with an admin account opens the Command Centre', entered(p) && p.active() === 'admin' && p.$('#adminNav').style.display !== 'none' && p.$('#studentNav').style.display === 'none');
     await tick(80);
