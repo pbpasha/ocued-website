@@ -28,3 +28,9 @@ administrator deploys and configures it with your approval.
 
 Literature search assistant (PubMed / Crossref lookups to *suggest* references for admin verification), sample-size
 calculators, statistics plan templates, and a de-identified case library. Each would follow the rules above.
+
+## Conference Intelligence (designed, not built)
+
+The first ORIE module, Conference Intelligence, is designed in `docs/ORIE_CONFERENCE_INTELLIGENCE.md` (Phase 1:
+inspection, architecture, draft schema tested locally only). It follows the rules above: discovery is admin-only,
+nothing is published without an administrator's approval, and AI is optional and off.

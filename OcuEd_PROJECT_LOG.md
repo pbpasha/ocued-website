@@ -551,3 +551,14 @@ data flows; no database change):
   `--node-modules-dir=none` (the root `package.json` added for Cloudflare had broken it on `main`).
 - Tests: navigation 136/136, phase2 242/242, assets 51/51, browser 22 + 113 (new real-browser layout and
   production-tab checks), RLS 155 + 155, production 65, Edge Function 23 + 23; `npm run build` verified.
+
+## 2026-12-13 — ORIE Conference Intelligence, Phase 1 (branch `feature/orie-conference-intelligence`)
+
+Inspection and design only; nothing deployed, no migration added, no scanning code.
+- Design: `docs/ORIE_CONFERENCE_INTELLIGENCE.md` (findings, assessment of the existing conferences feature,
+  architecture, discovery methodology, verification and approval workflow, RLS, testing, Phase 2 roadmap).
+- Draft schema `docs/orie/orie_conference_intelligence.draft.sql`: five `orie_*` tables, admin-only RLS, workflow
+  RPCs; `public.conferences` stays the single published calendar (additive nullable columns only). Kept out of
+  `supabase/migrations/` because `deploy/build_deploy.sh` bundles that folder into the production deploy.
+- Tests: `tests/orie/run_orie_schema_tests.sh` (existing RLS suites 155/155 with the draft applied, ORIE 63/63);
+  added to `tests/run_all.sh`. All existing suites unchanged and passing.
