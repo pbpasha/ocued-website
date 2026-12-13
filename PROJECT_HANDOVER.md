@@ -14,8 +14,9 @@ The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termu
 | Security hardening (migration 002) | Students cannot set their own status or price; quotation acceptance only through a checked function; quiz answers never sent before answering; audit log; payment history immutable. |
 | Thesis Production Engine (migration 003) | Admin-only, 8 stages, immutable versions, human review and approval, placeholder and reference checks. Students have no access (tested). |
 | Live-schema privileges (migration 004) | Least privilege on `profiles`, `thesis_requests`, `admin_users`; profile email locked to the login email; no FORCE RLS. |
+| Knowledge Base and Publication Studio (migration 005) | Admin-only. Searchable ophthalmology knowledge entries, verified separately from adding; publication packages built from approved thesis content only, with journal matching, reference checks, formatting checks, cover letter and a server-enforced human approval. OcuEd never submits to a journal: a person submits and records it. **Not yet applied to production**: until it is, both pages show a notice and cannot save. |
 | AI drafting (optional) | Edge Function `thesis-ai-draft` (Claude, admin-only, drafts saved unapproved, invented references flagged). Off until configured. |
-| Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–004) · 03 verify (read-only, 20 checks) · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
+| Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–005) · 03 verify (read-only, 20 checks) · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
 
 ## 2. Safety of the deployment (tested, not assumed)
 
@@ -40,13 +41,13 @@ supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed bef
 
 | Suite | Result |
 |---|---|
-| RLS, all migrations, real PostgreSQL 16 | 155 passed, 0 failed |
-| RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 155 passed, 0 failed |
+| RLS, all migrations, real PostgreSQL 16 | 187 passed, 0 failed |
+| RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 187 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests, the login gate, logos, intro and the admin review decisions | 94 passed, 0 failed |
-| Brand asset files | 40 passed, 0 failed |
-| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 242 passed, 0 failed |
-| Sidebar draft (jsdom, mock) | 116 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos, intro, the admin review decisions, production workspace, Knowledge Base, Publication Studio and messages | 135 passed, 0 failed |
+| Brand asset files | 51 passed, 0 failed |
+| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 311 passed, 0 failed |
+| Sidebar draft (jsdom, mock) | 160 passed, 0 failed |
 | Production core | 65 passed, 0 failed |
 | Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |
 | Migration 001 alone (evidence of the original flaws) | 42 passed, 44 failed — expected |

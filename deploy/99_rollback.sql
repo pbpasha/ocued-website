@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-004) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (migrations 001-005) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
@@ -26,7 +26,7 @@ declare
   r record;
   v_rows bigint;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
-  v_new_tables text[] := array['production_references', 'production_reviews', 'production_versions',
+  v_new_tables text[] := array['production_publications', 'production_knowledge', 'production_references', 'production_reviews', 'production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts'];
 begin

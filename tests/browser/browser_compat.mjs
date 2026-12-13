@@ -113,7 +113,7 @@ async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width:
   const page = await ctx.newPage();
   page.startHash = hash;
   page.csp = [];
-  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) page.csp.push(m.text()); });
+  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) page.csp.push(m.text()); else if (m.type() === 'error') (page.consoleErrors ||= []).push(m.text()); });
   page.dialogs = [];
   // Confirmations are accepted; prompts are answered with page.promptAnswer (empty unless a test sets it).
   page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept(page.promptAnswer ?? '') : d.accept(); });
@@ -492,6 +492,11 @@ async function adminDecisionChecks(studentEmail) {
 
 // Redesigned layout in a real browser: student top tabs and account menu, admin sidebar and Command Centre
 // tabs, and the tabbed Thesis Production workspace (real project, real version, real database).
+// Wait for a status line to show a message; on timeout, fail with the text it does show.
+async function waitStatus(page, id, re) {
+  try { await page.waitForFunction(([i, src]) => new RegExp(src).test(document.getElementById(i)?.textContent || ''), [id, re.source], { timeout: 15000 }); }
+  catch (e) { throw new Error(`#${id} never matched ${re}: "${await page.evaluate(i => document.getElementById(i)?.textContent || '(missing)', id)}" url=${page.url()} active=${await page.evaluate(() => document.querySelector('.page.active')?.id).catch(() => '?')} errors=${page.errors.concat(page.consoleErrors || []).join(' | ')} notices=${await page.evaluate(() => [...document.querySelectorAll('.page.active .status-msg, .page.active .notice')].filter(n => n.textContent.trim()).map(n => (n.id || n.className) + ': ' + n.textContent.trim().slice(0, 160)).join(' || ')).catch(() => '?')}`); }
+}
 async function layoutChecks(studentEmail) {
   const vis = (page, sel) => page.locator(sel).first().isVisible();
   {
@@ -535,26 +540,173 @@ async function layoutChecks(studentEmail) {
     await page.click('#prodStartForm button');
     await page.waitForSelector('#prodManualForm', { state: 'visible', timeout: 15000 });
     check(sql('select count(*) from public.production_projects') === '1', 'production: project started from the Thesis Projects tab');
-    const parts = () => page.evaluate(() => ['prodStartForm', 'prodBriefForm', 'prodAiForm', 'prodManualForm', 'prodRefsPanel']
-      .map(id => (document.getElementById(id)?.getClientRects().length ? 1 : 0)).join('') + '|' + document.querySelectorAll('.prod-review-form').length + ':' + [...document.querySelectorAll('.prod-review-form')].filter(f => f.getClientRects().length).length);
+    // Visible parts: start form, brief, AI form, manual editor, references, review | review forms shown
+    const parts = () => page.evaluate(() => [document.getElementById('prodStartForm'), document.getElementById('prodBriefForm'), document.getElementById('prodAiForm'),
+      document.getElementById('prodManualForm'), document.querySelector('[data-mode-panel=refs]'), document.querySelector('[data-mode-panel=review]')]
+      .map(el => (el && el.getClientRects().length ? 1 : 0)).join(''));
     const tab = async t => { await page.click(`#admin-production .tabbar a[data-prod-tab=${t}]`); await page.waitForTimeout(150); return parts(); };
-    check(await parts() === '11111|0:0', 'production tabs: Thesis Projects shows the start form, brief, AI, manual and references', await parts());
-    check(await tab('ai') === '01100|0:0', 'production tabs: AI Production shows the brief and AI draft form only', await parts());
-    await tab('manual');
-    check(await parts() === '01010|0:0', 'production tabs: Manual Production shows the brief and the manual editor only', await parts());
+    check(await parts() === '000100', 'production workspace: with a project open, the list collapses and only the Manual editor shows', await parts());
+    check(await tab('ai') === '011000', 'production workspace: AI Production shows the brief and AI form only', await parts());
+    check(await tab('manual') === '000100', 'production workspace: Manual Production shows the manual editor only', await parts());
+    const stepper = await page.evaluate(() => { const r = document.querySelector('.prod-stepper').getBoundingClientRect(); return { n: document.querySelectorAll('.prod-step').length, h: Math.round(r.height) }; });
+    check(stepper.n === 8 && stepper.h < 90, 'production workspace: eight stages in one compact row', JSON.stringify(stepper));
+    // Write on Methodology (stage 4): it maps to the manuscript's Methods section used further below.
+    await page.click(`.prod-step[data-prod-stage="${sql(`select id from public.production_stages where stage_key = 'methodology'`)}"]`);
+    await page.waitForFunction(() => document.querySelector('.prod-step.active')?.textContent.includes('Methods'), null, { timeout: 15000 });
+    await page.click('#prodStagePanel [data-prod-mode=manual]');
     await page.fill('#prodManualContent', 'Protocol draft written by hand for the layout test.');
     await page.click('#prodManualForm button[type=submit]');
-    await page.waitForFunction(() => /New manual version saved/.test(document.getElementById('prodStageStatus')?.textContent || ''), null, { timeout: 15000 });
+    await waitStatus(page, 'prodStageStatus', /New manual version saved/);
     check(sql('select count(*) from public.production_versions') === '1', 'production: manual version saved from the Manual Production tab');
-    check(await tab('review') === '00000|1:1', 'production tabs: Review & Approval shows the review form only', await parts());
+    await page.click('[data-prod-submit-review]');
+    await waitStatus(page, 'prodStageStatus', /Sent for review/);
+    check(await tab('review') === '000001', 'production workspace: Review & Approval shows the review panel only', await parts());
+    check(await page.locator('[data-mode-panel=review] >> text=Pending review').isVisible() && await page.locator('[data-prod-decision=approved]').isVisible() && await page.locator('[data-prod-decision=changes_requested]').isVisible(),
+      'review: pending-review label with clear Approve and Request revision buttons');
+    await page.click('[data-prod-close]');
+    check(await page.locator('#prodReviewQueue [data-prod-review-open]').count() === 1, 'review: the pending-review queue lists the stage (real database)');
+    await page.click('#prodReviewQueue [data-prod-review-open]');
+    await page.waitForSelector('[data-prod-decision=approved]', { state: 'visible', timeout: 15000 });
+    await page.check('.prod-review-form input[name=attest]');
+    await page.fill('#prodReviewNotes', 'Checked against the protocol.');
+    await page.click('[data-prod-decision=approved]');
+    await waitStatus(page, 'prodStageStatus', /Version approved/);
+    check(sql(`select status from public.production_stages where stage_key = 'methodology'`) === 'approved' && sql('select count(*) from public.production_reviews where attested') === '1',
+      'review: approval recorded by prod_review_version with attestation (real database)');
+
+    // References: adding is separate from verifying; only verified ones count.
+    await page.click('#prodStagePanel [data-prod-mode=refs]');
+    await page.click('.ref-add summary');
+    await page.fill('#prodRefCitation', 'Smith J. Trabeculectomy outcomes in glaucoma. Ophthalmology. 2020;127:1-9.');
+    await page.fill('#prodRefDoi', '10.1016/j.ophtha.2020.01.001');
+    await page.click('#prodRefForm button[type=submit]');
+    await waitStatus(page, 'prodRefStatus', /added as unverified/);
+    check(sql(`select verification_status from public.production_references`) === 'unverified', 'references: a new citation is stored unverified');
+    await page.click('[data-ref-verify-open]');
+    await page.selectOption('.verify-form select[name=method]', 'pubmed');
+    await page.fill('.verify-form input[name=notes]', 'PubMed record matches');
+    await page.check('.verify-form input[name=confirm]');
+    await page.click('.verify-form [data-verify-action=verified]');
+    await waitStatus(page, 'prodRefStatus', /Reference verified/);
+    check(sql(`select verification_status || '|' || verification_notes from public.production_references`) === 'verified|PubMed record: PubMed record matches',
+      'references: verified only through the separate verification step, with the method recorded');
+
+    // Knowledge Base page (the reported navigation bug) against the real database.
+    await nav(page, 'admin-knowledge');
+    check(await page.evaluate(() => document.querySelector('.page.active').id === 'admin-knowledge' && !document.getElementById('admin-production').getClientRects().length
+      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
+    await page.waitForFunction(() => /Trabeculectomy outcomes/.test(document.getElementById('kbResults').textContent), null, { timeout: 15000 });
+    check(true, 'knowledge base: the verified project reference is searchable');
+    await page.click('#admin-knowledge .tabbar [data-kb-tab=add]');
+    await page.fill('#kbTitle', 'Target IOP in primary open-angle glaucoma');
+    await page.selectOption('#kbEntrySub', 'glaucoma');
+    await page.fill('#kbBody', 'Lowering IOP slows visual field progression.');
+    await page.fill('#kbCitation', 'Example A, et al. Glaucoma trial. Ophthalmology. 2002.');
+    await page.click('#kbSave');
+    await waitStatus(page, 'kbEntryStatus', /saved as unverified/);
+    check(sql(`select verification_status from public.production_knowledge`) === 'unverified', 'knowledge base: entry stored unverified (migration 005)');
+    await page.click('#admin-knowledge .tabbar [data-kb-tab=verify]');
+    await page.click('#kbQueue .kb-item[data-kind=entry] [data-ref-verify-open]');
+    await page.selectOption('#kbQueue .verify-form select[name=method]', 'pubmed');
+    await page.fill('#kbQueue .verify-form input[name=notes]', 'Abstract checked');
+    await page.check('#kbQueue .verify-form input[name=confirm]');
+    await page.click('#kbQueue .verify-form [data-verify-action=verified]');
+    await waitStatus(page, 'kbVerifyStatus', /Marked verified/);
+    check(sql(`select verification_status || '|' || verification_method from public.production_knowledge`) === 'verified|pubmed', 'knowledge base: entry verified through prod_kb_verify (real database)');
+    await page.click('#admin-knowledge .tabbar [data-kb-tab=search]');
+    await page.fill('#kbQuery', 'target iop');
+    check(await page.locator('#kbResults .kb-item', { hasText: 'Target IOP in primary open-angle glaucoma' }).count() === 1, 'knowledge base: search finds the verified entry');
+
+    // Publication Studio against the real database (server-side checks and status changes).
+    await nav(page, 'admin-publication');
+    const pj = sql('select id from public.production_projects');
+    await page.waitForFunction(id => !!document.querySelector(`#pubProject option[value="${id}"]`), pj, { timeout: 15000 });
+    await page.selectOption('#pubProject', pj);
+    await page.waitForSelector('#pubWorkspace', { state: 'visible', timeout: 15000 });
+    await page.click('#pubBuild');
+    await page.waitForFunction(() => /Protocol draft written by hand/.test(document.getElementById('pubManuscript').value), null, { timeout: 15000 })
+      .catch(async () => { throw new Error('manuscript not built: ' + JSON.stringify(await page.evaluate(() => ({ m: document.getElementById('pubManuscript').value.slice(0, 400), info: document.getElementById('pubBuildInfo').textContent, st: document.getElementById('pubStatus').textContent })))); });
+    check(true, 'publication: manuscript built from the approved stage version');
+    await page.click('#admin-publication .pub-steps [data-pub-step=journal]');
+    await page.fill('#pubJournal', 'Journal of Glaucoma');
+    await page.click('#pubSave');
+    await waitStatus(page, 'pubStatus', /Package saved/);
+    check(sql(`select status || '|' || (validation->>'has_blocking') from public.production_publications`) === 'draft|true', 'publication: saved as draft; the server flags the [data needed] markers');
+    await page.click('#admin-publication .pub-steps [data-pub-step=submission]');
+    await page.click('#pubLetterDraft');
+    await page.click('#admin-publication .pub-steps [data-pub-step=approval]');
+    await page.click('#pubApprovalActions [data-pub-status=ready_for_approval]');
+    await waitStatus(page, 'pubStatus', /Sent for approval/);
+    await page.evaluate(() => document.querySelectorAll('[data-pub-check]').forEach(c => { c.checked = true; }));
+    await page.check('#pubAttest'); await page.fill('#pubApprovalNotes', 'Read the whole package');
+    await page.click('#pubApprovalActions [data-pub-status=approved]');
+    await waitStatus(page, 'pubStatus', /Resolve placeholders/);
+    check(sql('select status from public.production_publications') === 'ready_for_approval', 'publication: the SERVER refuses approval while placeholders remain');
+    await page.click('#admin-publication .pub-steps [data-pub-step=manuscript]');
+    await page.fill('#pubManuscript', 'Abstract\nPurpose: a\nMethods: b\nResults: c\nConclusions: d\n\nIntroduction\nText.\n\nResults\nIOP fell (doi:10.1016/j.ophtha.2020.01.001) [1].\n\nReferences\n1. Smith J. Trabeculectomy outcomes in glaucoma. Ophthalmology. 2020;127:1-9.');
+    await page.click('#admin-publication .pub-steps [data-pub-step=submission]');
+    await page.fill('#pubLetter', 'Dear Editor, please consider our manuscript.');
+    await page.click('#pubSave');
+    await waitStatus(page, 'pubStatus', /approval again|Package saved/);
+    check(sql(`select status || '|' || (validation->>'has_blocking') from public.production_publications`) === 'draft|false', 'publication: editing returned it to draft; clean text with a verified DOI passes the server check');
+    await page.click('#admin-publication .pub-steps [data-pub-step=approval]');
+    await page.click('#pubApprovalActions [data-pub-status=ready_for_approval]');
+    await waitStatus(page, 'pubStatus', /Sent for approval/);
+    await page.evaluate(() => document.querySelectorAll('[data-pub-check]').forEach(c => { c.checked = true; }));
+    await page.check('#pubAttest'); await page.fill('#pubApprovalNotes', 'Read the whole package and checked the reference');
+    await page.click('#pubApprovalActions [data-pub-status=approved]');
+    await waitStatus(page, 'pubStatus', /Package approved/);
+    check(sql(`select status || '|' || (approved_at is not null) from public.production_publications`) === 'approved|true', 'publication: human approval recorded by prod_pub_set_status (real database)');
+    await page.fill('#pubApprovalNotes', 'Submitted on the journal portal, ID JG-1');
+    await page.click('#pubApprovalActions [data-pub-status=submitted]');
+    await waitStatus(page, 'pubStatus', /frozen/);
+    check(sql('select status from public.production_publications') === 'submitted' && await page.locator('#pubManuscript').isDisabled(), 'publication: recorded as submitted by a person, then frozen');
+
+    // Student Messages: internal note vs student-visible update (checked from the student side below).
+    await nav(page, 'admin-thesis');
+    const rq = sql(`select id from public.thesis_requests where thesis_topic = 'Decision accepted'`);
+    await page.waitForFunction(id => !!document.querySelector(`#atRequest option[value="${id}"]`), rq, { timeout: 15000 });
+    await page.selectOption('#atRequest', rq);
+    await page.waitForSelector('#atWorkspace', { state: 'visible', timeout: 15000 });
+    await page.click('#atWorkspace .seg [data-at-tab=internal]');
+    await page.fill('#atUpdateForm input[name=title]', 'INTERNAL layout note');
+    await page.click('#atUpdateSubmit');
+    await waitStatus(page, 'atUpdateStatus', /Internal note saved/);
+    await page.click('#atWorkspace .seg [data-at-tab=visible]');
+    await page.fill('#atUpdateForm input[name=title]', 'Visible layout update');
+    await page.click('#atUpdateSubmit');
+    await waitStatus(page, 'atUpdateStatus', /published to the student/);
+    check(sql(`select string_agg(title || ':' || visible_to_student, ',' order by title) from public.thesis_updates where title like '%layout%'`) === 'INTERNAL layout note:false,Visible layout update:true',
+      'messages: internal note and student-visible update stored with the right visibility');
+
+    await page.click('#admin-production .tabbar a[data-prod-tab=dashboard]').catch(() => {});
+    await nav(page, 'admin-production');
     await page.click('#admin-production .tabbar a[data-prod-tab=dashboard]');
     await page.waitForTimeout(150);
     const dash = await page.evaluate(() => ({ active: document.getElementById('prodStatActive').textContent, rows: document.querySelectorAll('#prodDashList tr').length,
       ws: document.getElementById('prodWorkspace').getClientRects().length }));
     check(dash.active === '1' && dash.rows === 1 && dash.ws === 0, 'production tabs: dashboard shows 1 active project and hides the workspace', JSON.stringify(dash));
-    check(sql('select count(*) from public.production_versions') === '1' && sql(`select count(*) from public.production_stages where status = 'approved'`) === '0',
-      'production tabs: switching tabs changes nothing in the database');
+    // Phone: sidebar close control and discoverable page tabs.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#menuToggle');
+    check(await page.locator('#sidebarClose').isVisible(), 'mobile: the open sidebar has a visible Close control');
+    await page.click('#sidebarClose');
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => !document.getElementById('sidebar').classList.contains('open') && document.getElementById('sidebar').getBoundingClientRect().right <= 0), 'mobile: Close hides the sidebar');
+    const rail = await page.evaluate(() => { const t = document.querySelector('#admin-production .tabbar'); return { scrolls: t.scrollWidth > t.clientWidth, hint: t.classList.contains('more-right') || t.classList.contains('more-left'), over: document.documentElement.scrollWidth > innerWidth }; });
+    check(rail.scrolls && rail.hint && !rail.over, 'mobile: page tabs scroll sideways with an edge hint, and the page itself does not', JSON.stringify(rail));
+    await page.setViewportSize({ width: 1280, height: 900 });
     check(page.errors.length === 0 && page.csp.length === 0, 'layout: admin pages without JavaScript errors', page.errors.concat(page.csp).join(' | '));
+    await page.context().close();
+  }  {
+    const page = await newPage('new');
+    await login(page, studentEmail, PW);
+    await nav(page, 'updates');
+    await page.waitForFunction(() => /Visible layout update/.test(document.getElementById('myRequests').textContent), null, { timeout: 15000 }).catch(() => {});
+    const t = await page.textContent('#myRequests');
+    check(/Visible layout update/.test(t) && !/INTERNAL layout note/.test(t), 'messages: the student sees the published update and never the internal note (real RLS)', t.slice(0, 200));
+    await nav(page, 'submit');
+    check(await page.locator('#submit .thesis-support').isVisible() && !(await page.locator('#home .home-services').count()), 'student: Thesis & research support promo moved into the Thesis tab');
     await page.context().close();
   }
 }
