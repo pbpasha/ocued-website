@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-005) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (migrations 001-006) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --

@@ -65,9 +65,12 @@ select tests.check('publication: draft with a cover letter goes to ready_for_app
   and tests.val($q$select public.prod_pub_set_status(tests.pub(), 'ready_for_approval')$q$) = 'ready_for_approval');
 select tests.check('publication: placeholders / unverified DOIs block approval',
   tests.try($q$select public.prod_pub_set_status(tests.pub(), 'approved', 'Checked everything', true)$q$) = '22023');
-select tests.check('publication: editing a package awaiting approval returns it to draft',
-  tests.affected($q$update public.production_publications set manuscript = 'Methods ... (doi:10.1016/j.ophtha.2020.01.001). PMID: 12345678.'$q$) = 1
-  and tests.val($q$select status || ':' || (validation->>'has_blocking') from public.production_publications$q$) = 'draft:false');
+-- (The clean package also meets migration 006: reference list, full checklist, confirmed requirements.)
+select tests.check('publication: editing a package awaiting approval returns it to draft; placeholders and unknown DOIs resolved',
+  tests.affected($q$update public.production_publications set manuscript = E'Methods ... (doi:10.1016/j.ophtha.2020.01.001). PMID: 12345678.\n\nReferences\n1. Example A, et al. Glaucoma trial. Ophthalmology. 2020. doi:10.1016/j.ophtha.2020.01.001',
+     checklist = (select jsonb_object_agg(k, true) from unnest(array['ethics','consent','authorship','coi','funding','guideline','registration','title_page','blinded','figures','identifiable','instructions']) k),
+     requirements = '{"confirmed": true, "instructions_url": "https://journals.example.org/authors"}'$q$) = 1
+  and tests.val($q$select status || ':' || (validation->>'placeholders') || ':' || jsonb_array_length(validation->'unverified_dois') || ':' || jsonb_array_length(validation->'unverified_pmids') from public.production_publications$q$) = 'draft:0:0:0');
 select tests.check('publication: approval needs attestation and notes',
   tests.val($q$select public.prod_pub_set_status(tests.pub(), 'ready_for_approval')$q$) = 'ready_for_approval'
   and tests.try($q$select public.prod_pub_set_status(tests.pub(), 'approved', 'Checked', false)$q$) = '22023'
@@ -78,6 +81,18 @@ select tests.check('publication: approval refused while the project has no appro
 select tests.check('publication: (setup) a stage of the project is approved by review',
   tests.val($q$select public.prod_review_version((select v.id from public.production_versions v join public.production_stages s on s.id = v.stage_id
      where s.project_id = tests.project() and s.stage_key = 'methodology' order by v.version_no desc limit 1), 'approved', 'Checked the revised design', true)$q$) = 'approved');
+-- (setup for 006; literal lists so this file also runs on a database with 005 only) the other stages an original article is built from get a clean version, approved by review.
+insert into public.production_versions(stage_id, source, content)
+  select s.id, 'manual', 'Approved text for ' || s.stage_key from public.production_stages s
+   where s.project_id = tests.project() and s.status <> 'approved'
+     and s.stage_key = any (array['question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion']);
+select public.prod_review_version(v.id, 'approved', 'Checked against the protocol', true)
+  from public.production_stages s
+  join lateral (select id from public.production_versions where stage_id = s.id order by version_no desc limit 1) v on true
+ where s.project_id = tests.project() and s.status <> 'approved' and s.stage_key = any (array['question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion']);
+select tests.check('publication: (setup) every stage an original article is built from is approved',
+  tests.val($q$select count(*)::text from public.production_stages where project_id = tests.project() and status = 'approved'
+     and stage_key = any (array['question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion'])$q$) = '6');
 select tests.check('publication: admin approves a clean package with attestation',
   tests.val($q$select public.prod_pub_set_status(tests.pub(), 'approved', 'Read the whole manuscript and checked each reference', true)$q$) = 'approved'
   and tests.val($q$select (approved_by = tests.id('a1'))::text from public.production_publications$q$) = 'true');

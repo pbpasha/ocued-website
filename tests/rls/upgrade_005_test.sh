@@ -4,7 +4,9 @@
 # Simulates a production database that ALREADY has migrations 001-004 and live data in every
 # table, then follows docs/DEPLOY_BROWSER.md exactly:
 #   snapshot (must refuse harmlessly) -> preflight (no STOP) -> deploy/02 (whole file) -> verify (all PASS)
-#   -> 005 security tests -> deploy/98 rollback of 005 (with data: rows copied to ocued_backup)
+#   -> 005 and 006 security tests -> deploy/97 rollback of 006, then deploy/98 rollback of 005
+#      (with data: rows copied to ocued_backup)
+# The deploy file now carries 006 as well, so the objects it adds are those of 005 and 006.
 # and checks:
 #   * the deploy changes NO existing row in ANY table and NO existing catalogue item
 #     (columns, RLS flags, grants, column grants, policies, constraints, triggers, functions,
@@ -57,6 +59,8 @@ fingerprint() {
 }
 fp() { fingerprint | sort > "$WORK/$1"; }
 NEW005='production_knowledge|production_publications|prod_kb_verify|prod_pub_set_status|prod_pub_validate|prod_guard_knowledge|prod_guard_publication'
+NEW006='prod_pub_required_stages|prod_pub_checklist_keys|prod_pub_reference_check|prod_pub_rules|prod_pub_approval_rules|prod_reference_note_rule'
+NEW="$NEW005|$NEW006"
 
 echo "Migration 005 upgrade test (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version'))"
 
@@ -95,8 +99,8 @@ fp after.txt
 comm -23 "$WORK/before.txt" "$WORK/after.txt" > "$WORK/removed.txt"
 comm -13 "$WORK/before.txt" "$WORK/after.txt" > "$WORK/added.txt"
 [ ! -s "$WORK/removed.txt" ]; expect $? "deploy changes or removes nothing that existed (every row of every table, every catalogue item: $(wc -l < "$WORK/before.txt") items)" "$(head -5 "$WORK/removed.txt")"
-! grep -v -E "$NEW005" "$WORK/added.txt" | grep -q .; expect $? "deploy only adds migration 005 objects" "$(grep -v -E "$NEW005" "$WORK/added.txt" | head -5)"
-echo "    added by 005: $(grep -c . "$WORK/added.txt") catalogue items"
+! grep -v -E "$NEW" "$WORK/added.txt" | grep -q .; expect $? "deploy only adds migration 005 and 006 objects" "$(grep -v -E "$NEW" "$WORK/added.txt" | head -5)"
+echo "    added by 005 and 006: $(grep -c . "$WORK/added.txt") catalogue items"
 grep -E '^(rls|policy|grant|colgrant|function|trigger|index) ' "$WORK/added.txt" | sed 's/ md5=[0-9a-f]*//' | sed 's/^/      + /'
 grep -q '^rls production_knowledge true force=false$' "$WORK/added.txt" && grep -q '^rls production_publications true force=false$' "$WORK/added.txt"
 expect $? "both new tables have RLS enabled"
@@ -107,39 +111,45 @@ expect $? "signed-in users get no table-wide write, delete or truncate (column g
 # 5. Verify: all PASS.
 VER=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/03_verify_deploy.sql")
 N=$(echo "$VER" | grep -c '^PASS' || true); F=$(echo "$VER" | grep -v '^PASS' || true)
-[ -z "$F" ] && [ "$N" = 23 ]; expect $? "verify: all 23 checks PASS" "$F"
+[ -z "$F" ] && [ "$N" = 25 ]; expect $? "verify: all 25 checks PASS" "$F"
 
 # 6. Idempotent: a second run changes nothing.
 run_file "$WORK/sql/deploy/02_ocued_deploy.sql"; fp t.txt
 cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "running the deploy file again changes nothing"
 
-# 7. Rollback of 005 with an empty Knowledge Base: refusals first, then exact restore.
+# 7. Rollback of 006 then 005 with an empty Knowledge Base: refusals first, then exact restore.
 sed "s/'ocued.rollback005_confirm', 'NO'/'ocued.rollback005_confirm', 'YES'/" "$WORK/sql/deploy/98_rollback_005.sql" > "$WORK/rb.sql"
-[ ${#RUNAS[@]} -eq 0 ] || chown postgres "$WORK/rb.sql"
+sed "s/'ocued.rollback006_confirm', 'NO'/'ocued.rollback006_confirm', 'YES'/" "$WORK/sql/deploy/97_rollback_006.sql" > "$WORK/rb6.sql"
+[ ${#RUNAS[@]} -eq 0 ] || chown postgres "$WORK/rb.sql" "$WORK/rb6.sql"
 if "${PSQL[@]}" -f "$WORK/sql/deploy/98_rollback_005.sql" >/dev/null 2>&1; then bad "unconfirmed 005 rollback refuses"
 else fp t.txt; cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "unconfirmed 005 rollback refuses and changes nothing"; fi
-RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" | tail -1); echo "    rollback: $RB"
+if "${PSQL[@]}" -f "$WORK/rb.sql" >/dev/null 2>"$WORK/rb.err"; then bad "005 rollback refuses while 006 is applied"
+else fp t.txt; cmp -s "$WORK/after.txt" "$WORK/t.txt" && grep -q '97_rollback_006.sql first' "$WORK/rb.err"; expect $? "005 rollback refuses while 006 is applied (says: run 97 first), and changes nothing"; fi
+RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb6.sql" | tail -1); echo "    rollback 006: $RB"
+RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" | tail -1); echo "    rollback 005: $RB"
 fp t.txt; cmp -s "$WORK/before.txt" "$WORK/t.txt"; expect $? "005 rollback restores the pre-deploy state exactly (catalogue and every row)" "$(diff "$WORK/before.txt" "$WORK/t.txt" | head -5)"
 VER0=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/03_verify_deploy.sql" 2>&1); RC=$?
 echo "$VER0" | grep -v '^PASS' | sed 's/^/    verify without 005: /'
 FAILED=$(echo "$VER0" | grep '^FAIL' | sed 's/^FAIL | //' | tr '\n' ';')
-[ $RC = 0 ] && [ "$FAILED" = "all 14 OcuEd tables exist;005: Knowledge Base and Publication tables are for administrators only (6 policies);005: no deletes; verification and approval only through their functions;005: guard triggers and admin-checked functions present;" ]
-expect $? "without 005, verify still runs and reports FAIL on exactly the table count and the three 005 checks" "rc=$RC $FAILED"
+[ $RC = 0 ] && [ "$FAILED" = "all 14 OcuEd tables exist;005: Knowledge Base and Publication tables are for administrators only (6 policies);005: no deletes; verification and approval only through their functions;005: guard triggers and admin-checked functions present;006: publication approval rules and reference-note rule in force (2 triggers, 7 functions);006: rule functions not callable by visitors; trigger functions not callable from the app;" ]
+expect $? "without 005 and 006, verify still runs and reports FAIL on exactly the table count and the 005 / 006 checks" "rc=$RC $FAILED"
 if "${PSQL[@]}" -f "$WORK/rb.sql" >/dev/null 2>&1; then bad "005 rollback refuses when 005 is not applied"
 else fp t2.txt; cmp -s "$WORK/t.txt" "$WORK/t2.txt"; expect $? "005 rollback refuses when 005 is not applied, and changes nothing"; fi
 
-# 8. Re-deploy, run the 005 security tests on this upgraded database, then roll back with data.
+# 8. Re-deploy, run the 005 and 006 security tests on this upgraded database, then roll back with data.
 run_file "$WORK/sql/deploy/02_ocued_deploy.sql"; fp t.txt
 cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "re-deploy after rollback gives the same result as the first deploy"
 "${PSQL[@]}" -c "update tests.state set v = 'upgrade 005' where k = 'suite'; delete from tests.results" >/dev/null
 run_file "$WORK/sql/rls_tests_005_knowledge_publication.sql"
+run_file "$WORK/sql/rls_tests_006_publication_rules.sql"
 read -r P5 F5 < <("${PSQL[@]}" -A -t -F ' ' -c "select count(*) filter (where ok), count(*) filter (where not ok) from tests.results")
 "${PSQL[@]}" -A -t -F ' ' -c "select '    ' || case when ok then 'PASS' else 'FAIL' end, name from tests.results where not ok"
-[ "$F5" = 0 ] && [ "$P5" -gt 0 ]; expect $? "005 security tests on the upgraded database with live data: $P5 passed, $F5 failed"
+[ "$F5" = 0 ] && [ "$P5" -gt 0 ]; expect $? "005 and 006 security tests on the upgraded database with live data: $P5 passed, $F5 failed"
 KP=$("${PSQL[@]}" -A -t -c "select (select count(*) from public.production_knowledge) || ' ' || (select count(*) from public.production_publications)")
 "${PSQL[@]}" -A -t -c "select md5(string_agg(t::text, '|' order by t.id)) from public.production_knowledge t" > "$WORK/k_md5.txt"
 fp withdata.txt
-RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" | tail -1); echo "    rollback: $RB"
+RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb6.sql" | tail -1); echo "    rollback 006: $RB"
+RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" | tail -1); echo "    rollback 005: $RB"
 read -r K P <<< "$KP"
 SAVED=$("${PSQL[@]}" -A -t -c "select string_agg(c.relname, ' ' order by c.relname) from pg_class c where c.relnamespace = 'ocued_backup'::regnamespace and c.relname like 'rollback005_%'")
 [ "$K" -gt 0 ] && echo "$SAVED" | grep -q 'rollback005_knowledge_'; expect $? "005 rollback with data: $K Knowledge Base row(s) copied to ocued_backup before removal" "$SAVED"
@@ -149,7 +159,7 @@ if [ "$P" -gt 0 ]; then echo "$SAVED" | grep -q 'rollback005_publications_'; exp
 [ "$("${PSQL[@]}" -A -t -c "select has_schema_privilege('anon', 'ocued_backup', 'USAGE') or has_schema_privilege('authenticated', 'ocued_backup', 'USAGE')")" = f ]
 expect $? "the saved copies are not reachable by visitors or signed-in users"
 fp t.txt
-grep -v -E "$NEW005" "$WORK/withdata.txt" > "$WORK/a.txt"; cmp -s "$WORK/a.txt" "$WORK/t.txt"
+grep -v -E "$NEW" "$WORK/withdata.txt" > "$WORK/a.txt"; cmp -s "$WORK/a.txt" "$WORK/t.txt"
 expect $? "005 rollback with data leaves every other table, row and catalogue item unchanged" "$(diff "$WORK/a.txt" "$WORK/t.txt" | head -5)"
 
 echo "RESULT upgrade_005 (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version')): $PASS passed, $FAIL failed"

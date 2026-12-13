@@ -168,7 +168,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
         const hit = rows.filter(r => visible(table, r) && match(r));
         if (table === 'production_publications' && hit.some(r => r.status === 'submitted')) return {data:null, error:{code:'42501', message:'A submitted package is frozen; start a new package for a resubmission'}};
         hit.forEach(r => Object.assign(r, upd[1]));
-        if (table === 'production_publications') hit.forEach(r => Object.assign(r, pubPrepare(r), {status:'draft', approved_at:null}));
+        // as prod_guard_publication: a content change returns the package to draft; a checklist-only change keeps a package awaiting approval
+        if (table === 'production_publications') hit.forEach(r => Object.assign(r, pubPrepare(r), Object.keys(upd[1]).join() === 'checklist' && r.status === 'ready_for_approval' ? {} : {status:'draft', approved_at:null}));
         if (table === 'production_knowledge') hit.forEach(r => Object.assign(r, {verification_status:'unverified', verification_method:null}));
         return {data: q.ops.some(o => o[0] === 'select') ? hit.map(r => ({id: r.id})) : null, error:null};
       }
@@ -1007,6 +1008,25 @@ async function load(role, hash = '', opts = {}) {
     check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Production');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
 
+    // project rename (title only; stages, versions and the student's request untouched)
+    { const pr = p.db().production_projects[0], reqTitle = JSON.stringify(p.db().thesis_requests), stagesBefore = JSON.stringify(p.db().production_stages);
+      await p.click(p.$('#prodTitleShow [data-prod-rename]'));
+      check('Rename opens an inline title form filled with the current title', p.$('#prodRenameForm').style.display === '' && p.$('#prodRenameTitle').value === pr.title);
+      p.$('#prodRenameTitle').value = '  Comparison of  NCT and GAT in relation to CCT ';
+      p.w.__confirm = false; const n0 = p.calls('production_projects', 'update').length;
+      await p.submit(p.$('#prodRenameForm')); await tick(40);
+      check('rename cancelled at confirm → nothing sent', p.calls('production_projects', 'update').length === n0 && pr.title !== 'Comparison of NCT and GAT in relation to CCT');
+      p.$('#prodRenameTitle').value = 'ab'; p.w.__confirm = true;
+      await p.submit(p.$('#prodRenameForm')); await tick(40);
+      check('a title under 3 characters is refused in the browser', p.calls('production_projects', 'update').length === n0 && /at least 3 characters/.test(p.text('#prodNotice')));
+      p.$('#prodRenameTitle').value = '  Comparison of  NCT and GAT in relation to CCT ';
+      await p.submit(p.$('#prodRenameForm')); await tick(80);
+      const up = p.calls('production_projects', 'update').slice(n0).map(c => c.ops.find(o => o[0] === 'update')[1]);
+      check('rename sends only the title (whitespace tidied) for this project', up.length === 1 && JSON.stringify(up[0]) === '{"title":"Comparison of NCT and GAT in relation to CCT"}', JSON.stringify(up));
+      check('renamed title shown; stages, versions and the student\'s request are unchanged',
+        /Comparison of NCT and GAT in relation to CCT/.test(p.text('#prodTitleShow')) && /Nothing else was changed/.test(p.text('#prodNotice'))
+        && JSON.stringify(p.db().thesis_requests) === reqTitle && JSON.stringify(p.db().production_stages) === stagesBefore && p.$('#prodStagePanel h3') && /Thesis setup/.test(p.text('#prodStagePanel h3'))); }
+
     // brief
     p.$('#prodBrief').value = 'University format: KNRUHS';
     await p.submit(p.$('#prodBriefForm'));
@@ -1210,10 +1230,25 @@ async function load(role, hash = '', opts = {}) {
     check('requirements are entered from the journal, never invented (blank by default)', p.$('#pubWordLimit').value === '' && /does not hold official requirements/.test(p.text('[data-pub-panel="journal"]')));
     await p.click(p.$('#pubJournalList [data-pub-journal]'));
     check('choosing a journal fills the target', /Glaucoma/.test(p.$('#pubJournal').value));
+    { const keepT = p.$('#pubTitle').value, keepM = p.$('#pubManuscript').value;
+      p.$('#pubTitle').value = 'Comparision between NcT and Gat with relation to cct'; p.$('#pubManuscript').value = '';
+      p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
+      const top = p.$$('#pubJournalList [data-pub-journal]').map(b => b.dataset.pubJournal)[0];
+      check('topics are detected from tonometry abbreviations in the title alone (NCT, GAT, CCT → glaucoma, cornea)',
+        /Detected topics: Glaucoma, Cornea/.test(p.text('#pubJournalList')) && /Glaucoma/.test(top), p.text('#pubJournalList').slice(0, 120));
+      p.$('#pubTitle').value = 'An unrelated title'; p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
+      check('with no recognisable terms the page says so instead of guessing', /none yet — build or write the manuscript first/.test(p.text('#pubJournalList')));
+      p.$('#pubTitle').value = keepT; p.$('#pubManuscript').value = keepM; }
+    check('journal requirements start unconfirmed, and the page says approval needs an administrator\'s confirmation',
+      !p.$('#pubReqConfirm').checked && /approval is refused until an administrator confirms/.test(p.text('#pubReqConfirmed')) && /never fills them in/.test(p.text('[data-pub-panel="journal"]')));
     p.$('#pubWordLimit').value = '3000';
+    p.$('#pubGuidelineUrl').value = 'https://journals.example.org/jog/authors';
+    p.$('#pubReqConfirm').checked = true;
     await p.click(p.$('#pubSave')); await tick(60);
     const pi = p.calls('production_publications', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1])[0];
     check('package saved with content columns only (no status or approval fields)', pi && pi.project_id === 'pj1' && !['status', 'approved_at', 'approved_by', 'validation', 'submitted_at'].some(k => k in pi) && pi.requirements.word_limit === 3000, JSON.stringify(pi && Object.keys(pi)));
+    check('the administrator\'s confirmation of the requirements is saved with the date and the author-instructions address',
+      pi.requirements.confirmed === true && /^\d{4}-\d{2}-\d{2}$/.test(pi.requirements.confirmed_on) && pi.requirements.instructions_url === 'https://journals.example.org/jog/authors' && /Confirmed by an administrator on/.test(p.text('#pubReqConfirmed')));
     check('saved package reopened as Draft', /Draft/.test(p.text('#pubStatusChip')) && p.$('#pubPackage').value !== 'new');
     p.$('#admin-publication .pub-steps [data-pub-step="refs"]').click(); await tick(20);
     check('citation check: DOI in the manuscript is a verified project reference', /Every DOI and PMID in the package is a verified reference/.test(p.text('#pubRefResult')));
@@ -1231,9 +1266,17 @@ async function load(role, hash = '', opts = {}) {
     check('sent for approval (saved first)', pk().status === 'ready_for_approval');
     await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]'));
     check('approval blocked until the submission checklist is complete', /submission checklist/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval');
+    check('approval summary says when the database does not yet check stages, reference list, checklist and requirements (before 006)',
+      /migration 006 not applied/.test(p.text('#pubApprovalInfo')));
     p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
+    p.$('[data-pub-check]').dispatchEvent(new p.w.Event('change', { bubbles: true }));
+    check('the approval summary follows the checklist as it is ticked', /12 of 12 done \(saved: /.test(p.text('#pubApprovalInfo')) || /12 of 12 done/.test(p.text('#pubApprovalInfo')));
     p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read everything';
+    const updBefore = p.calls('production_publications', 'update').length;
     await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
+    const cl = p.calls('production_publications', 'update').slice(updBefore).map(c => c.ops.find(o => o[0] === 'update')[1]);
+    check('the ticked checklist is saved before the server is asked to approve (the server checks the saved one)',
+      cl.length === 1 && Object.keys(cl[0]).join() === 'checklist' && Object.values(cl[0].checklist).every(Boolean) && Object.keys(cl[0].checklist).length === 12, JSON.stringify(cl));
     check('server refuses approval while placeholders / unverified DOIs remain', /Resolve placeholders/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval', p.text('#pubStatus'));
     p.$('#pubManuscript').value = 'Glaucoma outcomes\n\nAbstract\nPurpose: x\nMethods: y\nResults: z\nConclusions: w\n\nIntroduction\nText.\n\nResults\nMean IOP fell (doi:10.1016/j.ophtha.2020.01.001) [1].\n\nReferences\n1. Smith J. Trabeculectomy outcomes. Ophthalmology. 2020.';
     p.$('#pubLetter').value = 'Dear Editor, please consider our manuscript.';
@@ -1256,7 +1299,25 @@ async function load(role, hash = '', opts = {}) {
     p.$('#pubApprovalNotes').value = 'Submitted by Dr A on the journal portal, ID JG-123';
     await p.click(p.$('#pubApprovalActions [data-pub-status="submitted"]')); await tick(60);
     check('submitted package is frozen (fields disabled, no save)', pk().status === 'submitted' && p.$('#pubManuscript').disabled && p.$('#pubSave').disabled && /frozen/.test(p.text('#pubApprovalInfo')));
+    p.$('#pubPackage').value = 'new'; p.$('#pubPackage').dispatchEvent(new p.w.Event('change', { bubbles: true })); await tick(40);
+    check('switching package clears the previous package\'s build, citation and formatting results',
+      !p.text('#pubRefResult').trim() && !p.text('#pubFormatResult').trim() && !p.text('#pubBuildInfo').trim() && !p.$('#pubReqConfirm').checked);
     check('no errors in Knowledge Base / Publication Studio flows', !p.errors.length, p.errors.join(' | '));
+
+    // the browser and migration 006 must agree on which stages and checklist items an article type needs
+    { const sql = require('fs').readFileSync(require('path').join(__dirname, '../../supabase/migrations/20261216_006_publication_approval_rules.sql'), 'utf8');
+      const map = p.w.eval('PUB_MAP'), keys = p.w.eval('PUB_CHECKLIST').map(c => c[0]);
+      const fn = sql.slice(sql.indexOf('function public.prod_pub_required_stages'), sql.indexOf('function public.prod_pub_checklist_keys'));
+      const sqlSets = {}; for (const m2 of fn.matchAll(/when '(\w+)'\s+then array\[([^\]]*)\]/g)) sqlSets[m2[1]] = m2[2].match(/'(\w+)'/g).map(x => x.slice(1, -1)).sort().join();
+      const dflt = (fn.match(/else array\[([^\]]*)\]/) || [])[1];
+      const ok = Object.entries(map).every(([t, secs]) => (sqlSets[t] || dflt.match(/'(\w+)'/g).map(x => x.slice(1, -1)).sort().join()) === [...new Set(secs.flatMap(x => x[1]))].sort().join());
+      const sqlKeys = (sql.slice(sql.indexOf('function public.prod_pub_checklist_keys')).match(/array\[([^\]]*)\]/) || [])[1].match(/'(\w+)'/g).map(x => x.slice(1, -1));
+      check('stages each article type is built from (PUB_MAP) match prod_pub_required_stages in migration 006', ok && Object.keys(sqlSets).length >= 5, JSON.stringify(sqlSets));
+      check('submission checklist keys match prod_pub_checklist_keys in migration 006', sqlKeys.slice().sort().join() === keys.slice().sort().join(), sqlKeys.join());
+      const html = p.w.pubRulesHtml({ rules_checked_at: '2026-12-13', unapproved_stages: ['results'], reference_list: true, reference_entries: 2, unmatched_references: ['2. Unknown B. Some trial.'], requirements_confirmed: false });
+      check('after 006 the approval summary shows the server findings in plain words (stages, unmatched references, requirements)',
+        /thesis stages not approved — Results/.test(html) && /1 of 2 reference\(s\) do not match a verified project reference — 2\. Unknown B/.test(html) && /journal requirements not confirmed/.test(html) && !/migration 006 not applied/.test(html), html);
+      check('server findings are escaped', !/<img/.test(p.w.pubRulesHtml({ rules_checked_at: 'x', unapproved_stages: [], reference_list: true, reference_entries: 1, unmatched_references: ['<img src=x onerror=alert(1)>'], requirements_confirmed: true }))); }
 
     const m = await load('admin', '', { missing: ['production_publications'] });
     m.enter();

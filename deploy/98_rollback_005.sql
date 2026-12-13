@@ -13,8 +13,8 @@
 -- ocued_backup (not reachable from the website) as rollback005_knowledge_<time> and
 -- rollback005_publications_<time>.
 --
--- It REFUSES to run (and changes nothing) unless you change NO to YES below, and when
--- migration 005 is not applied.
+-- It REFUSES to run (and changes nothing) unless you change NO to YES below, when
+-- migration 005 is not applied, and while migration 006 is applied (run 97_rollback_006.sql first).
 --
 -- Where: Supabase Dashboard -> SQL Editor -> New query -> paste this whole file.
 -- Then change NO to YES on the line below and Run. One transaction: all or nothing.
@@ -36,6 +36,11 @@ begin
   if to_regclass('public.production_knowledge') is null and to_regclass('public.production_publications') is null
      and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is null then
     raise exception 'OcuEd 005 rollback: migration 005 is not applied. Nothing was changed.';
+  end if;
+  if to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is not null
+     or to_regprocedure('public.prod_pub_approval_rules()') is not null
+     or to_regprocedure('public.prod_reference_note_rule()') is not null then
+    raise exception 'OcuEd 005 rollback: migration 006 is applied and depends on 005. Run deploy/97_rollback_006.sql first. Nothing was changed.';
   end if;
 
   if to_regclass('public.production_knowledge') is not null then

@@ -1,12 +1,26 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-13 (cloud session, UI corrections round)
+**Last updated:** 2026-12-13 (cloud session, production audit after migration 005)
 **Repository:** GitHub `pbpasha/ocued-website`
 **Branch:** `feature/admin-command-centre` (`main` untouched). GitHub had `d694056` at the start of round 2.
 **Current work:** Deployment prepared and tested (incl. real browser + rollback); nothing applied to Supabase; nothing deployed.
 **Next action for the administrator:** `PROJECT_HANDOVER.md`, then `docs/DEPLOY_BROWSER.md` step 1 (browser only).
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
+
+## 0g. Production audit after migration 005 (cloud, 2026-12-13)
+
+- The administrator applied 005 (verify 23/23), saved a TEST DRAFT version (kept unapproved) and a verified
+  OHTS Knowledge Base entry (not linked to the project). Both are preserved; no production data was touched.
+- Audit found seven server-side gaps (D1–D7, `docs/MIGRATION_006.md`). New migration 006 adds rules only
+  (7 functions, 2 triggers; no table, row, policy or grant changed). **Not applied to production.**
+- Website: project Rename (title only); journal requirements need an admin confirmation and the author-
+  instructions address; the ticked checklist is saved before approval; the approval summary shows the
+  server findings and warns while 006 is not applied; topic detection knows NCT / GAT / CCT / tonometry /
+  pachymetry; switching package clears the previous package's results.
+- Deploy kit: 02 now 001–006; verify 25 checks; preflight reports 006; new `97_rollback_006.sql`; 98 refuses
+  while 006 is applied. Tests: RLS 217, upgrade_005 25, new upgrade_006 19, browser 22 + 139, phase2 328.
+- One pull request, not merged (merging deploys the site).
 
 ## 0f. Migration 005 deployment package (cloud, 2026-12-13)
 

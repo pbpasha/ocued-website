@@ -10,6 +10,7 @@ run() { local out; out="$("$@" 2>&1)"; local rc=$?; echo "$out" | grep -E '^ *FA
 run tests/rls/run_rls_tests.sh
 run tests/rls/run_rls_tests.sh --deploy-file
 run tests/rls/upgrade_005_test.sh
+run tests/rls/upgrade_006_test.sh
 run node tests/assets/assets.test.mjs
 run node tests/phase2/phase2.test.js
 run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html draft'
