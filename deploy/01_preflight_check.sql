@@ -54,6 +54,7 @@ checks(ord, status, check_name, detail) as (
            case when to_regclass('public.ocued_audit_log') is not null then '002' end,
            case when to_regclass('public.production_projects') is not null then '003' end,
            case when to_regprocedure('public.ocued_guard_profile()') is not null then '004' end,
+           case when to_regclass('public.production_publications') is not null then '005' end,
            case when to_regclass('public.thesis_messages') is null then 'none (fresh install)' end)
   union all
   select 12, case when not exists (select 1 from public.thesis_requests

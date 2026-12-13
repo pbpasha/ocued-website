@@ -11,8 +11,8 @@ const SRC = fs.readFileSync(file, 'utf8');
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
-// The seven admin pages (unchanged).
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-payments', 'admin-conferences'];
+// The admin pages: the original seven plus the Knowledge Base and Publication Studio pages.
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
 // Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Admin Home'],
@@ -23,7 +23,8 @@ const ADMIN_NAV = [
   ['admin-production', 'manual', 'Manual Production'],
   ['admin-thesis', '', 'Student Messages'],
   ['admin-production', 'review', 'Review & Approval'],
-  ['admin-production', 'refs', 'Knowledge Base'],
+  ['admin-knowledge', '', 'Knowledge Base'],
+  ['admin-publication', '', 'Publication Studio'],
   ['admin-payments', '', 'Payments'],
   ['admin-quiz', '', 'Daily Quiz'],
   ['admin-digest', '', 'Daily Digest'],
@@ -150,7 +151,7 @@ async function load(role, hash = '') {
       links.map(a => a.textContent.trim()).join(' | '));
     check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 7);
+    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 8);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
@@ -160,12 +161,13 @@ async function load(role, hash = '') {
     check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
     check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
     check('Command Centre tabs: Overview, Requests, Production, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Production,Payments,Content');
-    check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval');
+    check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval,Knowledge Base,Publication Studio');
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
       JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
-    check('only Publication Studio is still Coming soon', [...p.d.querySelectorAll('#admin-production .module-card')].filter(c => /coming soon/i.test(c.textContent)).map(c => c.querySelector('h3').lastChild.textContent).join() === 'Publication Studio');
+    check('no production module is "Coming soon" any more (Publication Studio is live)', ![...p.d.querySelectorAll('#admin-production .module-card')].some(c => /coming soon/i.test(c.textContent)));
+    check('Knowledge Base and Publication Studio are separate pages, not Thesis Production tabs', !p.d.querySelector('[data-prod-tab="refs"]') && !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page'));
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
     check('Command Centre heading unchanged', p.d.querySelector('#admin h2').textContent === 'Admin Command Centre');
     check('Submit request button removed from the header', !p.d.getElementById('topSubmitBtn'));
@@ -264,7 +266,13 @@ async function load(role, hash = '') {
           p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
           && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
           `${p.active()} / ${p.crumb()}`);
+        check(`  only #${id} is displayed (no other page visible)`, p.d.querySelectorAll('.page.active').length === 1 && p.d.querySelector('.page.active').id === id);
       }
+      p.go('admin-production');
+      p.d.querySelector('#sidebar nav a[data-page="admin-knowledge"]').click(); await tick();
+      check('Knowledge Base (the reported bug): its own page is shown and Thesis Production is hidden',
+        p.active() === 'admin-knowledge' && !p.d.getElementById('admin-production').classList.contains('active') && /Ophthalmology Knowledge Base/.test(p.d.querySelector('.page.active h2').textContent)
+        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Knowledge Base');
       check('Thesis Production submenu open on production pages', p.d.getElementById('prodNavGroup').classList.contains('open') || (p.go('admin-production'), p.d.getElementById('prodNavGroup').classList.contains('open')));
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
       // switching tabs on the open page does not reload it

@@ -23,6 +23,7 @@ const PROD_KEYS = ['setup_protocol','question_objectives','literature_review','m
 function seed() {
   return {
     production_projects: [], production_stages: [], production_versions: [], production_reviews: [], production_references: [],
+    production_knowledge: [], production_publications: [],
     ocued_audit_log: [
       // Shaped like the real records written by ocued_audit_thesis_request / ocued_audit_payment (migration 002):
       // lower-case actions, and only status / quotation stored for requests (no topic).
@@ -125,6 +126,14 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       validation: Object.assign({}, row.validation || {}, {placeholders:n, has_blocking: n > 0 || !!(row.validation && row.validation.checks_blocking)})});
     return v;
   }
+  // Emulates trigger prod_guard_publication (migration 005): server-side placeholder and DOI checks.
+  function pubPrepare(row) {
+    const text = (row.manuscript || '') + '\\n' + (row.cover_letter || '');
+    const n = (text.match(PH) || []).length;
+    const verified = (window.__db.production_references || []).filter(r => r.project_id === row.project_id && r.verification_status === 'verified').map(r => String(r.doi || '').toLowerCase());
+    const dois = [...new Set((text.match(/\\b10\\.\\d{4,9}\\/[^\\s"'<>\\]),;]+/g) || []).map(d => d.replace(/[.]+$/, '').toLowerCase()))].filter(d => !verified.includes(d));
+    return Object.assign({}, row, {status: row.status || 'draft', validation:{placeholders:n, unverified_dois:dois, unverified_pmids:[], has_blocking: n > 0 || dois.length > 0}, updated_at:new Date().toISOString()});
+  }
   function builder(table){
     const q = {table, ops:[]};
     const b = {};
@@ -149,14 +158,18 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       if (ins) {
         const list = Array.isArray(ins[1]) ? ins[1] : [ins[1]];
         for (const row of list) if (!canWrite(table, 'insert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
-        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()}, table === 'production_versions' ? prodPrepare(row) : row));
+        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()},
+          table === 'production_versions' ? prodPrepare(row) : table === 'production_publications' ? pubPrepare(row) : ['production_knowledge', 'production_references'].includes(table) ? Object.assign({}, row, {verification_status:'unverified'}) : row));
         return {data:null, error:null};
       }
       const upd = q.ops.find(o => o[0] === 'update');
       if (upd) {
         if (!canWrite(table, 'update', upd[1])) return {data:null, error:null}; // RLS: silently 0 rows
         const hit = rows.filter(r => visible(table, r) && match(r));
+        if (table === 'production_publications' && hit.some(r => r.status === 'submitted')) return {data:null, error:{code:'42501', message:'A submitted package is frozen; start a new package for a resubmission'}};
         hit.forEach(r => Object.assign(r, upd[1]));
+        if (table === 'production_publications') hit.forEach(r => Object.assign(r, pubPrepare(r), {status:'draft', approved_at:null}));
+        if (table === 'production_knowledge') hit.forEach(r => Object.assign(r, {verification_status:'unverified', verification_method:null}));
         return {data: q.ops.some(o => o[0] === 'select') ? hit.map(r => ({id: r.id})) : null, error:null};
       }
       if (q.ops.some(o => o[0] === 'delete')) {
@@ -262,6 +275,29 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
           const st = db.production_stages.find(x => x.id === args.p_stage_id);
           if (!st || !db.production_versions.some(v => v.stage_id === st.id) || !['drafting','changes_requested'].includes(st.status)) return {data:null, error:{code:'22023', message:'Only a stage with a draft can be sent for review'}};
           st.status = 'in_review'; return {data:null, error:null};
+        }
+        if (name === 'prod_kb_verify') {
+          const e = (db.production_knowledge || []).find(x => x.id === args.p_id);
+          if (!e) return {data:null, error:{code:'P0002', message:'Knowledge Base entry not found'}};
+          if (args.p_status === 'verified' && (!args.p_method || (args.p_notes || '').length < 3)) return {data:null, error:{code:'22023', message:'Record how the source was verified (method and a note)'}};
+          Object.assign(e, {verification_status:args.p_status, verification_method:args.p_method, verification_notes:args.p_notes}); return {data:null, error:null};
+        }
+        if (name === 'prod_pub_set_status') {
+          const k = (db.production_publications || []).find(x => x.id === args.p_id);
+          if (!k) return {data:null, error:{code:'P0002', message:'Publication package not found'}};
+          const next = args.p_status, val = pubPrepare(k).validation;
+          const ok = {ready_for_approval:['draft'], approved:['ready_for_approval'], submitted:['approved'], draft:['ready_for_approval','approved']}[next] || [];
+          if (!ok.includes(k.status)) return {data:null, error:{code:'22023', message:'Not allowed from ' + k.status}};
+          if (next === 'ready_for_approval' && (!k.manuscript.trim() || !k.cover_letter.trim())) return {data:null, error:{code:'22023', message:'Prepare the manuscript and the cover letter first'}};
+          if (next === 'approved') {
+            if (!args.p_attest || !args.p_notes) return {data:null, error:{code:'22023', message:'Approval requires confirming that a qualified person reviewed the whole package'}};
+            if (val.has_blocking) return {data:null, error:{code:'22023', message:'Resolve placeholders and unverified DOIs / PMIDs before approval'}};
+            k.approved_at = new Date().toISOString(); k.approval_notes = args.p_notes;
+          }
+          if (next === 'submitted') { if (!args.p_notes) return {data:null, error:{code:'22023', message:'Record where it was submitted'}}; k.submitted_at = new Date().toISOString(); k.submission_notes = args.p_notes; }
+          if (next === 'draft') k.approved_at = null;
+          k.status = next; k.validation = val;
+          return {data:next, error:null};
         }
         if (name === 'prod_verify_reference') {
           const ref = db.production_references.find(x => x.id === args.p_reference_id);
@@ -380,7 +416,15 @@ async function load(role, hash = '', opts = {}) {
     check('"Open progress & messages" opens Update Thesis', p.active() === 'admin-thesis' && p.w.location.hash === '#admin-thesis');
     check('request preselected', p.$('#atRequest').value === 'r1', p.$('#atRequest').value);
     check('workspace visible with summary', p.$('#atWorkspace').style.display === '' && /Asha Rao/.test(p.text('#atSummary')));
-    check('admin sees published AND draft updates', p.$$('#atUpdates .item').length === 2 && /Draft/.test(p.text('#atUpdates')) && /Published/.test(p.text('#atUpdates')));
+    check('student-visible updates and internal notes are listed separately',
+      p.$$('#atUpdatesVisible .item').length === 1 && /Synopsis approved/.test(p.text('#atUpdatesVisible')) && /Visible to student/.test(p.text('#atUpdatesVisible'))
+      && p.$$('#atUpdatesInternal .item').length === 1 && /INTERNAL draft note/.test(p.text('#atUpdatesInternal')) && /Internal note/.test(p.text('#atUpdatesInternal')),
+      p.text('#atUpdatesVisible') + ' || ' + p.text('#atUpdatesInternal'));
+    check('section counts shown (1 visible, 1 internal, 2 messages of which 1 new)', p.text('#atCountVisible') === '1' && p.text('#atCountInternal') === '1' && p.text('#atCountMessages') === '2 · 1 new', p.text('#atCountMessages'));
+    check('unread student message marked New in the history, with timestamps', p.$$('#atThread .bubble.unread').length === 1 && /New/.test(p.text('#atThread .bubble.unread .new-tag')) && p.$$('#atThread .bubble small').every(x => /20\d\d|:/.test(x.textContent)));
+    check('only one section is shown at a time (messages first)', p.$('#atWorkspace').dataset.atTab === 'messages');
+    await p.click(p.$('#atWorkspace .seg [data-at-tab="internal"]'));
+    check('Internal notes tab selects the internal visibility for new notes', p.$('#atWorkspace').dataset.atTab === 'internal' && p.$('#atUpdateForm').elements.visibility.value === 'internal' && /internal note/i.test(p.text('#atUpdateSubmit')));
     check('thread shows both sides', p.$$('#atThread .bubble.student').length === 1 && p.$$('#atThread .bubble.admin').length === 1);
     const markRead = p.calls('thesis_messages', 'update').find(c => c.ops.find(o => o[0] === 'update')[1].admin_read === true);
     check('opening the thread marks student messages read', !!markRead && p.db().thesis_messages.find(m => m.id === 'm1').admin_read === true && p.db().thesis_messages.find(m => m.id === 'm3').admin_read === false);
@@ -399,21 +443,31 @@ async function load(role, hash = '', opts = {}) {
     const row = ins && ins.ops.find(o => o[0] === 'insert')[1];
     check('valid update inserted as internal draft by default', row && row.request_id === 'r1' && row.progress === 55 && row.stage === 'analysis' && row.visible_to_student === false && row.title === 'Data analysis started',
       JSON.stringify(row));
-    check('draft confirmation shown', /internal draft/.test(p.text('#atUpdateStatus')));
-    check('list refreshed (3 updates)', p.$$('#atUpdates .item').length === 3);
+    check('internal-note confirmation shown', /Internal note saved/.test(p.text('#atUpdateStatus')));
+    check('list refreshed (2 internal notes, 1 visible update)', p.$$('#atUpdatesInternal .item').length === 2 && p.$$('#atUpdatesVisible .item').length === 1);
     check('form cleared after save', f.elements.title.value === '');
 
     const newId = p.db().thesis_updates.find(u => u.title === 'Data analysis started').id;
-    await p.click(p.$(`#atUpdates [data-upd-toggle="${newId}"]`));
+    await p.click(p.$(`#atWorkspace [data-upd-toggle="${newId}"]`));
     check('Publish sets visible_to_student = true', p.db().thesis_updates.find(u => u.id === newId).visible_to_student === true && /published to the student/.test(p.text('#atUpdateStatus')));
-    await p.click(p.$(`#atUpdates [data-upd-toggle="${newId}"]`));
+    await p.click(p.$(`#atWorkspace [data-upd-toggle="${newId}"]`));
     check('Unpublish hides it again', p.db().thesis_updates.find(u => u.id === newId).visible_to_student === false);
     p.w.__confirm = false;
-    await p.click(p.$(`#atUpdates [data-upd-delete="${newId}"]`));
+    await p.click(p.$(`#atWorkspace [data-upd-delete="${newId}"]`));
     check('Delete cancelled at confirm → nothing deleted', p.db().thesis_updates.some(u => u.id === newId));
     p.w.__confirm = true;
-    await p.click(p.$(`#atUpdates [data-upd-delete="${newId}"]`));
-    check('Delete confirmed → removed', !p.db().thesis_updates.some(u => u.id === newId) && p.$$('#atUpdates .item').length === 2);
+    await p.click(p.$(`#atWorkspace [data-upd-delete="${newId}"]`));
+    check('Delete confirmed → removed', !p.db().thesis_updates.some(u => u.id === newId) && p.$$('#atUpdatesInternal .item, #atUpdatesVisible .item').length === 2);
+    await p.click(p.$('#atWorkspace .seg [data-at-tab="visible"]'));
+    f.elements.title.value = 'Analysis complete'; f.elements.progress.value = '70';
+    p.w.__confirm = false;
+    await p.submit(f);
+    check('publishing a student-visible update asks first (cancel → nothing saved)', !p.db().thesis_updates.some(u => u.title === 'Analysis complete'));
+    p.w.__confirm = true;
+    await p.submit(f);
+    check('Student-visible tab publishes the update to the student', p.db().thesis_updates.some(u => u.title === 'Analysis complete' && u.visible_to_student === true) && /published to the student/.test(p.text('#atUpdateStatus')));
+    p.db().thesis_updates = p.db().thesis_updates.filter(u => u.title !== 'Analysis complete');
+    await p.click(p.$('#atWorkspace .seg [data-at-tab="messages"]'));
 
     const mf = p.$('#atMessageForm');
     mf.elements.body.value = 'Please share your data sheet.';
@@ -943,7 +997,14 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(p.$('#prodStartForm')); await tick(80);
     check('start calls prod_create_project(r1)', p.w.__calls.some(c => c.rpc === 'prod_create_project' && c.args.p_request_id === 'r1'));
     check('project listed with 0/8 approved', /0\/8 stages approved/.test(p.text('#prodProjects')));
-    check('eight stage buttons in order', p.$$('#prodWorkspace [data-prod-stage]').length === 8 && /^1\. Thesis setup/.test(p.$$('#prodWorkspace [data-prod-stage]')[0].textContent.trim()));
+    check('eight stage buttons in order', p.$$('#prodWorkspace [data-prod-stage]').length === 8 && /^Thesis setup/.test(p.$$('#prodWorkspace [data-prod-stage]')[0].title) && p.$$('#prodWorkspace .prod-step .n').map(x => x.textContent).join('') === '12345678');
+    check('with a project open, the project list collapses into the project header', p.$('#admin-production').classList.contains('project-open') && !!p.$('#prodProjectSwitch'));
+    check('one stage editor at a time (projects tab opens Manual edit)', p.$('#prodStagePanel').dataset.mode === 'manual');
+    await p.click(p.$('#prodStagePanel [data-prod-mode="ai"]'));
+    check('AI draft mode: sidebar and tabs follow (AI Production Studio highlighted)', p.$('#prodStagePanel').dataset.mode === 'ai' && p.$('#admin-production').dataset.prodTab === 'ai'
+      && p.$('#sidebar a.active')?.textContent.trim() === 'AI Production Studio' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
+    p.$('#sidebar nav a[data-prod-tab="manual"]').click(); await tick(60);
+    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Production');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
 
     // brief
@@ -961,31 +1022,47 @@ async function load(role, hash = '', opts = {}) {
 
     // approval rules
     const rf = () => p.$('#prodStagePanel form.prod-review-form');
-    rf().elements.decision.value = 'approved';
-    await p.submit(rf());
+    const decide = async d => { await p.click(rf().querySelector(`[data-prod-decision="${d}"]`)); };
+    check('review shows clear Approve and Request revision actions', !!rf().querySelector('[data-prod-decision="approved"]') && !!rf().querySelector('[data-prod-decision="changes_requested"]') && /Approve version 1/.test(rf().textContent) && /Request revision/.test(rf().textContent));
+    await decide('approved');
     check('approval without attestation blocked in the browser', /qualified person/.test(p.text('#prodStageStatus')) && !p.w.__calls.some(c => c.rpc === 'prod_review_version'));
-    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
-    await p.submit(rf());
+    rf().elements.attest.checked = true;
+    await decide('approved');
     check('server refuses approval while placeholders remain', /Resolve placeholders/.test(p.text('#prodStageStatus')) && p.db().production_stages[0].status === 'drafting', p.text('#prodStageStatus'));
-    rf().elements.decision.value = 'changes_requested';
-    await p.submit(rf());
-    check('changes requested needs notes', /Describe the changes needed/.test(p.text('#prodStageStatus')));
-    rf().elements.decision.value = 'changes_requested'; rf().elements.notes.value = 'Add the citation';
-    await p.submit(rf()); await tick(80);
+    await decide('changes_requested');
+    check('request revision needs notes', /Describe the revision needed/.test(p.text('#prodStageStatus')));
+    rf().elements.notes.value = 'Add the citation';
+    await decide('changes_requested'); await tick(80);
     check('changes requested recorded', p.db().production_stages[0].status === 'changes_requested' && /Changes requested/.test(p.text('#prodStagePanel')));
 
     p.$('#prodManualContent').value = 'Background with the verified source cited (Smith 2020).';
     await p.submit(p.$('#prodManualForm')); await tick(80);
     check('second version numbered by server (v2)', p.db().production_versions.some(v => v.version_no === 2) && /Version 2/.test(p.text('#prodStagePanel')));
+    check('unsaved manual draft is kept when switching stage and back', await (async () => {
+      p.$('#prodManualContent').value = 'Work in progress'; p.$('#prodManualContent').dispatchEvent(new p.w.Event('input', { bubbles: true }));
+      await p.click(p.$$('#prodWorkspace [data-prod-stage]')[2]); await tick(40);
+      const other = p.$('#prodManualContent').value;
+      await p.click(p.$$('#prodWorkspace [data-prod-stage]')[0]); await tick(40);
+      const back = p.$('#prodManualContent').value;
+      p.$('#prodManualContent').value = 'Background with the verified source cited (Smith 2020).'; p.$('#prodManualContent').dispatchEvent(new p.w.Event('input', { bubbles: true }));
+      return other === '' && back === 'Work in progress' && /Unsaved changes kept/.test(p.text('#prodStagePanel [data-mode-panel="manual"]'));
+    })());
+    check('version history keeps both versions', p.$$('#prodStagePanel [data-mode-panel="history"] .prod-version').length === 2);
     await p.click(p.$('#prodStagePanel [data-prod-submit-review]')); await tick(60);
     check('sent for review', p.db().production_stages[0].status === 'in_review');
+    p.$('#sidebar nav a[data-prod-tab="review"]').click(); await tick(60);
+    check('Review & Approval shows the stage as pending review', /Pending review/.test(p.text('#prodStagePanel [data-mode-panel="review"]')) && p.$('#prodStagePanel').dataset.mode === 'review');
+    await p.click(p.$('#prodWorkspace [data-prod-close]'));
+    check('pending-review queue lists the stage across projects', p.$$('#prodReviewQueue [data-prod-review-open]').length === 1 && /Thesis setup/.test(p.text('#prodReviewQueue')));
+    await p.click(p.$('#prodReviewQueue [data-prod-review-open]')); await tick(60);
+    check('queue opens the stage straight in Review', p.$('#prodStagePanel')?.dataset.mode === 'review' && !!rf());
     p.w.__confirm = false;
-    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
-    await p.submit(rf());
+    rf().elements.attest.checked = true;
+    await decide('approved');
     check('approval cancelled at confirm → no RPC approval', p.db().production_stages[0].status === 'in_review');
     p.w.__confirm = true;
-    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
-    await p.submit(rf()); await tick(80);
+    rf().elements.attest.checked = true;
+    await decide('approved'); await tick(80);
     const rv = p.w.__calls.filter(c => c.rpc === 'prod_review_version').pop();
     check('approve calls prod_review_version with attestation', rv && rv.args.p_decision === 'approved' && rv.args.p_attest === true);
     check('stage approved and shown', p.db().production_stages[0].status === 'approved' && /1\/8 stages approved/.test(p.text('#prodProjects')));
@@ -1001,8 +1078,9 @@ async function load(role, hash = '', opts = {}) {
     const fc = p.w.__calls.find(c => c.fn === 'thesis-ai-draft');
     check('AI draft calls thesis-ai-draft with stage id and instructions only', fc && fc.body.stage_id === 'st2' && fc.body.instructions === 'Use PICO' && fc.body.reopen === false && Object.keys(fc.body).length === 3, JSON.stringify(fc && fc.body));
     check('AI version shown as unapproved AI-assisted draft', /AI-assisted \(claude-opus-5-5\)/.test(p.text('#prodStagePanel')) && /unapproved/.test(p.text('#prodStageStatus')));
-    rf().elements.decision.value = 'approved'; rf().elements.attest.checked = true;
-    await p.submit(rf());
+    await p.click(p.$('#prodStagePanel [data-prod-mode="review"]'));
+    rf().elements.attest.checked = true;
+    await decide('approved');
     check('AI draft approval needs review notes', /Record what you checked/.test(p.text('#prodStageStatus')));
     p.w.__fnError = 'ANTHROPIC_API_KEY is not set';
     await p.submit(p.$('#prodAiForm')); await tick(80);
@@ -1025,16 +1103,201 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(p.$('#prodRefForm')); await tick(80);
     const ri = p.calls('production_references', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1])[0];
     check('reference inserted unverified, DOI normalised', ri && ri.doi === '10.1016/j.ophtha.2020.01.001' && !('verification_status' in ri), JSON.stringify(ri));
-    p.w.__prompt = 'x';
-    await p.click(p.$('#prodRefsPanel [data-prod-ref-status="verified"]'));
-    check('verification requires a note on how it was checked', !p.w.__calls.some(c => c.rpc === 'prod_verify_reference'));
-    p.w.__prompt = 'Checked on PubMed';
-    await p.click(p.$('#prodRefsPanel [data-prod-ref-status="verified"]')); await tick(80);
-    check('verify calls prod_verify_reference', p.w.__calls.some(c => c.rpc === 'prod_verify_reference' && c.args.p_status === 'verified' && c.args.p_notes === 'Checked on PubMed') && /verified/.test(p.text('#prodRefsPanel')));
+    const refsPanel = () => p.$('#prodStagePanel [data-mode-panel="refs"]');
+    check('adding a citation does not verify it (listed under Awaiting verification)', /Awaiting verification \(1\)/.test(refsPanel().textContent) && /Verified — given to the AI \(0\)/.test(refsPanel().textContent));
+    await p.click(refsPanel().querySelector('[data-ref-verify-open]'));
+    const vf = () => p.$('#prodStagePanel .verify-form');
+    vf().elements.notes.value = 'Checked on PubMed';
+    await p.click(vf().querySelector('[data-verify-action="verified"]'));
+    check('verification needs the source checked against', /Choose the source/.test(p.text('#prodRefStatus')) && !p.w.__calls.some(c => c.rpc === 'prod_verify_reference'));
+    vf().elements.method.value = 'pubmed';
+    await p.click(vf().querySelector('[data-verify-action="verified"]'));
+    check('verification needs the confirmation box', /Tick the box/.test(p.text('#prodRefStatus')) && !p.w.__calls.some(c => c.rpc === 'prod_verify_reference'));
+    vf().elements.confirm.checked = true;
+    await p.click(vf().querySelector('[data-verify-action="verified"]')); await tick(80);
+    check('verify calls prod_verify_reference with the method and note', p.w.__calls.some(c => c.rpc === 'prod_verify_reference' && c.args.p_status === 'verified' && c.args.p_notes === 'PubMed record: Checked on PubMed') && /Verified — given to the AI \(1\)/.test(refsPanel().textContent));
+    check('AI panel states that only verified references are sent', /1 verified reference\(s\)/.test(p.text('#prodStagePanel [data-mode-panel="ai"]')) && /Unverified citations are never sent/.test(p.text('#prodStagePanel [data-mode-panel="ai"]')));
 
     p.w.__authCb('SIGNED_OUT', null); await tick(80);
     check('sign-out clears production workspace', !p.text('#prodWorkspace') && !p.text('#prodProjects') && !p.$$('#prodStartRequest option').filter(o => o.value).length);
     check('no page errors in production flow', !p.errors.length, p.errors.join(' | '));
+  }
+
+  console.log('\n[Knowledge Base: separate page, search, verification separate from adding]');
+  {
+    const st = await load('student');
+    st.enter();
+    await st.go('admin-knowledge'); await st.go('admin-publication');
+    check('student cannot open the Knowledge Base or Publication Studio', st.active() === 'home' && !st.w.__calls.some(c => (c.table || '').startsWith('production_') || (c.rpc || '').startsWith('prod_')));
+
+    const p = await load('admin');
+    p.enter();
+    const db = p.db();
+    db.production_projects.push({id:'pj1', request_id:'r1', title:'Glaucoma outcomes after trabeculectomy', status:'active', created_at:'2026-12-08T10:00:00Z'});
+    db.production_references.push({id:'ref1', project_id:'pj1', citation:'Smith J. Trabeculectomy outcomes in glaucoma. Ophthalmology. 2020.', doi:'10.1016/j.ophtha.2020.01.001', pmid:null, url:null, verification_status:'verified', verification_notes:'PubMed record: ok', created_at:'2026-12-08T10:00:00Z'},
+      {id:'ref2', project_id:'pj1', citation:'Lee K. Keratoconus cross-linking. Cornea. 2019.', doi:null, pmid:'12345678', url:null, verification_status:'unverified', created_at:'2026-12-08T11:00:00Z'});
+    await p.clickNav('admin-knowledge');
+    check('sidebar Knowledge Base opens its own page (not Thesis Production)', p.active() === 'admin-knowledge' && p.w.location.hash === '#admin-knowledge');
+    check('Knowledge Base highlighted, nothing else', p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Knowledge Base');
+    check('verified project reference is searchable; unverified hidden by the default filter', /Trabeculectomy outcomes/.test(p.text('#kbResults')) && !/Keratoconus/.test(p.text('#kbResults')));
+    p.$('#kbStatus').value = ''; p.$('#kbQuery').value = 'keratoconus';
+    p.$('#kbQuery').dispatchEvent(new p.w.Event('input', { bubbles: true })); await tick(20);
+    check('search filters by every word, across statuses', /Keratoconus/.test(p.text('#kbResults')) && !/Trabeculectomy/.test(p.text('#kbResults')) && /1 of 2/.test(p.text('#kbCount')));
+    check('subspecialty recognised from the citation (Cornea)', /Cornea & external eye/.test(p.text('#kbResults')));
+    check('verification queue counts the unverified reference', p.text('#kbQueueCount') === '1');
+
+    p.$('#admin-knowledge .tabbar [data-kb-tab="add"]').click(); await tick(20);
+    check('Add entry tab shows only the form', p.$('#admin-knowledge').dataset.kbTab === 'add');
+    const f = p.$('#kbEntryForm');
+    f.elements.title.value = 'Target IOP in POAG'; f.elements.subspecialty.value = 'glaucoma'; f.elements.body.value = 'Lower IOP slows progression <b>x</b>.';
+    f.elements.citation.value = 'Example A. Trial. Ophthalmology. 2002.'; f.elements.doi.value = 'bad-doi';
+    await p.submit(f);
+    check('invalid DOI refused before saving', /DOI should look like/.test(p.text('#kbEntryStatus')) && !p.calls('production_knowledge', 'insert').length);
+    f.elements.doi.value = ''; f.elements.tags.value = 'IOP, glaucoma, iop';
+    await p.submit(f);
+    const ki = p.calls('production_knowledge', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1])[0];
+    check('entry saved without any verification field (server keeps it unverified)', ki && !Object.keys(ki).some(k => k.startsWith('verif')) && JSON.stringify(ki.tags) === '["iop","glaucoma"]', JSON.stringify(ki));
+    check('new entry waits in the verification queue', p.text('#kbQueueCount') === '2' && /Target IOP in POAG/.test(p.text('#kbQueue')) && !p.$('#kbQueue b'));
+    p.$('#admin-knowledge .tabbar [data-kb-tab="verify"]').click(); await tick(20);
+    const card = p.$$('#kbQueue .kb-item').find(x => /Target IOP/.test(x.textContent));
+    await p.click(card.querySelector('[data-ref-verify-open]'));
+    const vf = p.$('#kbQueue .verify-form');
+    vf.elements.method.value = 'pubmed'; vf.elements.notes.value = 'Abstract matches'; vf.elements.confirm.checked = true;
+    await p.click(vf.querySelector('[data-verify-action="verified"]')); await tick(60);
+    const kv = p.w.__calls.find(c => c.rpc === 'prod_kb_verify');
+    check('entry verified through prod_kb_verify with method and note', kv && kv.args.p_status === 'verified' && kv.args.p_method === 'pubmed' && kv.args.p_notes === 'Abstract matches' && p.text('#kbQueueCount') === '1');
+    p.$('#admin-knowledge .tabbar [data-kb-tab="search"]').click();
+    p.$('#kbStatus').value = 'verified'; p.$('#kbQuery').value = 'iop';
+    p.$('#kbQuery').dispatchEvent(new p.w.Event('input', { bubbles: true })); await tick(20);
+    const entryCard = p.$$('#kbResults .kb-item').find(x => /Target IOP/.test(x.textContent));
+    check('verified entry offers "Add to project references"', !!entryCard && !!entryCard.querySelector('[data-kb-to-project]'));
+    await p.click(entryCard.querySelector('[data-kb-to-project]')); await tick(60);
+    const pr = p.calls('production_references', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1]).pop();
+    check('adding to a project creates an UNVERIFIED project reference (verified again per project)', pr && pr.project_id === 'pj1' && !('verification_status' in pr) && /unverified reference/.test(p.text('#kbNotice')));
+
+    const m = await load('admin', '', { missing: ['production_knowledge'] });
+    m.enter();
+    await m.clickNav('admin-knowledge');
+    check('without migration 005: clear notice, entries disabled, references still searchable', /migration 005/.test(m.text('#kbNotice')) && m.$('#kbSave').disabled && !m.errors.length);
+  }
+
+  console.log('\n[Publication Studio: approved content only, reference checks, human approval]');
+  {
+    const p = await load('admin');
+    p.enter();
+    const db = p.db();
+    db.production_projects.push({id:'pj1', request_id:'r1', title:'Glaucoma outcomes after trabeculectomy', status:'active', created_at:'2026-12-08T10:00:00Z'});
+    ['setup_protocol','question_objectives','literature_review','methodology','sample_size_statistics','results','discussion_conclusion','final_compilation'].forEach((k, i) =>
+      db.production_stages.push({id:'ps' + i, project_id:'pj1', stage_key:k, position:i + 1, status: k === 'methodology' || k === 'results' ? 'approved' : 'drafting', inputs:{}, approved_version_id: k === 'methodology' ? 'pv1' : k === 'results' ? 'pv2' : null}));
+    db.production_versions.push({id:'pv1', stage_id:'ps3', version_no:1, source:'manual', content:'Prospective study of 60 eyes with glaucoma after trabeculectomy.', validation:{}},
+      {id:'pv2', stage_id:'ps5', version_no:2, source:'manual', content:'Mean IOP fell from 28 to 14 mmHg (doi:10.1016/j.ophtha.2020.01.001).', validation:{}},
+      {id:'pv3', stage_id:'ps6', version_no:1, source:'manual', content:'UNAPPROVED discussion text', validation:{}});
+    db.production_references.push({id:'ref1', project_id:'pj1', citation:'Smith J. Trabeculectomy outcomes. Ophthalmology. 2020.', doi:'10.1016/j.ophtha.2020.01.001', verification_status:'verified', created_at:'2026-12-08T10:00:00Z'});
+    await p.clickNav('admin-publication');
+    check('Publication Studio is its own admin page, highlighted in the sidebar', p.active() === 'admin-publication' && p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Publication Studio');
+    check('project listed with its approved-stage count', /2\/8 stages approved/.test(p.text('#pubProject')));
+    p.$('#pubProject').value = 'pj1'; p.$('#pubProject').dispatchEvent(new p.w.Event('change', { bubbles: true })); await tick(80);
+    check('new package opened for the project', p.$('#pubWorkspace').style.display === '' && p.$('#pubPackage').value === 'new' && p.$('#pubTitle').value === 'Glaucoma outcomes after trabeculectomy');
+    check('one step shown at a time (Manuscript)', p.$('#admin-publication').dataset.pubStep === 'manuscript');
+    await p.click(p.$('#pubBuild')); await tick(60);
+    const ms = p.$('#pubManuscript').value;
+    check('manuscript built only from APPROVED stage versions', /Prospective study of 60 eyes/.test(ms) && /Mean IOP fell/.test(ms) && !/UNAPPROVED/.test(ms), ms.slice(0, 200));
+    check('missing (unapproved) sections become blocking [data needed] markers', /Discussion\n\[data needed: Discussion and conclusion \(not approved yet\)\]/.test(ms));
+    check('reference list uses verified references only', /References\n1\. Smith J\. Trabeculectomy outcomes/.test(ms));
+    p.$('#admin-publication .pub-steps [data-pub-step="journal"]').click(); await tick(20);
+    const first = p.$$('#pubJournalList [data-pub-journal]').map(b => b.dataset.pubJournal);
+    check('journal matching ranks glaucoma journals first', /Glaucoma/.test(first[0]) && first.length === 8, first.slice(0, 3).join(' | '));
+    check('requirements are entered from the journal, never invented (blank by default)', p.$('#pubWordLimit').value === '' && /does not hold official requirements/.test(p.text('[data-pub-panel="journal"]')));
+    await p.click(p.$('#pubJournalList [data-pub-journal]'));
+    check('choosing a journal fills the target', /Glaucoma/.test(p.$('#pubJournal').value));
+    p.$('#pubWordLimit').value = '3000';
+    await p.click(p.$('#pubSave')); await tick(60);
+    const pi = p.calls('production_publications', 'insert').map(c => c.ops.find(o => o[0] === 'insert')[1])[0];
+    check('package saved with content columns only (no status or approval fields)', pi && pi.project_id === 'pj1' && !['status', 'approved_at', 'approved_by', 'validation', 'submitted_at'].some(k => k in pi) && pi.requirements.word_limit === 3000, JSON.stringify(pi && Object.keys(pi)));
+    check('saved package reopened as Draft', /Draft/.test(p.text('#pubStatusChip')) && p.$('#pubPackage').value !== 'new');
+    p.$('#admin-publication .pub-steps [data-pub-step="refs"]').click(); await tick(20);
+    check('citation check: DOI in the manuscript is a verified project reference', /Every DOI and PMID in the package is a verified reference/.test(p.text('#pubRefResult')));
+    p.$('#pubManuscript').value += '\nAlso see doi:10.9999/fake.1';
+    await p.click(p.$('#pubRefCheck'));
+    check('citation check flags a DOI that is not verified', /1 identifier\(s\) are not verified/.test(p.text('#pubRefResult')) && /not in project references/.test(p.text('#pubRefResult')));
+    p.$('#admin-publication .pub-steps [data-pub-step="format"]').click(); await tick(20);
+    check('formatting checks report placeholders and the word limit', /placeholder\(s\)/.test(p.text('#pubFormatResult')) && /limit 3000/.test(p.text('#pubFormatResult')));
+    p.$('#admin-publication .pub-steps [data-pub-step="submission"]').click(); await tick(20);
+    await p.click(p.$('#pubLetterDraft'));
+    check('cover letter drafted with journal and title, and [data needed] for author facts', /Glaucoma/.test(p.$('#pubLetter').value) && /“Glaucoma outcomes after trabeculectomy”/.test(p.$('#pubLetter').value) && /\[data needed: ethics committee/.test(p.$('#pubLetter').value));
+    p.$('#admin-publication .pub-steps [data-pub-step="approval"]').click(); await tick(20);
+    await p.click(p.$('#pubApprovalActions [data-pub-status="ready_for_approval"]')); await tick(60);
+    const pk = () => p.db().production_publications[0];
+    check('sent for approval (saved first)', pk().status === 'ready_for_approval');
+    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]'));
+    check('approval blocked until the submission checklist is complete', /submission checklist/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval');
+    p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
+    p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read everything';
+    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
+    check('server refuses approval while placeholders / unverified DOIs remain', /Resolve placeholders/.test(p.text('#pubStatus')) && pk().status === 'ready_for_approval', p.text('#pubStatus'));
+    p.$('#pubManuscript').value = 'Glaucoma outcomes\n\nAbstract\nPurpose: x\nMethods: y\nResults: z\nConclusions: w\n\nIntroduction\nText.\n\nResults\nMean IOP fell (doi:10.1016/j.ophtha.2020.01.001) [1].\n\nReferences\n1. Smith J. Trabeculectomy outcomes. Ophthalmology. 2020.';
+    p.$('#pubLetter').value = 'Dear Editor, please consider our manuscript.';
+    await p.click(p.$('#pubSave')); await tick(60);
+    check('editing returns the package to draft (approval needed again)', pk().status === 'draft' && /needs approval again/.test(p.text('#pubStatus')));
+    await p.click(p.$('#pubApprovalActions [data-pub-status="ready_for_approval"]')); await tick(60);
+    p.$$('[data-pub-check]').forEach(c => { c.checked = true; });
+    p.$('#pubAttest').checked = true; p.$('#pubApprovalNotes').value = 'Read the whole package and checked the reference';
+    p.w.__confirm = false;
+    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(40);
+    check('approval cancelled at confirm → nothing changed', pk().status === 'ready_for_approval');
+    p.w.__confirm = true;
+    await p.click(p.$('#pubApprovalActions [data-pub-status="approved"]')); await tick(60);
+    const ap = p.w.__calls.filter(c => c.rpc === 'prod_pub_set_status').pop();
+    check('approval goes through prod_pub_set_status with attestation and notes', pk().status === 'approved' && ap.args.p_attest === true && /checked the reference/.test(ap.args.p_notes));
+    check('after approval the only forward action is recording a human submission', p.$$('#pubApprovalActions [data-pub-status]').map(b => b.dataset.pubStatus).join(',') === 'submitted,draft' && !p.w.__calls.some(c => c.fn && c.fn !== 'thesis-ai-draft'));
+    p.$('#pubApprovalNotes').value = '';
+    await p.click(p.$('#pubApprovalActions [data-pub-status="submitted"]'));
+    check('recording a submission needs the manuscript ID / where it was submitted', /Record where/.test(p.text('#pubStatus')) && pk().status === 'approved');
+    p.$('#pubApprovalNotes').value = 'Submitted by Dr A on the journal portal, ID JG-123';
+    await p.click(p.$('#pubApprovalActions [data-pub-status="submitted"]')); await tick(60);
+    check('submitted package is frozen (fields disabled, no save)', pk().status === 'submitted' && p.$('#pubManuscript').disabled && p.$('#pubSave').disabled && /frozen/.test(p.text('#pubApprovalInfo')));
+    check('no errors in Knowledge Base / Publication Studio flows', !p.errors.length, p.errors.join(' | '));
+
+    const m = await load('admin', '', { missing: ['production_publications'] });
+    m.enter();
+    await m.clickNav('admin-publication');
+    check('without migration 005: clear notice; nothing can be saved', /migration 005/.test(m.text('#pubNotice')) && !m.errors.length);
+  }
+
+  console.log('\n[Rejected requests never enter production; mobile sidebar close; Thesis tab promo]');
+  {
+    const p = await load('admin');
+    p.enter();
+    p.db().thesis_requests.find(r => r.id === 'r2').status = 'rejected';
+    await p.clickNav('admin-production');
+    p.$('#sidebar nav a[data-prod-tab="projects"]').click(); await tick(60);
+    const opts = p.$$('#prodStartRequest option').map(o => o.value).filter(Boolean);
+    check('rejected request is not offered for production', !opts.includes('r2'));
+    p.$('#prodStartRequest').insertAdjacentHTML('beforeend', '<option value="r2">forged</option>');
+    p.$('#prodStartRequest').value = 'r2';
+    await p.submit(p.$('#prodStartForm'));
+    check('forged selection of a rejected request refused without calling the server', !p.w.__calls.some(c => c.rpc === 'prod_create_project') && /Rejected requests never can/.test(p.text('#prodNotice')));
+    await p.click(p.$('#menuToggle'));
+    check('menu opens', p.$('#sidebar').classList.contains('open'));
+    await p.click(p.$('#sidebarClose'));
+    check('sidebar has a visible Close control that closes it', !p.$('#sidebar').classList.contains('open') && /Close/.test(p.text('#sidebarClose')));
+    await p.clickNav('admin-thesis');
+    p.$('#atRequest').value = 'r2'; p.$('#atRequest').dispatchEvent(new p.w.Event('change', { bubbles: true })); await tick(80);
+    check('Student Messages states that a rejected request cannot enter production', /cannot enter Thesis Production/.test(p.text('#atSummary')));
+
+    const s2 = await load('student');
+    s2.enter();
+    check('student home no longer carries the Thesis & research support promo', !s2.$('#home .home-services') && !!s2.$('#home .welcome-card') && !!s2.$('#home .tiles'));
+    check('the promo is in the Thesis tab', /Thesis & research support/.test(s2.text('#submit .thesis-support')));
+  }
+
+  console.log('\n[Form handlers survive inputs that shadow form properties]');
+  {
+    // A control named "id" replaces form.id in real browsers (jsdom does not emulate this), so a
+    // handler that compares e.target.id never matches. The real-browser suite covers the KB form too.
+    const forms = [...SRC.matchAll(/<form[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/form>/g)].filter(m => /name="id"/.test(m[2])).map(m => m[1]);
+    const bad = forms.filter(id => new RegExp(`\\.id\\s*===\\s*'${id}'`).test(SRC));
+    check('no submit handler identifies a form with a control named "id" by its id property', forms.length > 0 && !bad.length, 'forms ' + forms.join(',') + ' bad ' + bad.join(','));
   }
 
   console.log('\n[Supabase library integrity]');

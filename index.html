@@ -302,13 +302,10 @@ body.role-admin .main{margin-left:248px}
 #admin-production .prod-dash,#admin-production .prod-list,#admin-production #prodWorkspace,.prod-help span{display:none}
 #admin-production[data-prod-tab=dashboard] .prod-dash{display:block}
 #admin-production:not([data-prod-tab=dashboard]) .prod-list,#admin-production:not([data-prod-tab=dashboard]) #prodWorkspace{display:block}
-#admin-production[data-prod-tab=projects] .prod-help [data-for=projects],#admin-production[data-prod-tab=ai] .prod-help [data-for=ai],#admin-production[data-prod-tab=manual] .prod-help [data-for=manual],#admin-production[data-prod-tab=review] .prod-help [data-for=review],#admin-production[data-prod-tab=refs] .prod-help [data-for=refs]{display:inline}
+#admin-production[data-prod-tab=projects] .prod-help [data-for=projects],#admin-production[data-prod-tab=ai] .prod-help [data-for=ai],#admin-production[data-prod-tab=manual] .prod-help [data-for=manual],#admin-production[data-prod-tab=review] .prod-help [data-for=review]{display:inline}
 #admin-production:not([data-prod-tab=projects]) #prodStartForm{display:none}
-#admin-production[data-prod-tab=ai] #prodManualForm,#admin-production[data-prod-tab=ai] .prod-review-form,#admin-production[data-prod-tab=ai] #prodRefsPanel,
-#admin-production[data-prod-tab=manual] #prodAiForm,#admin-production[data-prod-tab=manual] .prod-review-form,#admin-production[data-prod-tab=manual] #prodRefsPanel,
-#admin-production[data-prod-tab=review] #prodBriefForm,#admin-production[data-prod-tab=review] #prodAiForm,#admin-production[data-prod-tab=review] #prodManualForm,#admin-production[data-prod-tab=review] #prodRefsPanel,
-#admin-production[data-prod-tab=refs] #prodStagePanel{display:none}
-#admin-production[data-prod-tab=ai] .prod-grid2,#admin-production[data-prod-tab=manual] .prod-grid2{grid-template-columns:1fr}
+#admin-production:not([data-prod-tab=review]) #prodReviewQueue{display:none}
+#admin-production.project-open .prod-list{display:none!important}
 #admin-production .prod-list,#prodWorkspace>.panel{margin-top:14px}
 .prod-modules{margin-top:16px}
 .item.prod-project{display:flex}
@@ -343,6 +340,104 @@ body.role-admin .main{margin-left:248px}
   .lp-features .i{width:28px;height:28px}
   .lp-trust{font-size:12px;gap:4px 12px}
   .welcome-card{padding:14px}.welcome-ico{width:48px;height:48px}.welcome-card .hero-art{display:none}
+}
+
+/* Corrections round: workspace modes, stage stepper, queues, Knowledge Base, Publication Studio, messages, rails */
+.seg{display:flex;gap:4px;padding:4px;background:#e6eff2;border-radius:11px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:0;background:none;padding:8px 13px;border-radius:8px;color:var(--navy);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.seg button.active{background:#fff;box-shadow:0 2px 8px #0b2d4d1a}
+.seg-count{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#d4e2e8;color:var(--navy);font-size:11px;line-height:18px;text-align:center}
+.seg-count:empty{display:none}
+.seg-count.new{background:var(--teal);color:var(--navy)}
+.mode-panel{display:none}
+#prodStagePanel[data-mode=ai] [data-mode-panel=ai],#prodStagePanel[data-mode=manual] [data-mode-panel=manual],#prodStagePanel[data-mode=review] [data-mode-panel=review],#prodStagePanel[data-mode=history] [data-mode-panel=history],#prodStagePanel[data-mode=refs] [data-mode-panel=refs]{display:block}
+.prod-head{padding:14px 16px}
+.prod-head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.prod-head-title{min-width:0;flex:1 1 260px}.prod-head-title h3{margin:0 0 2px;font-size:16px;color:var(--navy)}
+.prod-head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.prod-head-actions select{width:auto;max-width:260px;padding:7px 10px;font-size:13px}
+.prod-stepper{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
+.prod-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--navy);font-size:11.5px;font-weight:650;min-width:0}
+.prod-step .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#edf2f4;font-size:12px}
+.prod-step .t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prod-step .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#cbd8de}
+.prod-step.st-drafting .dot{background:#5b8ad1}.prod-step.st-in_review .dot{background:#e0a92d}.prod-step.st-changes_requested .dot{background:#c94a4a}.prod-step.st-approved .dot{background:#2f9e6a}
+.prod-step.st-approved .n{background:#e5f5ea;color:#176044}
+.prod-step.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal);background:#f3fbfa}
+.stage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.stage-head .subhead{margin:0}
+.editor{min-height:min(48vh,420px)}
+.review-meta{margin-bottom:6px;font-size:13px}
+.review-text pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.6 system-ui,sans-serif;background:#fbfdfe;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:min(46vh,440px);overflow:auto;margin:10px 0}
+.prod-review-form{margin-top:10px;display:grid;gap:10px}
+.review-actions .btn{min-width:150px}
+.btn.danger-outline{background:#fff;color:#8b2525;border:1px solid #e3b5b5}
+.ok-notice{background:#e8f6f0;border-color:#b8e0cb;color:#176044}
+.prod-queue{margin:10px 0}
+.queue-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.queue-row>div{min-width:0}.queue-row.chosen{background:#f3fbfa}
+.ref-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ref-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.ref-add,.ref-rejected{margin-top:12px}.ref-add summary,.ref-rejected summary{cursor:pointer}
+.verify-form{border:1px solid var(--teal);background:#f6fbfb;border-radius:10px;padding:12px;margin:6px 0 10px}
+#admin-knowledge .kb-panel,#admin-publication .pub-panel{display:none}
+#admin-knowledge[data-kb-tab=search] [data-kb-panel=search],#admin-knowledge[data-kb-tab=verify] [data-kb-panel=verify],#admin-knowledge[data-kb-tab=add] [data-kb-panel=add]{display:block}
+#admin-publication[data-pub-step=manuscript] [data-pub-panel=manuscript],#admin-publication[data-pub-step=journal] [data-pub-panel=journal],#admin-publication[data-pub-step=refs] [data-pub-panel=refs],#admin-publication[data-pub-step=format] [data-pub-panel=format],#admin-publication[data-pub-step=submission] [data-pub-panel=submission],#admin-publication[data-pub-step=approval] [data-pub-panel=approval]{display:block}
+.kb-search{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;align-items:end}
+.kb-results{margin-top:6px}
+.kb-item h3{margin:6px 0 4px;font-size:15px;color:var(--navy)}
+.kb-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kb-cite{font-size:13px;margin:6px 0}
+.kb-tags{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.kb-to-project{display:inline-flex;gap:6px;align-items:center}.kb-to-project select{width:auto;max-width:200px;padding:6px 8px;font-size:12px}
+.pub-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 10px;padding:12px 16px}
+.pub-steps{margin:0 0 10px}
+.pub-picker .form-grid{margin-bottom:4px}
+.pub-checklist{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.pub-checklist legend{font-weight:700;color:var(--navy);font-size:13px;padding:0 4px}
+.pub-flow{display:flex;gap:6px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 10px}
+.pub-flow li{padding:5px 10px;border-radius:20px;background:#edf4f6;color:#46616e;font-size:12px;font-weight:700}
+.pub-flow li.now{background:var(--navy);color:#fff}
+.pub-reflist{font-size:13px;padding-left:20px}
+.check-list{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px;font-size:13px}
+.check-list li{padding:7px 10px 7px 30px;border-radius:8px;position:relative;background:#f6f9fa}
+.check-list li::before{position:absolute;left:10px;font-weight:800}
+.ck-ok::before{content:"✓";color:#176044}.ck-warn::before{content:"!";color:#8a5a12}.ck-fail::before{content:"✕";color:#8b2525}
+.ck-fail{background:#fff4f4!important}.ck-warn{background:#fffaf0!important}
+#pubWorkspace.frozen textarea,#pubWorkspace.frozen input{background:#f6f9fa}
+.at-inbox{margin-bottom:10px}.at-inbox .subhead{margin:0 0 6px}
+.inbox-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:6px;cursor:pointer;color:var(--ink);font-size:13px}
+.inbox-row:hover{border-color:var(--teal)}
+.unread-badge{flex:none;background:var(--teal);color:var(--navy);border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:800}
+#atWorkspace .at-panel{display:none;margin-top:0}
+#atWorkspace[data-at-tab=messages] [data-at-panel=messages],#atWorkspace[data-at-tab=visible] [data-at-panel=updates],#atWorkspace[data-at-tab=internal] [data-at-panel=updates]{display:block}
+#atWorkspace[data-at-tab=visible] [data-list=internal],#atWorkspace[data-at-tab=internal] [data-list=visible]{display:none}
+.at-list{margin-top:14px}
+.vis-choice{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;display:grid;gap:4px}
+.vis-choice legend{font-size:12px;font-weight:700;color:#405462;padding:0 4px}
+.bubble.unread{box-shadow:0 0 0 2px var(--teal)}
+.new-tag{display:inline-block;background:var(--teal);color:var(--navy);border-radius:10px;padding:0 7px;font-size:10.5px;font-weight:800;margin-right:6px}
+.thread{max-height:min(55vh,520px);overflow-y:auto}
+.thesis-support{margin:0 0 16px}
+/* Tab rails: a fade on the side that has more tabs, so hidden tabs are discoverable */
+.student-tabs,.tabbar,.subtabs,.seg{scroll-behavior:smooth}
+.more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.more-left{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
+.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+.sidebar-close{display:none}
+.student-tabs.more-left,.student-tabs.more-right{-webkit-mask-image:none;mask-image:none}
+.student-tabs{background:linear-gradient(90deg,#fff 40%,#fff0) left/36px 100% no-repeat local,linear-gradient(90deg,#fff0,#fff 60%) right/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,#0b2d4d40,#0b2d4d00) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,#0b2d4d40,#0b2d4d00) right/14px 100% no-repeat scroll,#fff}
+@media(max-width:900px){.ref-cols{grid-template-columns:1fr}.kb-search{grid-template-columns:1fr 1fr}.kb-q{grid-column:1/-1}.prod-stepper{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){
+  .sidebar-close{display:flex;align-items:center;gap:8px;align-self:flex-end;margin:0 0 6px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;border-radius:9px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
+  .sidebar-close .i{width:18px;height:18px;stroke:#fff}
+  .tabbar a{padding:8px 12px}
+  .prod-stepper{display:flex;overflow-x:auto;scrollbar-width:none;gap:6px}.prod-stepper::-webkit-scrollbar{display:none}.prod-step{flex:0 0 74px}
+  .pub-checklist{grid-template-columns:1fr}
+  .kb-search{grid-template-columns:1fr}
+  /* duplicated shortcuts: the page tabs already lead to the same places on phones */
+  #admin-production .prod-tools,#admin-production .prod-modules{display:none}
+  #admin-production .overview-grid{grid-template-columns:1fr}
+  .review-actions .btn{flex:1 1 100%}
 }
 </style></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
@@ -449,6 +544,7 @@ body.role-admin .main{margin-left:248px}
 </section>
 <div class="app-shell" id="appShell">
 <aside class="sidebar" id="sidebar" aria-label="Administration">
+  <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button>
   <a class="brand" href="#admin" data-page="admin" data-admin-tab="overview"><img class="brand-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a>
   <nav class="menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
     <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Admin Home</span></a>
@@ -462,7 +558,8 @@ body.role-admin .main{margin-left:248px}
         <a href="#admin-production" data-page="admin-production" data-prod-tab="manual"><span class="nav-text">Manual Production</span></a>
         <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Student Messages</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Review &amp; Approval</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="refs"><span class="nav-text">Knowledge Base</span></a>
+        <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Knowledge Base</span></a>
+        <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
       </div>
     </div>
     <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
@@ -527,14 +624,14 @@ body.role-admin .main{margin-left:248px}
       <a class="btn ghost" href="#dailyblog" data-page="dailyblog">View</a>
     </section>
   </div>
-  <section class="panel home-services">
-    <div><h2 class="panel-title">Thesis &amp; research support</h2>
-    <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
-    <a class="btn" href="#submit" data-page="submit">Request a quotation →</a>
-  </section>
 </section>
 <section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" readonly aria-describedby="profileEmailHint" placeholder="name@example.com"><span class="hint" id="profileEmailHint">Your login email. It cannot be changed here.</span></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
-<section class="page" id="submit"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
+<section class="page" id="submit"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav>
+  <section class="panel home-services thesis-support">
+    <div><h2 class="panel-title">Thesis &amp; research support</h2>
+    <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
+  </section>
+<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
@@ -629,39 +726,48 @@ body.role-admin .main{margin-left:248px}
 </section>
 
 <section class="page" id="admin-thesis">
-  <div class="section-head">
-    <div><h2>Student Messages &amp; Thesis Updates</h2><p>Message the student and post progress updates for each thesis request. Students see only updates you publish.</p></div>
+  <div class="page-head">
+    <div><h2>Student Messages</h2><p>Message history with each student, student-visible progress updates and internal notes. Students never see internal notes.</p></div>
     <button class="btn ghost small" id="atRefresh" type="button">Refresh</button>
   </div>
-  <div class="panel">
+  <div class="panel at-picker">
+    <div id="atInbox" class="at-inbox"></div>
     <div class="field"><label for="atRequest">Thesis request</label><select id="atRequest"><option value="">Select a request</option></select></div>
     <div id="atStatus" class="status-msg" role="status"></div>
     <div id="atSummary" style="margin-top:12px"></div>
   </div>
-  <div class="two-col section" id="atWorkspace" style="display:none">
-    <div class="panel">
-      <h3 class="subhead">Progress updates</h3>
+  <div id="atWorkspace" style="display:none" data-at-tab="messages">
+    <nav class="seg" aria-label="Student messages sections">
+      <button type="button" data-at-tab="messages">Messages <span class="seg-count" id="atCountMessages"></span></button>
+      <button type="button" data-at-tab="visible">Student-visible updates <span class="seg-count" id="atCountVisible"></span></button>
+      <button type="button" data-at-tab="internal">Internal notes <span class="seg-count" id="atCountInternal"></span></button>
+    </nav>
+    <div class="panel at-panel" data-at-panel="messages">
+      <h3 class="subhead">Message history <span class="muted">(visible to the student)</span></h3>
+      <div id="atThread" class="thread"></div>
+      <form id="atMessageForm" class="stack" style="margin-top:10px">
+        <div class="field"><label for="atMessageBody">Reply to the student</label><textarea id="atMessageBody" name="body" maxlength="5000" required placeholder="Write a message to the student"></textarea></div>
+        <div><button class="btn" type="submit">Send to student</button></div>
+      </form>
+      <div id="atMessageStatus" class="status-msg" role="status"></div>
+    </div>
+    <div class="panel at-panel" data-at-panel="updates">
       <form id="atUpdateForm" class="stack">
+        <fieldset class="vis-choice"><legend>Who can see this?</legend>
+          <label class="check"><input type="radio" name="visibility" value="internal" checked> Internal note — OcuEd team only</label>
+          <label class="check"><input type="radio" name="visibility" value="visible"> Student-visible update — published to the student now</label>
+        </fieldset>
         <div class="form-grid">
           <div class="field"><label>Stage</label><select name="stage"><option value="intake">Intake</option><option value="synopsis">Synopsis</option><option value="data_collection">Data collection</option><option value="analysis">Analysis</option><option value="writing">Writing</option><option value="review">Review</option><option value="final">Final</option><option value="delivered">Delivered</option></select></div>
           <div class="field"><label>Progress (%)</label><input name="progress" type="number" min="0" max="100" step="1" value="0" required></div>
           <div class="field full"><label>Title</label><input name="title" maxlength="200" required placeholder="e.g. Synopsis draft reviewed"></div>
           <div class="field full"><label>Details</label><textarea name="body" maxlength="10000" placeholder="What was done, what is next, anything needed from the student"></textarea></div>
         </div>
-        <label class="check"><input type="checkbox" name="visible"> Publish to the student now (leave unticked to save as an internal draft)</label>
-        <div><button class="btn" type="submit">Add update</button></div>
+        <div><button class="btn" type="submit" id="atUpdateSubmit">Save internal note</button></div>
       </form>
       <div id="atUpdateStatus" class="status-msg" role="status"></div>
-      <div id="atUpdates" class="item-list"></div>
-    </div>
-    <div class="panel">
-      <h3 class="subhead">Messages with the student</h3>
-      <div id="atThread" class="thread"></div>
-      <form id="atMessageForm" class="stack" style="margin-top:10px">
-        <div class="field"><label>Reply</label><textarea name="body" maxlength="5000" required placeholder="Write a message to the student"></textarea></div>
-        <div><button class="btn" type="submit">Send to student</button></div>
-      </form>
-      <div id="atMessageStatus" class="status-msg" role="status"></div>
+      <div id="atUpdatesVisible" class="item-list at-list" data-list="visible"></div>
+      <div id="atUpdatesInternal" class="item-list at-list" data-list="internal"></div>
     </div>
   </div>
 </section>
@@ -677,6 +783,8 @@ body.role-admin .main{margin-left:248px}
     <a href="#admin-production" data-page="admin-production" data-prod-tab="ai">AI Production</a>
     <a href="#admin-production" data-page="admin-production" data-prod-tab="manual">Manual Production</a>
     <a href="#admin-production" data-page="admin-production" data-prod-tab="review">Review &amp; Approval</a>
+    <a href="#admin-knowledge" data-page="admin-knowledge">Knowledge Base</a>
+    <a href="#admin-publication" data-page="admin-publication">Publication Studio</a>
   </nav>
   <div id="prodNotice" class="status-msg" role="status"></div>
   <div class="prod-dash">
@@ -691,13 +799,14 @@ body.role-admin .main{margin-left:248px}
         <div class="panel-head"><h3>Ongoing Projects</h3><a class="link-more" href="#admin-production" data-page="admin-production" data-prod-tab="projects">View All →</a></div>
         <div class="table-wrap"><table class="mini-table"><thead><tr><th>Student / Topic</th><th>Progress</th><th><span class="sr-only">Open</span></th></tr></thead><tbody id="prodDashList"></tbody></table></div>
       </section>
-      <section class="panel">
+      <section class="panel prod-tools">
         <div class="panel-head"><h3>Production Tools</h3></div>
         <div class="qa-list">
           <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg>AI Production Studio</a>
           <a href="#admin-production" data-page="admin-production" data-prod-tab="manual"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>Manual Production</a>
           <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>Review &amp; Approval</a>
-          <a href="#admin-production" data-page="admin-production" data-prod-tab="refs"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Knowledge Base</a>
+          <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Knowledge Base</a>
+          <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg>Publication Studio</a>
         </div>
       </section>
     </div>
@@ -708,10 +817,10 @@ body.role-admin .main{margin-left:248px}
       <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">One project per accepted request, with eight supervised stages from protocol to final compilation.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Needs the thesis-ai-draft function and an AI key.</p><span class="tag">Available — needs setup</span></article>
       <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write or edit any stage by hand. Every save is a new, immutable version.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Questions and updates with each student, in Update Thesis.</p><span class="tag">Available in Update Thesis</span></article>
+      <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Message history, unread markers, student-visible updates and internal notes.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Approve or request changes, with attestation and notes. Placeholders block approval.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Per-project reference list with human verification; only verified references reach the AI. A shared knowledge base is planned.</p><span class="tag">Partly available</span></article>
-      <article class="module-card"><h3><span class="module-num">08</span>Publication Studio</h3><p class="muted">Turn completed theses into manuscripts, posters and journal submissions.</p><span class="tag">Coming soon</span></article>
+      <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Searchable ophthalmology entries and every project reference, with a separate verification queue. Only verified project references reach the AI.</p><span class="tag">Available — entries need migration 005</span></article>
+      <article class="module-card"><h3><span class="module-num">08</span>Publication Studio</h3><p class="muted">Manuscripts from approved thesis content, journal matching, reference checks, formatting, cover letters and human approval. Needs migration 005.</p><span class="tag">Available — needs migration 005</span></article>
       </div>
     </details>
   </div>
@@ -721,9 +830,9 @@ body.role-admin .main{margin-left:248px}
       <span data-for="projects">A project can be started once the student has accepted the quotation (status accepted, in progress or completed).</span>
       <span data-for="ai">Open a project, choose a stage and generate an AI draft. Drafts are saved unapproved.</span>
       <span data-for="manual">Open a project, choose a stage and write or edit it by hand. Every save is a new version.</span>
-      <span data-for="review">Open a project and stage to review its latest version: approve with attestation or request changes.</span>
-      <span data-for="refs">Open a project to add references and mark them verified. Only verified references reach the AI.</span>
+      <span data-for="review">Stages awaiting review are listed first. Open one to approve it or request a revision.</span>
     </p>
+    <div id="prodReviewQueue" class="prod-queue"></div>
     <form id="prodStartForm" class="admin-form prod-start" novalidate>
       <div class="field"><label for="prodStartRequest">Thesis request</label><select id="prodStartRequest" required><option value="">Select an accepted request</option></select></div>
       <button class="btn" type="submit">Start production project</button>
@@ -731,6 +840,129 @@ body.role-admin .main{margin-left:248px}
     <div id="prodProjects" class="item-list"></div>
   </div>
   <div id="prodWorkspace"></div>
+</section>
+
+<section class="page" id="admin-knowledge" data-kb-tab="search">
+  <div class="page-head">
+    <div><h2>Ophthalmology Knowledge Base</h2><p>Search verified ophthalmology knowledge and every project reference. Adding a citation and verifying it are separate steps; only verified project references are given to AI drafting.</p></div>
+    <button class="btn ghost small" id="kbRefresh" type="button">Refresh</button>
+  </div>
+  <nav class="tabbar" aria-label="Knowledge Base sections">
+    <a href="#admin-knowledge" data-kb-tab="search">Search</a>
+    <a href="#admin-knowledge" data-kb-tab="verify">Verification queue <span class="seg-count" id="kbQueueCount"></span></a>
+    <a href="#admin-knowledge" data-kb-tab="add">Add entry</a>
+  </nav>
+  <div id="kbNotice" class="status-msg" role="status"></div>
+  <div class="kb-panel panel" data-kb-panel="search">
+    <form id="kbSearchForm" class="kb-search" role="search" novalidate>
+      <div class="field kb-q"><label for="kbQuery">Search</label><input id="kbQuery" type="search" placeholder="e.g. glaucoma target IOP, keratoconus cross-linking, ETDRS" autocomplete="off"></div>
+      <div class="field"><label for="kbSub">Subspecialty</label><select id="kbSub"><option value="">All</option></select></div>
+      <div class="field"><label for="kbSource">Source</label><select id="kbSource"><option value="">Entries and project references</option><option value="entry">Knowledge Base entries</option><option value="ref">Project references</option></select></div>
+      <div class="field"><label for="kbStatus">Verification</label><select id="kbStatus"><option value="verified">Verified only</option><option value="">Any status</option><option value="unverified">Awaiting verification</option><option value="rejected">Rejected</option></select></div>
+    </form>
+    <p class="muted" id="kbCount" role="status"></p>
+    <div id="kbResults" class="item-list kb-results"></div>
+  </div>
+  <div class="kb-panel panel" data-kb-panel="verify">
+    <p class="muted">Check each item against the original source (PubMed, the DOI, the journal or guideline). Nothing becomes verified automatically.</p>
+    <div id="kbVerifyStatus" class="status-msg" role="status"></div>
+    <div id="kbQueue" class="item-list"></div>
+  </div>
+  <div class="kb-panel panel" data-kb-panel="add">
+    <form id="kbEntryForm" novalidate>
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <div class="field full"><label for="kbTitle">Title *</label><input id="kbTitle" name="title" maxlength="300" required placeholder="e.g. Primary open-angle glaucoma: target IOP"></div>
+        <div class="field"><label for="kbEntrySub">Subspecialty</label><select id="kbEntrySub" name="subspecialty"></select></div>
+        <div class="field"><label for="kbType">Entry type</label><select id="kbType" name="entry_type"><option value="clinical_summary">Clinical summary</option><option value="guideline">Guideline</option><option value="key_study">Key study</option><option value="definition">Definition / classification</option><option value="research_method">Research method</option></select></div>
+        <div class="field full"><label for="kbBody">Summary *</label><textarea id="kbBody" name="body" maxlength="20000" required placeholder="Key facts in your own words, with numbers exactly as in the source"></textarea></div>
+        <div class="field full"><label for="kbTags">Tags</label><input id="kbTags" name="tags" maxlength="400" placeholder="comma separated, e.g. iop, trabeculectomy"></div>
+        <div class="field full"><label for="kbCitation">Source citation (Vancouver) *</label><textarea id="kbCitation" name="citation" maxlength="2000" required style="min-height:60px"></textarea></div>
+        <div class="field"><label for="kbDoi">DOI</label><input id="kbDoi" name="doi" maxlength="200" placeholder="10.xxxx/…"></div>
+        <div class="field"><label for="kbPmid">PMID</label><input id="kbPmid" name="pmid" maxlength="9" inputmode="numeric"></div>
+        <div class="field full"><label for="kbUrl">URL</label><input id="kbUrl" name="url" type="url" maxlength="500"></div>
+      </div>
+      <p class="hint">Saved as <strong>unverified</strong>. Verify it in the Verification queue. Editing the text or source of a verified entry makes it unverified again.</p>
+      <div class="row-actions"><button class="btn" type="submit" id="kbSave">Save entry (unverified)</button><button class="btn ghost" type="button" id="kbCancelEdit" style="display:none">Cancel editing</button></div>
+    </form>
+    <div id="kbEntryStatus" class="status-msg" role="status"></div>
+  </div>
+</section>
+
+<section class="page" id="admin-publication" data-pub-step="manuscript">
+  <div class="page-head">
+    <div><h2>Publication Studio</h2><p>Prepare journal submissions from approved thesis content. Admin-only. OcuEd never submits anything: a person approves the package, then submits it on the journal's own portal.</p></div>
+    <span class="tag">Beta</span>
+  </div>
+  <div id="pubNotice" class="status-msg" role="status"></div>
+  <div class="panel pub-picker">
+    <div class="form-grid">
+      <div class="field"><label for="pubProject">Production project</label><select id="pubProject"><option value="">Select a project</option></select></div>
+      <div class="field"><label for="pubPackage">Publication package</label><select id="pubPackage" disabled><option value="">Select a project first</option></select></div>
+    </div>
+    <p class="muted" id="pubProjectInfo"></p>
+  </div>
+  <div id="pubWorkspace" style="display:none">
+    <div class="pub-head panel">
+      <div><strong id="pubTitleShow">New package</strong> <span id="pubStatusChip"></span><div class="muted" id="pubJournalShow"></div></div>
+      <div class="row-actions"><button class="btn small" type="button" id="pubSave">Save package</button></div>
+    </div>
+    <nav class="tabbar pub-steps" aria-label="Publication steps">
+      <a href="#admin-publication" data-pub-step="manuscript">1 Manuscript</a>
+      <a href="#admin-publication" data-pub-step="journal">2 Journal</a>
+      <a href="#admin-publication" data-pub-step="refs">3 References</a>
+      <a href="#admin-publication" data-pub-step="format">4 Formatting</a>
+      <a href="#admin-publication" data-pub-step="submission">5 Cover letter</a>
+      <a href="#admin-publication" data-pub-step="approval">6 Approval</a>
+    </nav>
+    <div id="pubStatus" class="status-msg" role="status"></div>
+    <div class="panel pub-panel" data-pub-panel="manuscript">
+      <div class="form-grid">
+        <div class="field"><label for="pubTitle">Manuscript title *</label><input id="pubTitle" maxlength="300"></div>
+        <div class="field"><label for="pubType">Article type</label><select id="pubType"><option value="original_article">Original article</option><option value="brief_report">Brief report</option><option value="case_series">Case series</option><option value="case_report">Case report</option><option value="review">Review</option><option value="letter">Letter</option></select></div>
+      </div>
+      <div class="row-actions" style="margin:10px 0"><button class="btn small ghost" type="button" id="pubBuild">Build from approved thesis content</button><span class="muted" id="pubBuildInfo"></span></div>
+      <div class="field"><label for="pubManuscript">Manuscript</label><textarea id="pubManuscript" class="editor" maxlength="300000" placeholder="Build the manuscript from the approved stages, then edit it here."></textarea>
+      <span class="hint">Only approved stage versions are used. Missing sections are inserted as [data needed: …] placeholders, which block approval.</span></div>
+    </div>
+    <div class="panel pub-panel" data-pub-panel="journal">
+      <p class="muted">Journals are ranked by how well their scope matches the manuscript's subspecialty terms and article type. Check the journal's current Instructions for Authors before relying on any limit: OcuEd does not hold official requirements.</p>
+      <div id="pubJournalList" class="item-list"></div>
+      <div class="form-grid" style="margin-top:12px">
+        <div class="field full"><label for="pubJournal">Target journal *</label><input id="pubJournal" maxlength="200" placeholder="Choose above or type the journal name"></div>
+        <div class="field"><label for="pubWordLimit">Main text word limit</label><input id="pubWordLimit" type="number" min="0" step="1" placeholder="from the author instructions"></div>
+        <div class="field"><label for="pubAbstractLimit">Abstract word limit</label><input id="pubAbstractLimit" type="number" min="0" step="1"></div>
+        <div class="field"><label for="pubRefLimit">Maximum references</label><input id="pubRefLimit" type="number" min="0" step="1"></div>
+        <div class="field"><label for="pubRefStyle">Reference style</label><select id="pubRefStyle"><option value="vancouver">Vancouver (numbered)</option><option value="ama">AMA (numbered)</option><option value="author_year">Author–year</option></select></div>
+        <div class="field"><label for="pubAbstractType">Abstract</label><select id="pubAbstractType"><option value="structured">Structured</option><option value="unstructured">Unstructured</option><option value="none">None</option></select></div>
+        <div class="field"><label for="pubGuidelineUrl">Author instructions URL</label><input id="pubGuidelineUrl" type="url" maxlength="500" placeholder="https://…"></div>
+      </div>
+    </div>
+    <div class="panel pub-panel" data-pub-panel="refs">
+      <p class="muted">Every DOI and PMID in the manuscript and cover letter must be in this project's <strong>verified</strong> references. The server repeats this check before approval.</p>
+      <div class="row-actions" style="margin-bottom:10px"><button class="btn small ghost" type="button" id="pubRefCheck">Check citations now</button><a class="btn small ghost" href="#admin-knowledge" data-page="admin-knowledge">Open the verification queue</a></div>
+      <div id="pubRefResult"></div>
+    </div>
+    <div class="panel pub-panel" data-pub-panel="format">
+      <p class="muted">Checks against the requirements you entered in step 2 and the usual section order for the article type.</p>
+      <div class="row-actions" style="margin-bottom:10px"><button class="btn small ghost" type="button" id="pubFormatCheck">Run formatting checks</button><button class="btn small ghost" type="button" id="pubAddHeadings">Insert missing section headings</button><button class="btn small ghost" type="button" id="pubDownload">Download manuscript (.txt)</button></div>
+      <div id="pubFormatResult"></div>
+    </div>
+    <div class="panel pub-panel" data-pub-panel="submission">
+      <div class="row-actions" style="margin-bottom:10px"><button class="btn small ghost" type="button" id="pubLetterDraft">Draft a cover letter</button></div>
+      <div class="field"><label for="pubLetter">Cover letter</label><textarea id="pubLetter" maxlength="20000" style="min-height:220px"></textarea>
+      <span class="hint">The draft contains [data needed: …] markers for facts only the authors can confirm (ethics approval, conflicts of interest, funding). Approval is blocked until they are replaced.</span></div>
+      <fieldset class="pub-checklist" id="pubChecklist"><legend>Submission checklist</legend></fieldset>
+    </div>
+    <div class="panel pub-panel" data-pub-panel="approval">
+      <div id="pubApprovalInfo"></div>
+      <form id="pubApprovalForm" novalidate>
+        <div class="field"><label for="pubApprovalNotes">Notes</label><textarea id="pubApprovalNotes" maxlength="5000" style="min-height:70px" placeholder="What you checked before approving — or, after submission, the journal and manuscript ID"></textarea></div>
+        <label class="check"><input type="checkbox" id="pubAttest"> I am qualified to review this package. I have read the whole manuscript and cover letter and checked every reference against its source.</label>
+        <div class="row-actions" id="pubApprovalActions"></div>
+      </form>
+    </div>
+  </div>
 </section>
 
 <section class="page" id="admin-payments">
@@ -1058,12 +1290,14 @@ const labels = {
   'admin-digest':'Administration / Daily Digest',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
+  'admin-knowledge':'Administration / Knowledge Base',
+  'admin-publication':'Administration / Publication Studio',
   'admin-payments':'Administration / Payments',
   'admin-conferences':'Administration / Update Conferences'
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-payments', 'admin-conferences'];
+  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -1095,12 +1329,13 @@ function showPage(id) {
 // Tabs inside the Command Centre and Thesis Production pages. Switching tabs on the open page
 // changes what is shown without reloading; showPage() still guards every page change.
 const ADMIN_TABS = ['overview', 'requests', 'students', 'content'];
-const PROD_TABS = ['dashboard', 'projects', 'ai', 'manual', 'review', 'refs'];
+const PROD_TABS = ['dashboard', 'projects', 'ai', 'manual', 'review'];
 let adminTab = 'overview';
 let prodTab = 'dashboard';
 function applyTabs() {
   byId('admin').dataset.tab = adminTab;
   byId('admin-production').dataset.prodTab = prodTab;
+  if (typeof syncProdMode === 'function') syncProdMode();
 }
 const NAV_LINKS = '.menu [data-page], .student-tabs [data-page], .subtabs [data-page], .tabbar [data-page]';
 function syncNav(id = document.querySelector('.page.active')?.id) {
@@ -1111,7 +1346,16 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (id === 'admin-production' || id === 'admin-thesis') setProdNavOpen(true);
+  if (['admin-production', 'admin-thesis', 'admin-knowledge', 'admin-publication'].includes(id)) setProdNavOpen(true);
+  // Horizontal tab rails: keep the active tab in view and show which edges can scroll.
+  document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
+    const on = rail.querySelector('.active');
+    if (on && rail.offsetParent !== null && rail.scrollWidth > rail.clientWidth) {
+      const left = on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2;
+      rail.scrollLeft = Math.max(0, left);
+    }
+    updateRail(rail);
+  });
 }
 function setProdNavOpen(open) {
   const g = byId('prodNavGroup');
@@ -1175,6 +1419,18 @@ document.getElementById('menuToggle').addEventListener('click', () =>
   setSidebarOpen(!sidebar.classList.contains('open'))
 );
 document.getElementById('sidebarBackdrop').addEventListener('click', () => setSidebarOpen(false));
+document.getElementById('sidebarClose').addEventListener('click', () => { setSidebarOpen(false); document.getElementById('menuToggle').focus(); });
+
+// Scroll rails (student tabs, page tabs, sub-tabs): fade the edge that has more tabs behind it.
+function updateRail(rail) {
+  const max = rail.scrollWidth - rail.clientWidth;
+  rail.classList.toggle('more-left', max > 2 && rail.scrollLeft > 2);
+  rail.classList.toggle('more-right', max > 2 && rail.scrollLeft < max - 2);
+}
+document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
+  rail.addEventListener('scroll', () => updateRail(rail), { passive: true });
+});
+window.addEventListener('resize', () => document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(updateRail));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (sidebar.classList.contains('open')) setSidebarOpen(false);
@@ -1624,7 +1880,7 @@ function byId(id) { return document.getElementById(id); }
 const esc = adminEscape;
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
-const SETUP_HINT = 'Database setup incomplete: apply deploy/02_ocued_deploy.sql (migrations 001-004) to the Supabase database (see docs/DEPLOY_BROWSER.md).';
+const SETUP_HINT = 'Database setup incomplete: apply deploy/02_ocued_deploy.sql (migrations 001-005) to the Supabase database (see docs/DEPLOY_BROWSER.md).';
 const ACCEPTED_STATUSES = ['accepted', 'in_progress', 'completed'];
 
 function errText(error) { return isMissingTable(error) ? SETUP_HINT : friendlyError(error); }
@@ -1669,9 +1925,12 @@ function requireAdmin() {
 }
 function goTo(id) { history.replaceState(null, '', '#' + id); showPage(id); }
 
-function renderThread(messages) {
+function renderThread(messages, { markUnread = false } = {}) {
   if (!messages.length) return '<div class="empty">No messages yet.</div>';
-  return messages.map(m => `<div class="bubble ${m.sender_role === 'admin' ? 'admin' : 'student'}${m.kind === 'change_request' ? ' change_request' : ''}">${m.kind === 'change_request' ? '<strong>Change request</strong>\n' : ''}${esc(m.body)}<small>${m.sender_role === 'admin' ? 'OcuEd team' : 'Student'} · ${esc(fmtDateTime(m.created_at))}</small></div>`).join('');
+  return messages.map(m => {
+    const isNew = markUnread && m.sender_role === 'student' && !m.admin_read;
+    return `<div class="bubble ${m.sender_role === 'admin' ? 'admin' : 'student'}${m.kind === 'change_request' ? ' change_request' : ''}${isNew ? ' unread' : ''}">${isNew ? '<span class="new-tag">New</span>' : ''}${m.kind === 'change_request' ? '<strong>Change request</strong>\n' : ''}${esc(m.body)}<small>${m.sender_role === 'admin' ? 'OcuEd team' : 'Student'} · ${esc(fmtDateTime(m.created_at))}</small></div>`;
+  }).join('');
 }
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
@@ -1685,6 +1944,8 @@ function onPageShown(id) {
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-production') return run(loadProduction);
+  if (id === 'admin-knowledge') return run(loadKnowledge);
+  if (id === 'admin-publication') return run(loadPublication);
   const table = Object.keys(CM).find(k => CM[k].page === id);
   if (table) return run(() => cmLoad(table));
 }
@@ -1702,13 +1963,24 @@ function resetSessionData() {
     const f = byId(id); if (f) f.reset();
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
-  for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdates', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace']) {
+  for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdatesVisible', 'atUpdatesInternal', 'atInbox', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace',
+    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
     'adminInProgressCount', 'adminCompletedCount', 'prodStatActive', 'prodStatDrafting', 'prodStatReview', 'prodStatReady',
     'payQuoted', 'payReceived', 'payOutstanding']) { const el = byId(id); if (el) el.textContent = '—'; }
   for (const id of ['adminRecentRequests', 'prodDashList']) { const el = byId(id); if (el) el.innerHTML = ''; }
+  // Production, Knowledge Base and Publication Studio state (drafts included) never outlives the session.
+  Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual' });
+  byId('admin-production').classList.remove('project-open');
+  Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
+  Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
+  for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm']) { const f = byId(id); if (f) f.reset(); }
+  for (const id of ['pubManuscript', 'pubLetter', 'pubTitle', 'pubJournal']) { const el = byId(id); if (el) el.value = ''; }
+  byId('pubWorkspace').style.display = 'none';
+  byId('pubProject').innerHTML = '<option value="">Select a project</option>';
+  byId('pubPackage').innerHTML = '<option value="">Select a project first</option>'; byId('pubPackage').disabled = true;
   byId('welcomeTitle').textContent = 'Welcome to OcuEd';
   byId('welcomeCourse').textContent = 'Ophthalmology postgraduate';
   byId('topBellDot').hidden = true;
@@ -2006,7 +2278,7 @@ const PROD_STAGES = [
 const PROD_STAGE_TITLE = new Map(PROD_STAGES);
 const PROD_STATUS = { not_started:'Not started', drafting:'Drafting', in_review:'In review', changes_requested:'Changes requested', approved:'Approved' };
 const PROD_ELIGIBLE = ['accepted', 'in_progress', 'completed'];
-const prodState = { projectId: null, stageId: null, projects: [], stages: [], token: 0, busy: false };
+const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual', token: 0, busy: false };
 
 function prodStatusChip(status) {
   return `<span class="st st-${esc(status)}">${esc(PROD_STATUS[status] || status)}</span>`;
@@ -2027,7 +2299,7 @@ async function loadProduction() {
   prodState.stages = st.data || [];
   renderProdProjects();
   if (prodState.projectId && prodState.projects.some(p => p.id === prodState.projectId)) await openProdProject(prodState.projectId, prodState.stageId);
-  else byId('prodWorkspace').innerHTML = '';
+  else { prodState.projectId = null; byId('admin-production').classList.remove('project-open'); byId('prodWorkspace').innerHTML = ''; }
 }
 
 function renderProdProjects() {
@@ -2036,6 +2308,7 @@ function renderProdProjects() {
   byId('prodStartRequest').innerHTML = '<option value="">Select an accepted request</option>' +
     eligible.map(r => `<option value="${esc(r.id)}">${esc(requestLabel(r))}</option>`).join('');
   renderProdDashboard();
+  renderProdQueue();
   const list = byId('prodProjects');
   if (!prodState.projects.length) { list.innerHTML = '<div class="empty">No production projects yet.</div>'; return; }
   list.innerHTML = prodState.projects.map(p => {
@@ -2081,48 +2354,136 @@ byId('prodDashList').addEventListener('click', e => {
   openProdProject(b.dataset.prodDashOpen).catch(err => console.error('Production error:', err));
 });
 
+const PROD_SHORT = { setup_protocol:'Protocol', question_objectives:'Objectives', literature_review:'Literature', methodology:'Methods',
+  sample_size_statistics:'Statistics', results:'Results', discussion_conclusion:'Discussion', final_compilation:'Compilation' };
+const PROD_MODES = ['ai', 'manual', 'review', 'history', 'refs'];
+const VERIFY_METHODS = { pubmed:'PubMed record', doi:'DOI resolver (doi.org)', journal_site:'Journal website', guideline_body:'Guideline body / society', textbook:'Textbook (edition and page)', other:'Other' };
+// The editing mode follows the AI / Manual / Review tab; History and References are extra modes.
+function prodMode() {
+  if (['ai', 'manual', 'review'].includes(prodTab)) return prodTab;
+  return PROD_MODES.includes(prodState.mode) ? prodState.mode : 'manual';
+}
+function syncProdMode() {
+  const panel = byId('prodStagePanel');
+  if (!panel) return;
+  const mode = prodMode();
+  prodState.mode = mode;
+  panel.dataset.mode = mode;
+  panel.querySelectorAll('[data-prod-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.prodMode === mode);
+    b.setAttribute('aria-pressed', b.dataset.prodMode === mode ? 'true' : 'false');
+  });
+}
+function setProdMode(mode) {
+  if (!PROD_MODES.includes(mode)) return;
+  prodState.mode = mode;
+  if (['ai', 'manual', 'review'].includes(mode) && prodTab !== mode) {
+    prodTab = mode;
+    byId('admin-production').dataset.prodTab = prodTab;
+    syncNav('admin-production');
+  } else if (!['ai', 'manual', 'review'].includes(mode) && ['ai', 'manual', 'review'].includes(prodTab)) {
+    prodTab = 'projects';
+    byId('admin-production').dataset.prodTab = prodTab;
+    syncNav('admin-production');
+  }
+  syncProdMode();
+}
+function prodDraft(stageId) { return (prodState.drafts[stageId] ||= {}); }
+
+// Stages awaiting review across every project.
+function renderProdQueue() {
+  const box = byId('prodReviewQueue');
+  if (!box) return;
+  const pending = prodState.stages.filter(s => s.status === 'in_review')
+    .map(s => ({ s, p: prodState.projects.find(p => p.id === s.project_id) })).filter(x => x.p);
+  box.innerHTML = `<h3 class="subhead">Pending review <span class="seg-count${pending.length ? ' new' : ''}">${pending.length}</span></h3>` +
+    (pending.length ? pending.map(({ s, p }) => `<div class="queue-row"><div><strong>${esc(trunc(p.title, 70))}</strong>
+      <div class="muted">${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</div></div>
+      <button class="btn small" type="button" data-prod-review-open="${esc(p.id)}" data-stage="${esc(s.id)}">Review</button></div>`).join('')
+      : '<div class="empty">Nothing is waiting for review.</div>');
+}
+
+function closeProdProject() {
+  prodState.projectId = null; prodState.stageId = null; prodState.refs = [];
+  byId('admin-production').classList.remove('project-open');
+  byId('prodWorkspace').innerHTML = '';
+  renderProdProjects();
+}
+
 async function openProdProject(projectId, stageId) {
   const token = ++prodState.token;
   prodState.projectId = projectId;
   renderProdProjects();
   const [st, refs] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
-    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,created_at').eq('project_id', projectId).order('created_at', { ascending: true })
+    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true })
   ]);
   if (token !== prodState.token) return;
   if (st.error || refs.error) { prodNotice('error', errText(st.error || refs.error)); return; }
   const stages = st.data || [];
+  prodState.refs = refs.data || [];
   prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
   const project = prodState.projects.find(p => p.id === projectId);
+  const req = project && adminData.requests.find(r => r.id === project.request_id);
+  const done = stages.filter(s => s.status === 'approved').length;
   const sid = stageId && stages.some(s => s.id === stageId) ? stageId : (stages.find(s => s.status !== 'approved') || stages[0] || {}).id;
-  byId('prodWorkspace').innerHTML = `<div class="panel">
-      <h3 class="subhead">${esc(project ? project.title : 'Project')}</h3>
-      <p class="muted">Stages build on each other: approved earlier stages and verified references are given to the AI as context.</p>
-      <div class="prod-stages">${stages.map(s => `<button type="button" class="prod-stage${s.id === sid ? ' active' : ''}" data-prod-stage="${esc(s.id)}">
-        <strong>${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</strong>${prodStatusChip(s.status)}</button>`).join('')}</div>
+  byId('admin-production').classList.add('project-open');
+  byId('prodWorkspace').innerHTML = `<div class="panel prod-head">
+      <div class="prod-head-row">
+        <div class="prod-head-title"><h3>${esc(project ? trunc(project.title, 120) : 'Project')}</h3>
+          <div class="muted">${esc(req ? studentOf(req).full_name || 'Student' : 'Student')} · ${done}/8 stages approved · ${prodState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s)</div></div>
+        <div class="prod-head-actions">
+          <label class="sr-only" for="prodProjectSwitch">Switch project</label>
+          <select id="prodProjectSwitch">${prodState.projects.map(p => `<option value="${esc(p.id)}"${p.id === projectId ? ' selected' : ''}>${esc(trunc(p.title, 60))}</option>`).join('')}</select>
+          <button class="btn small ghost" type="button" data-prod-close>All projects</button>
+        </div>
+      </div>
+      <div class="prod-stepper" role="group" aria-label="Thesis stages">${stages.map(s => `<button type="button" class="prod-step st-${esc(s.status)}${s.id === sid ? ' active' : ''}" data-prod-stage="${esc(s.id)}" title="${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)} — ${esc(PROD_STATUS[s.status] || s.status)}"${s.id === sid ? ' aria-current="step"' : ''}>
+        <span class="n">${s.position}</span><span class="t">${esc(PROD_SHORT[s.stage_key] || s.stage_key)}</span><i class="dot" aria-hidden="true"></i><span class="sr-only">${esc(PROD_STATUS[s.status] || s.status)}</span></button>`).join('')}</div>
     </div>
-    <div class="panel" id="prodStagePanel"></div>
-    <div class="panel" id="prodRefsPanel">${renderProdRefs(refs.data || [])}</div>`;
+    <div class="panel" id="prodStagePanel"></div>`;
   if (sid) await openProdStage(sid);
 }
 
-function renderProdRefs(refs) {
-  const rows = refs.map(r => `<div class="prod-ref"><div>${esc(r.citation)}
+function verifyFormHtml(kind, id) {
+  return `<form class="verify-form" data-verify-kind="${esc(kind)}" data-verify-id="${esc(id)}" novalidate>
+    <div class="form-grid">
+      <div class="field"><label>Checked against</label><select name="method" required><option value="">Choose the source you checked</option>${Object.entries(VERIFY_METHODS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
+      <div class="field"><label>Verification note</label><input name="notes" maxlength="1500" placeholder="e.g. PMID matches title, authors, year and journal"></div>
+      <div class="field full"><label class="check"><input type="checkbox" name="confirm"> I opened the source and confirmed the authors, title, journal, year and identifiers.</label></div>
+    </div>
+    <div class="row-actions"><button class="btn small" type="button" data-verify-action="verified">Mark verified</button><button class="btn small ghost" type="button" data-verify-action="rejected">Reject</button><button class="btn small ghost" type="button" data-verify-cancel>Cancel</button></div>
+  </form>`;
+}
+function refStatusChip(status) {
+  return `<span class="st st-${status === 'verified' ? 'approved' : status === 'rejected' ? 'changes_requested' : 'not_started'}">${esc(status)}</span>`;
+}
+function refBody(r) {
+  return `<div>${esc(r.citation)}
       ${r.doi ? `<div class="muted">DOI ${esc(r.doi)}</div>` : ''}${r.pmid ? `<div class="muted">PMID ${esc(r.pmid)}</div>` : ''}${r.url ? `<div class="muted">${esc(r.url)}</div>` : ''}
-      ${r.verification_notes ? `<div class="muted">Note: ${esc(r.verification_notes)}</div>` : ''}</div>
-      <div><span class="st st-${r.verification_status === 'verified' ? 'approved' : r.verification_status === 'rejected' ? 'changes_requested' : 'not_started'}">${esc(r.verification_status)}</span>
-      ${r.verification_status !== 'verified' ? `<button class="btn small" type="button" data-prod-ref="${esc(r.id)}" data-prod-ref-status="verified">Verify</button>` : ''}
-      ${r.verification_status !== 'rejected' ? `<button class="btn small ghost" type="button" data-prod-ref="${esc(r.id)}" data-prod-ref-status="rejected">Reject</button>` : ''}</div></div>`).join('');
-  return `<h3 class="subhead">References</h3>
-    <p class="muted">Add references from sources you have checked. Only references marked verified (after a person has confirmed them against PubMed, the DOI or the journal) are given to the AI. Drafts citing any other DOI or PMID cannot be approved.</p>
-    ${rows || '<div class="empty">No references yet.</div>'}
+      ${r.verification_notes ? `<div class="muted">Verification: ${esc(r.verification_notes)}${r.verified_at ? ' · ' + esc(fmtDate(r.verified_at)) : ''}</div>` : ''}</div>`;
+}
+function renderProdRefs(refs) {
+  const verified = refs.filter(r => r.verification_status === 'verified');
+  const pending = refs.filter(r => r.verification_status === 'unverified');
+  const rejected = refs.filter(r => r.verification_status === 'rejected');
+  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${actions}</div></div>`;
+  return `<div class="ref-cols">
+    <section><h4 class="subhead">Verified — given to the AI (${verified.length})</h4>
+      ${verified.map(r => row(r, `<button class="btn small ghost" type="button" data-ref-verify-open="${esc(r.id)}" data-kind="ref">Re-check</button>`)).join('') || '<div class="empty">No verified references yet. The AI drafts without citations until some are verified.</div>'}</section>
+    <section><h4 class="subhead">Awaiting verification (${pending.length})</h4>
+      ${pending.map(r => row(r, `<button class="btn small" type="button" data-ref-verify-open="${esc(r.id)}" data-kind="ref">Verify…</button>`)).join('') || '<div class="empty">Nothing waiting.</div>'}
+      ${rejected.length ? `<details class="ref-rejected"><summary>Rejected (${rejected.length})</summary>${rejected.map(r => row(r, '')).join('')}</details>` : ''}</section>
+  </div>
+  <details class="ref-add"><summary><strong>Add a citation</strong> <span class="muted">— saved unverified; verification is a separate step</span></summary>
     <form id="prodRefForm" class="form-grid" novalidate style="margin-top:12px">
       <div class="field full"><label for="prodRefCitation">Citation (Vancouver)</label><textarea id="prodRefCitation" required minlength="5" maxlength="2000" style="min-height:60px"></textarea></div>
       <div class="field"><label for="prodRefDoi">DOI</label><input id="prodRefDoi" placeholder="10.xxxx/…" maxlength="200"></div>
       <div class="field"><label for="prodRefPmid">PMID</label><input id="prodRefPmid" inputmode="numeric" maxlength="9"></div>
       <div class="field full"><label for="prodRefUrl">URL</label><input id="prodRefUrl" type="url" maxlength="500"></div>
-      <div class="field full"><button class="btn" type="submit">Add reference (unverified)</button></div>
-    </form><div id="prodRefStatus" class="status-msg" role="status"></div>`;
+      <div class="field full"><button class="btn" type="submit">Add citation (unverified)</button></div>
+    </form></details>
+  <div id="prodRefStatus" class="status-msg" role="status"></div>`;
 }
 
 function prodChecksHtml(v) {
@@ -2139,7 +2500,11 @@ function prodChecksHtml(v) {
 async function openProdStage(stageId) {
   const token = ++prodState.token;
   prodState.stageId = stageId;
-  document.querySelectorAll('[data-prod-stage]').forEach(b => b.classList.toggle('active', b.dataset.prodStage === stageId));
+  document.querySelectorAll('[data-prod-stage]').forEach(b => {
+    const on = b.dataset.prodStage === stageId;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
   const panel = byId('prodStagePanel');
   if (!panel) return;
   const [st, vs, rv] = await Promise.all([
@@ -2151,46 +2516,79 @@ async function openProdStage(stageId) {
   if (st.error || vs.error || rv.error || !st.data) { panel.innerHTML = `<div class="status-msg is-error">${esc(errText(st.error || vs.error || rv.error || { message: 'Stage not found' }))}</div>`; return; }
   const s = st.data, versions = vs.data || [], reviews = rv.data || [];
   const latest = versions[0];
-  const brief = typeof s.inputs?.brief === 'string' ? s.inputs.brief : '';
+  const draft = prodDraft(stageId);
+  const savedBrief = typeof s.inputs?.brief === 'string' ? s.inputs.brief : '';
+  const brief = draft.brief ?? savedBrief;
+  const manual = draft.manual ?? (latest ? latest.content : '');
   const reviewsFor = id => reviews.filter(r => r.version_id === id);
-  panel.innerHTML = `<div class="section-head" style="margin-bottom:8px"><div><h3 class="subhead" style="margin:0">${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</h3></div>${prodStatusChip(s.status)}</div>
-    <div class="prod-grid2">
-      <form id="prodBriefForm" novalidate>
-        <div class="field"><label for="prodBrief">Stage brief and source material</label>
-        <textarea id="prodBrief" maxlength="20000" style="min-height:140px" placeholder="Facts for this stage: guide's instructions, university format, the student's real data or analysis output. The AI uses only what is written here and in approved stages.">${esc(brief)}</textarea>
-        <span class="hint">Do not paste the student's name, phone or email. Never invent data here.</span></div>
-        <button class="btn small ghost" type="submit">Save brief</button>
-      </form>
-      <form id="prodAiForm" novalidate>
-        <div class="field"><label for="prodAiInstructions">Instructions for an AI draft (optional)</label>
-        <textarea id="prodAiInstructions" maxlength="4000" style="min-height:140px" placeholder="e.g. Follow the university's 3,000-word limit; use STROBE headings."></textarea>
-        <span class="hint">The draft is saved as a new, unapproved version. It cannot be approved until a person has checked it.</span></div>
-        <button class="btn small" type="submit">Generate AI draft</button>
+  const refs = prodState.refs || [];
+  const nVerified = refs.filter(r => r.verification_status === 'verified').length;
+  const nPending = refs.filter(r => r.verification_status === 'unverified').length;
+  const canSend = latest && ['drafting', 'changes_requested'].includes(s.status);
+  const reviewable = latest && latest.id !== s.approved_version_id;
+  const sourceLabel = v => v.source === 'ai' ? `AI-assisted (${esc(v.ai_model || v.ai_provider || 'AI')})` : 'Manual';
+  panel.innerHTML = `<div class="stage-head"><h3 class="subhead">${s.position}. ${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)}</h3>${prodStatusChip(s.status)}</div>
+    <nav class="seg" aria-label="Stage editor">
+      <button type="button" data-prod-mode="ai">AI draft</button>
+      <button type="button" data-prod-mode="manual">Manual edit</button>
+      <button type="button" data-prod-mode="review">Review${s.status === 'in_review' ? ' <span class="seg-count new">1</span>' : ''}</button>
+      <button type="button" data-prod-mode="history">History <span class="seg-count">${versions.length}</span></button>
+      <button type="button" data-prod-mode="refs">References <span class="seg-count${nPending ? ' new' : ''}">${nVerified}/${refs.length}</span></button>
+    </nav>
+    <div id="prodStageStatus" class="status-msg" role="status"></div>
+    <div class="mode-panel" data-mode-panel="ai">
+      <div class="prod-grid2">
+        <form id="prodBriefForm" novalidate>
+          <div class="field"><label for="prodBrief">Stage brief and source material</label>
+          <textarea id="prodBrief" maxlength="20000" style="min-height:130px" placeholder="Facts for this stage: guide's instructions, university format, the student's real data or analysis output. The AI uses only what is written here and in approved stages.">${esc(brief)}</textarea>
+          <span class="hint">Do not paste the student's name, phone or email. Never invent data here.${draft.brief != null && draft.brief !== savedBrief ? ' <strong>Unsaved changes kept.</strong>' : ''}</span></div>
+          <button class="btn small ghost" type="submit">Save brief</button>
+        </form>
+        <form id="prodAiForm" novalidate>
+          <div class="field"><label for="prodAiInstructions">Instructions for an AI draft (optional)</label>
+          <textarea id="prodAiInstructions" maxlength="4000" style="min-height:130px" placeholder="e.g. Follow the university's 3,000-word limit; use STROBE headings.">${esc(draft.ai || '')}</textarea>
+          <span class="hint">Given to the AI: this brief, approved earlier stages and the <strong>${nVerified} verified reference(s)</strong> of this project. Unverified citations are never sent. The draft is saved as a new, unapproved version.</span></div>
+          <button class="btn small" type="submit">Generate AI draft</button>
+        </form>
+      </div>
+    </div>
+    <div class="mode-panel" data-mode-panel="manual">
+      <form id="prodManualForm" novalidate>
+        <div class="field"><label for="prodManualContent">${latest ? `Edit version ${latest.version_no} (${sourceLabel(latest)}) and save it as a new version` : 'Write the first version by hand'}</label>
+        <textarea id="prodManualContent" class="editor" maxlength="200000">${esc(manual)}</textarea>
+        <span class="hint">Use [citation needed] or [data needed: …] instead of guessing. The server counts placeholders and blocks approval until they are gone.${draft.manual != null && (!latest || draft.manual !== latest.content) ? ' <strong>Unsaved changes kept.</strong>' : ''}</span></div>
+        <div class="row-actions"><button class="btn small ghost" type="submit">Save as new manual version</button>
+        ${canSend ? '<button class="btn small" type="button" data-prod-submit-review>Send latest version for review</button>' : ''}</div>
       </form>
     </div>
-    <div id="prodStageStatus" class="status-msg" role="status"></div>
-    <form id="prodManualForm" novalidate style="margin-top:14px">
-      <div class="field"><label for="prodManualContent">${latest ? 'Edit the latest version and save as a new version' : 'Write the first version by hand'}</label>
-      <textarea id="prodManualContent" maxlength="200000" style="min-height:200px">${esc(latest ? latest.content : '')}</textarea>
-      <span class="hint">Use [citation needed] or [data needed: …] instead of guessing. The server counts placeholders and blocks approval until they are gone.</span></div>
-      <button class="btn small ghost" type="submit">Save as new manual version</button>
-      ${latest && ['drafting', 'changes_requested'].includes(s.status) ? '<button class="btn small" type="button" data-prod-submit-review>Send latest version for review</button>' : ''}
-    </form>
-    <h3 class="subhead" style="margin-top:18px">Version history</h3>
-    ${versions.length ? versions.map(v => `<div class="prod-version${v.id === s.approved_version_id ? ' approved' : ''}">
-      <div class="prod-project"><div><strong>Version ${v.version_no}</strong> · ${v.source === 'ai' ? `AI-assisted (${esc(v.ai_model || v.ai_provider || 'AI')})` : 'Manual'} · ${esc(fmtDateTime(v.created_at))}
-        ${v.id === s.approved_version_id ? ' · <span class="st st-approved">Approved</span>' : ''}</div></div>
-      ${prodChecksHtml(v)}
-      <details><summary>Show content</summary><pre>${esc(v.content)}</pre></details>
-      ${reviewsFor(v.id).map(r => `<div class="muted">${r.decision === 'approved' ? 'Approved' : 'Changes requested'} · ${esc(fmtDateTime(r.created_at))}${r.notes ? ': ' + esc(r.notes) : ''}</div>`).join('')}
-      ${v.id === latest.id && v.id !== s.approved_version_id ? `<form class="prod-review-form" data-prod-review="${esc(v.id)}" data-prod-source="${esc(v.source)}" novalidate style="margin-top:10px">
-        <div class="form-grid">
-          <div class="field"><label>Decision</label><select name="decision"><option value="changes_requested">Request changes</option><option value="approved">Approve this version</option></select></div>
-          <div class="field"><label>Review notes</label><textarea name="notes" maxlength="5000" style="min-height:60px" placeholder="What you checked (facts, numbers, each citation) or what must change"></textarea></div>
-          <div class="field full"><label style="font-weight:400"><input type="checkbox" name="attest" style="width:auto"> I am qualified to review this stage, and I have checked its facts, numbers and citations against the sources.</label></div>
-        </div>
-        <button class="btn small" type="submit">Record review</button></form>` : ''}
-    </div>`).join('') : '<div class="empty">No versions yet. Generate an AI draft or write one by hand.</div>'}`;
+    <div class="mode-panel" data-mode-panel="review">
+      ${!latest ? '<div class="empty">Nothing to review yet. Write a version by hand or generate an AI draft first.</div>'
+        : !reviewable ? `<div class="notice ok-notice">Version ${latest.version_no} is the approved text of this stage (approved ${esc(fmtDateTime(s.approved_at))}).</div>`
+        : `<div class="review-meta"><strong>Version ${latest.version_no}</strong> · ${sourceLabel(latest)} · ${esc(fmtDateTime(latest.created_at))}
+            · ${s.status === 'in_review' ? '<span class="st st-in_review">Pending review</span>' : '<span class="st">Not yet sent for review</span>'}</div>
+          ${prodChecksHtml(latest)}
+          <div class="review-text"><pre>${esc(latest.content)}</pre></div>
+          ${reviewsFor(latest.id).map(r => `<div class="muted">${r.decision === 'approved' ? 'Approved' : 'Revision requested'} · ${esc(fmtDateTime(r.created_at))}${r.notes ? ': ' + esc(r.notes) : ''}</div>`).join('')}
+          <form class="prod-review-form" data-prod-review="${esc(latest.id)}" data-prod-source="${esc(latest.source)}" novalidate>
+            <div class="field"><label for="prodReviewNotes">Review notes</label><textarea id="prodReviewNotes" name="notes" maxlength="5000" style="min-height:70px" placeholder="What you checked (facts, numbers, each citation) — or what must change"></textarea></div>
+            <label class="check"><input type="checkbox" name="attest"> I am qualified to review this stage, and I have checked its facts, numbers and citations against the sources.</label>
+            <div class="row-actions review-actions">
+              <button class="btn small" type="button" data-prod-decision="approved">Approve version ${latest.version_no}</button>
+              <button class="btn small danger-outline" type="button" data-prod-decision="changes_requested">Request revision</button>
+            </div>
+          </form>`}
+    </div>
+    <div class="mode-panel" data-mode-panel="history">
+      ${versions.length ? versions.map(v => `<div class="prod-version${v.id === s.approved_version_id ? ' approved' : ''}">
+        <div class="prod-project"><div><strong>Version ${v.version_no}</strong> · ${sourceLabel(v)} · ${esc(fmtDateTime(v.created_at))}
+          ${v.id === s.approved_version_id ? ' · <span class="st st-approved">Approved</span>' : ''}</div></div>
+        ${prodChecksHtml(v)}
+        <details><summary>Show content</summary><pre>${esc(v.content)}</pre></details>
+        ${reviewsFor(v.id).map(r => `<div class="muted">${r.decision === 'approved' ? 'Approved' : 'Revision requested'} · ${esc(fmtDateTime(r.created_at))}${r.notes ? ': ' + esc(r.notes) : ''}</div>`).join('')}
+      </div>`).join('') : '<div class="empty">No versions yet. Generate an AI draft or write one by hand.</div>'}
+    </div>
+    <div class="mode-panel" data-mode-panel="refs">${renderProdRefs(refs)}</div>`;
+  syncProdMode();
 }
 
 function prodBusy(fn) {
@@ -2216,10 +2614,30 @@ async function prodFunctionError(error) {
 // Reloads the project list, then reopens the current project and stage.
 async function prodRefreshStage() { await loadProduction(); }
 
+// Reads a verification form: the method, the note and the confirmation box.
+function readVerifyForm(form, status) {
+  const method = form.elements.method.value, notes = form.elements.notes.value.trim();
+  if (status === 'verified') {
+    if (!method) return { error: 'Choose the source you checked the citation against.' };
+    if (notes.length < 3) return { error: 'Write a short verification note.' };
+    if (!form.elements.confirm.checked) return { error: 'Tick the box to confirm you checked the source.' };
+  } else if (!notes) return { error: 'Write why the citation is rejected.' };
+  return { method: method || null, notes };
+}
+function openVerifyForm(button) {
+  document.querySelectorAll('.verify-form').forEach(f => f.remove());
+  const row = button.closest('.prod-ref, .kb-item');
+  if (!row) return;
+  row.insertAdjacentHTML('afterend', verifyFormHtml(button.dataset.kind, button.dataset.refVerifyOpen));
+  row.nextElementSibling.querySelector('select').focus();
+}
+
 const prodHandlers = {
   start: prodBusy(async () => {
     const id = byId('prodStartRequest').value;
     if (!id) { prodNotice('error', 'Select an accepted thesis request.'); return; }
+    const req = adminData.requests.find(r => r.id === id);
+    if (!req || !PROD_ELIGIBLE.includes(req.status)) { prodNotice('error', 'Only accepted requests can enter production. Rejected requests never can.'); return; }
     const { data, error } = await client.rpc('prod_create_project', { p_request_id: id });
     if (error) { prodNotice('error', errText(error)); return; }
     prodState.projectId = data; prodState.stageId = null;
@@ -2231,6 +2649,7 @@ const prodHandlers = {
     if (st.error || !st.data) { setStatus(byId('prodStageStatus'), 'error', errText(st.error || { message: 'Stage not found' })); return; }
     const inputs = { ...(st.data.inputs || {}), brief: byId('prodBrief').value.trim() };
     const { error } = await client.from('production_stages').update({ inputs }).eq('id', prodState.stageId);
+    if (!error) delete prodDraft(prodState.stageId).brief;
     setStatus(byId('prodStageStatus'), error ? 'error' : 'success', error ? errText(error) : 'Brief saved.');
   }),
   ai: prodBusy(async () => {
@@ -2240,20 +2659,22 @@ const prodHandlers = {
       if (!confirm('This stage is approved. A new draft will reopen it for review. Continue?')) return;
       reopen = true;
     }
-    if (!confirm('Generate an AI draft for this stage? This uses the paid AI service. No student name, email or phone is sent.')) return;
+    if (!confirm('Generate an AI draft for this stage? This uses the paid AI service. No student name, email or phone is sent, and only verified references are included.')) return;
     setStatus(byId('prodStageStatus'), 'info', 'Generating a draft. This can take a few minutes…');
     const { data, error } = await client.functions.invoke('thesis-ai-draft', {
       body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen }
     });
     if (error) { setStatus(byId('prodStageStatus'), 'error', await prodFunctionError(error)); return; }
+    delete prodDraft(prodState.stageId).ai;
     await prodRefreshStage();
-    setStatus(byId('prodStageStatus'), 'success', `AI draft saved as version ${String(data && data.version_no || '')} (unapproved). Review it below before approval.`);
+    setStatus(byId('prodStageStatus'), 'success', `AI draft saved as version ${String(data && data.version_no || '')} (unapproved). Open Review to check it.`);
   }),
   manual: prodBusy(async () => {
     const content = byId('prodManualContent').value.trim();
     if (!content) { setStatus(byId('prodStageStatus'), 'error', 'Write some content first.'); return; }
     const { error } = await client.from('production_versions').insert({ stage_id: prodState.stageId, source: 'manual', content });
     if (error) { setStatus(byId('prodStageStatus'), 'error', errText(error)); return; }
+    delete prodDraft(prodState.stageId).manual;
     await prodRefreshStage();
     setStatus(byId('prodStageStatus'), 'success', 'New manual version saved.');
   }),
@@ -2261,19 +2682,19 @@ const prodHandlers = {
     const { error } = await client.rpc('prod_submit_for_review', { p_stage_id: prodState.stageId });
     if (error) { setStatus(byId('prodStageStatus'), 'error', errText(error)); return; }
     await prodRefreshStage();
-    setStatus(byId('prodStageStatus'), 'success', 'Sent for review.');
+    setStatus(byId('prodStageStatus'), 'success', 'Sent for review. It is now in the Pending review list.');
   }),
-  review: prodBusy(async form => {
-    const decision = form.elements.decision.value, notes = form.elements.notes.value.trim(), attest = form.elements.attest.checked;
+  review: prodBusy(async (form, decision) => {
+    const notes = form.elements.notes.value.trim(), attest = form.elements.attest.checked;
     const status = byId('prodStageStatus');
     if (decision === 'approved' && !attest) { setStatus(status, 'error', 'Tick the confirmation that a qualified person checked this version.'); return; }
     if (decision === 'approved' && form.dataset.prodSource === 'ai' && !notes) { setStatus(status, 'error', 'Record what you checked before approving an AI-assisted draft.'); return; }
-    if (decision === 'changes_requested' && !notes) { setStatus(status, 'error', 'Describe the changes needed.'); return; }
+    if (decision === 'changes_requested' && !notes) { setStatus(status, 'error', 'Describe the revision needed.'); return; }
     if (decision === 'approved' && !confirm('Approve this version? It becomes the approved text for this stage.')) return;
     const { error } = await client.rpc('prod_review_version', { p_version_id: form.dataset.prodReview, p_decision: decision, p_notes: notes || null, p_attest: attest });
     if (error) { setStatus(status, 'error', errText(error)); return; }
     await prodRefreshStage();
-    setStatus(byId('prodStageStatus'), 'success', decision === 'approved' ? 'Version approved.' : 'Changes requested.');
+    setStatus(byId('prodStageStatus'), 'success', decision === 'approved' ? 'Version approved.' : 'Revision requested.');
   }),
   addRef: prodBusy(async () => {
     const citation = byId('prodRefCitation').value.trim();
@@ -2288,16 +2709,17 @@ const prodHandlers = {
     const { error } = await client.from('production_references').insert({ project_id: prodState.projectId, citation, doi, pmid, url });
     if (error) { setStatus(status, 'error', errText(error)); return; }
     await prodRefreshStage();
-    setStatus(byId('prodRefStatus'), 'success', 'Reference added as unverified.');
+    setStatus(byId('prodRefStatus'), 'success', 'Citation added as unverified. Verify it before it can be given to the AI.');
   }),
-  verifyRef: prodBusy(async (id, newStatus) => {
-    const notes = prompt(newStatus === 'verified' ? 'How did you verify this reference? (e.g. checked on PubMed)' : 'Why is this reference rejected?');
-    if (notes === null) return;
-    if (newStatus === 'verified' && notes.trim().length < 3) { setStatus(byId('prodRefStatus'), 'error', 'Record how the reference was verified.'); return; }
-    const { error } = await client.rpc('prod_verify_reference', { p_reference_id: id, p_status: newStatus, p_notes: notes.trim() || null });
-    if (error) { setStatus(byId('prodRefStatus'), 'error', errText(error)); return; }
+  verifyRef: prodBusy(async (form, newStatus) => {
+    const v = readVerifyForm(form, newStatus);
+    const status = byId('prodRefStatus');
+    if (v.error) { setStatus(status, 'error', v.error); return; }
+    const notes = (v.method ? VERIFY_METHODS[v.method] + ': ' : '') + v.notes;
+    const { error } = await client.rpc('prod_verify_reference', { p_reference_id: form.dataset.verifyId, p_status: newStatus, p_notes: notes.slice(0, 2000) });
+    if (error) { setStatus(status, 'error', errText(error)); return; }
     await prodRefreshStage();
-    setStatus(byId('prodRefStatus'), 'success', newStatus === 'verified' ? 'Reference verified.' : 'Reference rejected.');
+    setStatus(byId('prodRefStatus'), 'success', newStatus === 'verified' ? 'Reference verified. It will be given to the AI.' : 'Reference rejected.');
   })
 };
 
@@ -2309,17 +2731,708 @@ const prodHandlers = {
     if (!isOcuEdAdmin) return;
     const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](); }
-    else if (f.dataset.prodReview) { e.preventDefault(); prodHandlers.review(f); }
+    else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
+  });
+  root.addEventListener('input', e => {
+    if (!prodState.stageId) return;
+    const key = { prodManualContent: 'manual', prodBrief: 'brief', prodAiInstructions: 'ai' }[e.target.id];
+    if (key) prodDraft(prodState.stageId)[key] = e.target.value;
+  });
+  root.addEventListener('change', e => {
+    if (e.target.id === 'prodProjectSwitch' && isOcuEdAdmin) {
+      prodState.stageId = null;
+      openProdProject(e.target.value).catch(err => prodNotice('error', friendlyError(err)));
+    }
   });
   root.addEventListener('click', e => {
     if (!isOcuEdAdmin) return;
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.prodOpen) { prodState.stageId = null; openProdProject(t.dataset.prodOpen).catch(err => prodNotice('error', friendlyError(err))); }
+    else if (t.dataset.prodReviewOpen) { setProdMode('review'); openProdProject(t.dataset.prodReviewOpen, t.dataset.stage).catch(err => prodNotice('error', friendlyError(err))); }
+    else if (t.hasAttribute('data-prod-close')) closeProdProject();
     else if (t.dataset.prodStage) openProdStage(t.dataset.prodStage).catch(err => prodNotice('error', friendlyError(err)));
+    else if (t.dataset.prodMode) setProdMode(t.dataset.prodMode);
     else if (t.hasAttribute('data-prod-submit-review')) prodHandlers.submitReview();
-    else if (t.dataset.prodRef) prodHandlers.verifyRef(t.dataset.prodRef, t.dataset.prodRefStatus);
+    else if (t.dataset.prodDecision) prodHandlers.review(t.closest('form'), t.dataset.prodDecision);
+    else if (t.dataset.refVerifyOpen) openVerifyForm(t);
+    else if (t.hasAttribute('data-verify-cancel')) t.closest('form').remove();
+    else if (t.dataset.verifyAction) prodHandlers.verifyRef(t.closest('form'), t.dataset.verifyAction);
   });
+})();
+
+/* ---------- admin: Ophthalmology Knowledge Base ---------- */
+
+const KB_SUBS = { general:'General ophthalmology', cornea:'Cornea & external eye', cataract:'Cataract & lens', glaucoma:'Glaucoma',
+  retina:'Retina & vitreous', uvea:'Uvea & inflammation', neuro_ophthalmology:'Neuro-ophthalmology', paediatric:'Paediatric & strabismus',
+  oculoplasty:'Oculoplasty & orbit', refractive:'Refractive surgery', community:'Community ophthalmology', research_methods:'Research methods & statistics' };
+const KB_TYPES = { clinical_summary:'Clinical summary', guideline:'Guideline', key_study:'Key study', definition:'Definition / classification', research_method:'Research method' };
+// Terms used to recognise a subspecialty in free text (search, reference grouping and journal matching).
+const SUB_TERMS = {
+  cornea: /\b(cornea\w*|kerat\w*|dry eye|pterygium|endotheli\w*|cross-?link\w*|ocular surface)\b/gi,
+  cataract: /\b(cataract\w*|phaco\w*|iol|intraocular lens\w*|capsul\w*|lens opacit\w*)\b/gi,
+  glaucoma: /\b(glaucom\w*|iop|intraocular pressure|trabecul\w*|angle[- ]closure|rnfl|cup[- ]to[- ]disc)\b/gi,
+  retina: /\b(retin\w*|macul\w*|vitre\w*|anti-?vegf|amd|choroid\w*|oct angiograph\w*)\b/gi,
+  uvea: /\b(uveit\w*|uvea\w*|scleritis|vogt|behcet\w*)\b/gi,
+  neuro_ophthalmology: /\b(optic neur\w*|papill?oedema|papilledema|visual field\w*|cranial nerve|nerve palsy|neuro-?ophthalm\w*)\b/gi,
+  paediatric: /\b(paediatric|pediatric|amblyop\w*|strabism\w*|squint|children|infant\w*)\b/gi,
+  oculoplasty: /\b(eyelid\w*|ptosis|orbit\w*|lacrimal|dacryo\w*|oculoplast\w*)\b/gi,
+  refractive: /\b(lasik|prk|smile|refractive|myopi\w*|presbyop\w*|astigmat\w*)\b/gi,
+  community: /\b(prevalence|screening|community|population-based|blindness|visual impairment)\b/gi,
+  research_methods: /\b(sample size|regression|randomi[sz]\w*|cohort|cross-sectional|meta-analys\w*|statistic\w*)\b/gi
+};
+function subScores(text) {
+  const out = {};
+  for (const [k, re] of Object.entries(SUB_TERMS)) out[k] = (String(text || '').match(re) || []).length;
+  return out;
+}
+function guessSub(text) {
+  const sc = subScores(text);
+  const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] > 0 ? best[0] : 'general';
+}
+const kbState = { tab: 'search', entries: [], refs: [], projects: [], entriesMissing: false, token: 0, busy: false, loaded: false };
+
+(function initKbSelects() {
+  const opts = Object.entries(KB_SUBS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  byId('kbSub').insertAdjacentHTML('beforeend', opts);
+  byId('kbEntrySub').innerHTML = opts;
+})();
+
+function kbNotice(type, text) { setStatus(byId('kbNotice'), type, text); }
+function setKbTab(tab) {
+  if (!['search', 'verify', 'add'].includes(tab)) tab = 'search';
+  kbState.tab = tab;
+  byId('admin-knowledge').dataset.kbTab = tab;
+  byId('admin-knowledge').querySelectorAll('.tabbar [data-kb-tab]').forEach(a => {
+    a.classList.toggle('active', a.dataset.kbTab === tab);
+    if (a.dataset.kbTab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+async function loadKnowledge() {
+  const token = ++kbState.token;
+  kbNotice(null);
+  setKbTab(kbState.tab);
+  const [k, r, p] = await Promise.all([
+    client.from('production_knowledge').select('*').order('created_at', { ascending: false }),
+    client.from('production_references').select('id,project_id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').order('created_at', { ascending: false }),
+    client.from('production_projects').select('id,title').order('created_at', { ascending: false })
+  ]);
+  if (token !== kbState.token) return;
+  kbState.entriesMissing = !!(k.error && isMissingTable(k.error));
+  if (k.error && !kbState.entriesMissing) { kbNotice('error', errText(k.error)); return; }
+  if (r.error || p.error) { kbNotice('error', errText(r.error || p.error)); return; }
+  kbState.entries = k.error ? [] : (k.data || []);
+  kbState.refs = r.data || [];
+  kbState.projects = p.data || [];
+  kbState.loaded = true;
+  if (kbState.entriesMissing) kbNotice('info', 'Knowledge Base entries need database migration 005 (supabase/migrations/20261215_005_knowledge_publication.sql). Project references below are searchable and can be verified now.');
+  byId('kbSave').disabled = kbState.entriesMissing;
+  renderKbResults();
+  renderKbQueue();
+}
+
+function kbItems() {
+  const projectTitle = new Map(kbState.projects.map(p => [p.id, p.title]));
+  const entries = kbState.entries.map(e => ({ kind: 'entry', id: e.id, status: e.verification_status, sub: e.subspecialty, title: e.title,
+    text: [e.title, e.body, (e.tags || []).join(' '), e.citation, e.doi, e.pmid].join(' '), row: e }));
+  const refs = kbState.refs.map(r => ({ kind: 'ref', id: r.id, status: r.verification_status, sub: guessSub(r.citation), title: r.citation,
+    text: [r.citation, r.doi, r.pmid, r.url, projectTitle.get(r.project_id)].join(' '), project: projectTitle.get(r.project_id) || 'Project', row: r }));
+  return entries.concat(refs);
+}
+function kbSearch() {
+  const q = byId('kbQuery').value.trim().toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const sub = byId('kbSub').value, source = byId('kbSource').value, status = byId('kbStatus').value;
+  return kbItems().filter(it => (!sub || it.sub === sub) && (!source || it.kind === source) && (!status || it.status === status)
+      && tokens.every(t => it.text.toLowerCase().includes(t)))
+    .map(it => ({ it, score: tokens.filter(t => it.title.toLowerCase().includes(t)).length * 3 + (it.status === 'verified' ? 1 : 0) }))
+    .sort((a, b) => b.score - a.score).map(x => x.it);
+}
+function kbEntryCard(it, { verify = false } = {}) {
+  const e = it.row;
+  const ids = `${e.doi ? `<span class="muted">DOI ${esc(e.doi)}</span> ` : ''}${e.pmid ? `<span class="muted">PMID ${esc(e.pmid)}</span>` : ''}`;
+  if (it.kind === 'ref') {
+    return `<article class="item kb-item" data-kind="ref"><div class="kb-meta"><span class="tag">Project reference</span><span class="tag">${esc(KB_SUBS[it.sub])}</span>${refStatusChip(it.status)}</div>
+      <p class="kb-cite">${esc(e.citation)}</p><div>${ids}</div><div class="muted">Project: ${esc(trunc(it.project, 80))}${e.verification_notes ? ' · Verification: ' + esc(e.verification_notes) : ''}</div>
+      <div class="row-actions">${verify || it.status !== 'verified' ? `<button class="btn small" type="button" data-ref-verify-open="${esc(e.id)}" data-kind="ref">${it.status === 'verified' ? 'Re-check' : 'Verify…'}</button>` : ''}
+      <button class="btn small ghost" type="button" data-kb-open-project="${esc(e.project_id)}">Open project</button></div></article>`;
+  }
+  return `<article class="item kb-item" data-kind="entry"><div class="kb-meta"><span class="tag">${esc(KB_TYPES[e.entry_type] || e.entry_type)}</span><span class="tag">${esc(KB_SUBS[e.subspecialty] || e.subspecialty)}</span>${refStatusChip(e.verification_status)}</div>
+    <h3>${esc(e.title)}</h3><p class="pre">${esc(trunc(e.body, 600))}</p>
+    ${(e.tags || []).length ? `<div class="kb-tags">${e.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join(' ')}</div>` : ''}
+    <p class="kb-cite muted">Source: ${esc(e.citation)} ${ids}</p>
+    ${e.verification_status !== 'unverified' && e.verification_notes ? `<div class="muted">${e.verification_status === 'verified' ? 'Verified' : 'Rejected'}${e.verification_method ? ' via ' + esc(VERIFY_METHODS[e.verification_method] || e.verification_method) : ''}: ${esc(e.verification_notes)}${e.verified_at ? ' · ' + esc(fmtDate(e.verified_at)) : ''}</div>` : ''}
+    <div class="row-actions">${verify || e.verification_status !== 'verified' ? `<button class="btn small" type="button" data-ref-verify-open="${esc(e.id)}" data-kind="entry">${e.verification_status === 'verified' ? 'Re-check' : 'Verify…'}</button>` : ''}
+      <button class="btn small ghost" type="button" data-kb-edit="${esc(e.id)}">Edit</button>
+      ${e.verification_status === 'verified' && kbState.projects.length ? `<span class="kb-to-project"><label class="sr-only" for="kbProj-${esc(e.id)}">Project</label><select id="kbProj-${esc(e.id)}">${kbState.projects.map(p => `<option value="${esc(p.id)}">${esc(trunc(p.title, 40))}</option>`).join('')}</select><button class="btn small ghost" type="button" data-kb-to-project="${esc(e.id)}">Add to project references</button></span>` : ''}
+    </div></article>`;
+}
+function renderKbResults() {
+  const list = kbSearch();
+  const total = kbItems().length;
+  byId('kbCount').textContent = `${list.length} of ${total} item(s)`;
+  byId('kbResults').innerHTML = list.length ? list.slice(0, 100).map(it => kbEntryCard(it)).join('')
+    : `<div class="empty">${total ? 'No matches. Try fewer words, another subspecialty or “Any status”.' : 'Nothing yet. Add a Knowledge Base entry, or add citations to a production project.'}</div>`;
+}
+function renderKbQueue() {
+  const items = kbItems().filter(it => it.status === 'unverified');
+  byId('kbQueueCount').textContent = items.length ? String(items.length) : '';
+  byId('kbQueueCount').classList.toggle('new', items.length > 0);
+  byId('kbQueue').innerHTML = items.length ? items.map(it => kbEntryCard(it, { verify: true })).join('') : '<div class="empty">Nothing is waiting for verification.</div>';
+}
+function kbBusy(fn) {
+  return async (...args) => {
+    if (kbState.busy || !requireAdmin()) return;
+    kbState.busy = true;
+    try { await fn(...args); } catch (error) { console.error('Knowledge Base error:', error); kbNotice('error', friendlyError(error)); }
+    finally { kbState.busy = false; }
+  };
+}
+function kbResetForm() {
+  const f = byId('kbEntryForm');
+  f.reset(); f.elements.id.value = '';
+  byId('kbSave').textContent = 'Save entry (unverified)';
+  byId('kbCancelEdit').style.display = 'none';
+}
+const kbHandlers = {
+  save: kbBusy(async () => {
+    const f = byId('kbEntryForm'), st = byId('kbEntryStatus');
+    const val = n => f.elements[n].value.trim();
+    const doi = val('doi').replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') || null, pmid = val('pmid') || null, url = val('url') || null;
+    if (val('title').length < 3) return setStatus(st, 'error', 'Enter a title of at least 3 characters.');
+    if (!val('body')) return setStatus(st, 'error', 'Write the summary.');
+    if (val('citation').length < 5) return setStatus(st, 'error', 'Enter the source citation.');
+    if (doi && !/^10\.\d{4,9}\/\S+$/i.test(doi)) return setStatus(st, 'error', 'The DOI should look like 10.1016/j.ophtha.2020.01.001.');
+    if (pmid && !/^\d{1,9}$/.test(pmid)) return setStatus(st, 'error', 'The PMID should be digits only.');
+    if (url && !/^https?:\/\/\S+$/i.test(url)) return setStatus(st, 'error', 'The URL should start with https://.');
+    const tags = [...new Set(val('tags').split(',').map(t => t.trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 20);
+    const row = { title: val('title'), subspecialty: f.elements.subspecialty.value, entry_type: f.elements.entry_type.value, body: val('body'),
+      tags, citation: val('citation'), doi, pmid, url };
+    const id = f.elements.id.value;
+    const { error } = id ? await client.from('production_knowledge').update(row).eq('id', id) : await client.from('production_knowledge').insert(row);
+    if (error) return setStatus(st, 'error', errText(error));
+    kbResetForm();
+    await loadKnowledge();
+    setStatus(byId('kbEntryStatus'), 'success', id ? 'Entry updated. If its text or source changed, it is unverified again.' : 'Entry saved as unverified. Verify it in the Verification queue.');
+  }),
+  verify: kbBusy(async (form, status) => {
+    const v = readVerifyForm(form, status), st = byId('kbVerifyStatus');
+    const where = kbState.tab === 'verify' ? st : byId('kbNotice');
+    if (v.error) return setStatus(where, 'error', v.error);
+    const { error } = form.dataset.verifyKind === 'entry'
+      ? await client.rpc('prod_kb_verify', { p_id: form.dataset.verifyId, p_status: status, p_method: v.method, p_notes: v.notes })
+      : await client.rpc('prod_verify_reference', { p_reference_id: form.dataset.verifyId, p_status: status, p_notes: ((v.method ? VERIFY_METHODS[v.method] + ': ' : '') + v.notes).slice(0, 2000) });
+    if (error) return setStatus(where, 'error', errText(error));
+    await loadKnowledge();
+    setStatus(kbState.tab === 'verify' ? byId('kbVerifyStatus') : byId('kbNotice'), 'success', status === 'verified' ? 'Marked verified.' : 'Marked rejected.');
+  }),
+  toProject: kbBusy(async id => {
+    const e = kbState.entries.find(x => x.id === id), sel = byId('kbProj-' + id);
+    if (!e || !sel || e.verification_status !== 'verified') return;
+    const { error } = await client.from('production_references').insert({ project_id: sel.value, citation: e.citation, doi: e.doi || null, pmid: e.pmid || null, url: e.url || null });
+    if (error) return kbNotice('error', errText(error));
+    await loadKnowledge();
+    kbNotice('success', 'Added to the project as an unverified reference. Verify it for that project in the Verification queue before the AI can use it.');
+  })
+};
+(function wireKnowledge() {
+  const root = byId('admin-knowledge');
+  root.addEventListener('click', e => {
+    const tab = e.target.closest('[data-kb-tab]');
+    if (tab && tab.tagName === 'A') { e.preventDefault(); setKbTab(tab.dataset.kbTab); return; }
+    if (!isOcuEdAdmin) return;
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'kbRefresh') loadKnowledge().catch(err => kbNotice('error', friendlyError(err)));
+    else if (t.id === 'kbCancelEdit') kbResetForm();
+    else if (t.dataset.refVerifyOpen) openVerifyForm(t);
+    else if (t.hasAttribute('data-verify-cancel')) t.closest('form').remove();
+    else if (t.dataset.verifyAction) kbHandlers.verify(t.closest('form'), t.dataset.verifyAction);
+    else if (t.dataset.kbToProject) kbHandlers.toProject(t.dataset.kbToProject);
+    else if (t.dataset.kbOpenProject) {
+      prodState.projectId = t.dataset.kbOpenProject; prodState.stageId = null; prodState.mode = 'refs'; prodTab = 'projects'; applyTabs(); goTo('admin-production');
+    } else if (t.dataset.kbEdit) {
+      const x = kbState.entries.find(y => y.id === t.dataset.kbEdit), f = byId('kbEntryForm');
+      if (!x) return;
+      for (const n of ['title', 'subspecialty', 'entry_type', 'body', 'citation']) f.elements[n].value = x[n] || '';
+      for (const n of ['doi', 'pmid', 'url']) f.elements[n].value = x[n] || '';
+      f.elements.tags.value = (x.tags || []).join(', ');
+      f.elements.id.value = x.id;
+      byId('kbSave').textContent = 'Save changes';
+      byId('kbCancelEdit').style.display = '';
+      setKbTab('add');
+    }
+  });
+  root.addEventListener('submit', e => {
+    e.preventDefault();
+    if (e.target === byId('kbEntryForm')) kbHandlers.save();
+  });
+  byId('kbSearchForm').addEventListener('input', () => { if (kbState.loaded) renderKbResults(); });
+  byId('kbSearchForm').addEventListener('change', () => { if (kbState.loaded) renderKbResults(); });
+})();
+
+/* ---------- admin: Publication Studio ---------- */
+
+// Scope tags are OcuEd's own summary of each journal's aims, for ranking only. Limits and
+// formats are NOT stored: they change, so the admin enters them from the journal's current instructions.
+const ALL_SUBS = Object.keys(KB_SUBS);
+const STD_TYPES = ['original_article', 'brief_report', 'case_series', 'review', 'letter'];
+const JOURNALS = [
+  { name: 'Indian Journal of Ophthalmology', scope: ALL_SUBS, types: STD_TYPES.concat('case_report'), general: true },
+  { name: 'Indian Journal of Ophthalmology – Case Reports', scope: ALL_SUBS, types: ['case_report', 'case_series'], general: true },
+  { name: 'Ophthalmology', scope: ALL_SUBS, types: STD_TYPES, general: true },
+  { name: 'American Journal of Ophthalmology', scope: ALL_SUBS, types: STD_TYPES, general: true },
+  { name: 'American Journal of Ophthalmology Case Reports', scope: ALL_SUBS, types: ['case_report', 'case_series'], general: true },
+  { name: 'British Journal of Ophthalmology', scope: ALL_SUBS, types: STD_TYPES, general: true },
+  { name: 'JAMA Ophthalmology', scope: ALL_SUBS, types: STD_TYPES, general: true },
+  { name: 'Eye', scope: ALL_SUBS, types: STD_TYPES, general: true },
+  { name: 'Journal of Glaucoma', scope: ['glaucoma'], types: STD_TYPES },
+  { name: 'Ophthalmology Glaucoma', scope: ['glaucoma'], types: STD_TYPES },
+  { name: 'Cornea', scope: ['cornea', 'refractive'], types: STD_TYPES.concat('case_report') },
+  { name: 'The Ocular Surface', scope: ['cornea'], types: STD_TYPES },
+  { name: 'Journal of Cataract & Refractive Surgery', scope: ['cataract', 'refractive'], types: STD_TYPES.concat('case_report') },
+  { name: 'Journal of Refractive Surgery', scope: ['refractive', 'cornea'], types: STD_TYPES },
+  { name: 'Retina', scope: ['retina'], types: STD_TYPES },
+  { name: 'Ophthalmology Retina', scope: ['retina'], types: STD_TYPES },
+  { name: 'Ocular Immunology and Inflammation', scope: ['uvea'], types: STD_TYPES.concat('case_report') },
+  { name: 'Journal of Neuro-Ophthalmology', scope: ['neuro_ophthalmology'], types: STD_TYPES.concat('case_report') },
+  { name: 'Journal of AAPOS', scope: ['paediatric'], types: STD_TYPES.concat('case_report') },
+  { name: 'Journal of Pediatric Ophthalmology and Strabismus', scope: ['paediatric'], types: STD_TYPES.concat('case_report') },
+  { name: 'Ophthalmic Plastic and Reconstructive Surgery', scope: ['oculoplasty'], types: STD_TYPES.concat('case_report') },
+  { name: 'Ophthalmic Epidemiology', scope: ['community', 'research_methods'], types: STD_TYPES }
+];
+const PUB_TYPES = { original_article:'Original article', brief_report:'Brief report', case_series:'Case series', case_report:'Case report', review:'Review', letter:'Letter' };
+const PUB_SECTIONS = {
+  original_article: ['Abstract', 'Introduction', 'Methods', 'Results', 'Discussion', 'Conclusion', 'References'],
+  brief_report: ['Abstract', 'Introduction', 'Methods', 'Results', 'Discussion', 'References'],
+  case_series: ['Abstract', 'Introduction', 'Methods', 'Results', 'Discussion', 'References'],
+  case_report: ['Abstract', 'Introduction', 'Case report', 'Discussion', 'References'],
+  review: ['Abstract', 'Introduction', 'Main text', 'Conclusion', 'References'],
+  letter: ['Main text', 'References']
+};
+const PUB_STATUS = { draft:'Draft', ready_for_approval:'Awaiting approval', approved:'Approved', submitted:'Submitted (by a person)' };
+const PUB_CHECKLIST = [
+  ['ethics', 'Ethics committee approval (name and number) stated'], ['consent', 'Informed consent statement'],
+  ['authorship', 'All authors meet ICMJE criteria and approved the final version'], ['coi', 'Conflict of interest declarations'],
+  ['funding', 'Funding statement'], ['guideline', 'Reporting guideline followed (e.g. STROBE, CONSORT, CARE)'],
+  ['registration', 'Trial registration number (or not applicable)'], ['title_page', 'Separate title page with author details'],
+  ['blinded', 'Blinded manuscript without author names (if required)'], ['figures', 'Figures and tables in the required format'],
+  ['identifiable', 'No identifiable patient information or photographs without consent'], ['instructions', 'Checked against the current Instructions for Authors']
+];
+const PUB_PH = /\[(todo|tbd|citation needed|insert[^\]]*|reference[^\]]*|ref|cite|placeholder|data[^\]]*)\]|\bXX+\b|\?\?\?|<<[^>]*>>/gi;
+const PUB_DOI = /\b10\.\d{4,9}\/[^\s"'<>\]),;]+/g;
+const PUB_PMID = /\bPMID:?\s*(\d{1,9})\b/gi;
+const pubState = { projects: [], approvedCount: new Map(), packages: [], refs: [], current: null, step: 'manuscript', missing: false, token: 0, busy: false };
+
+(function initPubChecklist() {
+  byId('pubChecklist').insertAdjacentHTML('beforeend', PUB_CHECKLIST.map(([k, v]) =>
+    `<label class="check"><input type="checkbox" data-pub-check="${k}"> ${esc(v)}</label>`).join(''));
+})();
+function pubNotice(type, text) { setStatus(byId('pubNotice'), type, text); }
+function setPubStep(step) {
+  if (!['manuscript', 'journal', 'refs', 'format', 'submission', 'approval'].includes(step)) step = 'manuscript';
+  pubState.step = step;
+  byId('admin-publication').dataset.pubStep = step;
+  byId('admin-publication').querySelectorAll('.pub-steps [data-pub-step]').forEach(a => {
+    a.classList.toggle('active', a.dataset.pubStep === step);
+    if (a.dataset.pubStep === step) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
+  });
+  if (step === 'journal') renderPubJournals();
+  if (step === 'refs') renderPubRefCheck();
+  if (step === 'format') renderPubFormat();
+  if (step === 'approval') renderPubApproval();
+}
+
+async function loadPublication() {
+  const token = ++pubState.token;
+  pubNotice(null);
+  try { await fetchAdminCore(); } catch (error) { pubNotice('error', 'Unable to load requests: ' + errText(error)); return; }
+  const [pj, st, pk] = await Promise.all([
+    client.from('production_projects').select('id,request_id,title,status').order('created_at', { ascending: false }),
+    client.from('production_stages').select('project_id,status'),
+    client.from('production_publications').select('id').limit(1)
+  ]);
+  if (token !== pubState.token) return;
+  if (pj.error || st.error) { pubNotice('error', errText(pj.error || st.error)); return; }
+  pubState.missing = !!(pk.error && isMissingTable(pk.error));
+  if (pk.error && !pubState.missing) { pubNotice('error', errText(pk.error)); return; }
+  if (pubState.missing) pubNotice('info', 'Saving packages needs database migration 005 (supabase/migrations/20261215_005_knowledge_publication.sql). You can still build and check a manuscript, but it cannot be saved or approved yet.');
+  const active = new Set(adminData.requests.filter(r => PROD_ELIGIBLE.includes(r.status)).map(r => r.id));
+  pubState.projects = (pj.data || []).filter(p => active.has(p.request_id));
+  pubState.approvedCount = new Map();
+  for (const s of st.data || []) if (s.status === 'approved') pubState.approvedCount.set(s.project_id, (pubState.approvedCount.get(s.project_id) || 0) + 1);
+  const sel = byId('pubProject'), want = sel.value;
+  sel.innerHTML = '<option value="">Select a project</option>' + pubState.projects.map(p =>
+    `<option value="${esc(p.id)}">${esc(trunc(p.title, 70))} (${pubState.approvedCount.get(p.id) || 0}/8 stages approved)</option>`).join('');
+  if (want && pubState.projects.some(p => p.id === want)) { sel.value = want; await pubSelectProject(want, pubState.current && pubState.current.id); }
+  else { byId('pubWorkspace').style.display = 'none'; byId('pubPackage').disabled = true; byId('pubProjectInfo').textContent = pubState.projects.length ? '' : 'No active production projects yet.'; }
+}
+
+async function pubSelectProject(projectId, wantPackage) {
+  const token = ++pubState.token;
+  const pkgSel = byId('pubPackage');
+  if (!projectId) { pkgSel.disabled = true; byId('pubWorkspace').style.display = 'none'; return; }
+  const [pk, refs] = await Promise.all([
+    pubState.missing ? Promise.resolve({ data: [], error: null })
+      : client.from('production_publications').select('id,title,journal_name,status,updated_at,created_at').eq('project_id', projectId).order('created_at', { ascending: false }),
+    client.from('production_references').select('id,citation,doi,pmid,verification_status').eq('project_id', projectId).order('created_at', { ascending: true })
+  ]);
+  if (token !== pubState.token) return;
+  if (pk.error || refs.error) { pubNotice('error', errText(pk.error || refs.error)); return; }
+  pubState.packages = pk.data || [];
+  pubState.refs = refs.data || [];
+  const n = pubState.approvedCount.get(projectId) || 0;
+  byId('pubProjectInfo').textContent = `${n} of 8 stages approved · ${pubState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s).` + (n ? '' : ' Approve thesis stages in Review & Approval before building a manuscript.');
+  pkgSel.disabled = false;
+  pkgSel.innerHTML = '<option value="new">+ New package</option>' + pubState.packages.map(p =>
+    `<option value="${esc(p.id)}">${esc(trunc(p.title, 50))} — ${esc(p.journal_name)} (${esc(PUB_STATUS[p.status] || p.status)})</option>`).join('');
+  const pick = wantPackage && pubState.packages.some(p => p.id === wantPackage) ? wantPackage : (pubState.packages[0] || {}).id || 'new';
+  pkgSel.value = pick;
+  await pubOpenPackage(projectId, pick);
+}
+
+async function pubOpenPackage(projectId, id) {
+  let pkg;
+  if (id === 'new' || !id) {
+    const p = pubState.projects.find(x => x.id === projectId);
+    pkg = { id: null, project_id: projectId, title: p ? p.title : '', journal_name: '', article_type: 'original_article', requirements: {}, manuscript: '', cover_letter: '', checklist: {}, status: 'draft', validation: {} };
+  } else {
+    const { data, error } = await client.from('production_publications').select('*').eq('id', id).maybeSingle();
+    if (error || !data) { pubNotice('error', errText(error || { message: 'Package not found' })); return; }
+    pkg = data;
+  }
+  pubState.current = pkg;
+  const rq = pkg.requirements || {};
+  byId('pubTitle').value = pkg.title || '';
+  byId('pubType').value = pkg.article_type || 'original_article';
+  byId('pubManuscript').value = pkg.manuscript || '';
+  byId('pubJournal').value = pkg.journal_name || '';
+  byId('pubWordLimit').value = rq.word_limit ?? '';
+  byId('pubAbstractLimit').value = rq.abstract_limit ?? '';
+  byId('pubRefLimit').value = rq.reference_limit ?? '';
+  byId('pubRefStyle').value = rq.reference_style || 'vancouver';
+  byId('pubAbstractType').value = rq.abstract_type || 'structured';
+  byId('pubGuidelineUrl').value = rq.instructions_url || '';
+  byId('pubLetter').value = pkg.cover_letter || '';
+  byId('admin-publication').querySelectorAll('[data-pub-check]').forEach(c => { c.checked = !!(pkg.checklist || {})[c.dataset.pubCheck]; });
+  byId('pubWorkspace').style.display = '';
+  const frozen = pkg.status === 'submitted';
+  byId('pubWorkspace').classList.toggle('frozen', frozen);
+  byId('pubWorkspace').querySelectorAll('input, textarea, select').forEach(el => { if (el.id !== 'pubApprovalNotes' && el.id !== 'pubAttest') el.disabled = frozen; });
+  setStatus(byId('pubStatus'), null);
+  renderPubHead();
+  setPubStep(pubState.step);
+}
+function renderPubHead() {
+  const pkg = pubState.current;
+  byId('pubTitleShow').textContent = pkg.id ? (pkg.title || 'Untitled package') : 'New package (not saved yet)';
+  byId('pubStatusChip').innerHTML = `<span class="st st-${pkg.status === 'approved' || pkg.status === 'submitted' ? 'approved' : pkg.status === 'ready_for_approval' ? 'in_review' : 'drafting'}">${esc(PUB_STATUS[pkg.status] || pkg.status)}</span>`;
+  byId('pubJournalShow').textContent = (pkg.journal_name ? 'Target: ' + pkg.journal_name : 'No journal chosen yet') + ' · ' + (PUB_TYPES[pkg.article_type] || '');
+  byId('pubSave').disabled = pubState.missing || pkg.status === 'submitted';
+}
+function pubCollect() {
+  const num = id => { const v = byId(id).value.trim(); return v === '' ? null : Math.max(0, Math.round(Number(v))); };
+  const checklist = {};
+  byId('admin-publication').querySelectorAll('[data-pub-check]').forEach(c => { checklist[c.dataset.pubCheck] = c.checked; });
+  return { title: byId('pubTitle').value.trim(), journal_name: byId('pubJournal').value.trim(), article_type: byId('pubType').value,
+    manuscript: byId('pubManuscript').value, cover_letter: byId('pubLetter').value,
+    requirements: { word_limit: num('pubWordLimit'), abstract_limit: num('pubAbstractLimit'), reference_limit: num('pubRefLimit'),
+      reference_style: byId('pubRefStyle').value, abstract_type: byId('pubAbstractType').value, instructions_url: safeUrl(byId('pubGuidelineUrl').value) || null },
+    checklist };
+}
+
+// Manuscript from the APPROVED version of each stage only.
+const PUB_MAP = {
+  original_article: [['Introduction', ['question_objectives', 'literature_review']], ['Methods', ['methodology', 'sample_size_statistics']], ['Results', ['results']], ['Discussion', ['discussion_conclusion']], ['Conclusion', []]],
+  brief_report: [['Introduction', ['question_objectives']], ['Methods', ['methodology', 'sample_size_statistics']], ['Results', ['results']], ['Discussion', ['discussion_conclusion']]],
+  case_series: [['Introduction', ['question_objectives', 'literature_review']], ['Methods', ['methodology']], ['Results', ['results']], ['Discussion', ['discussion_conclusion']]],
+  case_report: [['Introduction', ['literature_review']], ['Case report', ['results']], ['Discussion', ['discussion_conclusion']]],
+  review: [['Introduction', ['question_objectives']], ['Main text', ['literature_review']], ['Conclusion', ['discussion_conclusion']]],
+  letter: [['Main text', ['discussion_conclusion']]]
+};
+async function pubBuildManuscript() {
+  const pkg = pubState.current;
+  if (!pkg) return;
+  const st = byId('pubStatus');
+  if (byId('pubManuscript').value.trim() && !confirm('Replace the current manuscript text with a new build from the approved stages?')) return;
+  const s = await client.from('production_stages').select('id,stage_key,status,approved_version_id').eq('project_id', pkg.project_id);
+  if (s.error) return setStatus(st, 'error', errText(s.error));
+  const approved = (s.data || []).filter(x => x.status === 'approved' && x.approved_version_id);
+  if (!approved.length) return setStatus(st, 'error', 'This project has no approved stages yet. Approve stages in Review & Approval first.');
+  const v = await client.from('production_versions').select('id,content').in('id', approved.map(x => x.approved_version_id));
+  if (v.error) return setStatus(st, 'error', errText(v.error));
+  const content = new Map();
+  for (const x of approved) { const ver = (v.data || []).find(y => y.id === x.approved_version_id); if (ver) content.set(x.stage_key, ver.content.trim()); }
+  const type = byId('pubType').value;
+  const parts = [byId('pubTitle').value.trim() || '[data needed: manuscript title]', ''];
+  if (type !== 'letter') {
+    parts.push('Abstract', byId('pubAbstractType').value === 'structured'
+      ? 'Purpose: [data needed: purpose]\nMethods: [data needed: methods summary]\nResults: [data needed: key results with numbers from the approved Results]\nConclusions: [data needed: conclusion]'
+      : '[data needed: abstract written from the approved stages]', '', 'Keywords: [data needed: 3–6 keywords]', '');
+  }
+  let missing = [];
+  for (const [heading, keys] of PUB_MAP[type]) {
+    const texts = keys.map(k => content.get(k)).filter(Boolean);
+    const lacking = keys.filter(k => !content.has(k));
+    missing = missing.concat(lacking);
+    parts.push(heading, texts.length ? texts.join('\n\n') : `[data needed: ${keys.length ? keys.map(k => PROD_STAGE_TITLE.get(k)).join(' / ') + ' (not approved yet)' : heading.toLowerCase()}]`, '');
+  }
+  const verified = pubState.refs.filter(r => r.verification_status === 'verified');
+  parts.push('References', verified.length ? verified.map((r, i) => `${i + 1}. ${r.citation}${r.doi && !r.citation.includes(r.doi) ? ` doi:${r.doi}` : ''}${r.pmid && !r.citation.includes(r.pmid) ? ` PMID: ${r.pmid}` : ''}`).join('\n') : '[reference list: no verified references yet]');
+  byId('pubManuscript').value = parts.join('\n');
+  byId('pubBuildInfo').textContent = `Built from ${content.size} approved stage(s)` + (missing.length ? `; ${[...new Set(missing)].length} stage(s) not approved are marked [data needed].` : '.');
+  setStatus(st, 'success', 'Manuscript built from approved thesis content. Edit it to the journal\'s length, then save.');
+}
+
+function renderPubJournals() {
+  const text = byId('pubManuscript').value + ' ' + byId('pubTitle').value;
+  const sc = subScores(text), type = byId('pubType').value;
+  const topSubs = Object.entries(sc).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+  const ranked = JOURNALS.map(j => {
+    const fit = topSubs.filter(s => j.scope.includes(s));
+    let score = fit.reduce((a, s) => a + sc[s], 0) + (j.general ? 0 : fit.length ? 6 : -6) + (j.types.includes(type) ? 4 : -100);
+    return { j, fit, score, typeOk: j.types.includes(type) };
+  }).sort((a, b) => b.score - a.score);
+  const chosen = byId('pubJournal').value.trim();
+  byId('pubJournalList').innerHTML = `<p class="muted">Detected topics: ${topSubs.length ? topSubs.map(s => esc(KB_SUBS[s])).join(', ') : 'none yet — build or write the manuscript first'}.</p>` +
+    ranked.slice(0, 8).map(({ j, fit, typeOk }) => `<div class="queue-row${j.name === chosen ? ' chosen' : ''}"><div><strong>${esc(j.name)}</strong>
+      <div class="muted">${j.general ? 'General ophthalmology' : 'Subspecialty: ' + j.scope.map(s => esc(KB_SUBS[s])).join(', ')}${fit.length ? ' · matches ' + fit.map(s => esc(KB_SUBS[s])).join(', ') : ''}${typeOk ? '' : ' · does not list this article type'}</div></div>
+      <button class="btn small ${j.name === chosen ? '' : 'ghost'}" type="button" data-pub-journal="${esc(j.name)}"${typeOk ? '' : ' disabled'}>${j.name === chosen ? 'Selected' : 'Select'}</button></div>`).join('');
+}
+
+function pubIdentifiers(text) {
+  const dois = [...new Set((text.match(PUB_DOI) || []).map(d => d.trim().replace(/[.]+$/, '').toLowerCase()))];
+  const pmids = [...new Set([...text.matchAll(PUB_PMID)].map(m => m[1]))];
+  return { dois, pmids };
+}
+function renderPubRefCheck() {
+  const text = byId('pubManuscript').value + '\n' + byId('pubLetter').value;
+  const { dois, pmids } = pubIdentifiers(text);
+  const norm = d => String(d || '').trim().replace(/[.]+$/, '').toLowerCase();
+  const find = (kind, v) => pubState.refs.find(r => kind === 'doi' ? norm(r.doi) === v : r.pmid === v);
+  const rows = dois.map(d => ['DOI', d, find('doi', d)]).concat(pmids.map(p => ['PMID', p, find('pmid', p)]));
+  const bad = rows.filter(([, , r]) => !r || r.verification_status !== 'verified');
+  const verified = pubState.refs.filter(r => r.verification_status === 'verified');
+  byId('pubRefResult').innerHTML = `<div class="notice${bad.length ? '' : ' ok-notice'}">${bad.length ? `${bad.length} identifier(s) are not verified for this project. Approval will be refused until they are verified or removed.` : rows.length ? 'Every DOI and PMID in the package is a verified reference of this project.' : 'No DOIs or PMIDs found in the manuscript yet.'}</div>
+    ${rows.length ? `<div class="table-wrap"><table class="mini-table"><thead><tr><th>Identifier</th><th>Status</th></tr></thead><tbody>${rows.map(([k, v, r]) =>
+      `<tr><td>${k} ${esc(v)}</td><td>${r ? refStatusChip(r.verification_status) : '<span class="st st-changes_requested">not in project references</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h4 class="subhead">Verified references of this project (${verified.length})</h4>
+    ${verified.length ? `<ol class="pub-reflist">${verified.map(r => `<li>${esc(r.citation)}</li>`).join('')}</ol>` : '<div class="empty">None yet. Add and verify references in Thesis Production → References or the Knowledge Base.</div>'}`;
+}
+
+function pubSections(text) {
+  const out = [];
+  const re = /^\s*#{0,3}\s*(abstract|introduction|methods|materials and methods|results|discussion|conclusions?|references|case (?:report|presentation)|main text)\s*:?\s*$/gim;
+  let m;
+  while ((m = re.exec(text))) out.push({ name: m[1].toLowerCase().replace('materials and methods', 'methods').replace(/^conclusions$/, 'conclusion').replace('case presentation', 'case report'), index: m.index, end: re.lastIndex });
+  return out;
+}
+const words = t => (String(t).match(/\b[\w'’-]+\b/g) || []).length;
+function renderPubFormat() {
+  const text = byId('pubManuscript').value, type = byId('pubType').value, req = pubCollect().requirements;
+  const secs = pubSections(text);
+  const body = (name) => { const i = secs.findIndex(s => s.name === name); if (i < 0) return null; return text.slice(secs[i].end, i + 1 < secs.length ? secs[i + 1].index : text.length); };
+  const results = [];
+  const add = (level, msg) => results.push([level, msg]);
+  const want = PUB_SECTIONS[type].map(s => s.toLowerCase());
+  const have = secs.map(s => s.name);
+  const missing = want.filter(w => !have.includes(w));
+  add(missing.length ? 'fail' : 'ok', missing.length ? `Missing section headings: ${missing.join(', ')}.` : `All ${PUB_TYPES[type]} sections are present.`);
+  const order = have.filter(h => want.includes(h));
+  const sorted = [...order].sort((a, b) => want.indexOf(a) - want.indexOf(b));
+  if (order.join() !== sorted.join()) add('warn', `Sections are out of the usual order (${want.join(' → ')}).`);
+  const refIdx = secs.findIndex(s => s.name === 'references');
+  const introIdx = secs.findIndex(s => s.name !== 'abstract');
+  const mainText = text.slice(introIdx >= 0 ? secs[introIdx].index : 0, refIdx >= 0 ? secs[refIdx].index : text.length);
+  const nMain = words(mainText);
+  if (req.word_limit) add(nMain > req.word_limit ? 'fail' : 'ok', `Main text: ${nMain} words (limit ${req.word_limit}).`); else add('warn', `Main text: ${nMain} words. Enter the journal's word limit in step 2 to check it.`);
+  const abs = body('abstract');
+  if (req.abstract_type === 'none') { if (abs != null) add('warn', 'The journal takes no abstract, but the manuscript has one.'); }
+  else if (abs == null) add('fail', 'No abstract found.');
+  else {
+    const nAbs = words(abs);
+    if (req.abstract_limit) add(nAbs > req.abstract_limit ? 'fail' : 'ok', `Abstract: ${nAbs} words (limit ${req.abstract_limit}).`); else add('warn', `Abstract: ${nAbs} words. Enter the abstract limit in step 2 to check it.`);
+    if (req.abstract_type === 'structured') { const miss = ['purpose|aim|objective|background', 'methods', 'results', 'conclusion'].filter(h => !new RegExp('^\\s*(' + h + ')s?\\s*:', 'im').test(abs)); if (miss.length) add('warn', `Structured abstract is missing: ${miss.map(m => m.split('|')[0]).join(', ')}.`); }
+  }
+  const refs = body('references');
+  const nRefs = refs ? (refs.match(/^\s*\d+[.)]\s+\S/gm) || []).length : 0;
+  if (req.reference_limit) add(nRefs > req.reference_limit ? 'fail' : 'ok', `References: ${nRefs} (limit ${req.reference_limit}).`); else add(nRefs ? 'ok' : 'warn', `References: ${nRefs} numbered entries.`);
+  const authorYear = (mainText.match(/\([A-Z][A-Za-z-]+(?: et al\.?| and [A-Z][A-Za-z-]+)?,? (19|20)\d\d\)/g) || []).length;
+  const numbered = (mainText.match(/\[\d+(?:[,–-]\s*\d+)*\]/g) || []).length;
+  if (req.reference_style === 'author_year' && numbered) add('warn', `${numbered} numbered citation(s) found; the journal uses author–year citations.`);
+  if (req.reference_style !== 'author_year' && authorYear) add('warn', `${authorYear} author–year citation(s) found; the journal uses numbered citations.`);
+  const cited = new Set((mainText.match(/\[(\d+)(?:[,–-]\s*\d+)*\]/g) || []).flatMap(c => c.slice(1, -1).split(/[,–-]/).map(x => Number(x.trim()))));
+  const over = [...cited].filter(n => n > nRefs);
+  if (over.length) add('fail', `Citations to reference numbers that are not in the list: ${over.join(', ')}.`);
+  const ph = (text.match(PUB_PH) || []).length + (byId('pubLetter').value.match(PUB_PH) || []).length;
+  add(ph ? 'fail' : 'ok', ph ? `${ph} placeholder(s) such as [data needed: …] remain (manuscript and cover letter). They block approval.` : 'No placeholders left.');
+  byId('pubFormatResult').innerHTML = `<ul class="check-list">${results.map(([l, m]) => `<li class="ck-${l}">${esc(m)}</li>`).join('')}</ul>`;
+}
+function pubAddHeadings() {
+  const ta = byId('pubManuscript'), type = byId('pubType').value;
+  const have = pubSections(ta.value).map(s => s.name);
+  const missing = PUB_SECTIONS[type].filter(s => !have.includes(s.toLowerCase()));
+  if (!missing.length) return setStatus(byId('pubStatus'), 'success', 'All section headings are already present.');
+  let text = ta.value;
+  const refs = pubSections(text).find(s => s.name === 'references');
+  const block = missing.filter(m => m !== 'References').map(m => `${m}\n[data needed: ${m.toLowerCase()}]\n`).join('\n');
+  if (refs && block) text = text.slice(0, refs.index) + block + '\n' + text.slice(refs.index);
+  else if (block) text = text.replace(/\s*$/, '\n\n') + block;
+  if (missing.includes('References')) text = text.replace(/\s*$/, '\n\n') + 'References\n[reference list]';
+  ta.value = text;
+  renderPubFormat();
+  setStatus(byId('pubStatus'), 'success', `Inserted ${missing.length} heading(s) with [data needed] markers.`);
+}
+function pubDownload() {
+  const blob = new Blob([byId('pubManuscript').value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (byId('pubTitle').value.trim() || 'manuscript').replace(/[^\w-]+/g, '_').slice(0, 60) + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function pubDraftLetter() {
+  const ta = byId('pubLetter');
+  if (ta.value.trim() && !confirm('Replace the current cover letter with a new draft?')) return;
+  const journal = byId('pubJournal').value.trim() || '[data needed: journal name]';
+  const title = byId('pubTitle').value.trim() || '[data needed: manuscript title]';
+  const type = (PUB_TYPES[byId('pubType').value] || 'article').toLowerCase();
+  ta.value = `${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+
+The Editor-in-Chief
+${journal}
+
+Dear Editor,
+
+We are pleased to submit our manuscript entitled “${title}” for consideration as ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type} in ${journal}.
+
+[data needed: two or three sentences on the main finding, taken from the approved Results, and why it matters to the journal's readers]
+
+This manuscript is original, has not been published previously and is not under consideration for publication elsewhere. All authors have read and approved the final version and meet the ICMJE criteria for authorship.
+
+Ethics approval: [data needed: ethics committee name and approval number]
+Informed consent: [data needed: consent statement]
+Conflicts of interest: [data needed: declarations, or "The authors declare no conflicts of interest"]
+Funding: [data needed: funding source, or "None"]
+
+Thank you for considering our work.
+
+Yours sincerely,
+[data needed: corresponding author name, affiliation, email and phone]`;
+  setStatus(byId('pubStatus'), 'success', 'Cover letter drafted. Replace every [data needed] marker with facts the authors confirm.');
+}
+
+function renderPubApproval() {
+  const pkg = pubState.current;
+  if (!pkg) return;
+  const v = pkg.validation || {};
+  const unv = (v.unverified_dois || []).concat(v.unverified_pmids || []);
+  const flow = ['draft', 'ready_for_approval', 'approved', 'submitted'].map(s =>
+    `<li class="${s === pkg.status ? 'now' : ''}">${esc(PUB_STATUS[s])}</li>`).join('');
+  const checks = [...byId('admin-publication').querySelectorAll('[data-pub-check]')];
+  const open = checks.filter(c => !c.checked).length;
+  byId('pubApprovalInfo').innerHTML = `<ol class="pub-flow">${flow}</ol>
+    <p class="muted">OcuEd does not submit to journals. After approval, a person submits on the journal's portal and records the manuscript ID here.</p>
+    ${pkg.id ? `<ul class="check-list">
+      <li class="ck-${v.placeholders ? 'fail' : 'ok'}">Server check: ${Number(v.placeholders || 0)} placeholder(s).</li>
+      <li class="ck-${unv.length ? 'fail' : 'ok'}">Server check: ${unv.length ? 'not verified — ' + esc(unv.join(', ')) : 'every DOI / PMID is a verified project reference'}.</li>
+      <li class="ck-${open ? 'warn' : 'ok'}">Submission checklist: ${checks.length - open} of ${checks.length} done.</li></ul>
+      <p class="hint">Server checks are from the last save${pkg.updated_at ? ' (' + esc(fmtDateTime(pkg.updated_at)) + ')' : ''}. Save again after editing.</p>` : '<div class="notice">Save the package first.</div>'}
+    ${pkg.approved_at ? `<p class="muted">Approved ${esc(fmtDateTime(pkg.approved_at))}${pkg.approval_notes ? ': ' + esc(pkg.approval_notes) : ''}</p>` : ''}
+    ${pkg.submitted_at ? `<div class="notice ok-notice">Recorded as submitted ${esc(fmtDateTime(pkg.submitted_at))}: ${esc(pkg.submission_notes || '')}. This package is frozen; start a new package for a revision or resubmission.</div>` : ''}`;
+  const acts = [];
+  if (pkg.id && !pubState.missing) {
+    if (pkg.status === 'draft') acts.push('<button class="btn small" type="button" data-pub-status="ready_for_approval">Send for approval</button>');
+    if (pkg.status === 'ready_for_approval') acts.push('<button class="btn small" type="button" data-pub-status="approved">Approve package</button>');
+    if (pkg.status === 'approved') acts.push('<button class="btn small" type="button" data-pub-status="submitted">Record as submitted by a person</button>');
+    if (['ready_for_approval', 'approved'].includes(pkg.status)) acts.push('<button class="btn small ghost" type="button" data-pub-status="draft">Return to draft</button>');
+  }
+  byId('pubApprovalActions').innerHTML = acts.join('');
+  byId('pubApprovalForm').style.display = pkg.status === 'submitted' ? 'none' : '';
+}
+
+function pubBusy(fn) {
+  return async (...args) => {
+    if (pubState.busy || !requireAdmin()) return;
+    pubState.busy = true;
+    try { await fn(...args); } catch (error) { console.error('Publication error:', error); pubNotice('error', friendlyError(error)); }
+    finally { pubState.busy = false; }
+  };
+}
+async function pubSaveNow() {
+  const pkg = pubState.current, st = byId('pubStatus');
+  if (pubState.missing) { setStatus(st, 'error', 'Saving needs database migration 005.'); return false; }
+  const row = pubCollect();
+  if (!row.title) { setPubStep('manuscript'); setStatus(byId('pubStatus'), 'error', 'Enter the manuscript title.'); return false; }
+  if (row.journal_name.length < 2) { setPubStep('journal'); setStatus(byId('pubStatus'), 'error', 'Choose or type the target journal.'); return false; }
+  let id = pkg.id;
+  if (id) {
+    const { error } = await client.from('production_publications').update(row).eq('id', id);
+    if (error) { setStatus(st, 'error', errText(error)); return false; }
+  } else {
+    const { data, error } = await client.from('production_publications').insert({ ...row, project_id: pkg.project_id }).select('id').maybeSingle();
+    if (error) { setStatus(st, 'error', errText(error)); return false; }
+    id = data && data.id;
+    if (!id) {
+      const latest = await client.from('production_publications').select('id,created_at').eq('project_id', pkg.project_id).order('created_at', { ascending: false }).limit(1);
+      id = latest.data && latest.data[0] && latest.data[0].id;
+    }
+  }
+  await pubSelectProject(pkg.project_id, id);
+  return true;
+}
+const pubHandlers = {
+  save: pubBusy(async () => {
+    const was = pubState.current && pubState.current.status;
+    if (await pubSaveNow()) setStatus(byId('pubStatus'), 'success', was && was !== 'draft' && pubState.current.status === 'draft' ? 'Saved. The edit returned the package to draft: it needs approval again.' : 'Package saved.');
+  }),
+  status: pubBusy(async next => {
+    const pkg = pubState.current, notes = byId('pubApprovalNotes').value.trim(), attest = byId('pubAttest').checked;
+    const st = byId('pubStatus');
+    if (next === 'ready_for_approval' && !(await pubSaveNow())) return;
+    if (next === 'approved') {
+      const open = [...byId('admin-publication').querySelectorAll('[data-pub-check]')].filter(c => !c.checked).length;
+      if (open) return setStatus(st, 'error', `Complete the submission checklist first (${open} item(s) open).`);
+      if (!attest) return setStatus(st, 'error', 'Tick the confirmation that a qualified person reviewed the whole package.');
+      if (!notes) return setStatus(st, 'error', 'Record what you checked before approving.');
+      if (!confirm('Approve this package for submission? A person will still submit it on the journal portal.')) return;
+    }
+    if (next === 'submitted') {
+      if (!notes) return setStatus(st, 'error', 'Record where and by whom it was submitted (e.g. the manuscript ID).');
+      if (!confirm('Record that a person has submitted this package on the journal portal? The package will be frozen.')) return;
+    }
+    const { error } = await client.rpc('prod_pub_set_status', { p_id: pubState.current.id, p_status: next, p_notes: notes || null, p_attest: attest });
+    if (error) return setStatus(byId('pubStatus'), 'error', errText(error));
+    byId('pubApprovalNotes').value = ''; byId('pubAttest').checked = false;
+    await pubSelectProject(pkg.project_id, pkg.id);
+    setPubStep('approval');
+    setStatus(byId('pubStatus'), 'success', { ready_for_approval: 'Sent for approval.', approved: 'Package approved. A person can now submit it on the journal portal.', submitted: 'Recorded as submitted. The package is now frozen.', draft: 'Returned to draft.' }[next]);
+  })
+};
+(function wirePublication() {
+  const root = byId('admin-publication');
+  root.addEventListener('click', e => {
+    const step = e.target.closest('[data-pub-step]');
+    if (step && step.tagName === 'A') { e.preventDefault(); setPubStep(step.dataset.pubStep); return; }
+    if (!isOcuEdAdmin) return;
+    const t = e.target.closest('button');
+    if (!t || t.disabled) return;
+    if (t.id === 'pubSave') pubHandlers.save();
+    else if (t.id === 'pubBuild') pubBusy(pubBuildManuscript)();
+    else if (t.id === 'pubRefCheck') renderPubRefCheck();
+    else if (t.id === 'pubFormatCheck') renderPubFormat();
+    else if (t.id === 'pubAddHeadings') pubAddHeadings();
+    else if (t.id === 'pubDownload') pubDownload();
+    else if (t.id === 'pubLetterDraft') pubDraftLetter();
+    else if (t.dataset.pubJournal) { byId('pubJournal').value = t.dataset.pubJournal; renderPubJournals(); }
+    else if (t.dataset.pubStatus) pubHandlers.status(t.dataset.pubStatus);
+  });
+  root.addEventListener('submit', e => e.preventDefault());
+  byId('pubProject').addEventListener('change', e => { if (isOcuEdAdmin) pubSelectProject(e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
+  byId('pubPackage').addEventListener('change', e => { if (isOcuEdAdmin) pubOpenPackage(byId('pubProject').value, e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
+  byId('pubType').addEventListener('change', () => { if (pubState.step === 'journal') renderPubJournals(); });
 })();
 
 /* ---------- admin: Update Thesis (progress + messages) ---------- */
@@ -2339,6 +3452,8 @@ async function openAdminThesis() {
     return;
   }
   fillRequestSelect(select, want);
+  renderAtInbox();
+  setAtTab(byId('atWorkspace').dataset.atTab);
   await loadThesisWorkspace(select.value);
 }
 
@@ -2365,9 +3480,10 @@ async function loadThesisWorkspace(id) {
     <div><dt>Quotation</dt><dd>${r.quotation != null ? esc(fmtINR(r.quotation)) : 'Not quoted'}</dd></div>
     <div><dt>Deadline</dt><dd>${esc(r.deadline ? fmtDate(r.deadline) : 'Not specified')}</dd></div>
     <div class="wide"><dt>Topic</dt><dd>${esc(r.thesis_topic || '—')}</dd></div>
-  </dl>`;
+  </dl>${r.status === 'rejected' ? '<p class="notice">This request was rejected. It cannot enter Thesis Production.</p>' : ''}`;
   ws.style.display = '';
-  byId('atUpdates').innerHTML = '<div class="empty">Loading…</div>';
+  const lists = [byId('atUpdatesVisible'), byId('atUpdatesInternal')];
+  lists.forEach(l => { l.innerHTML = '<div class="empty">Loading…</div>'; });
   byId('atThread').innerHTML = '';
   try {
     const [u, m] = await Promise.all([
@@ -2378,32 +3494,81 @@ async function loadThesisWorkspace(id) {
     if (u.error) throw u.error;
     if (m.error) throw m.error;
     renderAdminUpdates(u.data || []);
+    const msgs = m.data || [];
+    const unread = msgs.filter(x => x.sender_role === 'student' && !x.admin_read).length;
+    byId('atCountMessages').textContent = unread ? `${msgs.length} · ${unread} new` : String(msgs.length);
+    byId('atCountMessages').classList.toggle('new', unread > 0);
     const thread = byId('atThread');
-    thread.innerHTML = renderThread(m.data || []);
+    thread.innerHTML = renderThread(msgs, { markUnread: true });
     thread.scrollTop = thread.scrollHeight;
-    if ((m.data || []).some(x => x.sender_role === 'student' && !x.admin_read)) {
+    if (unread) {
       const res = await client.from('thesis_messages').update({ admin_read: true })
         .eq('request_id', r.id).eq('sender_role', 'student').eq('admin_read', false);
-      if (!res.error) { adminData.unread.delete(r.id); fillRequestSelect(byId('atRequest')); }
+      if (!res.error) { adminData.unread.delete(r.id); fillRequestSelect(byId('atRequest')); renderAtInbox(); byId('topBellDot').hidden = !adminData.unread.size; }
     }
   } catch (error) {
     if (token !== atState.token) return;
-    byId('atUpdates').innerHTML = '';
+    lists.forEach(l => { l.innerHTML = ''; });
     setStatus(byId('atStatus'), 'error', 'Unable to load updates and messages: ' + errText(error));
   }
 }
 
+// Requests with unread student messages, newest first; one tap opens the conversation.
+function renderAtInbox() {
+  const box = byId('atInbox');
+  if (!box) return;
+  const rows = adminData.requests.filter(r => adminData.unread.get(r.id));
+  box.innerHTML = rows.length ? `<h3 class="subhead">Unread messages</h3>` + rows.map(r =>
+    `<button type="button" class="inbox-row" data-at-open="${esc(r.id)}"><span>${esc(studentOf(r).full_name || 'Student')} <span class="muted">— ${esc(trunc(r.thesis_topic || r.service_type || 'Request', 50))}</span></span><span class="unread-badge">${adminData.unread.get(r.id)} new</span></button>`).join('')
+    : '<p class="muted">No unread student messages.</p>';
+}
+byId('atInbox').addEventListener('click', e => {
+  const b = e.target.closest('[data-at-open]');
+  if (!b || !requireAdmin()) return;
+  byId('atRequest').value = b.dataset.atOpen;
+  setAtTab('messages');
+  loadThesisWorkspace(b.dataset.atOpen).catch(console.error);
+});
+
+function setAtTab(tab) {
+  if (!['messages', 'visible', 'internal'].includes(tab)) tab = 'messages';
+  byId('atWorkspace').dataset.atTab = tab;
+  byId('atWorkspace').querySelectorAll('.seg [data-at-tab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.atTab === tab);
+    b.setAttribute('aria-pressed', b.dataset.atTab === tab ? 'true' : 'false');
+  });
+  if (tab !== 'messages') {
+    const f = byId('atUpdateForm');
+    f.elements.visibility.value = tab;
+    syncAtVisibility();
+  }
+}
+function syncAtVisibility() {
+  const f = byId('atUpdateForm');
+  byId('atUpdateSubmit').textContent = f.elements.visibility.value === 'visible' ? 'Publish update to the student' : 'Save internal note';
+}
+byId('atWorkspace').querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-at-tab]');
+  if (b) setAtTab(b.dataset.atTab);
+});
+byId('atUpdateForm').addEventListener('change', e => { if (e.target.name === 'visibility') syncAtVisibility(); });
+
 function renderAdminUpdates(list) {
-  byId('atUpdates').innerHTML = list.length ? list.map(u => `<article class="item">
-      <div class="item-head"><h3>${esc(u.title)}</h3><span class="admin-badge${u.visible_to_student ? '' : ' draft'}">${u.visible_to_student ? 'Published' : 'Draft'}</span></div>
+  const card = u => `<article class="item">
+      <div class="item-head"><h3>${esc(u.title)}</h3><span class="admin-badge${u.visible_to_student ? '' : ' draft'}">${u.visible_to_student ? 'Visible to student' : 'Internal note'}</span></div>
       <div class="meta">${esc(STAGES[u.stage] || u.stage)} · ${pct(u.progress)}% · ${esc(fmtDateTime(u.created_at))}</div>
       <div class="progress"><span style="width:${pct(u.progress)}%"></span></div>
       ${u.body ? `<p class="pre">${esc(u.body)}</p>` : ''}
       <div class="row-actions">
-        <button type="button" class="btn ghost small" data-upd-toggle="${esc(u.id)}" data-visible="${u.visible_to_student ? '1' : '0'}">${u.visible_to_student ? 'Unpublish' : 'Publish to student'}</button>
+        <button type="button" class="btn ghost small" data-upd-toggle="${esc(u.id)}" data-visible="${u.visible_to_student ? '1' : '0'}">${u.visible_to_student ? 'Make internal (hide from student)' : 'Publish to student'}</button>
         <button type="button" class="btn danger small" data-upd-delete="${esc(u.id)}">Delete</button>
       </div>
-    </article>`).join('') : '<div class="empty">No progress updates yet.</div>';
+    </article>`;
+  const visible = list.filter(u => u.visible_to_student), internal = list.filter(u => !u.visible_to_student);
+  byId('atUpdatesVisible').innerHTML = visible.length ? visible.map(card).join('') : '<div class="empty">No student-visible updates yet.</div>';
+  byId('atUpdatesInternal').innerHTML = internal.length ? internal.map(card).join('') : '<div class="empty">No internal notes yet.</div>';
+  byId('atCountVisible').textContent = String(visible.length);
+  byId('atCountInternal').textContent = String(internal.length);
 }
 
 byId('atRequest').addEventListener('change', e => loadThesisWorkspace(e.target.value).catch(console.error));
@@ -2418,8 +3583,10 @@ byId('atUpdateForm').addEventListener('submit', async e => {
   const progress = Number(form.elements.progress.value);
   if (!title) return setStatus(st, 'error', 'Enter a title for the update.');
   if (!Number.isInteger(progress) || progress < 0 || progress > 100) return setStatus(st, 'error', 'Progress must be a whole number from 0 to 100.');
+  const visible = form.elements.visibility.value === 'visible';
+  if (visible && !confirm('Publish this update to the student now?')) return;
   const row = { request_id: id, stage: form.elements.stage.value, progress, title,
-    body: textOrNull(form.elements.body.value), visible_to_student: form.elements.visible.checked };
+    body: textOrNull(form.elements.body.value), visible_to_student: visible };
   let ok = false;
   await withBusy(form.querySelector('button[type="submit"]'), 'Saving…', async () => {
     const { error } = await client.from('thesis_updates').insert(row);
@@ -2427,12 +3594,13 @@ byId('atUpdateForm').addEventListener('submit', async e => {
     ok = true;
   });
   if (!ok) return;
-  form.elements.title.value = ''; form.elements.body.value = ''; form.elements.visible.checked = false;
+  form.elements.title.value = ''; form.elements.body.value = '';
   await loadThesisWorkspace(id);
-  setStatus(st, 'success', row.visible_to_student ? 'Update published to the student.' : 'Update saved as an internal draft (not visible to the student).');
+  setAtTab(visible ? 'visible' : 'internal');
+  setStatus(st, 'success', visible ? 'Update published to the student.' : 'Internal note saved (not visible to the student).');
 });
 
-byId('atUpdates').addEventListener('click', async e => {
+byId('atWorkspace').addEventListener('click', async e => {
   const b = e.target.closest('[data-upd-toggle],[data-upd-delete]');
   if (!b || !requireAdmin()) return;
   const st = byId('atUpdateStatus'), id = atState.requestId;
@@ -2444,10 +3612,11 @@ byId('atUpdates').addEventListener('click', async e => {
     return setStatus(st, 'success', 'Update deleted.');
   }
   const visible = b.dataset.visible !== '1';
+  if (visible && !confirm('Publish this note to the student? They will see its title and details.')) return;
   const { error } = await client.from('thesis_updates').update({ visible_to_student: visible }).eq('id', b.dataset.updToggle);
   if (error) return setStatus(st, 'error', 'Change failed: ' + errText(error));
   await loadThesisWorkspace(id);
-  setStatus(st, 'success', visible ? 'Update published to the student.' : 'Update hidden from the student.');
+  setStatus(st, 'success', visible ? 'Update published to the student.' : 'Update hidden from the student (now an internal note).');
 });
 
 byId('atMessageForm').addEventListener('submit', async e => {

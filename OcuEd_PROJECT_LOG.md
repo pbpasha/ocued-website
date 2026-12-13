@@ -1,12 +1,41 @@
 # OcuEd — Development Checkpoint
 
-**Last updated:** 2026-12-12 (cloud session, round 3)
+**Last updated:** 2026-12-13 (cloud session, UI corrections round)
 **Repository:** GitHub `pbpasha/ocued-website`
 **Branch:** `feature/admin-command-centre` (`main` untouched). GitHub had `d694056` at the start of round 2.
 **Current work:** Deployment prepared and tested (incl. real browser + rollback); nothing applied to Supabase; nothing deployed.
 **Next action for the administrator:** `PROJECT_HANDOVER.md`, then `docs/DEPLOY_BROWSER.md` step 1 (browser only).
 
 > Standing rule: when the user asks to finish a development session, Claude Code updates this file first.
+
+## 0e. UI corrections round (cloud, 2026-12-13)
+
+### Done
+- **Knowledge Base bug fixed**: the sidebar item pointed at Thesis Production's references tab, so the old page stayed
+  on screen. Knowledge Base is now its own admin page (`#admin-knowledge`): search ophthalmology entries and project
+  references by words, subspecialty, source and status; separate verification queue; add/edit entries. Every sidebar
+  item now opens only its own page with the matching highlight (tested per item, jsdom and real browser).
+- **Publication Studio** (`#admin-publication`, admin only): manuscript built from approved stage versions only
+  (missing parts marked `[data needed]`), journal matching (22 ophthalmology journals, limits entered by hand from the
+  journal's instructions), DOI/PMID check against verified project references, formatting checks, cover letter draft,
+  checklist, and human approval enforced by the server. OcuEd never submits; a person records the submission.
+- **Thesis Production workspace**: compact 8-stage stepper; one editor per stage and mode (AI, Manual, Review,
+  History, References); unsaved drafts kept when switching; pending-review queue; Approve / Request revision buttons.
+- **References**: adding a citation is separate from verifying it (method, notes, confirmation); only verified ones
+  go to AI drafting (already enforced by the Edge Function; now stated in the UI).
+- **Student Messages**: messages, student-visible updates and internal notes in separate tabs with counts,
+  timestamps and unread markers; publishing asks for confirmation; rejected requests shown as unable to enter
+  production (also refused in the UI and by `prod_create_project`, tested on real PostgreSQL).
+- **Mobile**: sidebar Close control; page tabs scroll sideways with edge fades; duplicate dashboard panels hidden.
+- **Student homepage**: the Thesis & research support section moved into the Thesis tab.
+- **Migration 005** (`20261215_005_knowledge_publication.sql`) in the repo and the deploy kit (preflight, deploy,
+  verify, rollback). **Not applied to production.**
+- Bug found by the real-browser test: the Knowledge Base form has a hidden `id` input, which hides `form.id`, so
+  Save did nothing in a real browser (jsdom does not show this). Fixed; a static guard was added.
+
+### Limitations
+- Students have no unread marker for admin messages (no `student_read` column; adding one needs a migration).
+- Journal word/abstract/reference limits are not stored; the admin enters them from the journal's current guide.
 
 ## 0c. Round 3: browser-only deployment, compatibility and rollback (cloud)
 
