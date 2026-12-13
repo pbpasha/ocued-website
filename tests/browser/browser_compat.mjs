@@ -61,7 +61,14 @@ function signUp(email, password, meta) {
   users[email] = u; saveUsers();
   return { status: 200, body: session(u) };
 }
-function authRoute(path, search, body) {
+function userFromToken(auth) {
+  const t = (auth || '').replace(/^Bearer /i, '');
+  if (!ourJwt(t)) return null;
+  const sub = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).sub;
+  return Object.values(users).find(u => u.id === sub) || null;
+}
+const authEvents = [];
+function authRoute(path, search, body, method = 'POST', auth = '') {
   if (path === '/auth/v1/signup') return signUp(body.email, body.password, body.data);
   if (path === '/auth/v1/token') {
     const grant = new URLSearchParams(search).get('grant_type');
@@ -76,7 +83,15 @@ function authRoute(path, search, body) {
     }
   }
   if (path === '/auth/v1/logout') return { status: 204, body: null };
-  if (path === '/auth/v1/user') return { status: 401, body: { msg: 'not used in this test' } };
+  if (path === '/auth/v1/recover') { authEvents.push({ recover: body.email, redirect: new URLSearchParams(search).get('redirect_to') }); return { status: 200, body: {} }; }
+  if (path === '/auth/v1/resend') { authEvents.push({ resend: body.email }); return { status: 200, body: {} }; }
+  if (path === '/auth/v1/user') {
+    // GET: who owns this access token (used when a password-reset link is opened); PUT: change password.
+    const u = userFromToken(auth);
+    if (!u) return { status: 401, body: { code: 401, msg: 'invalid JWT' } };
+    if (method === 'PUT' && body.password) { u.password = body.password; saveUsers(); authEvents.push({ newPassword: u.email }); }
+    return { status: 200, body: userJson(u) };
+  }
   return { status: 404, body: { msg: 'not stubbed: ' + path } };
 }
 
@@ -87,9 +102,10 @@ const CORS = { 'access-control-allow-origin': SITE, 'access-control-allow-creden
 const browser = await chromium.launch();
 const restLog = [];
 
-async function newPage(kind) {
+async function newPage(kind, hash = '') {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
+  page.startHash = hash;
   page.dialogs = [];
   page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('') : d.accept(); });
   page.errors = [];
@@ -105,7 +121,7 @@ async function newPage(kind) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const raw = req.postData();
     if (url.pathname.startsWith('/auth/v1/')) {
-      const r = authRoute(url.pathname, url.search, raw ? JSON.parse(raw) : {});
+      const r = authRoute(url.pathname, url.search, raw ? JSON.parse(raw) : {}, req.method(), req.headers().authorization);
       return route.fulfill({ status: r.status, headers: { ...CORS, 'content-type': 'application/json' }, body: r.body === null ? '' : JSON.stringify(r.body) });
     }
     if (url.pathname.startsWith('/rest/v1/')) {
@@ -126,19 +142,24 @@ async function newPage(kind) {
     if (url.pathname.startsWith('/functions/v1/')) return route.fulfill({ status: 404, headers: CORS, body: '{"msg":"not deployed in this test"}' });
     return route.abort();
   });
-  await page.goto(SITE + '/');
-  await page.waitForFunction(() => document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== '', null, { timeout: 15000 });
+  await page.goto(SITE + '/' + (page.startHash || ''));
+  // The old page writes a login message when ready; the new page marks <html data-auth-ready>.
+  await page.waitForFunction(() => document.documentElement.dataset.authReady === '1' ||
+    (document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== ''), null, { timeout: 15000 });
   return page;
 }
 const entered = (page) => page.waitForFunction(() => document.getElementById('appShell').classList.contains('entered'), null, { timeout: 15000 });
 async function register(page, name, email, pw) {
   await page.click('#authRegisterTab');
   await page.fill('#authName', name); await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
+  if (await page.locator('#authConfirm').count()) await page.fill('#authConfirm', pw);   // new page only
   await page.click('#authSubmit');
   await entered(page);
   return page.textContent('#authMessage');
 }
-async function login(page, email, pw) {
+async function login(page, email, pw, { admin = false } = {}) {
+  // New page: pick the Admin Login or Student Login tab (the old page has one login form).
+  if (await page.locator('#authAdminTab').count()) await page.click(admin ? '#authAdminTab' : '#authLoginTab');
   await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
   await page.click('#authSubmit');
   await entered(page);
@@ -234,7 +255,7 @@ async function studentFlow(kind, tag) {
 }
 async function adminFlow(kind, topics, expectCounts) {
   const page = await newPage(kind);
-  await login(page, 'admin@ocued.test', PW);
+  await login(page, 'admin@ocued.test', PW, { admin: true });
   const c = await adminCounts(page);
   check(c.students === expectCounts.students && c.requests === expectCounts.requests,
     `${kind} page: admin dashboard lists every student and request`, JSON.stringify(c) + ' expected ' + JSON.stringify(expectCounts));
@@ -255,6 +276,89 @@ async function oldQuizDemo() {
   const t = await waitText(page, '#quizResult', []);
   check(/Correct|Endothelium/i.test(t), 'old page: demo quiz button answers', t);
   await page.context().close();
+}
+
+// Landing page, login gate and account flows of the new page (real supabase-js, real PostgREST).
+async function newPageAuthFlows(studentEmail) {
+  const isEntered = (page) => page.evaluate(() => document.getElementById('appShell').classList.contains('entered'));
+  const msg = (page) => page.textContent('#authMessage');
+  {
+    const page = await newPage('new');
+    const heroOk = await page.evaluate(() => ['login', 'register', 'admin'].every(m => document.querySelector(`.lp-hero [data-auth-open="${m}"]`)?.offsetParent));
+    check(heroOk && !(await isEntered(page)), 'new page: signed-out visitor sees the homepage with Student Login, Registration and Admin Login');
+    for (const id of ['profile', 'admin', 'admin-production']) {
+      await page.evaluate(id => { location.hash = id; window.showPage(id); }, id);
+      await page.waitForTimeout(100);
+      check(!(await isEntered(page)), `new page: signed-out visitor cannot open #${id}`);
+    }
+    const rest401 = restLog.filter(r => r.kind === 'new' && /profiles|thesis_requests/.test(r.path)).length;
+    check(page.errors.length === 0, 'new page: no JavaScript errors on the landing page', page.errors.join(' | ') + ' ' + rest401);
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '#admin-production');
+    check(!(await isEntered(page)) && await page.evaluate(() => document.getElementById('authAdminTab').classList.contains('active')),
+      'new page: signed-out deep link to an admin page shows Admin Login');
+    await login(page, 'admin@ocued.test', PW, { admin: true });
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'admin-production', 'new page: after admin login the deep-linked admin page opens');
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new');
+    await page.click('#authAdminTab');
+    await page.fill('#authEmail', studentEmail); await page.fill('#authPassword', PW);
+    await page.click('#authSubmit');
+    await page.waitForFunction(() => /administrator access/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const stored = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('sb-')).length);
+    check(!(await isEntered(page)) && stored === 0, 'new page: Admin Login refuses a student and removes the session', await msg(page));
+    await login(page, studentEmail, PW);
+    check(await page.evaluate(() => document.getElementById('adminNav').style.display === 'none' && document.getElementById('studentNav').style.display !== 'none'),
+      'new page: student login shows the student menu only');
+    await page.evaluate(() => { location.hash = 'admin-production'; window.showPage('admin-production'); });
+    await page.waitForTimeout(100);
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'home', 'new page: student cannot open admin pages');
+    await nav(page, 'profile');
+    await page.reload();
+    await entered(page);
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'profile', 'new page: session restored after reload, same page');
+    await page.click('#appLogout');
+    await page.waitForFunction(() => /logged out/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const left = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('sb-')).length);
+    check(!(await isEntered(page)) && left === 0, 'new page: Logout returns to the homepage and clears the stored session');
+    await page.reload();
+    await page.waitForTimeout(500);
+    check(!(await isEntered(page)), 'new page: after logout a reload stays on the homepage');
+    check(page.errors.length === 0, 'new page: no JavaScript errors (login/logout)', page.errors.join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new');
+    await page.click('#authForgot');
+    await page.fill('#authEmail', studentEmail);
+    await page.click('#authSubmit');
+    await page.waitForFunction(() => /If an account exists/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const ev = authEvents.find(e => e.recover === studentEmail);
+    check(ev && ev.redirect === SITE + '/', 'new page: forgot password requests a reset email that returns to the site', JSON.stringify(ev));
+    await page.context().close();
+    // Opening the emailed link: Supabase returns to the site with the recovery tokens in the URL.
+    const u = users[studentEmail];
+    const s = session(u);
+    const link = `#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=recovery`;
+    const rp = await newPage('new', link);
+    await rp.waitForFunction(() => document.getElementById('authConfirmWrap').style.display !== 'none', null, { timeout: 15000 });
+    check(!(await isEntered(rp)) && !/access_token/.test(await rp.evaluate(() => location.href)), 'new page: reset link opens the new-password form and removes the tokens from the address bar');
+    const NEWPW = 'brand-new-pass-7';
+    await rp.fill('#authPassword', NEWPW); await rp.fill('#authConfirm', NEWPW);
+    await rp.click('#authSubmit');
+    await entered(rp);
+    check(users[studentEmail].password === NEWPW, 'new page: new password saved with Supabase Auth');
+    await rp.context().close();
+    const again = await newPage('new');
+    await login(again, studentEmail, NEWPW);
+    check(true, 'new page: student logs in with the new password');
+    await again.context().close();
+    users[studentEmail].password = PW; saveUsers();
+  }
 }
 
 if (PHASE === 'before') {
@@ -306,8 +410,7 @@ if (PHASE === 'before') {
     sql(`insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, published)
          values ('Which nerve supplies the superior oblique?', 'III', 'IV', 'VI', 'V', 'B', 'Trochlear nerve.', current_date, true)`);
     const page = await newPage('new');
-    await page.click('#enterOcuEd');
-    await entered(page);
+    await login(page, n.email, PW);
     await nav(page, 'quiz');
     const form = page.locator('#quizLive form.live-quiz').first();
     await form.waitFor({ timeout: 15000 });
@@ -315,9 +418,11 @@ if (PHASE === 'before') {
     await form.locator('input[value=B]').check();
     await form.locator('button').click();
     const t = await waitText(page, '#quizLive [data-qresult]', ['Checking']);
-    check(/Correct/.test(t), 'new page: visitor answers the live quiz (ocued_check_quiz_answer)', t);
+    check(/Correct/.test(t), 'new page: student answers the live quiz (ocued_check_quiz_answer)', t);
     await page.context().close();
   }
+
+  await newPageAuthFlows(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);

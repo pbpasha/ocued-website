@@ -48,6 +48,7 @@ window.__db = {
     const b = {
       select(c){ q.ops.push(['select', c]); return b; },
       order(c,o){ q.ops.push(['order', c]); return b; },
+      limit(n){ q.ops.push(['limit', n]); return b; },
       eq(c,v){ q.ops.push(['eq', c, v]); return b; },
       update(v){ q.ops.push(['update', v]); return b; },
       maybeSingle(){ q.ops.push(['maybeSingle']); return b; },
@@ -111,6 +112,7 @@ async function load(role, hash = '') {
     visibleNav: () => [...d.querySelectorAll('#sidebar nav a[data-page]')].filter(a => { for (let e = a; e && e.id !== 'sidebar'; e = e.parentElement) if (e.style && e.style.display === 'none') return false; return true; }).map(a => a.dataset.page),
     submitShown: () => { const b = d.getElementById('topSubmitBtn') || d.querySelector('.top-actions a.btn'); return b.style.display !== 'none'; },
     msg: () => d.getElementById('authMessage').textContent,
+    shellEntered: () => d.getElementById('appShell').classList.contains('entered'),
     enter: () => d.getElementById('enterOcuEd').click(),
     go: id => w.showPage(id),
     clickNav: id => d.querySelector(`#sidebar a[data-page="${id}"]`).click(),
@@ -166,7 +168,12 @@ async function load(role, hash = '') {
     const p = await load('anon');
     p.enter();
     check('admin sidebar group hidden', !p.navShown());
-    if (isDraft) check('sees exactly the 9 student links', JSON.stringify(p.visibleNav()) === JSON.stringify(STUDENT_NAV), p.visibleNav().join(','));
+    check('Enter OcuEd keeps a signed-out visitor on the landing page', !p.shellEntered() && p.d.getElementById('welcomeScreen').style.display !== 'none' && /log in/i.test(p.msg()), p.msg());
+    check('no student links for a signed-out visitor', !p.studentNavShown());
+    for (const id of STUDENT_NAV) {
+      p.go(id);
+      check(`#${id} blocked for a signed-out visitor`, !p.shellEntered(), p.active());
+    }
     for (const id of ADMIN_IDS) {
       p.go('home'); p.go(id);
       check(`#${id} blocked → home`, p.active() === 'home' && /Administrator access required/.test(p.msg()), p.active());
@@ -291,9 +298,9 @@ async function load(role, hash = '') {
     // logout hides admin
     p.d.getElementById('authLogout').click(); await tick(60);
     check('logout hides admin sidebar group', !p.navShown());
-    check('logout shows the student links again', p.studentNavShown());
+    check('logout returns to the landing page, no menu', !p.shellEntered() && !p.studentNavShown());
     p.go('admin');
-    check('after logout #admin is blocked', p.active() !== 'admin');
+    check('after logout #admin is blocked', p.active() !== 'admin' && !p.shellEntered());
   }
 
   // ---------- Supabase-driven sign-out (onAuthStateChange with no session) ----------
@@ -304,9 +311,9 @@ async function load(role, hash = '') {
     check('admin before sign-out event', p.navShown());
     p.w.__authCb('SIGNED_OUT', null); await tick();
     check('sign-out event hides admin sidebar group', !p.navShown());
-    check('sign-out event shows the student links', p.studentNavShown());
+    check('sign-out event returns to the landing page, no menu', !p.shellEntered() && !p.studentNavShown());
     p.go('admin');
-    check('sign-out event blocks #admin', p.active() !== 'admin');
+    check('sign-out event blocks #admin', p.active() !== 'admin' && !p.shellEntered());
   }
 
   console.log(`\nRESULT ${mode}: ${pass} passed, ${fail} failed`);

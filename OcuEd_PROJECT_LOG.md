@@ -465,3 +465,19 @@ git checkout -- index.html
 7. Recheck the GitHub branch and have the cloud coding session audit the synchronized version.
 
 **Important:** The earlier sections of this log describe historical checkpoints. This section records the newer local state and supersedes conflicting statements about the sidebar still being a draft.
+
+## 2026-12-13 — Public homepage, login gate, admin decisions (branch `claude/ocued-project-audit-njaek5`)
+
+Problem: the live site opened straight into the student dashboard without a login (no data was exposed; RLS held).
+
+- New public homepage (mobile first) with Student login, Registration and Admin login on the first screen;
+  services, benefits, free learning resources, how it works, academic integrity.
+- Dashboard only with a Supabase session; deep links wait for login; admin pages only after `is_ocued_admin()`;
+  Admin Login refuses non-admins and signs them out. Registration with email confirmation and resend; forgot
+  password and reset-link form; friendly error messages; Logout in the top bar; session restore on reload.
+- Command Centre: one-click review decisions (start review, request clarification, reject with reason, approve &
+  start work, mark completed) and an activity / audit trail panel. No database migration.
+- Removed the obsolete `index (8).html` (localStorage demo, unreferenced; still in git history).
+- Docs: `docs/AUTHENTICATION.md` (Supabase settings), `docs/RESEARCH_ENGINE.md` (future engine, off by default).
+- Tests: RLS 155/155 (×2), browser 22 + 63, Phase 2 239, sidebar 116, production 65, Edge Function 23/23 ×2;
+  all passed. 001-only evidence run 42/44 as expected.
