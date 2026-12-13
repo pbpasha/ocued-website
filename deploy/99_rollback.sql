@@ -5,6 +5,8 @@
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
 -- It REFUSES to run when:
+--   * the Thesis AI Generator (migration 005, tai_* objects) is present: roll that back first with
+--     deploy/thesis_ai/05_rollback.sql, which keeps any Thesis AI data safe by refusing;
 --   * the confirmation below is not changed to YES;
 --   * there is no snapshot (deploy/00_backup_snapshot.sql was not run before the deploy);
 --   * any new OcuEd table holds data (thesis updates, messages, payments, conferences, quiz,
@@ -30,6 +32,13 @@ declare
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts'];
 begin
+  -- 0. Migration 005 builds on 001-004 (foreign keys to production tables, calls to prod_* functions):
+  --    while any of its objects exist, this rollback would break or destroy it, so refuse first.
+  if exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname like 'tai\_%')
+     or exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'tai\_%')
+     or exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename like 'tai\_%') then
+    raise exception 'OcuEd rollback: the Thesis AI Generator (migration 005, tai_* objects) is present. Roll it back first with deploy/thesis_ai/05_rollback.sql. Nothing was changed.';
+  end if;
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
   end if;
