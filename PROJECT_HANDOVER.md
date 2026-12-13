@@ -15,7 +15,7 @@ The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termu
 | Thesis Production Engine (migration 003) | Admin-only, 8 stages, immutable versions, human review and approval, placeholder and reference checks. Students have no access (tested). |
 | Live-schema privileges (migration 004) | Least privilege on `profiles`, `thesis_requests`, `admin_users`; profile email locked to the login email; no FORCE RLS. |
 | Knowledge Base and Publication Studio (migration 005) | Admin-only. Searchable ophthalmology knowledge entries, verified separately from adding; publication packages built from approved thesis content only, with journal matching, reference checks, formatting checks, cover letter and a server-enforced human approval. OcuEd never submits to a journal: a person submits and records it. **Applied to production** by the administrator (verify 23/23). |
-| Publication approval rules (migration 006) | The server, not only the page, now requires: every stage the article type is built from approved; a reference list whose entries all match verified project references; the 12-item checklist saved; journal requirements confirmed by an admin from the journal's author instructions (OcuEd holds no journal limits). Re-checked on submission. Project-reference verification needs a note. **Not yet applied to production** (`docs/MIGRATION_006.md`). |
+| Publication approval rules (migration 006) | The server, not only the page, now requires: every stage the article type is built from approved; a reference list whose entries all match verified project references; the 12-item checklist saved; journal requirements confirmed by an admin from the journal's author instructions (OcuEd holds no journal limits). Re-checked on submission. Project-reference verification needs a note. **Applied to production** by the administrator (verify 25/25; `docs/MIGRATION_006.md`). |
 | AI drafting (optional) | Edge Function `thesis-ai-draft` (Claude, admin-only, drafts saved unapproved, invented references flagged). Off until configured. |
 | Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–006) · 03 verify (read-only, 25 checks) · 97 rollback of 006 only · 98 rollback of 005 only · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
 
@@ -38,20 +38,20 @@ Supabase Dashboard itself, email delivery, and the real Anthropic API (mocked). 
 `docs/DEPLOY_BROWSER.md` step 6 cover those after deployment. The live schema was modelled from the description you
 supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed before anything is changed.
 
-## 3. Test results (2026-12-13, `tests/run_all.sh`, branch `claude/production-audit-005`)
+## 3. Test results (2026-12-13, `tests/run_all.sh`, branch `claude/final-audit-thesis-publication`)
 
 | Suite | Result |
 |---|---|
-| RLS, all migrations, real PostgreSQL 16 | 217 passed, 0 failed |
-| RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 217 passed, 0 failed |
+| RLS, all migrations, real PostgreSQL 16 | 233 passed, 0 failed |
+| RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 233 passed, 0 failed |
 | Upgrade 001–004 → deploy (005 + 006), rollbacks 97 then 98 | 25 passed, 0 failed |
 | Upgrade 001–005 with data → deploy (006 only), rollback 97 | 19 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests, the login gate, logos, intro, the admin review decisions, production workspace, Knowledge Base, Publication Studio (with the 006 rules), project rename and messages | 139 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos, intro, the admin review decisions, production workspace, Knowledge Base, Publication Studio (with the 006 rules), project rename, stale-approval detection, fail-closed live checks and messages | 148 passed, 0 failed |
 | Brand asset files | 51 passed, 0 failed |
-| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 328 passed, 0 failed |
+| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 356 passed, 0 failed |
 | Sidebar draft (jsdom, mock) | 160 passed, 0 failed |
-| Production core | 65 passed, 0 failed |
+| Production core | 67 passed, 0 failed |
 | Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |
 | Migration 001 alone (evidence of the original flaws) | 42 passed, 44 failed — expected |
 

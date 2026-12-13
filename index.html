@@ -372,6 +372,7 @@ body.role-admin .main{margin-left:248px}
 .review-actions .btn{min-width:150px}
 .btn.danger-outline{background:#fff;color:#8b2525;border:1px solid #e3b5b5}
 .ok-notice{background:#e8f6f0;border-color:#b8e0cb;color:#176044}
+.error-notice{background:#fff0f0;border-color:#f1c4c4;color:#8b2525}
 .prod-queue{margin:10px 0}
 .queue-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .queue-row>div{min-width:0}.queue-row.chosen{background:#f3fbfa}
@@ -2958,6 +2959,12 @@ const kbHandlers = {
   toProject: kbBusy(async id => {
     const e = kbState.entries.find(x => x.id === id), sel = byId('kbProj-' + id);
     if (!e || !sel || e.verification_status !== 'verified') return;
+    // The same source linked twice would create a second, separately verified project reference.
+    const ex = await client.from('production_references').select('id,citation,doi,pmid,verification_status').eq('project_id', sel.value);
+    if (ex.error) return kbNotice('error', errText(ex.error));
+    const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const dup = (ex.data || []).find(r => (e.doi && norm(r.doi) === norm(e.doi)) || (e.pmid && String(r.pmid || '') === String(e.pmid)) || norm(r.citation) === norm(e.citation));
+    if (dup) return kbNotice('info', `This source is already a reference of that project (${dup.verification_status}). Nothing was added.`);
     const { error } = await client.from('production_references').insert({ project_id: sel.value, citation: e.citation, doi: e.doi || null, pmid: e.pmid || null, url: e.url || null });
     if (error) return kbNotice('error', errText(error));
     await loadKnowledge();
@@ -3051,7 +3058,7 @@ const PUB_CHECKLIST = [
 const PUB_PH = /\[(todo|tbd|citation needed|insert[^\]]*|reference[^\]]*|ref|cite|placeholder|data[^\]]*)\]|\bXX+\b|\?\?\?|<<[^>]*>>/gi;
 const PUB_DOI = /\b10\.\d{4,9}\/[^\s"'<>\]),;]+/g;
 const PUB_PMID = /\bPMID:?\s*(\d{1,9})\b/gi;
-const pubState = { projects: [], approvedCount: new Map(), packages: [], refs: [], current: null, step: 'manuscript', missing: false, token: 0, busy: false };
+const pubState = { projects: [], approvedCount: new Map(), packages: [], refs: [], current: null, step: 'manuscript', missing: false, token: 0, openToken: 0, busy: false };
 
 (function initPubChecklist() {
   byId('pubChecklist').insertAdjacentHTML('beforeend', PUB_CHECKLIST.map(([k, v]) =>
@@ -3120,15 +3127,72 @@ async function pubSelectProject(projectId, wantPackage) {
   await pubOpenPackage(projectId, pick);
 }
 
+// Runs the server's checks NOW (not the result stored at the last save), for a package awaiting approval or
+// approved. A stage reopened or a reference rejected after approval then shows as "no longer valid" instead of
+// a stale "Approved". Read-only; the database refuses approval and submission in that case anyway (006).
+// FAILS CLOSED: an error, a missing result or an exception is reported as { failed: true } and blocks exactly
+// like a finding. A package is treated as valid only when BOTH checks ran and both said "not blocking".
+const pubCheckFailed = why => ({ failed: true, why, has_blocking: true, checked_now: new Date().toISOString() });
+async function pubLiveCheck(pkg) {
+  if (!pkg || !pkg.id || pubState.missing || !['ready_for_approval', 'approved'].includes(pkg.status)) return null;
+  let val, rules;
+  try {
+    [val, rules] = await Promise.all([
+      client.rpc('prod_pub_validate', { p_project_id: pkg.project_id, p_text: (pkg.manuscript || '') + '\n' + (pkg.cover_letter || '') }),
+      client.rpc('prod_pub_rules', { p_project_id: pkg.project_id, p_article_type: pkg.article_type, p_manuscript: pkg.manuscript || '', p_requirements: pkg.requirements || {}, p_checklist: pkg.checklist || {} })
+    ]);
+  } catch (error) {
+    return pubCheckFailed('the server checks could not be reached (' + friendlyError(error) + ')');
+  }
+  const bad = [], isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!val || val.error || !isObj(val.data) || typeof val.data.has_blocking !== 'boolean')
+    bad.push('the placeholder and DOI / PMID check (prod_pub_validate) ' + (val && val.error ? 'returned an error: ' + errText(val.error) : 'returned no usable result'));
+  if (!rules || rules.error || !isObj(rules.data) || typeof rules.data.rules_blocking !== 'boolean' || !rules.data.rules_checked_at)
+    bad.push('the approval rules check (prod_pub_rules) ' + (rules && rules.error ? 'returned an error: ' + errText(rules.error) : 'returned no usable result'));
+  if (bad.length) return pubCheckFailed(bad.join('; '));
+  const live = Object.assign({}, val.data, rules.data);
+  live.has_blocking = !(val.data.has_blocking === false && rules.data.rules_blocking === false);
+  live.checked_now = new Date().toISOString();
+  return live;
+}
+// Blocking findings of a live check, in plain words. For a package awaiting approval the saved checklist is
+// left out: the ticked checklist is saved when Approve is pressed, and checked again then.
+function pubFindings(v, ignoreChecklist) {
+  const f = [], n = x => (Array.isArray(x) ? x.length : 0);
+  if (Number(v.placeholders) > 0) f.push(`${Number(v.placeholders)} placeholder(s) such as [data needed: …] remain`);
+  const unv = (v.unverified_dois || []).concat(v.unverified_pmids || []);
+  if (unv.length) f.push('not verified for this project: ' + unv.join(', '));
+  if (n(v.unapproved_stages)) f.push('thesis stages not approved: ' + v.unapproved_stages.map(k => PROD_STAGE_TITLE.get(k) || k).join(', '));
+  if (v.reference_list === false) f.push('no reference list');
+  if (n(v.unmatched_references)) f.push(`${n(v.unmatched_references)} reference(s) do not match a verified project reference`);
+  if (!ignoreChecklist && n(v.checklist_open)) f.push(`${n(v.checklist_open)} submission checklist item(s) not saved as confirmed`);
+  if (v.requirements_confirmed === false) f.push('journal requirements not confirmed');
+  // Fail closed: blocking, but nothing recognised above (and not only the checklist we were told to leave out).
+  if (!f.length && v.has_blocking && !(ignoreChecklist && n(v.checklist_open))) f.push('the server reported a blocking finding');
+  return f;
+}
+// What the live check means for the package's next step: null when nothing blocks.
+function pubGate(pkg) {
+  if (!pkg || !pkg.id || !['ready_for_approval', 'approved'].includes(pkg.status) || pubState.missing) return null;
+  const lc = pkg.live;
+  if (!lc) return { kind: 'failed', why: 'the server checks have not run' };
+  if (lc.failed) return { kind: 'failed', why: lc.why };
+  const f = pubFindings(lc, pkg.status === 'ready_for_approval');
+  return f.length ? { kind: 'findings', findings: f } : null;
+}
 async function pubOpenPackage(projectId, id) {
+  const token = ++pubState.openToken;
   let pkg;
   if (id === 'new' || !id) {
     const p = pubState.projects.find(x => x.id === projectId);
     pkg = { id: null, project_id: projectId, title: p ? p.title : '', journal_name: '', article_type: 'original_article', requirements: {}, manuscript: '', cover_letter: '', checklist: {}, status: 'draft', validation: {} };
   } else {
     const { data, error } = await client.from('production_publications').select('*').eq('id', id).maybeSingle();
+    if (token !== pubState.openToken) return;   // another package or project was chosen meanwhile
     if (error || !data) { pubNotice('error', errText(error || { message: 'Package not found' })); return; }
     pkg = data;
+    pkg.live = await pubLiveCheck(pkg).catch(error => pubCheckFailed(friendlyError(error)));
+    if (token !== pubState.openToken) return;
   }
   pubState.current = pkg;
   const rq = pkg.requirements || {};
@@ -3158,7 +3222,8 @@ async function pubOpenPackage(projectId, id) {
 function renderPubHead() {
   const pkg = pubState.current;
   byId('pubTitleShow').textContent = pkg.id ? (pkg.title || 'Untitled package') : 'New package (not saved yet)';
-  byId('pubStatusChip').innerHTML = `<span class="st st-${pkg.status === 'approved' || pkg.status === 'submitted' ? 'approved' : pkg.status === 'ready_for_approval' ? 'in_review' : 'drafting'}">${esc(PUB_STATUS[pkg.status] || pkg.status)}</span>`;
+  const gate = pubGate(pkg);
+  byId('pubStatusChip').innerHTML = gate ? `<span class="st st-changes_requested">${pkg.status === 'approved' ? (gate.kind === 'failed' ? 'Approved — checks failed' : 'Approved — no longer valid') : (gate.kind === 'failed' ? 'Awaiting approval — checks failed' : 'Awaiting approval — blocked')}</span>` : `<span class="st st-${pkg.status === 'approved' || pkg.status === 'submitted' ? 'approved' : pkg.status === 'ready_for_approval' ? 'in_review' : 'drafting'}">${esc(PUB_STATUS[pkg.status] || pkg.status)}</span>`;
   byId('pubJournalShow').textContent = (pkg.journal_name ? 'Target: ' + pkg.journal_name : 'No journal chosen yet') + ' · ' + (PUB_TYPES[pkg.article_type] || '');
   byId('pubSave').disabled = pubState.missing || pkg.status === 'submitted';
 }
@@ -3229,10 +3294,14 @@ function renderPubJournals() {
     return { j, fit, score, typeOk: j.types.includes(type) };
   }).sort((a, b) => b.score - a.score);
   const chosen = byId('pubJournal').value.trim();
+  // Suggestions are a starting list ranked by topic, not advice: OcuEd holds no journal policies or limits.
+  // Without a detected topic there is nothing to rank, so no list is shown (the journal can still be typed).
   byId('pubJournalList').innerHTML = `<p class="muted">Detected topics: ${topSubs.length ? topSubs.map(s => esc(KB_SUBS[s])).join(', ') : 'none yet — build or write the manuscript first'}.</p>` +
+    (!topSubs.length ? '<div class="empty">No journal suggestions until a topic is detected. You can type the target journal above.</div>'
+    : '<p class="hint">Ranked by topic only. Check scope, accepted article types and every requirement in the journal\'s current Instructions for Authors.</p>' +
     ranked.slice(0, 8).map(({ j, fit, typeOk }) => `<div class="queue-row${j.name === chosen ? ' chosen' : ''}"><div><strong>${esc(j.name)}</strong>
-      <div class="muted">${j.general ? 'General ophthalmology' : 'Subspecialty: ' + j.scope.map(s => esc(KB_SUBS[s])).join(', ')}${fit.length ? ' · matches ' + fit.map(s => esc(KB_SUBS[s])).join(', ') : ''}${typeOk ? '' : ' · does not list this article type'}</div></div>
-      <button class="btn small ${j.name === chosen ? '' : 'ghost'}" type="button" data-pub-journal="${esc(j.name)}"${typeOk ? '' : ' disabled'}>${j.name === chosen ? 'Selected' : 'Select'}</button></div>`).join('');
+      <div class="muted">${j.general ? 'General ophthalmology' : 'Subspecialty: ' + j.scope.map(s => esc(KB_SUBS[s])).join(', ')}${fit.length ? ' · matches ' + fit.map(s => esc(KB_SUBS[s])).join(', ') : ''}${typeOk ? '' : ' · check whether it accepts this article type'}</div></div>
+      <button class="btn small ${j.name === chosen ? '' : 'ghost'}" type="button" data-pub-journal="${esc(j.name)}">${j.name === chosen ? 'Selected' : 'Select'}</button></div>`).join(''));
 }
 
 function pubIdentifiers(text) {
@@ -3251,7 +3320,7 @@ function renderPubRefCheck() {
   byId('pubRefResult').innerHTML = `<div class="notice${bad.length ? '' : ' ok-notice'}">${bad.length ? `${bad.length} identifier(s) are not verified for this project. Approval will be refused until they are verified or removed.` : rows.length ? 'Every DOI and PMID in the package is a verified reference of this project.' : 'No DOIs or PMIDs found in the manuscript yet.'}</div>
     ${rows.length ? `<div class="table-wrap"><table class="mini-table"><thead><tr><th>Identifier</th><th>Status</th></tr></thead><tbody>${rows.map(([k, v, r]) =>
       `<tr><td>${k} ${esc(v)}</td><td>${r ? refStatusChip(r.verification_status) : '<span class="st st-changes_requested">not in project references</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${pubState.current && pubState.current.id ? `<ul class="check-list">${pubRulesHtml(pubState.current.validation || {})}</ul><p class="hint">Server checks are from the last save.</p>` : ''}
+    ${pubState.current && pubState.current.id ? `<ul class="check-list">${pubRulesHtml((pubState.current.live && !pubState.current.live.failed ? pubState.current.live : null) || pubState.current.validation || {})}</ul><p class="hint">${pubState.current.live && !pubState.current.live.failed ? "Server checks run when the package was opened." : "Server checks are from the last save."}</p>` : ''}
     <h4 class="subhead">Verified references of this project (${verified.length})</h4>
     ${verified.length ? `<ol class="pub-reflist">${verified.map(r => `<li>${esc(r.citation)}</li>`).join('')}</ol>` : '<div class="empty">None yet. Add and verify references in Thesis Production → References or the Knowledge Base.</div>'}`;
 }
@@ -3269,7 +3338,10 @@ function renderPubFormat() {
   const secs = pubSections(text);
   const body = (name) => { const i = secs.findIndex(s => s.name === name); if (i < 0) return null; return text.slice(secs[i].end, i + 1 < secs.length ? secs[i + 1].index : text.length); };
   const results = [];
-  const add = (level, msg) => results.push([level, msg]);
+  // Limits are what an administrator typed in step 2. Until they are confirmed from the journal's current
+  // Instructions for Authors they are shown as unconfirmed entries, never as the journal's rules.
+  const lim = n => `limit ${n} — ${req.confirmed && req.instructions_url ? 'entered by an administrator and confirmed from the journal\'s instructions' : 'entered, NOT confirmed against the journal\'s instructions'}`;
+  const add = (level, msg) => results.push([level === 'ok' && /NOT confirmed/.test(msg) ? 'warn' : level, msg]);
   const want = PUB_SECTIONS[type].map(s => s.toLowerCase());
   const have = secs.map(s => s.name);
   const missing = want.filter(w => !have.includes(w));
@@ -3281,18 +3353,18 @@ function renderPubFormat() {
   const introIdx = secs.findIndex(s => s.name !== 'abstract');
   const mainText = text.slice(introIdx >= 0 ? secs[introIdx].index : 0, refIdx >= 0 ? secs[refIdx].index : text.length);
   const nMain = words(mainText);
-  if (req.word_limit) add(nMain > req.word_limit ? 'fail' : 'ok', `Main text: ${nMain} words (limit ${req.word_limit}).`); else add('warn', `Main text: ${nMain} words. Enter the journal's word limit in step 2 to check it.`);
+  if (req.word_limit) add(nMain > req.word_limit ? 'fail' : 'ok', `Main text: ${nMain} words (${lim(req.word_limit)}).`); else add('warn', `Main text: ${nMain} words. Enter the journal's word limit in step 2 to check it.`);
   const abs = body('abstract');
   if (req.abstract_type === 'none') { if (abs != null) add('warn', 'The journal takes no abstract, but the manuscript has one.'); }
   else if (abs == null) add('fail', 'No abstract found.');
   else {
     const nAbs = words(abs);
-    if (req.abstract_limit) add(nAbs > req.abstract_limit ? 'fail' : 'ok', `Abstract: ${nAbs} words (limit ${req.abstract_limit}).`); else add('warn', `Abstract: ${nAbs} words. Enter the abstract limit in step 2 to check it.`);
+    if (req.abstract_limit) add(nAbs > req.abstract_limit ? 'fail' : 'ok', `Abstract: ${nAbs} words (${lim(req.abstract_limit)}).`); else add('warn', `Abstract: ${nAbs} words. Enter the abstract limit in step 2 to check it.`);
     if (req.abstract_type === 'structured') { const miss = ['purpose|aim|objective|background', 'methods', 'results', 'conclusion'].filter(h => !new RegExp('^\\s*(' + h + ')s?\\s*:', 'im').test(abs)); if (miss.length) add('warn', `Structured abstract is missing: ${miss.map(m => m.split('|')[0]).join(', ')}.`); }
   }
   const refs = body('references');
   const nRefs = refs ? (refs.match(/^\s*\d+[.)]\s+\S/gm) || []).length : 0;
-  if (req.reference_limit) add(nRefs > req.reference_limit ? 'fail' : 'ok', `References: ${nRefs} (limit ${req.reference_limit}).`); else add(nRefs ? 'ok' : 'warn', `References: ${nRefs} numbered entries.`);
+  if (req.reference_limit) add(nRefs > req.reference_limit ? 'fail' : 'ok', `References: ${nRefs} (${lim(req.reference_limit)}).`); else add(nRefs ? 'ok' : 'warn', `References: ${nRefs} numbered entries.`);
   const authorYear = (mainText.match(/\([A-Z][A-Za-z-]+(?: et al\.?| and [A-Z][A-Za-z-]+)?,? (19|20)\d\d\)/g) || []).length;
   const numbered = (mainText.match(/\[\d+(?:[,–-]\s*\d+)*\]/g) || []).length;
   if (req.reference_style === 'author_year' && numbered) add('warn', `${numbered} numbered citation(s) found; the journal uses author–year citations.`);
@@ -3369,7 +3441,14 @@ function pubRulesHtml(v) {
 function renderPubApproval() {
   const pkg = pubState.current;
   if (!pkg) return;
-  const v = pkg.validation || {};
+  const live = pkg.live && !pkg.live.failed ? pkg.live : null;
+  const v = live || pkg.validation || {};
+  const gate = pubGate(pkg), approved = pkg.status === 'approved';
+  const blockedWhat = approved ? 'Recording the submission' : 'Approval';
+  const gateHtml = !gate ? ''
+    : gate.kind === 'failed'
+      ? `<div class="notice error-notice" data-pub-gate="failed"><strong>The server checks could not be run.</strong> ${esc(gate.why)}. This is not treated as a pass: ${blockedWhat.toLowerCase()} is blocked until the checks succeed. Reload the page to try again, or return the package to draft.</div>`
+      : `<div class="notice error-notice" data-pub-gate="findings"><strong>${approved ? 'This approval is no longer valid.' : 'Approval is blocked.'}</strong> Blocking findings: ${esc(gate.findings.join('; '))}. ${approved ? 'Do not submit it: return it to draft, resolve them and approve it again.' : 'Return the package to draft, resolve them and send it for approval again.'}</div>`;
   const unv = (v.unverified_dois || []).concat(v.unverified_pmids || []);
   const flow = ['draft', 'ready_for_approval', 'approved', 'submitted'].map(s =>
     `<li class="${s === pkg.status ? 'now' : ''}">${esc(PUB_STATUS[s])}</li>`).join('');
@@ -3377,19 +3456,20 @@ function renderPubApproval() {
   const open = checks.filter(c => !c.checked).length;
   byId('pubApprovalInfo').innerHTML = `<ol class="pub-flow">${flow}</ol>
     <p class="muted">OcuEd does not submit to journals. After approval, a person submits on the journal's portal and records the manuscript ID here.</p>
+    ${gateHtml}
     ${pkg.id ? `<ul class="check-list">
       <li class="ck-${v.placeholders ? 'fail' : 'ok'}">Server check: ${Number(v.placeholders || 0)} placeholder(s).</li>
       <li class="ck-${unv.length ? 'fail' : 'ok'}">Server check: ${unv.length ? 'not verified — ' + esc(unv.join(', ')) : 'every DOI / PMID is a verified project reference'}.</li>
       <li class="ck-${open ? 'warn' : 'ok'}">Submission checklist: ${checks.length - open} of ${checks.length} done${v.checklist_open ? ` (saved: ${checks.length - v.checklist_open.length} of ${checks.length})` : ''}.</li>
       ${pubRulesHtml(v)}</ul>
-      <p class="hint">Server checks are from the last save${pkg.updated_at ? ' (' + esc(fmtDateTime(pkg.updated_at)) + ')' : ''}. Save again after editing.</p>` : '<div class="notice">Save the package first.</div>'}
+      <p class="hint">${live ? 'Server checks run now, on the saved package (' + esc(fmtDateTime(live.checked_now)) + ').' : (pkg.live && pkg.live.failed ? 'The live server check FAILED; the lines above are from the last save and are not current. ' : '') + 'Server checks are from the last save' + (pkg.updated_at ? ' (' + esc(fmtDateTime(pkg.updated_at)) + ')' : '') + '.'} Save again after editing.</p>` : '<div class="notice">Save the package first.</div>'}
     ${pkg.approved_at ? `<p class="muted">Approved ${esc(fmtDateTime(pkg.approved_at))}${pkg.approval_notes ? ': ' + esc(pkg.approval_notes) : ''}</p>` : ''}
     ${pkg.submitted_at ? `<div class="notice ok-notice">Recorded as submitted ${esc(fmtDateTime(pkg.submitted_at))}: ${esc(pkg.submission_notes || '')}. This package is frozen; start a new package for a revision or resubmission.</div>` : ''}`;
   const acts = [];
   if (pkg.id && !pubState.missing) {
     if (pkg.status === 'draft') acts.push('<button class="btn small" type="button" data-pub-status="ready_for_approval">Send for approval</button>');
-    if (pkg.status === 'ready_for_approval') acts.push('<button class="btn small" type="button" data-pub-status="approved">Approve package</button>');
-    if (pkg.status === 'approved') acts.push('<button class="btn small" type="button" data-pub-status="submitted">Record as submitted by a person</button>');
+    if (pkg.status === 'ready_for_approval' && !gate) acts.push('<button class="btn small" type="button" data-pub-status="approved">Approve package</button>');
+    if (pkg.status === 'approved' && !gate) acts.push('<button class="btn small" type="button" data-pub-status="submitted">Record as submitted by a person</button>');
     if (['ready_for_approval', 'approved'].includes(pkg.status)) acts.push('<button class="btn small ghost" type="button" data-pub-status="draft">Return to draft</button>');
   }
   byId('pubApprovalActions').innerHTML = acts.join('');
@@ -3447,11 +3527,23 @@ const pubHandlers = {
       if (Object.keys(ticked).some(k => !!saved[k] !== ticked[k])) {
         const { error } = await client.from('production_publications').update({ checklist: ticked }).eq('id', pkg.id);
         if (error) return setStatus(st, 'error', errText(error));
+        pkg.checklist = ticked;
       }
     }
     if (next === 'submitted') {
       if (!notes) return setStatus(st, 'error', 'Record where and by whom it was submitted (e.g. the manuscript ID).');
       if (!confirm('Record that a person has submitted this package on the journal portal? The package will be frozen.')) return;
+    }
+    if (next === 'approved' || next === 'submitted') {
+      // Run the server checks again, now, on the saved package (with the checklist just saved). Fail closed.
+      pkg.live = await pubLiveCheck(pkg).catch(error => pubCheckFailed(friendlyError(error)));
+      const f = pkg.live && !pkg.live.failed ? pubFindings(pkg.live, false) : null;
+      if (!pkg.live || pkg.live.failed || f.length) {
+        renderPubHead(); renderPubApproval();
+        return setStatus(st, 'error', (next === 'approved' ? 'Not approved' : 'Not recorded') + ': ' + (!pkg.live || pkg.live.failed
+          ? 'the server checks could not be run (' + (pkg.live ? pkg.live.why : 'no result') + '). A failed check is never treated as a pass.'
+          : 'blocking findings: ' + f.join('; ') + '.') + ' Return the package to draft to correct it.');
+      }
     }
     const { error } = await client.rpc('prod_pub_set_status', { p_id: pubState.current.id, p_status: next, p_notes: notes || null, p_attest: attest });
     if (error) return setStatus(byId('pubStatus'), 'error', errText(error));
