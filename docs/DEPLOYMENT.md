@@ -19,7 +19,7 @@ browsers call.
 2. [ ] Run `deploy/01_preflight_check.sql`: no STOP.
 3. [ ] Apply `deploy/02_ocued_deploy.sql` (001–004, one transaction). Optional: on a staging project first
        (`deploy/fresh_project/00_base_schema.sql`).
-4. [ ] Run `deploy/03_verify_deploy.sql`: all 20 PASS.
+4. [ ] Run `deploy/03_verify_deploy.sql`: all 23 PASS.
 5. [ ] Optional: check the supabase-js SRI hash on jsDelivr's package page.
 6. [ ] Publish the new `index.html` (merge to `main`). No hurry: the current live page keeps working after step 3
        (tested in a real browser).

@@ -9,6 +9,7 @@ status=0
 run() { local out; out="$("$@" 2>&1)"; local rc=$?; echo "$out" | grep -E '^ *FAIL|^RESULT|^SKIP|out of date|preflight STOP|verify FAIL|rollback|must refuse|changed by'; [ $rc -eq 0 ] || { status=1; [ -n "$(echo "$out" | grep -E '^RESULT')" ] || echo "$out" | tail -5; }; }
 run tests/rls/run_rls_tests.sh
 run tests/rls/run_rls_tests.sh --deploy-file
+run tests/rls/upgrade_005_test.sh
 run node tests/assets/assets.test.mjs
 run node tests/phase2/phase2.test.js
 run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html draft'

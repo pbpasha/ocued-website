@@ -16,7 +16,7 @@ The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termu
 | Live-schema privileges (migration 004) | Least privilege on `profiles`, `thesis_requests`, `admin_users`; profile email locked to the login email; no FORCE RLS. |
 | Knowledge Base and Publication Studio (migration 005) | Admin-only. Searchable ophthalmology knowledge entries, verified separately from adding; publication packages built from approved thesis content only, with journal matching, reference checks, formatting checks, cover letter and a server-enforced human approval. OcuEd never submits to a journal: a person submits and records it. **Not yet applied to production**: until it is, both pages show a notice and cannot save. |
 | AI drafting (optional) | Edge Function `thesis-ai-draft` (Claude, admin-only, drafts saved unapproved, invented references flagged). Off until configured. |
-| Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–005) · 03 verify (read-only, 20 checks) · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
+| Deployment kit (`deploy/`) | 00 snapshot · 01 preflight (read-only) · 02 deploy (one transaction, 001–005) · 03 verify (read-only, 23 checks) · 98 rollback of 005 only · 99 emergency rollback · single-file Edge Function · base schema for a new project. |
 
 ## 2. Safety of the deployment (tested, not assumed)
 
