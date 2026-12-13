@@ -12,6 +12,7 @@ Files of this phase:
 | File | What it is |
 |---|---|
 | `docs/ORIE_CONFERENCE_INTELLIGENCE.md` | This design |
+| `docs/orie/PHASE2_PLAN.md` | Phase 2 plan and migration-sequence resolution (proposal) |
 | `docs/orie/orie_conference_intelligence.draft.sql` | Proposed schema, RLS and workflow RPCs. **Not a migration** (see §5.1) |
 | `tests/orie/run_orie_schema_tests.sh`, `tests/orie/orie_schema_tests.sql` | Tests the draft in a throwaway local PostgreSQL, together with the existing RLS suites |
 
