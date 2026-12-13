@@ -323,7 +323,12 @@ async function load(role, hash = '', opts = {}) {
     active: () => $('.page.active')?.id,
     enter: () => d.getElementById('enterOcuEd').click(),
     go: async id => { w.history.replaceState(null, '', '#' + id); w.showPage(id); await tick(80); },
-    clickNav: async id => { $(`#sidebar a[data-page="${id}"]`).click(); await tick(80); },
+    // the link a user has: admin sidebar, or the student top tabs / Thesis sub-tabs / account menu
+    clickNav: async id => {
+      const admin = d.getElementById('adminNav').style.display !== 'none';
+      const link = admin ? $(`#sidebar nav a[data-page="${id}"]`) : $(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`);
+      link.click(); await tick(80);
+    },
     submit: async form => { form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(80); },
     click: async el => { el.click(); await tick(80); },
     text: s => ($(s)?.textContent || '').trim(),

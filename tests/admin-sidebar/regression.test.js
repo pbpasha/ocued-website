@@ -1,4 +1,4 @@
-// Regression tests for the OcuEd admin sidebar draft.
+// Regression tests for the OcuEd navigation: admin sidebar + tabs, student top tabs, and the page guards.
 // Runs the page in jsdom with a FAKE Supabase client: no network, no real database.
 // Usage: node regression.test.js <html-file> <draft|baseline>
 const fs = require('fs');
@@ -11,19 +11,31 @@ const SRC = fs.readFileSync(file, 'utf8');
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
-const SEVEN = [
-  ['admin', 'Admin Common Interface'],
-  ['admin-quiz', 'Add Daily Quiz'],
-  ['admin-digest', 'Daily Digest'],
-  ['admin-thesis', 'Update Thesis'],
-  ['admin-production', 'Thesis Production — AI / Manual'],
-  ['admin-payments', 'Payments'],
-  ['admin-conferences', 'Update Conferences'],
+// The seven admin pages (unchanged).
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-payments', 'admin-conferences'];
+// Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
+const ADMIN_NAV = [
+  ['admin', 'overview', 'Admin Home'],
+  ['admin', 'requests', 'Thesis Requests'],
+  ['admin-production', 'dashboard', 'Production Dashboard'],
+  ['admin-production', 'projects', 'Thesis Projects'],
+  ['admin-production', 'ai', 'AI Production Studio'],
+  ['admin-production', 'manual', 'Manual Production'],
+  ['admin-thesis', '', 'Student Messages'],
+  ['admin-production', 'review', 'Review & Approval'],
+  ['admin-production', 'refs', 'Knowledge Base'],
+  ['admin-payments', '', 'Payments'],
+  ['admin-quiz', '', 'Daily Quiz'],
+  ['admin-digest', '', 'Daily Digest'],
+  ['admin-conferences', '', 'Conferences'],
+  ['admin', 'students', 'Students'],
 ];
-// The nine student sidebar links, in their original order (Option B keeps them for students).
+// Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
+const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
+// Every student page and where its link lives in the new layout.
 const STUDENT_NAV = ['profile', 'submit', 'updates', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
 const STUDENT_PAGES = ['home', 'profile', 'submit', 'updates', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
-const ADMIN_IDS = isDraft ? SEVEN.map(x => x[0]) : ['admin'];
+const ADMIN_IDS = isDraft ? SEVEN : ['admin'];
 
 // ---- fake Supabase ----
 function mockScript(role) {
@@ -109,13 +121,19 @@ async function load(role, hash = '') {
     navShown: () => d.getElementById('adminNav').style.display !== 'none',
     studentNavShown: () => { const g = d.getElementById('studentNav'); return g ? g.style.display !== 'none' : true; },
     // sidebar links a user can actually see (inside a visible group)
-    visibleNav: () => [...d.querySelectorAll('#sidebar nav a[data-page]')].filter(a => { for (let e = a; e && e.id !== 'sidebar'; e = e.parentElement) if (e.style && e.style.display === 'none') return false; return true; }).map(a => a.dataset.page),
-    submitShown: () => { const b = d.getElementById('topSubmitBtn') || d.querySelector('.top-actions a.btn'); return b.style.display !== 'none'; },
+    // navigation links a user can actually see (sidebar or student tabs, inside a visible group)
+    visibleNav: () => [...d.querySelectorAll('#sidebar nav a[data-page], #studentNav a[data-page]')].filter(a => { for (let e = a; e && e !== d.body; e = e.parentElement) if (e.style && e.style.display === 'none') return false; return true; }).map(a => a.dataset.page),
+    roleClass: () => ['role-admin', 'role-student'].filter(c => d.body.classList.contains(c)).join(','),
     msg: () => d.getElementById('authMessage').textContent,
     shellEntered: () => d.getElementById('appShell').classList.contains('entered'),
     enter: () => d.getElementById('enterOcuEd').click(),
     go: id => w.showPage(id),
-    clickNav: id => d.querySelector(`#sidebar a[data-page="${id}"]`).click(),
+    // the link a user would use: sidebar (admin), top tab, Thesis sub-tab or account menu (student)
+    navLink: id => d.querySelector(`#sidebar nav a[data-page="${id}"]`) && d.getElementById('adminNav').style.display !== 'none'
+      ? d.querySelector(`#sidebar nav a[data-page="${id}"]`)
+      : d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`),
+    clickNav: id => api.navLink(id).click(),
+    calls: t => w.__calls.filter(c => c.table === t).length,
   };
   return api;
 }
@@ -125,31 +143,24 @@ async function load(role, hash = '') {
 
   // ---------- Sidebar structure (draft only) ----------
   if (isDraft) {
-    console.log('\n[Sidebar structure]');
+    console.log('\n[Navigation structure]');
     const p = await load('admin');
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
-    check('exactly seven sidebar items', links.length === 7, links.length);
-    check('items in the approved order with exact labels',
-      JSON.stringify(links.map(a => [a.dataset.page, a.querySelector('.nav-text').textContent])) === JSON.stringify(SEVEN));
-    const asideLinks = [...p.d.querySelectorAll('#sidebar a[data-page]')].map(a => a.dataset.page);
-    check('sidebar = brand + student group (9 links) + admin group (7 items)', JSON.stringify(asideLinks) === JSON.stringify(['home', ...STUDENT_NAV, ...SEVEN.map(x => x[0])]), asideLinks.join(','));
-    // Pre-sidebar index.html. The untracked backup exists only in the original Termux checkout;
-    // otherwise read the same file from git (commit 4b577a3, SHA-256 924c5e61…6a26c281).
-    const basePath = require('path').join(__dirname, '../../index_before_admin_sidebar.html');
-    const base = require('fs').existsSync(basePath)
-      ? require('fs').readFileSync(basePath, 'utf8')
-      : require('child_process').execFileSync('git', ['show', '4b577a3:index.html'], { cwd: __dirname, encoding: 'utf8' });
-    const studentHtml = p.d.getElementById('studentNav').innerHTML;
-    check('student links are byte-identical to the current index.html', base.includes(studentHtml.replace(/^<div class="nav-label">My account<\/div>/, '')));
-    check('student group labelled "My account"', p.d.querySelector('#studentNav .nav-label')?.textContent === 'My account');
-    check('old sidebar tagline removed', !p.d.querySelector('#sidebar .sidebar-note'));
-    check('Administration heading present', p.d.querySelector('#adminNav .nav-label')?.textContent === 'Administration');
-    check('every sidebar item has a matching page section', SEVEN.every(([id]) => p.d.getElementById(id)?.classList.contains('page')));
-    const soon = SEVEN.filter(([id]) => p.d.querySelector(`#adminNav a[data-page="${id}"] .soon-tag`)).map(x => x[0]);
-    // Thesis Production workspace shipped as Beta: it is the only admin item with a tag, and it says Beta, not Soon.
-    check('only Thesis Production carries a tag', JSON.stringify(soon) === JSON.stringify(['admin-production']), soon.join(','));
-    check('Thesis Production tag says Beta (no "Soon" in admin nav)', /^beta$/i.test(p.d.querySelector('#adminNav a[data-page="admin-production"] .soon-tag').textContent.trim())
-      && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
+    check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
+      links.map(a => a.textContent.trim()).join(' | '));
+    check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
+    check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
+    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 7);
+    const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
+    check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
+    const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
+    check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
+    check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
+    check('Submit and Thesis Update pages have Thesis sub-tabs', ['submit', 'updates'].every(id => p.d.querySelectorAll(`#${id} .subtabs a`).length === 2));
+    check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
+    check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
+    check('Command Centre tabs: Overview, Requests, Production, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Production,Payments,Content');
+    check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval');
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
@@ -157,9 +168,11 @@ async function load(role, hash = '') {
     check('only Publication Studio is still Coming soon', [...p.d.querySelectorAll('#admin-production .module-card')].filter(c => /coming soon/i.test(c.textContent)).map(c => c.querySelector('h3').lastChild.textContent).join() === 'Publication Studio');
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
     check('Command Centre heading unchanged', p.d.querySelector('#admin h2').textContent === 'Admin Command Centre');
+    check('Submit request button removed from the header', !p.d.getElementById('topSubmitBtn'));
     const css = SRC.match(/\.sidebar\{overflow-y:auto[^}]*\}/);
     check('sidebar scrolls (overflow-y:auto)', !!css);
     check('all student pages still exist', STUDENT_PAGES.every(id => p.d.getElementById(id)));
+    check('all admin pages still exist', SEVEN.every(id => p.d.getElementById(id)?.classList.contains('page')));
   }
 
   // ---------- Logged out ----------
@@ -170,6 +183,8 @@ async function load(role, hash = '') {
     check('admin sidebar group hidden', !p.navShown());
     check('Enter OcuEd keeps a signed-out visitor on the landing page', !p.shellEntered() && p.d.getElementById('welcomeScreen').style.display !== 'none' && /log in/i.test(p.msg()), p.msg());
     check('no student links for a signed-out visitor', !p.studentNavShown());
+    check('sign-in dialog opens with the message', p.d.getElementById('authOverlay').classList.contains('open'));
+    check('no role layout for a signed-out visitor', p.roleClass() === '', p.roleClass());
     for (const id of STUDENT_NAV) {
       p.go(id);
       check(`#${id} blocked for a signed-out visitor`, !p.shellEntered(), p.active());
@@ -189,17 +204,28 @@ async function load(role, hash = '') {
     check('is_ocued_admin RPC checked', p.w.__calls.some(c => c.rpc === 'is_ocued_admin'));
     check('admin sidebar group hidden', !p.navShown());
     check('student links visible', p.studentNavShown());
-    if (isDraft) check('sees exactly the 9 student links, no admin items', JSON.stringify(p.visibleNav()) === JSON.stringify(STUDENT_NAV), p.visibleNav().join(','));
-    for (const id of STUDENT_NAV) {
-      p.go('home'); p.clickNav(id); await tick();
-      check(`student sidebar link → #${id}`, p.active() === id && p.d.querySelector('#sidebar a.active')?.dataset.page === id && p.w.location.hash === '#' + id, p.active());
+    if (isDraft) {
+      check('sees exactly the student tabs, no admin items', JSON.stringify(p.visibleNav()) === JSON.stringify(STUDENT_TABS.map(x => x[0])), p.visibleNav().join(','));
+      check('student layout (top tabs, no sidebar)', p.roleClass() === 'role-student', p.roleClass());
+      check('sign-in dialog closed after entering', !p.d.getElementById('authOverlay').classList.contains('open'));
+      check('welcome card shows the student name', p.d.getElementById('welcomeTitle').textContent === 'Welcome, Asha Rao' && p.d.getElementById('userMenuName').textContent === 'Asha Rao');
+      check('bell opens Thesis Update for a student', p.d.getElementById('topBell').dataset.page === 'updates');
     }
+    for (const id of STUDENT_NAV) {
+      if (id === 'updates') p.go('submit'); else p.go('home');
+      const link = p.navLink(id);
+      link.click(); await tick();
+      const highlighted = link.closest('#userDrop') ? true : link.classList.contains('active');
+      check(`student link → #${id}`, p.active() === id && highlighted && p.w.location.hash === '#' + id, p.active());
+    }
+    p.go('updates');
+    check('Thesis tab stays highlighted on Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').classList.contains('active')
+      && p.d.querySelector('#updates .subtabs a[data-page="updates"]').classList.contains('active'));
     for (const id of STUDENT_PAGES) {
       p.go(id);
       check(`student page #${id} opens`, p.active() === id, p.active());
     }
     p.go('home');
-    check('Submit request button visible on student pages', p.submitShown());
     check('profile form still filled from profiles table', p.d.getElementById('profileForm').elements.name.value === 'Asha Rao');
     for (const id of ADMIN_IDS) {
       p.go('home'); p.go(id);
@@ -223,21 +249,36 @@ async function load(role, hash = '') {
     check('admin sidebar group visible', p.navShown());
     if (isDraft) {
       check('student links hidden for admin', !p.studentNavShown());
-      check('admin sees exactly the seven approved items', JSON.stringify(p.visibleNav()) === JSON.stringify(SEVEN.map(x => x[0])), p.visibleNav().join(','));
+      check('admin sees exactly the approved sidebar items', JSON.stringify(p.visibleNav()) === JSON.stringify(ADMIN_NAV.map(x => x[0])), p.visibleNav().join(','));
+      check('admin layout (navy sidebar)', p.roleClass() === 'role-admin', p.roleClass());
+      check('account menu shows "Admin"', p.d.getElementById('userMenuName').textContent === 'Admin');
+      check('bell opens Student Messages for an admin', p.d.getElementById('topBell').dataset.page === 'admin-thesis');
     }
     if (isDraft) {
-      for (const [id, label] of SEVEN) {
+      for (const [id, tab, label] of ADMIN_NAV) {
         p.go('home');
-        p.clickNav(id); await tick();
-        const activeLink = p.d.querySelector('#sidebar a.active');
-        check(`sidebar → #${id}: page, crumb, highlight, hash`,
-          p.active() === id && p.crumb().startsWith('Administration / ') && activeLink?.dataset.page === id && p.w.location.hash === '#' + id,
+        const link = [...p.d.querySelectorAll(`#sidebar nav a[data-page="${id}"]`)].find(a => (a.dataset.adminTab || a.dataset.prodTab || '') === tab);
+        link.click(); await tick();
+        const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : p.d.getElementById('admin-production').dataset.prodTab === tab);
+        check(`sidebar "${label}" → #${id}${tab ? ' / ' + tab : ''}: page, tab, crumb, highlight, hash`,
+          p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
+          && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
           `${p.active()} / ${p.crumb()}`);
-        check(`  Submit request hidden on #${id}`, !p.submitShown());
       }
-      p.go('submit');
-      check('Submit request shown again after leaving admin pages', p.submitShown());
+      check('Thesis Production submenu open on production pages', p.d.getElementById('prodNavGroup').classList.contains('open') || (p.go('admin-production'), p.d.getElementById('prodNavGroup').classList.contains('open')));
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
+      // switching tabs on the open page does not reload it
+      p.clickNav('admin'); await tick(60);
+      const n = p.calls('thesis_requests');
+      p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').click(); await tick(60);
+      check('Command Centre tab switch: no reload, tab shown, tab highlighted', p.calls('thesis_requests') === n && p.d.getElementById('admin').dataset.tab === 'requests'
+        && p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').classList.contains('active') && p.d.querySelector('#sidebar a[data-admin-tab="requests"]').classList.contains('active'));
+      p.d.querySelector('#admin .tabbar a[data-prod-tab="dashboard"]').click(); await tick(60);
+      check('Production tab opens the Production Dashboard', p.active() === 'admin-production' && p.d.getElementById('admin-production').dataset.prodTab === 'dashboard');
+      p.d.querySelector('#admin-production .tabbar a[data-prod-tab="review"]').click(); await tick(60);
+      check('Thesis Production tab switch → Review & Approval', p.d.getElementById('admin-production').dataset.prodTab === 'review' && p.d.querySelector('#prodNavChildren a[data-prod-tab="review"]').classList.contains('active'));
+      p.d.querySelector('#sidebar .brand').click(); await tick(60);
+      check('sidebar logo → Command Centre overview', p.active() === 'admin' && p.d.getElementById('admin').dataset.tab === 'overview');
     } else {
       p.clickNav('admin'); await tick();
       check('sidebar → #admin opens', p.active() === 'admin');
@@ -262,6 +303,10 @@ async function load(role, hash = '') {
     check('stats: 2 students / 3 requests / 2 pending', t('adminStudentCount') === '2' && t('adminRequestCount') === '3' && t('adminPendingCount') === '2',
       `${t('adminStudentCount')}/${t('adminRequestCount')}/${t('adminPendingCount')}`);
     check('message "3 request(s) found."', t('adminMessage') === '3 request(s) found.');
+    check('overview: 0 in progress / 0 completed', t('adminInProgressCount') === '0' && t('adminCompletedCount') === '0');
+    const recent = [...p.d.querySelectorAll('#adminRecentRequests tr')];
+    check('overview: recent requests table (newest first, names escaped)', recent.length === 3 && recent[0].cells[0].textContent === 'Asha Rao'
+      && recent[1].cells[0].textContent === 'Ravi <b>K</b>' && !recent[1].querySelector('b') && recent[0].querySelector('.rs').textContent === 'submitted');
     const cards = p.d.querySelectorAll('#adminRequestsList .admin-request');
     check('three request cards rendered', cards.length === 3);
     check('student names joined from profiles', cards[0].querySelector('h3').textContent === 'Asha Rao');
@@ -299,6 +344,8 @@ async function load(role, hash = '') {
     p.d.getElementById('authLogout').click(); await tick(60);
     check('logout hides admin sidebar group', !p.navShown());
     check('logout returns to the landing page, no menu', !p.shellEntered() && !p.studentNavShown());
+    check('logout resets the layout and tabs', p.roleClass() === '' && p.d.getElementById('admin').dataset.tab === 'overview' && p.d.getElementById('admin-production').dataset.prodTab === 'dashboard'
+      && p.d.getElementById('adminRecentRequests').innerHTML === '' && p.d.getElementById('adminInProgressCount').textContent === '—');
     p.go('admin');
     check('after logout #admin is blocked', p.active() !== 'admin' && !p.shellEntered());
   }

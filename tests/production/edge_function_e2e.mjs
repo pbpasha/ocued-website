@@ -83,7 +83,10 @@ async function startFunction(extraEnv = {}) {
     OCUED_ALLOWED_ORIGINS: ORIGIN, ...extraEnv,
   };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
-  const child = spawn(DENO, ['run', '--no-lock', '--allow-net', '--allow-env', '--allow-read', 'index.ts'], { cwd: FN_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  // The bundle is pasted into the Supabase dashboard, where no package.json sits beside it. The website's
+  // package.json (Cloudflare build) would otherwise make Deno look for npm packages in a local node_modules.
+  const nm = TARGET === 'bundle' ? ['--node-modules-dir=none'] : [];
+  const child = spawn(DENO, ['run', '--no-lock', ...nm, '--allow-net', '--allow-env', '--allow-read', 'index.ts'], { cwd: FN_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
   for (let i = 0; i < 600; i++) {
     try { await fetch(`http://127.0.0.1:${FN_PORT}/`, { method: 'OPTIONS' }); return { child, log: () => log }; } catch { await new Promise(r => setTimeout(r, 200)); }
