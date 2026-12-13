@@ -25,7 +25,7 @@ The next step is yours: `docs/DEPLOY_BROWSER.md`, step 1 (browser only, no Termu
 | `handle_new_user()` / `on_auth_user_created` keep working | Real sign-ups through PostgREST after the deploy create the profile (browser test); verify check 16. |
 | `is_ocued_admin()` keeps working | Not modified by any migration; admin dashboard works on old and new page after deploy; false for students. |
 | `ensure_rls` keeps working | A table created after the deploy gets RLS automatically; verify check 18. |
-| Students cannot manipulate status or quotation | Forged HTTP requests with a real student login refused (browser test, 16 forgery checks; RLS suite). **Today's live schema allows it** — the test stores a forged `accepted` request with quotation 1 before the deploy. |
+| Students cannot manipulate status or quotation | Forged HTTP requests with a real student login refused (browser test, 18 forgery checks; RLS suite). **Today's live schema allows it** — the test stores a forged `accepted` request with quotation 1 before the deploy. |
 | Thesis Production admin-only | Student cannot start a project, read drafts or call production functions (RLS suite + browser forgery checks). |
 | Legitimate app operations still work | Old live page (commit `4b577a3`) and the new page, in Chromium against real PostgREST + PostgreSQL, before and after the deploy: register, login, profile save, thesis request, admin quotation, demo quiz; new page also quotation acceptance and live quiz. |
 | No avoidable downtime | Deploy the database first; the current live page keeps working with it (tested), then publish the new page. |
@@ -36,16 +36,17 @@ Supabase Dashboard itself, email delivery, and the real Anthropic API (mocked). 
 `docs/DEPLOY_BROWSER.md` step 6 cover those after deployment. The live schema was modelled from the description you
 supplied; `deploy/01_preflight_check.sql` checks the parts that were assumed before anything is changed.
 
-## 3. Test results (2026-12-12, `tests/run_all.sh`)
+## 3. Test results (2026-12-13, `tests/run_all.sh`, branch `claude/ocued-project-audit-njaek5`)
 
 | Suite | Result |
 |---|---|
 | RLS, all migrations, real PostgreSQL 16 | 155 passed, 0 failed |
 | RLS, deploy file (preflight, snapshot, deploy, data check, rollback round trip, refusals, redeploy ×2, verify) | 155 passed, 0 failed |
 | Real browser, before deploy (Chromium + PostgREST 12.2.3 + PostgreSQL) | 22 passed, 0 failed |
-| Real browser, after deploy, incl. forged requests | 45 passed, 0 failed |
-| Phase 2 UI (jsdom, mock backend — UI behaviour only) | 174 passed, 0 failed |
-| Sidebar draft (jsdom, mock) | 106 passed, 0 failed |
+| Real browser, after deploy, incl. forged requests, the login gate, logos, intro and the admin review decisions | 94 passed, 0 failed |
+| Brand asset files | 40 passed, 0 failed |
+| Phase 2 UI incl. sign-in flows (jsdom, mock backend — UI behaviour only) | 242 passed, 0 failed |
+| Sidebar draft (jsdom, mock) | 116 passed, 0 failed |
 | Production core | 65 passed, 0 failed |
 | Edge Function end to end in Deno (source / single-file build) | 23 / 23 passed, 0 failed |
 | Migration 001 alone (evidence of the original flaws) | 42 passed, 44 failed — expected |
@@ -90,6 +91,9 @@ Without access, commits can still be delivered as a git bundle.
 | Full history | `OcuEd_PROJECT_LOG.md` |
 
 ## 7. Open items
+
+- **Homepage and login gate (2026-12-13 pull request):** before publishing, check the Supabase Auth settings in
+  `docs/AUTHENTICATION.md` (Site URL, Redirect URLs, Confirm email, SMTP), then do its 7-step live check.
 
 - Deployment steps above (yours).
 - After deployment: decide the Supabase plan (Free has no backups and may pause; see `docs/INDEPENDENT_SETUP.md` §8–9).

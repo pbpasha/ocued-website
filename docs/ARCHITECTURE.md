@@ -19,7 +19,7 @@ Supabase
   Hiding a button is never the security control.
 - Admins are identified by `public.is_ocued_admin()` (exists on the live project; its definition is not in the
   repository — see SECURITY.md).
-- `index (8).html` is an obsolete localStorage prototype and is not used.
+- The obsolete localStorage prototype `index (8).html` was removed (it is still in git history, commit `ca62978`).
 
 ## Schema (public)
 
@@ -67,15 +67,19 @@ A new version on an approved stage reopens it (`drafting`); the earlier approval
 
 ## Workflows
 
+Every visitor starts on the public homepage; the dashboard needs a Supabase session, admin pages a server-confirmed admin (`docs/AUTHENTICATION.md`).
+
 ### Student
-1. Register / log in → complete profile.
+1. Register (email confirmation) / log in → complete profile.
 2. Submit a thesis request (service, topic, requirements, deadline).
 3. Thesis Update page: see status, quotation, published progress updates, payments; accept or decline the quotation
    (the amount shown is confirmed by the server); message the OcuEd team.
 4. Public content: conferences, daily digest, daily quiz (answer checked on the server).
 
 ### Admin
-1. Command Centre: students, requests, pending count, unread messages, net payments; set status and quotation.
+1. Command Centre: students, requests, pending count, unread messages, net payments; set status and quotation;
+   one-click decisions (start review, request clarification, reject with reason, approve & start work, mark completed);
+   activity and audit trail (`ocued_audit_log`).
 2. Update Thesis: post progress updates (internal or visible), reply to messages.
 3. Payments: record received/refunded/pending payments; void mistakes with a reason.
 4. Quiz, Digest, Conferences: content management.

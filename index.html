@@ -1,39 +1,84 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b3f"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><title>OcuEd | Ocular Education & Research</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B2D4D"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><title>OcuEd | Ocular Education & Research</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script>
+// Opening intro: once per browser session, on the first page load only, never with reduced motion.
+(function () {
+  try {
+    var reduce = !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || sessionStorage.getItem('ocuedIntroSeen') === '1') return;
+    sessionStorage.setItem('ocuedIntroSeen', '1');
+    document.documentElement.classList.add('ocued-intro');
+  } catch (e) { /* storage blocked: no intro */ }
+})();
+</script>
 <style>
-:root{--navy:#102b3f;--teal:#159b91;--bg:#f4f7f9;--ink:#203443;--muted:#687b88;--line:#e1e8ec}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.sidebar{position:fixed;inset:0 auto 0 0;width:248px;background:var(--navy);color:#eaf2f5;padding:24px 16px;display:flex;flex-direction:column;z-index:10}.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 28px;font-weight:800;line-height:1.2}.logo{width:42px;height:42px;border-radius:13px;background:white;color:var(--navy);display:grid;place-items:center;font-size:23px}.brand small{display:block;color:#9fc4ce;font-size:10px;letter-spacing:1.3px;margin-top:5px}.nav-label{color:#91aab6;text-transform:uppercase;font-size:10px;letter-spacing:1.5px;padding:0 12px 9px}.menu{display:grid;gap:6px}.menu a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#d4e1e7;font-size:14px}.menu a:hover,.menu a.active{background:#ffffff18;color:#fff}.ico{width:22px;text-align:center;font-size:17px}.sidebar-note{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 10px 4px;color:#b7cbd3;font-size:12px}.main{margin-left:248px;min-height:100vh}.topbar{height:66px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}.crumb{font-size:13px;color:var(--muted)}.pill{background:#e8f6f3;color:#14776f;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:700}.btn{display:inline-block;border:0;border-radius:9px;background:var(--teal);color:white;padding:11px 17px;font-weight:700;font-size:13px;cursor:pointer}.content{max-width:1100px;margin:auto;padding:32px}.page{display:none}.page.active{display:block}.hero{background:linear-gradient(120deg,#102b3f,#1a5260);color:white;border-radius:18px;padding:34px;display:grid;grid-template-columns:1.5fr .7fr;gap:22px;align-items:center}.eyebrow{color:#9de3d8;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800}.hero h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:12px 0}.hero p{color:#d4e1e7;max-width:620px}.hero-art{text-align:center;font-size:76px}.btn.light{background:white;color:var(--navy);margin-top:14px}.section{margin-top:30px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}.section-head h2{font-size:21px;color:var(--navy);margin:0}.section-head p{font-size:13px;color:var(--muted);margin:4px 0 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:19px}.card .ico{width:39px;height:39px;border-radius:11px;background:#e8f6f3;display:grid;place-items:center;font-size:19px}.card h3{font-size:15px;color:var(--navy);margin:12px 0 5px}.card p,.muted{font-size:13px;color:var(--muted);margin:0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#405462}input,select,textarea{width:100%;border:1px solid #d7e1e6;border-radius:8px;padding:11px 12px;background:white;color:var(--ink);font-size:14px}textarea{min-height:90px;resize:vertical}.hint{font-size:11px;color:var(--muted)}.notice{background:#fff8e8;border:1px solid #f0dfb6;border-radius:9px;padding:11px;margin:15px 0;font-size:12px;color:#735d2d}.success{display:none;background:#e8f6f0;color:#176044;padding:12px;border-radius:9px;margin-top:13px;font-size:13px}.empty{border:1px dashed #cbd8de;background:#fbfdfe;padding:20px;border-radius:12px;color:var(--muted);font-size:13px}.tag{font-size:11px;background:#edf4f6;color:#46616e;border-radius:20px;padding:5px 9px;display:inline-block}.mobile-head{display:none}
+:root{--navy:#0B2D4D;--teal:#00A79D;--blue:#08A0E9;--bg:#f4f7f9;--ink:#203443;--muted:#687b88;--line:#e1e8ec}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.sidebar{position:fixed;inset:0 auto 0 0;width:248px;background:var(--navy);color:#eaf2f5;padding:24px 16px;display:flex;flex-direction:column;z-index:10}.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 28px;font-weight:800;line-height:1.2}.brand-logo{display:block;width:100%;max-width:208px;height:auto}.nav-label{color:#91aab6;text-transform:uppercase;font-size:10px;letter-spacing:1.5px;padding:0 12px 9px}.menu{display:grid;gap:6px}.menu a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#d4e1e7;font-size:14px}.menu a:hover,.menu a.active{background:#ffffff18;color:#fff}.ico{width:22px;text-align:center;font-size:17px}.sidebar-note{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 10px 4px;color:#b7cbd3;font-size:12px}.main{margin-left:248px;min-height:100vh}.topbar{height:66px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}.crumb{font-size:13px;color:var(--muted)}.pill{background:#e8f6f3;color:#14776f;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:700}.btn{display:inline-block;border:0;border-radius:9px;background:var(--teal);color:var(--navy);padding:11px 17px;font-weight:700;font-size:13px;cursor:pointer}.content{max-width:1100px;margin:auto;padding:32px}.page{display:none}.page.active{display:block}.hero{background:linear-gradient(120deg,#0b2d4d,#0b4a5f);color:white;border-radius:18px;padding:34px;display:grid;grid-template-columns:1.5fr .7fr;gap:22px;align-items:center}.eyebrow{color:#9de3d8;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800}.hero h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:12px 0}.hero p{color:#d4e1e7;max-width:620px}.hero-art{text-align:center}.hero-art img{width:100%;max-width:170px;height:auto}.btn.light{background:white;color:var(--navy);margin-top:14px}.section{margin-top:30px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}.section-head h2{font-size:21px;color:var(--navy);margin:0}.section-head p{font-size:13px;color:var(--muted);margin:4px 0 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:19px}.card .ico{width:39px;height:39px;border-radius:11px;background:#e8f6f3;display:grid;place-items:center;font-size:19px}.card h3{font-size:15px;color:var(--navy);margin:12px 0 5px}.card p,.muted{font-size:13px;color:var(--muted);margin:0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#405462}input,select,textarea{width:100%;border:1px solid #d7e1e6;border-radius:8px;padding:11px 12px;background:white;color:var(--ink);font-size:14px}textarea{min-height:90px;resize:vertical}.hint{font-size:11px;color:var(--muted)}.notice{background:#fff8e8;border:1px solid #f0dfb6;border-radius:9px;padding:11px;margin:15px 0;font-size:12px;color:#735d2d}.success{display:none;background:#e8f6f0;color:#176044;padding:12px;border-radius:9px;margin-top:13px;font-size:13px}.empty{border:1px dashed #cbd8de;background:#fbfdfe;padding:20px;border-radius:12px;color:var(--muted);font-size:13px}.tag{font-size:11px;background:#edf4f6;color:#46616e;border-radius:20px;padding:5px 9px;display:inline-block}.mobile-head{display:none}
 @media(max-width:850px){.sidebar{width:220px}.main{margin-left:220px}.content{padding:23px}.grid{grid-template-columns:1fr 1fr}.hero{grid-template-columns:1fr}.hero-art{display:none}}
 @media(max-width:650px){.sidebar{width:270px;transform:translateX(-100%);transition:transform .2s;box-shadow:12px 0 30px #0002}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.topbar{height:60px;padding:0 15px}.mobile-head{display:inline-flex;background:none;border:0;font-size:22px;color:var(--navy);padding:5px 10px 5px 0}.content{padding:17px}.hero{padding:24px 20px}.grid,.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.section-head{align-items:start;flex-direction:column}.top-actions .pill{display:none}}
 
-/* Opening welcome page */
-.welcome-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(circle at 82% 18%,#d5f1ed 0,transparent 28%),linear-gradient(135deg,#f4f8fa 0%,#eaf3f5 100%)}
-.welcome-card{width:min(100%,980px);min-height:560px;display:grid;grid-template-columns:1.15fr .85fr;background:#fff;border:1px solid #dce8ec;border-radius:26px;overflow:hidden;box-shadow:0 22px 70px #102b3f16}
-.welcome-copy{padding:clamp(28px,6vw,66px);display:flex;flex-direction:column;justify-content:center}
-.welcome-brand{display:flex;align-items:center;gap:12px;color:var(--navy);font-weight:850;font-size:23px;letter-spacing:-.5px}
-.welcome-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:var(--navy);color:#fff;font-size:25px}
-.welcome-kicker{margin-top:42px;color:var(--teal);font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:850}
-.welcome-copy h1{font-size:clamp(34px,5vw,55px);line-height:1.06;letter-spacing:-1.7px;color:var(--navy);margin:13px 0 16px}
-.welcome-copy p{max-width:520px;color:var(--muted);font-size:16px;line-height:1.75;margin:0}
-.welcome-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.welcome-enter{border:0;border-radius:10px;background:var(--teal);color:#fff;padding:14px 22px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #159b912b}
-.welcome-enter:hover{background:#117f78}
-.welcome-secondary{border:1px solid #d8e3e7;border-radius:10px;background:#fff;color:var(--navy);padding:13px 18px;font-weight:700;cursor:pointer}
-.welcome-foot{margin-top:35px;color:#82929b;font-size:11px}
-.welcome-art{background:linear-gradient(145deg,#102b3f,#1b5964);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:35px;position:relative;overflow:hidden;text-align:center}
-.welcome-art:before,.welcome-art:after{content:"";position:absolute;border:1px solid #ffffff20;border-radius:50%;width:360px;height:360px}
-.welcome-art:after{width:470px;height:470px}
-.welcome-eye{font-size:104px;z-index:1;filter:drop-shadow(0 12px 20px #0003)}
-.welcome-art h2{z-index:1;font-size:22px;margin:20px 0 7px}
-.welcome-art p{z-index:1;color:#c9e2e4;font-size:13px;max-width:270px;margin:0}
-.app-shell{display:none}.app-shell.entered{display:block}
-@media(max-width:700px){.welcome-screen{padding:14px;align-items:stretch}.welcome-card{grid-template-columns:1fr;min-height:0;border-radius:20px}.welcome-copy{padding:30px 24px}.welcome-kicker{margin-top:32px}.welcome-art{min-height:220px;padding:24px}.welcome-eye{font-size:68px}.welcome-art h2{font-size:18px;margin:8px 0 4px}.welcome-art p{font-size:12px}.welcome-foot{margin-top:25px}}
+/* Public landing page (signed-out entry point) */
+.landing{min-height:100vh;background:#f6f9fb;color:var(--ink)}
+.lp-wrap{width:min(100% - 32px,1120px);margin:0 auto}
+.lp-nav{position:sticky;top:0;z-index:20;background:#ffffffee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.lp-nav .lp-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.lp-brand{display:flex;align-items:center;gap:10px;color:var(--navy);font-weight:850;font-size:20px;letter-spacing:-.3px}
 
-
-.auth-panel{width:min(100%,420px);margin-top:24px;padding:17px;background:#f8fbfc;border:1px solid #e1e8ec;border-radius:13px}
-.auth-tabs{display:flex;gap:8px;margin-bottom:14px}
-.auth-tab{flex:1;border:1px solid #d8e3e7;border-radius:8px;padding:9px;background:white;color:var(--navy);font-weight:700;cursor:pointer}
-.auth-tab.active{background:var(--navy);color:white;border-color:var(--navy)}
-.auth-message{font-size:12px;color:#176044;margin:10px 0 0;overflow-wrap:anywhere}
+.lp-logo{display:block;height:60px;width:auto}.lp-foot-logo{display:block;height:46px;width:auto;margin-bottom:8px}
+.lp-links{display:flex;gap:18px;font-size:14px;color:var(--muted)}.lp-links a:hover{color:var(--navy)}
+.lp-nav-actions{display:flex;gap:8px}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:10px;padding:12px 18px;font-weight:750;cursor:pointer;font-size:14px;line-height:1.2}
+.lp-btn.primary{background:var(--teal);color:var(--navy);box-shadow:0 8px 20px #00a79d2b}.lp-btn.primary:hover{filter:brightness(1.07)}
+.lp-btn.dark{background:var(--navy);color:#fff}.lp-btn.dark:hover{background:#071f36}
+.lp-btn.outline{background:#fff;color:var(--navy);border-color:#cfdde3}.lp-btn.outline:hover{border-color:var(--navy)}
+.lp-btn.small{padding:8px 12px;font-size:13px}
+.lp-hero{background:radial-gradient(circle at 85% 10%,#d5f1ed 0,transparent 35%),radial-gradient(circle at 8% 95%,#08a0e91a 0,transparent 30%),linear-gradient(135deg,#f4f8fa,#e8f2f5);border-bottom:1px solid var(--line)}
+.lp-hero .lp-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:56px 0}
+.lp-kicker:before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--teal);vertical-align:middle;margin:-2px 8px 0 0}.lp-kicker{color:var(--navy);font-size:11.5px;letter-spacing:2px;text-transform:uppercase;font-weight:850}
+.lp-hero h1{font-size:clamp(32px,5vw,52px);line-height:1.07;letter-spacing:-1.5px;color:var(--navy);margin:12px 0 16px}
+.lp-lead{font-size:17px;line-height:1.7;color:var(--muted);max-width:560px;margin:0}
+.lp-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.lp-trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:#4d6170;font-size:13px}
+.lp-trust li:before{content:"✓ ";color:var(--teal);font-weight:900}
+.lp-session{margin-top:18px;display:none;gap:10px;flex-wrap:wrap;align-items:center}
+.lp-session.shown{display:flex}
+.auth-card{background:#fff;border:1px solid #dce8ec;border-radius:20px;box-shadow:0 22px 60px #0b2d4d17;padding:22px}
+.auth-card h2{margin:4px 0 2px;color:var(--navy);font-size:21px}
+.auth-card .auth-sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;background:#eef4f6;padding:4px;border-radius:11px}
+.auth-tab{border:0;border-radius:8px;padding:9px 6px;background:transparent;color:var(--navy);font-weight:750;cursor:pointer;font-size:13px}
+.auth-tab.active{background:#fff;box-shadow:0 2px 8px #0b2d4d1a}
+.auth-tab.admin.active{background:var(--navy);color:#fff}
+.auth-card form .field{margin-bottom:10px}
+.auth-links{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
+.linklike{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:700;cursor:pointer;font-size:13px}
+.auth-message{font-size:13px;color:#176044;margin:10px 0 0;overflow-wrap:anywhere;min-height:1em}
 .auth-message.error{color:#a12d2d}
+.auth-card.admin-mode{border-color:var(--navy);box-shadow:0 22px 60px #0b2d4d30}
+.lp-section{padding:56px 0}.lp-section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.lp-section h2{font-size:clamp(24px,3.4vw,32px);color:var(--navy);margin:6px 0 8px;letter-spacing:-.6px}
+.lp-section .lp-intro{color:var(--muted);max-width:640px;margin:0 0 24px}
+.lp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lp-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.lp-section.alt .lp-card{background:#f8fbfc}
+.lp-card .ico{font-size:24px}.lp-card h3{margin:10px 0 6px;color:var(--navy);font-size:16px}.lp-card p{margin:0;color:var(--muted);font-size:14px}
+.lp-tag{display:inline-block;margin-top:10px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--navy);background:#00a79d24;border-radius:20px;padding:3px 9px}
+.lp-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:step;padding:0;margin:0;list-style:none}
+.lp-steps li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;counter-increment:step}
+.lp-steps li:before{content:counter(step);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:var(--navy);font-weight:800;margin-bottom:10px}
+.lp-steps strong{display:block;color:var(--navy)}.lp-steps span{color:var(--muted);font-size:14px}
+.lp-integrity{background:linear-gradient(135deg,#0b2d4d,#0b4a5f);color:#e7f2f4;border-radius:20px;padding:28px}
+.lp-integrity h2{color:#fff}.lp-integrity p{color:#c9e2e4;margin:0;max-width:760px}
+.lp-footer{background:var(--navy);color:#b7cbd3;padding:28px 0;font-size:13px}
+.lp-footer .lp-wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.lp-footer a{color:#fff}
+.app-shell{display:none}.app-shell.entered{display:block}
+.btn.ghost.danger{background:#fff;color:#a12d2d;border-color:#e8c4c4}.req-decisions{margin:4px 0 10px;flex-wrap:wrap}
+.top-user{font-size:13px;color:var(--muted);max-width:220px;margin-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){.lp-hero .lp-wrap{grid-template-columns:1fr;padding:32px 0;gap:26px}.lp-grid{grid-template-columns:repeat(2,1fr)}.lp-steps{grid-template-columns:repeat(2,1fr)}.lp-links{display:none}}
+@media(max-width:560px){.lp-grid,.lp-steps{grid-template-columns:1fr}.lp-nav-actions .lp-btn.outline{display:none}.lp-cta .lp-btn{flex:1 1 100%}.lp-section{padding:40px 0}.auth-card{padding:18px}.top-user{display:none}}
 
 /* Phase 1: shared status messages (hidden until a state class is set) */
 .status-msg{display:none;padding:12px;border-radius:9px;margin-top:13px;font-size:13px;overflow-wrap:anywhere}
@@ -72,10 +117,10 @@
 .module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
 .module-card{background:white;border:1px solid var(--line);border-radius:12px;padding:15px}
 .module-card h3{display:flex;gap:8px;align-items:baseline;font-size:15px;color:var(--navy);margin:0 0 4px}
-.module-num{flex:none;font-size:11px;font-weight:800;color:var(--teal)}
+.module-num{flex:none;font-size:11px;font-weight:800;color:var(--navy)}
 .module-card .tag{margin-top:9px}
 @media(max-width:650px){.sidebar{padding-bottom:32px}.module-grid{grid-template-columns:1fr}}
-@media(max-width:650px){.admin-stats{gap:8px}.admin-stats .card{padding:12px 10px}.admin-stats .card h3{font-size:12px;margin:0}.admin-stats .admin-stat-value{font-size:22px}.admin-request{padding:15px}.admin-meta{grid-template-columns:1fr;gap:8px}.admin-form{grid-template-columns:1fr 1fr}.admin-form .btn{grid-column:1/-1;width:100%;padding:13px}.sidebar.open+.sidebar-backdrop{display:block;position:fixed;inset:0;background:#102b3f66;z-index:9}}
+@media(max-width:650px){.admin-stats{gap:8px}.admin-stats .card{padding:12px 10px}.admin-stats .card h3{font-size:12px;margin:0}.admin-stats .admin-stat-value{font-size:22px}.admin-request{padding:15px}.admin-meta{grid-template-columns:1fr;gap:8px}.admin-form{grid-template-columns:1fr 1fr}.admin-form .btn{grid-column:1/-1;width:100%;padding:13px}.sidebar.open+.sidebar-backdrop{display:block;position:fixed;inset:0;background:#0b2d4d66;z-index:9}}
 @media(max-width:380px){.admin-form{grid-template-columns:1fr}}
 
 /* Phase 2: admin tools, messaging, progress, published content */
@@ -84,13 +129,13 @@
 .toolbar .field{flex:1 1 180px;min-width:0}
 .btn.small{padding:7px 12px;font-size:12px}
 .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
-.btn.danger{background:#a12d2d}
+.btn.danger{background:#a12d2d;color:#fff}
 .beta-tag{background:#f3d98b33;color:#f3d98b}
 .prod-start{grid-template-columns:1fr auto;align-items:end;margin:12px 0}
 .prod-project{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .prod-project.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
 .prod-progress{height:6px;background:#edf2f4;border-radius:6px;overflow:hidden;min-width:120px;flex:1}
-.prod-progress span{display:block;height:100%;background:var(--teal)}
+.prod-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue))}
 .prod-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .prod-stage{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;font-size:12px;color:var(--ink)}
 .prod-stage strong{display:block;font-size:13px;color:var(--navy);margin-bottom:4px}
@@ -124,7 +169,7 @@
 .bubble.change_request{border-left:4px solid #c98a1a}
 .bubble small{display:block;color:var(--muted);font-size:11px;margin-top:4px;white-space:normal}
 .progress{height:10px;background:#e7eef1;border-radius:10px;overflow:hidden}
-.progress>span{display:block;height:100%;background:var(--teal)}
+.progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue))}
 .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .subhead{font-size:15px;color:var(--navy);margin:0 0 10px}
 .check{display:flex;gap:8px;align-items:center;font-size:14px}
@@ -132,54 +177,153 @@
 .stack{display:grid;gap:10px}
 @media(max-width:850px){.two-col{grid-template-columns:1fr}}
 @media(max-width:650px){.toolbar .field{flex-basis:100%}.bubble{max-width:100%}}
+/* Opening intro (2 s, first entry per browser session; skipped with reduced motion) */
+.intro{display:none}
+.ocued-intro .intro{display:grid;place-items:center;position:fixed;inset:0;z-index:100;background:#fff;animation:introOut .45s ease-in 1.55s forwards}
+.intro-logo{width:min(360px,80vw);height:auto;animation:introIn 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes introIn{from{opacity:0;transform:scale(.82)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+@media(max-width:560px){.lp-logo{height:48px}}
+@media(prefers-reduced-motion:reduce){.ocued-intro .intro{display:none}}
+.page{scroll-margin-top:200px}
 </style></head><body>
+<div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
+<script>
+(function () {
+  var root = document.documentElement, el = document.getElementById('ocuedIntro');
+  if (!root.classList.contains('ocued-intro')) { el.remove(); return; }
+  var done = function () { root.classList.remove('ocued-intro'); el.remove(); };
+  setTimeout(done, 2000);
+  el.addEventListener('click', done);   // tap to skip
+  document.addEventListener('keydown', done, { once: true });
+})();
+</script>
 <div id="serviceBanner" class="status-msg service-banner" role="alert"></div>
-<section class="welcome-screen" id="welcomeScreen" aria-label="Welcome to OcuEd">
-  <div class="welcome-card">
-    <div class="welcome-copy">
-      <div class="welcome-brand"><span class="welcome-mark">◉</span><span>OcuEd</span></div>
-      <div class="welcome-kicker">Ocular Education &amp; Research</div>
+<section class="landing" id="welcomeScreen" aria-label="OcuEd home">
+  <header class="lp-nav"><div class="lp-wrap">
+    <a class="lp-brand" href="#" data-lp-top><img class="lp-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a>
+    <nav class="lp-links" aria-label="Site sections"><a href="#" data-lp-scroll="lpServices">Services</a><a href="#" data-lp-scroll="lpLearning">Free learning</a><a href="#" data-lp-scroll="lpHow">How it works</a><a href="#" data-lp-scroll="lpContact">Contact</a></nav>
+    <div class="lp-nav-actions"><button type="button" class="lp-btn outline small" data-auth-open="login">Student login</button><button type="button" class="lp-btn dark small" data-auth-open="register">Register</button></div>
+  </div></header>
+
+  <div class="lp-hero"><div class="lp-wrap">
+    <div>
+      <div class="lp-kicker">For MS &amp; DNB Ophthalmology residents</div>
       <h1>Learn. Research.<br>Connect. Advance.</h1>
-      <p>A focused academic space for MS and DNB Ophthalmology residents — bringing research support, clinical learning and academic updates together.</p>
-      <div class="welcome-actions">
-        <button class="welcome-enter" id="enterOcuEd" type="button">Enter OcuEd&nbsp; →</button>
-        <button class="welcome-secondary" id="welcomeServices" type="button">Explore services</button>
+      <p class="lp-lead">OcuEd is an academic platform for ophthalmology postgraduates and researchers: individual thesis and research support, plus free daily learning — digest, journal updates, conferences and quizzes.</p>
+      <div class="lp-cta">
+        <button type="button" class="lp-btn primary" data-auth-open="login">Student Login</button>
+        <button type="button" class="lp-btn dark" data-auth-open="register">Student Registration</button>
+        <button type="button" class="lp-btn outline" data-auth-open="admin">Admin Login</button>
       </div>
-
-      <div class="auth-panel">
-        <div class="auth-tabs">
-          <button type="button" id="authLoginTab" class="auth-tab active">Student Login</button>
-          <button type="button" id="authRegisterTab" class="auth-tab">Register</button>
-        </div>
-        <form id="authForm">
-          <div class="field" id="authNameWrap" style="display:none;margin-bottom:10px">
-            <label>Full name</label>
-            <input id="authName" type="text" placeholder="Your full name">
-          </div>
-          <div class="field" style="margin-bottom:10px">
-            <label>Email address</label>
-            <input id="authEmail" type="email" required placeholder="name@example.com">
-          </div>
-          <div class="field" style="margin-bottom:12px">
-            <label>Password</label>
-            <input id="authPassword" type="password" required minlength="6" placeholder="Minimum 6 characters">
-          </div>
-          <button class="btn" id="authSubmit" type="submit" style="width:100%">Login</button>
-        </form>
-        <p id="authMessage" class="auth-message" role="status"></p>
-        <button type="button" id="authLogout" class="welcome-secondary" style="display:none">Logout</button>
+      <ul class="lp-trust"><li>Quotation before any commitment</li><li>Your data visible only to you and the OcuEd team</li><li>Academic integrity first</li></ul>
+      <div class="lp-session" id="lpSession">
+        <button class="lp-btn primary" id="enterOcuEd" type="button">Continue to my dashboard →</button>
+        <button type="button" id="authLogout" class="lp-btn outline">Logout</button>
       </div>
-
-      <div class="welcome-foot">For ophthalmology postgraduate students and ophthalmologists</div>
+      <p style="margin-top:14px"><button class="linklike" id="welcomeServices" type="button">Explore services ↓</button></p>
     </div>
-    <div class="welcome-art"><div class="welcome-eye">👁️</div><h2>Your ophthalmology learning hub</h2><p>Research guidance · Journal updates · Conferences · Daily quiz</p></div>
-  </div>
+
+    <div class="auth-card" id="authCard">
+      <div class="auth-tabs" role="tablist" aria-label="Sign in options">
+        <button type="button" id="authLoginTab" class="auth-tab active" role="tab">Student login</button>
+        <button type="button" id="authRegisterTab" class="auth-tab" role="tab">Register</button>
+        <button type="button" id="authAdminTab" class="auth-tab admin" role="tab">Admin login</button>
+      </div>
+      <h2 id="authTitle">Student login</h2>
+      <p class="auth-sub" id="authSub">Access your profile, thesis requests and learning resources.</p>
+      <form id="authForm" novalidate>
+        <div class="field" id="authNameWrap" style="display:none">
+          <label for="authName">Full name</label>
+          <input id="authName" type="text" autocomplete="name" placeholder="Your full name">
+        </div>
+        <div class="field" id="authEmailWrap">
+          <label for="authEmail">Email address</label>
+          <input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com">
+        </div>
+        <div class="field" id="authPasswordWrap">
+          <label for="authPassword" id="authPasswordLabel">Password</label>
+          <input id="authPassword" type="password" required autocomplete="current-password" placeholder="Your password">
+        </div>
+        <div class="field" id="authConfirmWrap" style="display:none">
+          <label for="authConfirm">Confirm password</label>
+          <input id="authConfirm" type="password" autocomplete="new-password" placeholder="Repeat the password">
+        </div>
+        <button class="btn" id="authSubmit" type="submit" style="width:100%">Login</button>
+      </form>
+      <div class="auth-links">
+        <button type="button" class="linklike" id="authForgot">Forgot password?</button>
+        <button type="button" class="linklike" id="authBack" style="display:none">← Back to login</button>
+        <button type="button" class="linklike" id="authResend" style="display:none">Resend confirmation email</button>
+      </div>
+      <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+    </div>
+  </div></div>
+
+  <section class="lp-section" id="lpServices"><div class="lp-wrap">
+    <div class="lp-kicker">Services</div>
+    <h2>Individual research and thesis support</h2>
+    <p class="lp-intro">Every request is reviewed by the OcuEd team. You receive the proposed scope, timeline and price before you decide.</p>
+    <div class="lp-grid">
+      <article class="lp-card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article>
+      <article class="lp-card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article>
+      <article class="lp-card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article>
+      <article class="lp-card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article>
+      <article class="lp-card"><div class="ico">🎤</div><h3>Conference Poster &amp; Presentation</h3><p>Clear academic posters and presentation support.</p></article>
+      <article class="lp-card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Feasible topics suited to your interests and clinical setting.</p></article>
+    </div>
+  </div></section>
+
+  <section class="lp-section alt"><div class="lp-wrap">
+    <div class="lp-kicker">Why OcuEd</div>
+    <h2>Built for ophthalmology postgraduates</h2>
+    <div class="lp-grid">
+      <article class="lp-card"><div class="ico">👁️</div><h3>Ophthalmology focus</h3><p>Support shaped around MS and DNB ophthalmology research, not generic writing help.</p></article>
+      <article class="lp-card"><div class="ico">🧭</div><h3>Transparent process</h3><p>Track your request, quotation, progress updates and messages in one dashboard.</p></article>
+      <article class="lp-card"><div class="ico">🔒</div><h3>Private by design</h3><p>Your profile and requests are protected by database-level access rules: only you and the OcuEd team can see them.</p></article>
+    </div>
+  </div></section>
+
+  <section class="lp-section" id="lpLearning"><div class="lp-wrap">
+    <div class="lp-kicker">Free learning</div>
+    <h2>Daily ophthalmology learning, free for students</h2>
+    <p class="lp-intro">Register for a free student account to use the learning sections in your dashboard.</p>
+    <div class="lp-grid">
+      <article class="lp-card"><div class="ico">📰</div><h3>Daily Digest</h3><p>Short learning posts, clinical pearls and educational updates.</p><span class="lp-tag">Free</span></article>
+      <article class="lp-card"><div class="ico">📖</div><h3>Journal Updates</h3><p>Selected research highlights with their source and date checked.</p><span class="lp-tag">Free</span></article>
+      <article class="lp-card"><div class="ico">📅</div><h3>Conference Calendar</h3><p>State, national and speciality meetings with key dates.</p><span class="lp-tag">Free</span></article>
+      <article class="lp-card"><div class="ico">🧠</div><h3>Daily Quiz</h3><p>Knowledge checks with explanations shown after you answer.</p><span class="lp-tag">Free</span></article>
+      <article class="lp-card"><div class="ico">💬</div><h3>Case Discussions</h3><p>Educational cases and discussion points in the digest.</p><span class="lp-tag">Free</span></article>
+      <article class="lp-card"><div class="ico">✈️</div><h3>Telegram Community</h3><p>Announcements and legally accessible learning resources.</p><span class="lp-tag">Free</span></article>
+    </div>
+  </div></section>
+
+  <section class="lp-section alt" id="lpHow"><div class="lp-wrap">
+    <div class="lp-kicker">How it works</div>
+    <h2>From request to agreed support</h2>
+    <ol class="lp-steps">
+      <li><strong>Register</strong><span>Create a free student account and confirm your email.</span></li>
+      <li><strong>Submit</strong><span>Describe your thesis or research requirement.</span></li>
+      <li><strong>Quotation</strong><span>The team reviews it and sends scope, timeline and price.</span></li>
+      <li><strong>Progress</strong><span>Accept, then follow updates and messages in your dashboard.</span></li>
+    </ol>
+  </div></section>
+
+  <section class="lp-section"><div class="lp-wrap"><div class="lp-integrity">
+    <h2>Academic integrity</h2>
+    <p>OcuEd provides guidance, analysis of genuine student data and editorial support. Students remain responsible for their own research and submissions. Every piece of work is reviewed by a qualified person before it is shared.</p>
+  </div></div></section>
+
+  <footer class="lp-footer" id="lpContact"><div class="lp-wrap">
+    <div><img class="lp-foot-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168">For ophthalmology postgraduate students and ophthalmologists.</div>
+    <div>Questions about services or quotations? Log in and use <em>Contact Us</em>, or message us from your thesis request.</div>
+  </div></footer>
 </section>
 <div class="app-shell" id="appShell">
-<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><span class="logo">◉</span><span>OcuEd<small>OCULAR EDUCATION &amp; RESEARCH</small></span></a><nav class="menu" aria-label="Main navigation"><div class="nav-group" id="studentNav"><div class="nav-label">My account</div><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></div><div class="admin-nav-group" id="adminNav" style="display:none"><div class="nav-label">Administration</div><a href="#admin" data-page="admin"><span class="ico">⚙️</span><span class="nav-text">Admin Common Interface</span></a><a href="#admin-quiz" data-page="admin-quiz"><span class="ico">🧠</span><span class="nav-text">Add Daily Quiz</span></a><a href="#admin-digest" data-page="admin-digest"><span class="ico">📰</span><span class="nav-text">Daily Digest</span></a><a href="#admin-thesis" data-page="admin-thesis"><span class="ico">🗂️</span><span class="nav-text">Update Thesis</span></a><a href="#admin-production" data-page="admin-production"><span class="ico">🛠️</span><span class="nav-text">Thesis Production — AI / Manual</span><span class="soon-tag beta-tag">Beta</span></a><a href="#admin-payments" data-page="admin-payments"><span class="ico">💳</span><span class="nav-text">Payments</span></a><a href="#admin-conferences" data-page="admin-conferences"><span class="ico">📅</span><span class="nav-text">Update Conferences</span></a></div></nav></aside>
+<aside class="sidebar" id="sidebar"><a class="brand" href="#home" data-page="home"><img class="brand-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a><nav class="menu" aria-label="Main navigation"><div class="nav-group" id="studentNav"><div class="nav-label">My account</div><a href="#profile" data-page="profile"><span class="ico">👤</span>Profile</a><a href="#submit" data-page="submit"><span class="ico">📤</span>Submit Your Thesis</a><a href="#updates" data-page="updates"><span class="ico">📋</span>Thesis Update</a><a href="#conferences" data-page="conferences"><span class="ico">📅</span>Conferences</a><a href="#dailyblog" data-page="dailyblog"><span class="ico">📰</span>Daily Digest</a><a href="#journals" data-page="journals"><span class="ico">📖</span>Journal Updates</a><a href="#quiz" data-page="quiz"><span class="ico">🧠</span>Daily Quiz</a><a href="#telegram" data-page="telegram"><span class="ico">✈️</span>Telegram Link</a><a href="#contact" data-page="contact"><span class="ico">☎️</span>Contact Us</a></div><div class="admin-nav-group" id="adminNav" style="display:none"><div class="nav-label">Administration</div><a href="#admin" data-page="admin"><span class="ico">⚙️</span><span class="nav-text">Admin Common Interface</span></a><a href="#admin-quiz" data-page="admin-quiz"><span class="ico">🧠</span><span class="nav-text">Add Daily Quiz</span></a><a href="#admin-digest" data-page="admin-digest"><span class="ico">📰</span><span class="nav-text">Daily Digest</span></a><a href="#admin-thesis" data-page="admin-thesis"><span class="ico">🗂️</span><span class="nav-text">Update Thesis</span></a><a href="#admin-production" data-page="admin-production"><span class="ico">🛠️</span><span class="nav-text">Thesis Production — AI / Manual</span><span class="soon-tag beta-tag">Beta</span></a><a href="#admin-payments" data-page="admin-payments"><span class="ico">💳</span><span class="nav-text">Payments</span></a><a href="#admin-conferences" data-page="admin-conferences"><span class="ico">📅</span><span class="nav-text">Update Conferences</span></a></div></nav></aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
-<div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="pill">Ophthalmology academic community</span><a class="btn" href="#submit" data-page="submit" id="topSubmitBtn">Submit request</a></div></header><main class="content">
-<section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art">👁️</div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
+<div class="main"><header class="topbar"><div style="display:flex;align-items:center"><button class="mobile-head" id="menuToggle" aria-label="Open menu">☰</button><span class="crumb" id="crumb">Home / Overview</span></div><div class="top-actions"><span class="top-user" id="topUser"></span><a class="btn" href="#submit" data-page="submit" id="topSubmitBtn">Submit request</a><button type="button" class="btn ghost small" id="appLogout">Logout</button></div></header><main class="content"><div id="appNotice" class="status-msg" role="status"></div>
+<section class="page active" id="home"><div class="hero"><div><div class="eyebrow">For MS & DNB Ophthalmology residents</div><h1>Learn. Research. Connect. Advance.</h1><p>A focused academic platform for ophthalmology residents and ophthalmologists.</p><a class="btn light" href="#submit" data-page="submit">Submit your thesis requirements →</a></div><div class="hero-art"><img src="assets/brand/ocued-symbol-reversed-web.png" alt="" width="261" height="215"></div></div><div class="section"><div class="section-head"><div><h2>Our services</h2><p>Choose a service and request an individual quotation.</p></div></div><div class="grid"><article class="card"><div class="ico">📚</div><h3>Full Thesis Support</h3><p>Guidance through protocol, analysis, writing and formatting.</p></article><article class="card"><div class="ico">📝</div><h3>Synopsis Preparation</h3><p>Research question, objectives, methodology and synopsis structure.</p></article><article class="card"><div class="ico">📊</div><h3>Statistical Analysis</h3><p>Appropriate analysis of genuine, student-provided research data.</p></article><article class="card"><div class="ico">🔬</div><h3>Research Paper / Manuscript</h3><p>Manuscript organisation, editing and journal submission guidance.</p></article><article class="card"><div class="ico">🎤</div><h3>Conference Poster & Presentation</h3><p>Clear academic posters and presentation support.</p></article><article class="card"><div class="ico">💡</div><h3>Research Topic Selection</h3><p>Explore feasible topics suited to your interests and clinical setting.</p></article></div></div><div class="section"><div class="section-head"><div><h2>How it works</h2><p>Submit → Review → Quotation → Agreed support.</p></div></div><div class="panel">We review every request individually. You receive the proposed scope, timeline and price before deciding whether to proceed.</div></div></section>
 <section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" readonly aria-describedby="profileEmailHint" placeholder="name@example.com"><span class="hint" id="profileEmailHint">Your login email. It cannot be changed here.</span></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
 <section class="page" id="submit"><div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
@@ -217,6 +361,10 @@
     <div class="section-head"><div><h2>Students</h2><p>Registered students, their contact details and requests.</p></div></div>
     <div class="toolbar"><div class="field"><label for="adminStudentSearch">Search students</label><input id="adminStudentSearch" type="search" placeholder="Name, email, mobile, college or university"></div></div>
     <div id="adminStudentsList" class="item-list"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div><h2>Activity &amp; audit trail</h2><p>Recent changes to requests and payments, recorded by the database (read-only).</p></div></div>
+    <div id="adminAuditList" class="item-list"><div class="empty">Loading…</div></div>
   </div>
 </section>
 
@@ -427,8 +575,21 @@ function scrollToEl(el) {
 /* ---------- Supabase client (guarded against CDN load failure) ---------- */
 
 const supabaseAvailable = !!(window.supabase && typeof window.supabase.createClient === 'function');
+// Read the page address BEFORE supabase-js consumes it: email links (confirmation, password reset,
+// expired link) arrive as #access_token=…&type=… or #error_description=….
+const AUTH_REDIRECT = (() => {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  return { type: h.get('type') || q.get('type') || '', error: h.get('error_description') || q.get('error_description') || '' };
+})();
+const INITIAL_PAGE = /^[a-z-]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : '';
+// Where Supabase sends people back after email confirmation / password reset. Must be listed in
+// Supabase -> Authentication -> URL Configuration (see docs/AUTHENTICATION.md).
+const AUTH_REDIRECT_URL = location.origin + location.pathname;
+
 const client = supabaseAvailable
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
+    })
   : null;
 
 const SERVICE_UNAVAILABLE_MESSAGE =
@@ -453,15 +614,20 @@ const authLogout = document.getElementById('authLogout');
 let authMode = 'login';
 let currentUser = null;
 let pendingPage = 'home';
+// Admin status comes ONLY from the server (is_ocued_admin() reads admin_users). It decides which
+// screens are shown; the database's row-level security enforces the real access rules.
 let isOcuEdAdmin = false;
+let recoveryMode = AUTH_REDIRECT.type === 'recovery';
 
-// Role-based sidebar: admins see only the Administration group; everyone else sees the student links.
+// Role-based sidebar: admins see only the Administration group; signed-in students see the student links.
 function applyNavRole() {
   const admin = isOcuEdAdmin === true;
   const adminNav = document.getElementById('adminNav');
   const studentNav = document.getElementById('studentNav');
   if (adminNav) adminNav.style.display = admin ? 'flex' : 'none';
-  if (studentNav) studentNav.style.display = admin ? 'none' : 'flex';
+  if (studentNav) studentNav.style.display = (!admin && currentUser) ? 'flex' : 'none';
+  const top = document.getElementById('topUser');
+  if (top) top.textContent = currentUser ? (admin ? 'Administrator · ' : '') + (currentUser.email || '') : '';
 }
 
 async function refreshAdminStatus(user) {
@@ -477,6 +643,9 @@ async function refreshAdminStatus(user) {
   }
 
   applyNavRole();
+  // Admin rights withdrawn while an admin page is open: leave it.
+  const active = document.querySelector('.page.active')?.id;
+  if (!isOcuEdAdmin && ADMIN_PAGES.includes(active) && appShell.classList.contains('entered')) showPage('home');
   return isOcuEdAdmin;
 }
 
@@ -485,28 +654,87 @@ function showAuthMessage(message, isError = false) {
   authMessage.classList.toggle('error', isError);
 }
 
-function setAuthMode(mode) {
+const AUTH_MODES = {
+  login: { title: 'Student login', sub: 'Access your profile, thesis requests and learning resources.', submit: 'Login', tab: 'authLoginTab' },
+  register: { title: 'Create your student account', sub: 'Free. You will confirm your email address before your first login.', submit: 'Create student account', tab: 'authRegisterTab' },
+  admin: { title: 'Administrator login', sub: 'For the OcuEd team only. Access is verified on the server.', submit: 'Login as administrator', tab: 'authAdminTab' },
+  forgot: { title: 'Reset your password', sub: 'Enter your account email. We will send you a link to choose a new password.', submit: 'Send reset link', tab: null },
+  recovery: { title: 'Choose a new password', sub: 'Enter a new password for your account.', submit: 'Save new password', tab: null }
+};
+const MIN_NEW_PASSWORD = 8;
+
+function setAuthMode(mode, { keepMessage = false } = {}) {
+  if (!AUTH_MODES[mode]) mode = 'login';
   authMode = mode;
-  const registering = mode === 'register';
-  authNameWrap.style.display = registering ? 'flex' : 'none';
-  authName.required = registering;
-  authSubmit.textContent = registering ? 'Create student account' : 'Login';
-  document.getElementById('authLoginTab').classList.toggle('active', !registering);
-  document.getElementById('authRegisterTab').classList.toggle('active', registering);
-  showAuthMessage('');
+  const m = AUTH_MODES[mode];
+  const show = (id, on) => { const el = byId(id); if (el) el.style.display = on ? '' : 'none'; };
+  show('authNameWrap', mode === 'register');
+  show('authEmailWrap', mode !== 'recovery');
+  show('authPasswordWrap', mode !== 'forgot');
+  show('authConfirmWrap', mode === 'register' || mode === 'recovery');
+  show('authForgot', mode === 'login' || mode === 'admin');
+  show('authBack', mode === 'forgot' || mode === 'register');
+  show('authResend', false);
+  authName.required = mode === 'register';
+  const newPassword = mode === 'register' || mode === 'recovery';
+  authPassword.autocomplete = newPassword ? 'new-password' : 'current-password';
+  authPassword.placeholder = newPassword ? `At least ${MIN_NEW_PASSWORD} characters` : 'Your password';
+  byId('authPasswordLabel').textContent = mode === 'recovery' ? 'New password' : 'Password';
+  byId('authTitle').textContent = m.title;
+  byId('authSub').textContent = m.sub;
+  authSubmit.textContent = m.submit;
+  for (const id of ['authLoginTab', 'authRegisterTab', 'authAdminTab']) byId(id).classList.toggle('active', id === m.tab);
+  byId('authCard').classList.toggle('admin-mode', mode === 'admin');
+  if (!keepMessage) showAuthMessage('');
 }
 
 document.getElementById('authLoginTab').addEventListener('click', () => setAuthMode('login'));
 document.getElementById('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
+document.getElementById('authAdminTab').addEventListener('click', () => setAuthMode('admin'));
+document.getElementById('authForgot').addEventListener('click', () => setAuthMode('forgot'));
+document.getElementById('authBack').addEventListener('click', () => setAuthMode('login'));
 
-function enterOcuEd(page = 'home') {
-  welcomeScreen.style.display = 'none';
-  appShell.classList.add('entered');
-  showPage(page);
+// Landing page buttons: Student Login / Student Registration / Admin Login open the sign-in card.
+function openAuth(mode, message, isError = false) {
+  setAuthMode(mode);
+  if (message) showAuthMessage(message, isError);
+  scrollToEl(byId('authCard'));
+  const first = mode === 'register' ? authName : authEmail;
+  try { first.focus({ preventScroll: true }); } catch { /* old browsers */ }
+}
+document.querySelectorAll('[data-auth-open]').forEach(b => b.addEventListener('click', () => openAuth(b.dataset.authOpen)));
+document.querySelectorAll('[data-lp-scroll]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); scrollToEl(byId(a.dataset.lpScroll)); }));
+document.querySelectorAll('[data-lp-top]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); window.scrollTo(0, 0); }));
+
+function showLanding() {
+  appShell.classList.remove('entered');
+  welcomeScreen.style.display = '';
+  byId('lpSession').classList.toggle('shown', !!currentUser);
 }
 
-document.getElementById('enterOcuEd').addEventListener('click', () => enterOcuEd('home'));
-document.getElementById('welcomeServices').addEventListener('click', () => enterOcuEd('home'));
+// The only way into the dashboard. Signed-out visitors are sent to the login card;
+// admin pages open only when the server has confirmed admin rights.
+function enterOcuEd(page = 'home') {
+  if (!currentUser) {
+    if (PAGE_IDS.includes(page)) pendingPage = page;
+    showLanding();
+    openAuth('login', 'Please log in or register to continue.');
+    return false;
+  }
+  let target = PAGE_IDS.includes(page) ? page : 'home';
+  if (isOcuEdAdmin && !ADMIN_PAGES.includes(target)) target = 'admin';
+  if (!isOcuEdAdmin && ADMIN_PAGES.includes(target)) target = 'home';
+  pendingPage = 'home';
+  welcomeScreen.style.display = 'none';
+  appShell.classList.add('entered');
+  history.replaceState(null, '', '#' + target);
+  showPage(target);
+  if (target === 'admin') loadAdminDashboard();
+  return true;
+}
+
+document.getElementById('enterOcuEd').addEventListener('click', () => enterOcuEd(pendingPage));
+document.getElementById('welcomeServices').addEventListener('click', () => scrollToEl(byId('lpServices')));
 
 const pages = [...document.querySelectorAll('.page')];
 const links = [...document.querySelectorAll('[data-page]')];
@@ -534,11 +762,23 @@ const labels = {
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
   'admin-production', 'admin-payments', 'admin-conferences'];
+// Every dashboard page (student and admin) needs a signed-in user.
+const PAGE_IDS = pages.map(p => p.id);
 
 function showPage(id) {
-  if (ADMIN_PAGES.includes(id) && (!currentUser || !isOcuEdAdmin)) {
+  const notice = document.getElementById('appNotice');
+  if (!currentUser) {
+    // Signed-out visitors never see dashboard pages: back to the landing page's login card.
+    if (PAGE_IDS.includes(id)) pendingPage = id;
+    showLanding();
+    openAuth('login', ADMIN_PAGES.includes(id) ? 'Administrator access required. Please log in as an administrator.' : 'Please log in or register to continue.', ADMIN_PAGES.includes(id));
+    return;
+  }
+  setStatus(notice, null);
+  if (ADMIN_PAGES.includes(id) && !isOcuEdAdmin) {
     id = 'home';
     showAuthMessage('Administrator access required.', true);
+    setStatus(notice, 'error', 'Administrator access required.');
   }
   if (!document.getElementById(id)) id = 'home';
   // Student-facing action: hidden on every admin page.
@@ -620,23 +860,38 @@ async function loadStudentProfile(user) {
     console.error('Profile load error:', error);
     return;
   }
+  // The answer can arrive after the session changed (signed out, refused admin login, other account):
+  // only fill the form for the student who is still signed in.
+  if (currentUser?.id !== user.id || isOcuEdAdmin) return;
   fillProfileForm(data, user);
 }
 
 async function updateAuthInterface(user) {
   currentUser = user || null;
-  authLogout.style.display = user ? 'inline-block' : 'none';
+  byId('lpSession').classList.toggle('shown', !!user);
 
   if (user) {
     authEmail.value = user.email || '';
-    showAuthMessage('Signed in as ' + user.email);
     await refreshAdminStatus(user);
-    await loadStudentProfile(user);
+    if (!isOcuEdAdmin) await loadStudentProfile(user);
   } else {
     isOcuEdAdmin = false;
-    showAuthMessage('Login or register to use student services.');
+    applyNavRole();
   }
 }
+
+// Supabase Auth error -> readable message (never reveals whether an email is registered).
+function authErrorText(error) {
+  const msg = String(error?.message || '');
+  if (/invalid login credentials/i.test(msg)) return 'Incorrect email or password.';
+  if (/email not confirmed/i.test(msg)) return 'Please confirm your email address first. Check your inbox (and spam folder) for the confirmation link.';
+  if (/already registered|already been registered|user_already_exists/i.test(msg)) return 'An account with this email already exists. Log in, or reset your password.';
+  if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (/password/i.test(msg) && /(short|least|weak|characters)/i.test(msg)) return msg;
+  return friendlyError(error, 'Authentication failed. Please try again.');
+}
+
+function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
 authForm.addEventListener('submit', async e => {
   e.preventDefault();
@@ -644,63 +899,110 @@ authForm.addEventListener('submit', async e => {
     showAuthMessage(SERVICE_UNAVAILABLE_MESSAGE, true);
     return;
   }
-  showAuthMessage('Please wait…');
-  authSubmit.disabled = true;
+  const mode = authMode;
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  const confirmPw = byId('authConfirm').value;
 
-  try {
-    const email = authEmail.value.trim();
-    const password = authPassword.value;
-
-    if (authMode === 'register') {
-      const fullName = authName.value.trim();
-      if (!fullName) throw new Error('Please enter your full name.');
-
-      const { data, error } = await client.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } }
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        currentUser = data.user;
-        await updateAuthInterface(data.user);
-        showAuthMessage('Account created successfully. Welcome to OcuEd.');
-        enterOcuEd(pendingPage);
-      } else {
-        showAuthMessage('Registration successful. Check your email for the confirmation link before logging in.');
-      }
-    } else {
-      const { data, error } = await client.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) throw error;
-
-      await updateAuthInterface(data.user);
-      showAuthMessage('Login successful.');
-      enterOcuEd(pendingPage);
-    }
-  } catch (error) {
-    showAuthMessage(error.message || 'Authentication failed.', true);
-  } finally {
-    authSubmit.disabled = false;
+  if (mode !== 'recovery' && !validEmail(email)) return showAuthMessage('Please enter a valid email address.', true);
+  if (mode !== 'forgot' && !password) return showAuthMessage('Please enter your password.', true);
+  if (mode === 'register' && !authName.value.trim()) return showAuthMessage('Please enter your full name.', true);
+  if ((mode === 'register' || mode === 'recovery') && password.length < MIN_NEW_PASSWORD) {
+    return showAuthMessage(`Please choose a password of at least ${MIN_NEW_PASSWORD} characters.`, true);
   }
+  if ((mode === 'register' || mode === 'recovery') && password !== confirmPw) return showAuthMessage('The two passwords do not match.', true);
+
+  showAuthMessage('Please wait…');
+  await withBusy(authSubmit, null, async () => {
+    try {
+      if (mode === 'register') {
+        const { data, error } = await client.auth.signUp({
+          email, password,
+          options: { data: { full_name: authName.value.trim() }, emailRedirectTo: AUTH_REDIRECT_URL }
+        });
+        if (error) throw error;
+        authPassword.value = ''; byId('authConfirm').value = '';
+        if (data.session && data.user) {
+          await updateAuthInterface(data.user);
+          enterOcuEd(pendingPage);
+          showAuthMessage('Account created successfully. Welcome to OcuEd.');
+        } else {
+          setAuthMode('login', { keepMessage: true });
+          authEmail.value = email;
+          showAuthMessage('Registration received. Check your email (' + email + ') and open the confirmation link, then log in here.');
+          byId('authResend').style.display = '';
+        }
+        return;
+      }
+
+      if (mode === 'forgot') {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT_URL });
+        if (error && !/rate limit|too many/i.test(String(error.message))) throw error;
+        if (error) return showAuthMessage(authErrorText(error), true);
+        setAuthMode('login', { keepMessage: true });
+        authEmail.value = email;
+        return showAuthMessage('If an account exists for ' + email + ', a password reset link is on its way. Open it on this device to choose a new password.');
+      }
+
+      if (mode === 'recovery') {
+        const { data, error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        recoveryMode = false;
+        authPassword.value = ''; byId('authConfirm').value = '';
+        await updateAuthInterface(data.user || currentUser);
+        setAuthMode('login', { keepMessage: true });
+        enterOcuEd(pendingPage);
+        return showAuthMessage('Your password has been changed.');
+      }
+
+      // Student login or admin login: the same Supabase sign-in, then a server-side role check.
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (/email not confirmed/i.test(String(error.message))) byId('authResend').style.display = '';
+        throw error;
+      }
+      authPassword.value = '';
+      await updateAuthInterface(data.user);
+      if (mode === 'admin' && !isOcuEdAdmin) {
+        // Not in admin_users (verified by is_ocued_admin() on the server): do not keep the session.
+        await client.auth.signOut();
+        showSignedOut('This account does not have administrator access.', true);
+        setAuthMode('admin', { keepMessage: true });
+        return;
+      }
+      enterOcuEd(mode === 'admin' && !ADMIN_PAGES.includes(pendingPage) ? 'admin' : pendingPage);
+      showAuthMessage(isOcuEdAdmin ? 'Signed in as administrator.' : 'Login successful.');
+    } catch (error) {
+      showAuthMessage(authErrorText(error), true);
+    }
+  });
 });
 
-authLogout.addEventListener('click', async () => {
+byId('authResend').addEventListener('click', async () => {
+  const email = authEmail.value.trim();
+  if (!client || !validEmail(email)) return showAuthMessage('Enter your email address above first.', true);
+  const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+  showAuthMessage(error ? authErrorText(error) : 'Confirmation email sent again to ' + email + '.', !!error);
+});
+
+async function logout() {
   if (!client) return;
   const { error } = await client.auth.signOut();
-  if (error) {
-    showAuthMessage(error.message, true);
+  if (error) console.error('Logout error:', error);
+  // Signed out locally even if the network call failed: the session is removed from this browser.
+  showSignedOut('You have been logged out.');
+}
+authLogout.addEventListener('click', logout);
+byId('appLogout').addEventListener('click', logout);
+
+if (client) client.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recoveryMode = true;
+    currentUser = session?.user || currentUser;
+    showLanding();
+    setTimeout(() => { openAuth('recovery'); showAuthMessage('Choose a new password for ' + (currentUser?.email || 'your account') + '.'); }, 0);
     return;
   }
-  showSignedOut('You have been logged out.');
-});
-
-if (client) client.auth.onAuthStateChange((_event, session) => {
   const user = session?.user || null;
   const hadUser = !!currentUser;
   currentUser = user;
@@ -711,10 +1013,11 @@ if (client) client.auth.onAuthStateChange((_event, session) => {
     return;
   }
 
+  // Re-check admin rights with the server whenever the session changes or is refreshed.
   setTimeout(async () => {
     if (currentUser?.id !== user.id) return;
     await refreshAdminStatus(user);
-    await loadStudentProfile(user);
+    if (!isOcuEdAdmin) await loadStudentProfile(user);
   }, 0);
 });
 
@@ -723,9 +1026,8 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
 
   if (!currentUser) {
     pendingPage = 'profile';
-    welcomeScreen.style.display = 'flex';
-    appShell.classList.remove('entered');
-    showAuthMessage('Please log in to save your student profile.');
+    showLanding();
+    openAuth('login', 'Please log in to save your student profile.');
     return;
   }
 
@@ -786,9 +1088,8 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   if (!currentUser) {
     message.textContent = 'Please log in before submitting your request.';
     pendingPage = 'submit';
-    welcomeScreen.style.display = 'flex';
-    appShell.classList.remove('entered');
-    showAuthMessage('Please log in to submit your thesis request.');
+    showLanding();
+    openAuth('login', 'Please log in to submit your thesis request.');
     return;
   }
 
@@ -895,6 +1196,7 @@ async function loadAdminDashboard() {
     await loadAdminExtras();
     renderAdminStudents();
     renderAdminRequests();
+    loadAdminAudit().catch(err => console.error('Audit load error:', err));
   } catch (error) {
     console.error(error);
     message.textContent = 'Unable to load records: ' + friendlyError(error);
@@ -944,7 +1246,7 @@ document.getElementById('adminRequestsList').addEventListener('submit', async e 
 // Every permission is enforced in Supabase by RLS (supabase/migrations/20261212_001_command_centre.sql).
 // The checks below only keep the interface tidy.
 
-const byId = id => document.getElementById(id);
+function byId(id) { return document.getElementById(id); }
 const esc = adminEscape;
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
@@ -1026,7 +1328,7 @@ function resetSessionData() {
     const f = byId(id); if (f) f.reset();
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
-  for (const id of ['adminRequestsList', 'adminStudentsList', 'atUpdates', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace']) {
+  for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdates', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
@@ -1040,21 +1342,113 @@ function resetSessionData() {
 
 // Shared sign-out UI: used by the Logout button and when the session ends elsewhere
 // (another tab, token expiry).
-function showSignedOut(message) {
+function showSignedOut(message, isError = false) {
   currentUser = null;
   isOcuEdAdmin = false;
+  recoveryMode = false;
+  pendingPage = 'home';
   applyNavRole();
   resetSessionData();
   authPassword.value = '';
-  authLogout.style.display = 'none';
-  appShell.classList.remove('entered');
-  welcomeScreen.style.display = 'flex';
-  showAuthMessage(message);
+  byId('authConfirm').value = '';
+  history.replaceState(null, '', location.pathname + location.search);
+  setAuthMode('login');
+  showLanding();
+  // Nothing from the previous session stays selected in the (hidden) dashboard.
+  pages.forEach(p => p.classList.toggle('active', p.id === 'home'));
+  window.scrollTo(0, 0);
+  showAuthMessage(message, isError);
 }
 
 /* ---------- admin: shared data ---------- */
 
 const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map() };
+
+// Review decisions on a request. Each one is an ordinary status update (allowed for admins only by
+// row-level security and the guard trigger); clarification and rejection reasons go to the student
+// as a message in the request thread.
+const REQUEST_DECISIONS = {
+  review:   { label: 'Start review', to: 'reviewing', from: ['submitted'] },
+  clarify:  { label: 'Request clarification', to: 'reviewing', from: ['submitted', 'reviewing', 'quoted'], message: true },
+  start:    { label: 'Approve & start work', to: 'in_progress', from: ['accepted'] },
+  complete: { label: 'Mark completed', to: 'completed', from: ['in_progress'] },
+  reject:   { label: 'Reject', to: 'rejected', from: ['submitted', 'reviewing', 'quoted'], message: true, danger: true }
+};
+function requestDecisionButtons(r) {
+  return Object.entries(REQUEST_DECISIONS).filter(([, d]) => d.from.includes(r.status))
+    .map(([k, d]) => `<button type="button" class="btn ${d.danger ? 'ghost danger' : 'ghost'} small" data-req-action="${k}" data-req-id="${esc(r.id)}">${esc(d.label)}</button>`).join('');
+}
+
+document.getElementById('adminRequestsList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-req-action]');
+  if (!b || !requireAdmin()) return;
+  const d = REQUEST_DECISIONS[b.dataset.reqAction];
+  const id = b.dataset.reqId;
+  const r = adminData.requests.find(x => String(x.id) === id);
+  const st = byId('adminSaveStatus');
+  if (!d || !r) return;
+  let note = null;
+  if (b.dataset.reqAction === 'clarify') {
+    note = prompt('What do you need the student to clarify? This is sent to the student as a message.', '');
+    if (note === null) return;
+    note = note.trim();
+    if (!note) return setStatus(st, 'error', 'Write the question for the student first.');
+  } else if (b.dataset.reqAction === 'reject') {
+    note = prompt('Reason for rejecting this request (sent to the student; optional):', '');
+    if (note === null) return;
+    note = note.trim() || null;
+    if (!confirm('Reject this request? The student will see it as rejected.')) return;
+  } else if (!confirm(`${d.label}: change status from "${statusLabel(r.status)}" to "${statusLabel(d.to)}"?`)) return;
+
+  await withBusy(b, 'Saving…', async () => {
+    if (r.status !== d.to) {
+      const { error } = await client.from('thesis_requests').update({ status: d.to }).eq('id', id);
+      if (error) return setStatus(st, 'error', 'Update failed: ' + friendlyError(error));
+    }
+    if (note) {
+      const body = (b.dataset.reqAction === 'clarify' ? 'Clarification needed: ' : 'Request rejected: ') + note;
+      const { error } = await client.from('thesis_messages')
+        .insert({ request_id: id, sender_role: 'admin', sender_id: currentUser.id, kind: 'message', body });
+      if (error) {
+        await loadAdminDashboard();
+        return setStatus(st, 'error', 'Status saved, but the message was not sent: ' + errText(error));
+      }
+    }
+    await loadAdminDashboard();
+    setStatus(st, 'success', b.dataset.reqAction === 'clarify' ? 'Clarification request sent to the student.' : `Request moved to "${statusLabel(d.to)}".`);
+  });
+});
+
+// Read-only audit trail (public.ocued_audit_log; admins only by row-level security).
+async function loadAdminAudit() {
+  const el = byId('adminAuditList');
+  if (!el) return;
+  const { data, error } = await client.from('ocued_audit_log')
+    .select('id,table_name,row_id,action,actor,old_row,new_row,created_at')
+    .order('created_at', { ascending: false }).limit(30);
+  if (error) { el.innerHTML = `<div class="empty">${esc(errText(error))}</div>`; return; }
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No recorded activity yet.</div>'; return; }
+  const who = id => { const p = adminData.profileMap.get(id); return p ? (p.full_name || p.email || 'user') : (id ? 'user ' + String(id).slice(0, 8) : 'system'); };
+  // The database records actions in lower case ('insert', 'update', 'delete'; 'void' for payments) and
+  // stores only status and quotation for requests, so the topic comes from the requests already loaded.
+  const topicOf = id => { const r = adminData.requests.find(x => String(x.id) === String(id)); return r && r.thesis_topic ? trunc(r.thesis_topic, 60) : ''; };
+  const summary = a => {
+    const o = a.old_row || {}, n = a.new_row || {}, act = String(a.action || '').toLowerCase();
+    if (a.table_name === 'thesis_requests') {
+      const parts = [], topic = topicOf(a.row_id);
+      if (act === 'insert') parts.push('new request' + (topic ? ': ' + topic : ''));
+      if (o.status !== undefined && n.status !== undefined && o.status !== n.status) parts.push(`status ${statusLabel(o.status)} → ${statusLabel(n.status)}`);
+      if (act === 'update' && String(o.quotation ?? '') !== String(n.quotation ?? '')) parts.push(`quotation ${o.quotation ?? '—'} → ${n.quotation ?? '—'}`);
+      if (act === 'delete') parts.push('request deleted');
+      const text = parts.join('; ') || act;
+      return act !== 'insert' && topic ? `${text} (${topic})` : text;
+    }
+    if (a.table_name === 'payments') return `${act === 'void' ? 'voided' : act} payment ${n.amount ?? o.amount ?? ''}`.trim();
+    return act;
+  };
+  el.innerHTML = data.map(a => `<article class="item"><div class="item-head"><h3>${esc(summary(a))}</h3><span class="tag">${esc(a.table_name)}</span></div>
+    <div class="meta">${esc(fmtDateTime(a.created_at))} · ${esc(who(a.actor))}</div></article>`).join('');
+}
 
 async function fetchAdminCore() {
   const [pr, rr] = await Promise.all([
@@ -1151,6 +1545,7 @@ function renderAdminRequests() {
           <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${esc(r.quotation ?? '')}"></label>
           <button class="btn" type="submit">Save changes</button>
         </form>
+        <div class="row-actions req-decisions" aria-label="Request decisions">${requestDecisionButtons(r)}</div>
         <div><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open progress &amp; messages →</button></div>
       </article>`;
   }).join('') || '<div class="empty">No requests match the current search or filter.</div>';
@@ -2133,7 +2528,12 @@ byId('myRequests').addEventListener('click', async e => {
     : 'Your response was sent. The request is back under review and you will receive a revised quotation.');
 });
 
-showPage(location.hash.slice(1) || 'home');
+// Start on the public landing page; restore a saved session straight into the dashboard.
+setAuthMode('login');
+applyNavRole();
+if (AUTH_REDIRECT.error) {
+  showAuthMessage('That email link could not be used (' + AUTH_REDIRECT.error + '). It may have expired: log in, or request a new link.', true);
+}
 
 (async () => {
   if (!client) {
@@ -2142,17 +2542,30 @@ showPage(location.hash.slice(1) || 'home');
   }
   const { data, error } = await client.auth.getSession();
   if (error) {
-    showAuthMessage(error.message, true);
+    showAuthMessage(authErrorText(error), true);
     return;
   }
-  await updateAuthInterface(data.session?.user || null);
-  if (document.querySelector('.page.active')?.id === 'updates') onPageShown('updates');
-  const hashPage = location.hash.slice(1);
-  if (ADMIN_PAGES.includes(hashPage) && isOcuEdAdmin) {
-    showPage(hashPage);
-    if (hashPage === 'admin') await loadAdminDashboard();
+  const user = data.session?.user || null;
+  await updateAuthInterface(user);
+  if (user && recoveryMode) {
+    showLanding();
+    openAuth('recovery');
+    showAuthMessage('Choose a new password for ' + (user.email || 'your account') + '.');
+    return;
   }
-
-})();
+  if (user) {
+    enterOcuEd(INITIAL_PAGE || 'home');
+    if (AUTH_REDIRECT.type === 'signup' || AUTH_REDIRECT.type === 'email') setStatus(byId('appNotice'), 'success', 'Your email address is confirmed. Welcome to OcuEd.');
+    return;
+  }
+  if (INITIAL_PAGE && PAGE_IDS.includes(INITIAL_PAGE) && INITIAL_PAGE !== 'home') {
+    pendingPage = INITIAL_PAGE;
+    if (!AUTH_REDIRECT.error) showAuthMessage(ADMIN_PAGES.includes(INITIAL_PAGE) ? 'Please log in as an administrator to open that page.' : 'Please log in to open that page.');
+    if (ADMIN_PAGES.includes(INITIAL_PAGE)) { const m = authMessage.textContent; setAuthMode('admin'); showAuthMessage(m); }
+  }
+})().finally(() => {
+  // Marks the end of session start-up (used by the automated browser tests).
+  document.documentElement.dataset.authReady = '1';
+});
 </script>
 </body></html>

@@ -465,3 +465,60 @@ git checkout -- index.html
 7. Recheck the GitHub branch and have the cloud coding session audit the synchronized version.
 
 **Important:** The earlier sections of this log describe historical checkpoints. This section records the newer local state and supersedes conflicting statements about the sidebar still being a draft.
+
+## 2026-12-13 — Public homepage, login gate, admin decisions (branch `claude/ocued-project-audit-njaek5`)
+
+Problem: the live site opened straight into the student dashboard without a login (no data was exposed; RLS held).
+
+- New public homepage (mobile first) with Student login, Registration and Admin login on the first screen;
+  services, benefits, free learning resources, how it works, academic integrity.
+- Dashboard only with a Supabase session; deep links wait for login; admin pages only after `is_ocued_admin()`;
+  Admin Login refuses non-admins and signs them out. Registration with email confirmation and resend; forgot
+  password and reset-link form; friendly error messages; Logout in the top bar; session restore on reload.
+- Command Centre: one-click review decisions (start review, request clarification, reject with reason, approve &
+  start work, mark completed) and an activity / audit trail panel. No database migration.
+- Removed the obsolete `index (8).html` (localStorage demo, unreferenced; still in git history).
+- Docs: `docs/AUTHENTICATION.md` (Supabase settings), `docs/RESEARCH_ENGINE.md` (future engine, off by default).
+- Tests: RLS 155/155 (×2), browser 22 + 63, Phase 2 239, sidebar 116, production 65, Edge Function 23/23 ×2;
+  all passed. 001-only evidence run 42/44 as expected.
+
+## 2026-12-13 — Brand Assets v1.0 and opening intro (branch `claude/ocued-project-audit-njaek5`)
+
+- Added the supplied OcuEd Brand Assets v1.0 (PNG logos, icons, favicon, manifest) unchanged; derived 22 KB web
+  copies of the horizontal logos. Header, sidebar and footer logos; favicon, app icons and manifest linked.
+- Brand colours Navy #0B2D4D, Teal #00A79D, Blue #08A0E9; teal buttons with navy text (Option A); teal/blue no
+  longer used as text colour; blue for step numbers and progress bars.
+- 2-second opening intro, once per browser session, skipped with reduced motion; tap to skip.
+- Fixed: the dashboard opened 98 px down (Chrome scrolled to the #page anchor at load completion).
+- Tests: new asset suite 32/32; browser 22 + 80; all other suites unchanged and passing.
+- Artwork issues for the designer listed in docs/BRAND.md.
+
+## 2026-12-13 — Approved visual-review corrections (branch `claude/ocued-project-audit-njaek5`)
+
+- Logo divider repaired (one continuous line) in the horizontal and reversed masters; web copies regenerated.
+- Reversed logo tagline recoloured to brand teal for readability on navy.
+- Student dashboard hero: emoji eye replaced by the OcuEd symbol (light version extracted from the reversed logo).
+- iPhone and maskable app icons rebuilt from the light symbol on navy.
+- Tests: assets 40/40 (new divider, tagline colour and hero checks); browser 22 + 81; all suites pass.
+- Remaining: tagline bottom clipped in the supplied artwork (needs the uncropped original).
+
+## 2026-12-13 — Final approved logo reference applied (branch `claude/ocued-project-audit-njaek5`)
+
+- The user's final reference image is now the only logo source (`assets/brand/source/ocued-logo-reference.png`,
+  unchanged). All website logo, symbol and icon files rebuilt from it by `tools/brand/build_from_reference.py`
+  (crop and transparent background only; reversed version shows navy parts in white; nothing redrawn).
+- Applied to the homepage header and footer, the admin and student sidebar, the dashboard hero and the intro;
+  favicon and app icons now show the final symbol on white. Earlier primary (stacked) samples removed.
+- Header logo 60 px (48 px on phones). Tagline complete; divider is the reference's own straight line.
+- Tests: assets 45/45 (new reference-match, completeness, divider and reversed-colour checks); all suites pass.
+
+## 2026-12-13 — PR #2 review corrections (branch `claude/ocued-project-audit-njaek5`)
+
+- Audit trail: reads the database's lower-case actions (`insert`, `update`, `delete`, `void`); request topic taken
+  from the requests already loaded (the audit record stores only status and quotation). Mock audit data corrected.
+- New real-database browser tests for all five Command Centre decisions (status, admin messages, student can read
+  them, audit log record, audit trail wording) plus two forgery checks. Run on the local disposable test database.
+- A late profile answer can no longer refill the form after a refused Admin Login or sign-out (no change to sign-in).
+- Retired `README.txt` (v1.0 package notes) and `tools/brand/build_assets.mjs`; `build_from_reference.py` is the only
+  brand generator. Logo files unchanged.
+- Tests: phase2 242/242, browser 22 + 94; all suites pass.

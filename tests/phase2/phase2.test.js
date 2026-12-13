@@ -23,6 +23,13 @@ const PROD_KEYS = ['setup_protocol','question_objectives','literature_review','m
 function seed() {
   return {
     production_projects: [], production_stages: [], production_versions: [], production_reviews: [], production_references: [],
+    ocued_audit_log: [
+      // Shaped like the real records written by ocued_audit_thesis_request / ocued_audit_payment (migration 002):
+      // lower-case actions, and only status / quotation stored for requests (no topic).
+      { id: 1, table_name: 'thesis_requests', row_id: 'r3', action: 'update', actor: 'a1', old_row: { status: 'reviewing', quotation: null }, new_row: { status: 'quoted', quotation: 8000, quotation_accepted_amount: null }, created_at: '2026-12-02T10:00:00Z' },
+      { id: 2, table_name: 'thesis_requests', row_id: 'r4', action: 'insert', actor: 's2', old_row: null, new_row: { status: 'submitted', quotation: null, quotation_accepted_amount: null }, created_at: '2026-12-03T10:00:00Z' },
+      { id: 3, table_name: 'payments', row_id: 'p9', action: 'void', actor: 'a1', old_row: { amount: 5000, voided_at: null }, new_row: { amount: 5000, voided_at: '2026-12-01T11:00:00Z' }, created_at: '2026-12-01T11:00:00Z' }
+    ],
     profiles: [
       { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
       { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '901', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
@@ -72,9 +79,16 @@ window.__calls = [];
 window.__db = ${JSON.stringify(seed()).replace(/</g, "\\u003c")};
 window.__missing = ${JSON.stringify(opts.missing || [])};
 (function(){
-  const ROLE = ${JSON.stringify(role)};
-  const UID = ROLE === 'admin' ? 'a1' : ROLE === 'student' ? 's1' : null;
-  const user = UID ? {id: UID, email: ROLE + '@example.test', user_metadata:{}} : null;
+  // Mutable so the fake sign-in / sign-out can switch the signed-in account.
+  let ROLE = ${JSON.stringify(role)};
+  let UID = ROLE === 'admin' ? 'a1' : ROLE === 'student' ? 's1' : null;
+  let user = UID ? {id: UID, email: ROLE + '@example.test', user_metadata:{}} : null;
+  const OPTS = ${JSON.stringify(opts)};
+  window.__authCalls = [];
+  function become(role) {
+    ROLE = role; UID = role === 'admin' ? 'a1' : role === 'student' ? 's1' : null;
+    user = UID ? {id: UID, email: role + '@example.test', user_metadata:{}} : null;
+  }
   const TODAY = ${JSON.stringify(today)};
   let seq = 100;
   const own = rid => window.__db.thesis_requests.some(r => r.id === rid && r.student_id === UID);
@@ -120,7 +134,8 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       window.__calls.push(q);
       let out;
       try { out = run(); } catch (e) { return Promise.reject(e).then(res, rej); }
-      return Promise.resolve(out).then(res, rej);
+      const wait = (window.__delay || {})[table];   // simulate a slow network answer for one table
+      return (wait ? new Promise(ok => setTimeout(ok, wait)).then(() => out) : Promise.resolve(out)).then(res, rej);
     };
     function run() {
       if (window.__missing.includes(table)) return {data:null, error:{code:'PGRST205', message:"Could not find the table 'public." + table + "' in the schema cache"}};
@@ -165,9 +180,25 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     auth: {
       getSession: async () => ({data:{session: user ? {user} : null}, error:null}),
       onAuthStateChange(cb){ window.__authCb = cb; return {data:{subscription:{unsubscribe(){}}}}; },
-      signOut: async () => ({error:null}),
-      signInWithPassword: async () => ({data:{}, error:null}),
-      signUp: async () => ({data:{}, error:null})
+      signOut: async () => { window.__authCalls.push({signOut:true}); become('anon'); return {error:null}; },
+      // Test accounts: student@example.test and admin@example.test, password "correct-pass".
+      signInWithPassword: async (c) => {
+        window.__authCalls.push({signIn:c.email});
+        const role = c.email === 'admin@example.test' ? 'admin' : c.email === 'student@example.test' ? 'student' : null;
+        if (!role || c.password !== 'correct-pass') return {data:{user:null, session:null}, error:{message:'Invalid login credentials'}};
+        become(role);
+        // Like supabase-js: SIGNED_IN reaches onAuthStateChange listeners before signInWithPassword returns.
+        if (OPTS.emitAuthEvents && window.__authCb) window.__authCb('SIGNED_IN', {user});
+        return {data:{user, session:{user}}, error:null};
+      },
+      signUp: async (c) => {
+        window.__authCalls.push({signUp:c.email, options:c.options});
+        if (OPTS.autoConfirm) { become('student'); return {data:{user, session:{user}}, error:null}; }
+        return {data:{user:{id:'new', email:c.email}, session:null}, error:null};
+      },
+      resetPasswordForEmail: async (email, o) => { window.__authCalls.push({reset:email, redirectTo:o && o.redirectTo}); return {data:{}, error:null}; },
+      updateUser: async (a) => { window.__authCalls.push({updateUser:Object.keys(a)}); return {data:{user}, error: user ? null : {message:'Auth session missing'}}; },
+      resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return {data:{}, error:null}; }
     },
     rpc: async (name, args) => {
       window.__calls.push({rpc:name, args});
@@ -566,21 +597,22 @@ async function load(role, hash = '', opts = {}) {
     check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
   }
   {
-    const p = await load('anon');
-    p.enter();
-    await p.go('submit');
+    const p = await load('anon', '#submit');
+    check('signed-out deep link #submit stays on the landing page', !p.$('#appShell').classList.contains('entered') && p.d.getElementById('welcomeScreen').style.display !== 'none');
     await p.submit(p.$('#requestForm'));
-    check('logged-out submit sends visitor to login', p.d.getElementById('welcomeScreen').style.display === 'flex' && /log in/i.test(p.text('#authMessage')));
+    check('logged-out submit sends visitor to login', !p.$('#appShell').classList.contains('entered') && /log in/i.test(p.text('#authMessage')));
     check('no request inserted when logged out', p.calls('thesis_requests', 'insert').length === 0);
   }
 
   // ---------------- Public pages ----------------
   console.log('\n[Published content on student pages]');
   {
-    const p = await load('anon');
+    const a = await load('anon');
+    a.enter();
+    await a.go('updates');
+    check('logged-out visitor cannot open Thesis Update, no request query', !a.$('#appShell').classList.contains('entered') && a.calls('thesis_requests').length === 0);
+    const p = await load('student');
     p.enter();
-    await p.go('updates');
-    check('logged-out Thesis Update asks to log in, no request query', /Log in/.test(p.text('#myRequests')) && p.calls('thesis_requests').length === 0);
     await p.go('conferences');
     const items = p.$$('#confList .item');
     check('only published, upcoming conferences (2)', items.length === 2 && !/Draft conference|Past conference/.test(p.text('#confList')), items.length);
@@ -604,7 +636,7 @@ async function load(role, hash = '', opts = {}) {
     check('demo/sample quiz still works when no live quiz', true);
   }
   {
-    const p = await load('anon', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
+    const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
     check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
@@ -635,6 +667,181 @@ async function load(role, hash = '', opts = {}) {
     check('accept without RPC shows a readable error', /not set up yet/.test(s.text('#myRequestsStatus')));
   }
 
+  // ---------------- Admin review decisions + audit trail ----------------
+  console.log('\n[Admin review decisions and audit trail]');
+  {
+    const p = await load('admin');
+    p.enter(); await tick(120);
+    const card = topic => p.$$('#adminRequestsList .admin-request').find(c => c.textContent.includes(topic));
+    const acts = topic => [...card(topic).querySelectorAll('[data-req-action]')].map(b => b.dataset.reqAction).join(',');
+    check('submitted request offers review / clarify / reject', acts('Uvea') === 'review,clarify,reject', acts('Uvea'));
+    check('accepted request offers "Approve & start work"', acts('Glaucoma') === 'start', acts('Glaucoma'));
+    check('quoted request offers clarify / reject', acts('Retina') === 'clarify,reject', acts('Retina'));
+    p.w.__prompt = '   ';
+    await p.click(card('Uvea').querySelector('[data-req-action="clarify"]'));
+    check('clarification needs a question', p.db().thesis_requests.find(r => r.id === 'r4').status === 'submitted' && /Write the question/.test(p.text('#adminSaveStatus')));
+    p.w.__prompt = 'Please send the approved protocol.';
+    await p.click(card('Uvea').querySelector('[data-req-action="clarify"]')); await tick(120);
+    const cm = p.db().thesis_messages.find(m => m.request_id === 'r4' && /approved protocol/.test(JSON.stringify(m)));
+    check('clarification moves the request to Under review', p.db().thesis_requests.find(r => r.id === 'r4').status === 'reviewing');
+    check('clarification question sent to the student as an admin message', cm && cm.sender_role === 'admin' && cm.kind === 'message' && /^Clarification needed: /.test(cm.body || cm.message || ''), JSON.stringify(cm));
+    p.w.__prompt = 'Outside our scope.'; p.w.__confirm = true;
+    await p.click(card('Retina').querySelector('[data-req-action="reject"]')); await tick(120);
+    const rm = p.db().thesis_messages.find(m => m.request_id === 'r3' && /Outside our scope/.test(JSON.stringify(m)));
+    check('reject sets the status and tells the student why', p.db().thesis_requests.find(r => r.id === 'r3').status === 'rejected' && rm && /^Request rejected: /.test(rm.body || rm.message || ''));
+    p.w.__confirm = false;
+    await p.click(card('Glaucoma').querySelector('[data-req-action="start"]')); await tick(120);
+    check('cancelled confirmation changes nothing', p.db().thesis_requests.find(r => r.id === 'r1').status === 'accepted');
+    p.w.__confirm = true;
+    p.db().thesis_requests.find(r => r.id === 'r4').thesis_topic = '<img src=x onerror=alert(1)>';
+    await p.click(card('Glaucoma').querySelector('[data-req-action="start"]')); await tick(120);
+    check('"Approve & start work" moves an accepted request to In progress', p.db().thesis_requests.find(r => r.id === 'r1').status === 'in_progress');
+    const audit = p.$$('#adminAuditList .item').map(i => i.querySelector('h3').textContent);
+    check('audit trail lists recorded activity, newest first', audit.length === 3 && /^new request/.test(audit[0]), JSON.stringify(audit));
+    check('audit trail: new request (lower-case "insert") named with the topic from the loaded requests', audit[0] === 'new request: <img src=x onerror=alert(1)>', audit[0]);
+    check('audit trail: status and quotation change (lower-case "update"), with the request topic', audit[1] === 'status reviewing → quoted; quotation — → 8000 (Retina)', audit[1]);
+    check('audit trail: voided payment', audit[2] === 'voided payment 5000', audit[2]);
+    check('audit trail text is HTML-escaped', !p.$('#adminAuditList img'));
+    check('no errors in the Command Centre', !p.errors.length, p.errors.join(' | '));
+  }
+
+  // ---------------- Landing page + authentication (fake Supabase Auth) ----------------
+  console.log('\n[Landing page and sign-in flows]');
+  const entered = p => p.$('#appShell').classList.contains('entered');
+  const landing = p => p.d.getElementById('welcomeScreen').style.display !== 'none' && !entered(p);
+  async function fillAuth(p, mode, v) {
+    if (mode) { p.$(`[data-auth-open="${mode}"]`).click(); await tick(20); }
+    const set = (id, val) => { if (val !== undefined) p.$('#' + id).value = val; };
+    set('authName', v.name); set('authEmail', v.email); set('authPassword', v.password); set('authConfirm', v.confirm);
+    await p.submit(p.$('#authForm'));
+    await tick(80);
+  }
+  {
+    const p = await load('anon');
+    check('signed-out visitor lands on the public homepage', landing(p) && !p.$('#lpSession').classList.contains('shown'));
+    check('first screen offers Student Login, Registration and Admin Login',
+      ['login', 'register', 'admin'].every(m => p.$(`.lp-hero [data-auth-open="${m}"]`)));
+    check('no dashboard navigation for a visitor', p.$('#studentNav').style.display === 'none' && p.$('#adminNav').style.display === 'none');
+    check('no data queried for a visitor', !p.w.__calls.some(c => ['profiles', 'thesis_requests', 'thesis_messages', 'payments'].includes(c.table)));
+    p.enter(); await tick(40);
+    check('"Continue" without a session opens the login card', landing(p) && /log in/i.test(p.text('#authMessage')));
+    for (const id of ['home', 'profile', 'updates', 'admin', 'admin-production']) {
+      await p.go(id);
+      check(`direct page #${id} blocked for a visitor`, landing(p), p.active());
+    }
+    check('no errors on the landing page', !p.errors.length, p.errors.join(' | '));
+  }
+  for (const [hash, tab] of [['#profile', 'login'], ['#admin-production', 'admin']]) {
+    const p = await load('anon', hash);
+    check(`deep link ${hash} while signed out stays on the landing page`, landing(p));
+    check(`deep link ${hash} opens the ${tab} tab`, p.$(`#auth${tab === 'admin' ? 'Admin' : 'Login'}Tab`).classList.contains('active'));
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'register', { name: 'New Student', email: 'new@example.test', password: 'short', confirm: 'short' });
+    check('registration rejects a short password', /at least 8/.test(p.text('#authMessage')) && !p.w.__authCalls.some(c => c.signUp));
+    await fillAuth(p, null, { password: 'longenough1', confirm: 'different1' });
+    check('registration rejects mismatched passwords', /do not match/.test(p.text('#authMessage')) && !p.w.__authCalls.some(c => c.signUp));
+    await fillAuth(p, null, { name: '', password: 'longenough1', confirm: 'longenough1' });
+    check('registration requires a name', /full name/.test(p.text('#authMessage')));
+    await fillAuth(p, null, { name: 'New Student', email: 'new@example.test', password: 'longenough1', confirm: 'longenough1' });
+    const su = p.w.__authCalls.find(c => c.signUp);
+    check('registration calls signUp with a confirmation redirect', su && su.signUp === 'new@example.test' && su.options.emailRedirectTo === 'http://localhost/index.html' && su.options.data.full_name === 'New Student');
+    check('email confirmation required → stays signed out with instructions', landing(p) && /check your email/i.test(p.text('#authMessage')) && p.$('#authLoginTab').classList.contains('active'));
+    check('resend confirmation offered', p.$('#authResend').style.display !== 'none');
+    await p.click(p.$('#authResend'));
+    check('resend sends a signup confirmation email', p.w.__authCalls.some(c => c.resend === 'new@example.test' && c.type === 'signup') && /sent again/.test(p.text('#authMessage')));
+  }
+  {
+    const p = await load('anon', '', { autoConfirm: true });
+    await fillAuth(p, 'register', { name: 'New Student', email: 'new@example.test', password: 'longenough1', confirm: 'longenough1' });
+    check('registration without email confirmation opens the student dashboard', entered(p) && p.active() === 'home' && p.$('#studentNav').style.display !== 'none' && p.$('#adminNav').style.display === 'none');
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'login', { email: 'student@example.test', password: 'wrong' });
+    check('wrong password shows a friendly error and stays on the landing page', landing(p) && /incorrect|invalid/i.test(p.text('#authMessage')), p.text('#authMessage'));
+    await fillAuth(p, null, { email: 'student@example.test', password: 'correct-pass' });
+    check('student login opens the student dashboard', entered(p) && p.active() === 'home');
+    check('student sees the student menu only', p.$('#studentNav').style.display !== 'none' && p.$('#adminNav').style.display === 'none');
+    check('signed-in email shown with a Logout button', /student@example\.test/.test(p.text('#topUser')) && p.$('#appLogout'));
+    await p.go('profile');
+    check('student profile loaded after login', p.$('#profileForm').elements.name.value === 'Asha Rao');
+    for (const id of ['admin', 'admin-production', 'admin-payments']) {
+      await p.go(id);
+      check(`student blocked from #${id}`, p.active() === 'home' && /administrator access required/i.test(p.text('#appNotice')), p.active());
+    }
+    await p.click(p.$('#appLogout'));
+    check('Logout returns the student to the landing page', landing(p) && /logged out/i.test(p.text('#authMessage')) && p.w.__authCalls.some(c => c.signOut));
+    await p.go('profile');
+    check('after logout the dashboard cannot be reopened', landing(p));
+  }
+  {
+    const p = await load('anon', '#profile');
+    await fillAuth(p, null, { email: 'student@example.test', password: 'correct-pass' });
+    check('login after a deep link opens the requested page', entered(p) && p.active() === 'profile', p.active());
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'admin', { email: 'student@example.test', password: 'correct-pass' });
+    check('Admin Login refuses a student account', landing(p) && /does not have administrator access/.test(p.text('#authMessage')));
+    check('refused admin login is signed out at once', p.w.__authCalls.some(c => c.signOut) && !p.$('#lpSession').classList.contains('shown'));
+    check('admin rights checked on the server (is_ocued_admin)', p.w.__calls.some(c => c.rpc === 'is_ocued_admin'));
+  }
+  {
+    // D2: a slow profile answer for the refused account must not refill the form after sign-out.
+    const p = await load('anon', '', { emitAuthEvents: true });
+    p.w.__delay = { profiles: 150 };
+    await fillAuth(p, 'admin', { email: 'student@example.test', password: 'correct-pass' });
+    await tick(400);
+    const v = ['name', 'phone', 'college'].map(n => p.$(`#profileForm [name="${n}"]`).value);
+    check('refused admin login: a late profile answer does not refill the profile form', landing(p) && v.every(x => x === ''), JSON.stringify(v));
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'admin', { email: 'student@example.test', password: 'correct-pass' });
+    await fillAuth(p, 'admin', { email: 'admin@example.test', password: 'correct-pass' });
+    check('Admin Login with an admin account opens the Command Centre', entered(p) && p.active() === 'admin' && p.$('#adminNav').style.display !== 'none' && p.$('#studentNav').style.display === 'none');
+    await tick(80);
+    check('Command Centre data loads for the admin', p.$$('#adminRequestsList .admin-request').length === 4);
+  }
+  {
+    const p = await load('anon');
+    await fillAuth(p, 'login', { email: 'admin@example.test', password: 'correct-pass' });
+    check('admin using the student login is taken to the Command Centre', entered(p) && p.active() === 'admin');
+  }
+  {
+    const p = await load('anon');
+    p.$('[data-auth-open="login"]').click(); await tick(20);
+    p.$('#authForgot').click(); await tick(20);
+    await fillAuth(p, null, { email: 'student@example.test' });
+    const r = p.w.__authCalls.find(c => c.reset);
+    check('forgot password sends a reset email back to this site', r && r.reset === 'student@example.test' && r.redirectTo === 'http://localhost/index.html');
+    check('reset message does not reveal whether the account exists', /If an account exists/.test(p.text('#authMessage')));
+  }
+  {
+    const p = await load('student', '#access_token=t&refresh_token=r&type=recovery&expires_in=3600&token_type=bearer');
+    check('password-reset link shows the new-password form, not the dashboard', landing(p) && p.$('#authConfirmWrap').style.display !== 'none' && /new password/i.test(p.text('#authTitle')), p.text('#authTitle'));
+    await fillAuth(p, null, { password: 'newpassword1', confirm: 'newpassword1' });
+    check('new password saved with updateUser', p.w.__authCalls.some(c => c.updateUser && c.updateUser.includes('password')));
+    check('after the reset the student enters the dashboard', entered(p) && /password has been changed/i.test(p.text('#authMessage')));
+  }
+  {
+    const p = await load('anon', '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+    check('expired email link explained on the landing page', landing(p) && /expired/i.test(p.text('#authMessage')), p.text('#authMessage'));
+  }
+  {
+    const s = await load('student', '#updates');
+    check('session restored on reload: student returns to the requested page', entered(s) && s.active() === 'updates', s.active());
+    const a = await load('admin', '#admin-production');
+    check('session restored on reload: admin returns to the admin page', entered(a) && a.active() === 'admin-production', a.active());
+    const t = await load('student', '#admin-production');
+    check('restored student session still cannot open an admin page', t.active() === 'home');
+    const h = await load('admin', '#profile');
+    check('admin session is kept to the Command Centre', entered(h) && /^admin/.test(h.active()), h.active());
+    check('signed-in visitor sees "continue to my dashboard" on the landing page', (() => { s.w.showLanding(); return s.$('#lpSession').classList.contains('shown'); })());
+  }
+
   // ---------------- Logout clears data ----------------
   console.log('\n[Logout]');
   {
@@ -656,7 +863,7 @@ async function load(role, hash = '', opts = {}) {
     const pf = p.$('#profileForm').elements, rf = p.$('#requestForm').elements;
     check('logout clears the profile form (name, mobile, college)', pf.name.value === '' && pf.phone.value === '' && pf.college.value === '', [pf.name.value, pf.phone.value, pf.college.value].join('|'));
     check('logout clears the request form', rf.name.value === '' && rf.phone.value === '' && rf.university.value === '');
-    check('logout returns to the welcome screen', p.d.getElementById('welcomeScreen').style.display === 'flex');
+    check('logout returns to the landing page and leaves the dashboard', p.d.getElementById('welcomeScreen').style.display !== 'none' && !p.$('#appShell').classList.contains('entered') && /logged out/i.test(p.text('#authMessage')));
   }
   {
     const p = await load('admin');
@@ -665,7 +872,7 @@ async function load(role, hash = '', opts = {}) {
     check('admin data on screen before sign-out', p.$$('#adminRequestsList .admin-request').length === 4);
     p.w.__authCb('SIGNED_OUT', null); await tick(80);
     check('sign-out elsewhere (other tab / expiry) clears admin data', !p.$$('#adminRequestsList .admin-request').length && !p.$$('#adminStudentsList .admin-student').length && p.text('#adminStudentCount') === '—');
-    check('sign-out elsewhere hides admin navigation and shows welcome', p.$('#adminNav').style.display === 'none' && p.d.getElementById('welcomeScreen').style.display === 'flex' && /session has ended/i.test(p.text('#authMessage')));
+    check('sign-out elsewhere hides admin navigation and shows welcome', p.$('#adminNav').style.display === 'none' && !p.$('#appShell').classList.contains('entered') && /session has ended/i.test(p.text('#authMessage')));
     check('admin page blocked after sign-out elsewhere', (await p.go('admin'), p.active()) === 'home');
   }
 

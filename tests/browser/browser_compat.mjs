@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve, extname, sep } from 'node:path';
 // require() also finds a globally installed Playwright (NODE_PATH), which ESM import does not.
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -15,6 +17,9 @@ const PHASE = process.argv[2];
 const { OCUED_PGRST: PGRST, OCUED_JWT_SECRET: SECRET, OCUED_WORK: WORK, OCUED_SUPABASE_JS: SBJS, OCUED_PSQL: PSQL } = process.env;
 const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
 const SITE = 'https://ocued.test';
+// Static files of the site (logos, icons, manifest) are served from the repository root.
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
 const USERS_FILE = `${WORK}/auth_users.json`;
 const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};
@@ -61,7 +66,14 @@ function signUp(email, password, meta) {
   users[email] = u; saveUsers();
   return { status: 200, body: session(u) };
 }
-function authRoute(path, search, body) {
+function userFromToken(auth) {
+  const t = (auth || '').replace(/^Bearer /i, '');
+  if (!ourJwt(t)) return null;
+  const sub = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).sub;
+  return Object.values(users).find(u => u.id === sub) || null;
+}
+const authEvents = [];
+function authRoute(path, search, body, method = 'POST', auth = '') {
   if (path === '/auth/v1/signup') return signUp(body.email, body.password, body.data);
   if (path === '/auth/v1/token') {
     const grant = new URLSearchParams(search).get('grant_type');
@@ -76,7 +88,15 @@ function authRoute(path, search, body) {
     }
   }
   if (path === '/auth/v1/logout') return { status: 204, body: null };
-  if (path === '/auth/v1/user') return { status: 401, body: { msg: 'not used in this test' } };
+  if (path === '/auth/v1/recover') { authEvents.push({ recover: body.email, redirect: new URLSearchParams(search).get('redirect_to') }); return { status: 200, body: {} }; }
+  if (path === '/auth/v1/resend') { authEvents.push({ resend: body.email }); return { status: 200, body: {} }; }
+  if (path === '/auth/v1/user') {
+    // GET: who owns this access token (used when a password-reset link is opened); PUT: change password.
+    const u = userFromToken(auth);
+    if (!u) return { status: 401, body: { code: 401, msg: 'invalid JWT' } };
+    if (method === 'PUT' && body.password) { u.password = body.password; saveUsers(); authEvents.push({ newPassword: u.email }); }
+    return { status: 200, body: userJson(u) };
+  }
   return { status: 404, body: { msg: 'not stubbed: ' + path } };
 }
 
@@ -87,17 +107,27 @@ const CORS = { 'access-control-allow-origin': SITE, 'access-control-allow-creden
 const browser = await chromium.launch();
 const restLog = [];
 
-async function newPage(kind) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+// The opening intro is tested separately; elsewhere the browser asks for reduced motion (no intro).
+async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width: 1280, height: 900 }, wait = true } = {}) {
+  const ctx = await browser.newContext({ viewport, reducedMotion: motion });
   const page = await ctx.newPage();
+  page.startHash = hash;
+  page.csp = [];
+  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) page.csp.push(m.text()); });
   page.dialogs = [];
-  page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept('') : d.accept(); });
+  // Confirmations are accepted; prompts are answered with page.promptAnswer (empty unless a test sets it).
+  page.on('dialog', d => { page.dialogs.push(d.message()); d.type() === 'prompt' ? d.accept(page.promptAnswer ?? '') : d.accept(); });
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   await ctx.route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
-    if (url.origin === SITE) return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES[kind] });
+    if (url.origin === SITE) {
+      if (url.pathname === '/' || url.pathname === '/index.html') return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES[kind] });
+      const file = resolve(ROOT, '.' + decodeURIComponent(url.pathname));
+      if (file.startsWith(ROOT + sep) && MIME[extname(file)] && existsSync(file)) return route.fulfill({ status: 200, contentType: MIME[extname(file)], body: readFileSync(file) });
+      return route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+    }
     if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('@supabase/supabase-js')) {
       return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(SBJS) });
     }
@@ -105,7 +135,7 @@ async function newPage(kind) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const raw = req.postData();
     if (url.pathname.startsWith('/auth/v1/')) {
-      const r = authRoute(url.pathname, url.search, raw ? JSON.parse(raw) : {});
+      const r = authRoute(url.pathname, url.search, raw ? JSON.parse(raw) : {}, req.method(), req.headers().authorization);
       return route.fulfill({ status: r.status, headers: { ...CORS, 'content-type': 'application/json' }, body: r.body === null ? '' : JSON.stringify(r.body) });
     }
     if (url.pathname.startsWith('/rest/v1/')) {
@@ -126,19 +156,25 @@ async function newPage(kind) {
     if (url.pathname.startsWith('/functions/v1/')) return route.fulfill({ status: 404, headers: CORS, body: '{"msg":"not deployed in this test"}' });
     return route.abort();
   });
-  await page.goto(SITE + '/');
-  await page.waitForFunction(() => document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== '', null, { timeout: 15000 });
+  await page.goto(SITE + '/' + (page.startHash || ''));
+  if (!wait) return page;
+  // The old page writes a login message when ready; the new page marks <html data-auth-ready>.
+  await page.waitForFunction(() => document.documentElement.dataset.authReady === '1' ||
+    (document.getElementById('authMessage') && document.getElementById('authMessage').textContent.trim() !== ''), null, { timeout: 15000 });
   return page;
 }
 const entered = (page) => page.waitForFunction(() => document.getElementById('appShell').classList.contains('entered'), null, { timeout: 15000 });
 async function register(page, name, email, pw) {
   await page.click('#authRegisterTab');
   await page.fill('#authName', name); await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
+  if (await page.locator('#authConfirm').count()) await page.fill('#authConfirm', pw);   // new page only
   await page.click('#authSubmit');
   await entered(page);
   return page.textContent('#authMessage');
 }
-async function login(page, email, pw) {
+async function login(page, email, pw, { admin = false } = {}) {
+  // New page: pick the Admin Login or Student Login tab (the old page has one login form).
+  if (await page.locator('#authAdminTab').count()) await page.click(admin ? '#authAdminTab' : '#authLoginTab');
   await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
   await page.click('#authSubmit');
   await entered(page);
@@ -234,7 +270,7 @@ async function studentFlow(kind, tag) {
 }
 async function adminFlow(kind, topics, expectCounts) {
   const page = await newPage(kind);
-  await login(page, 'admin@ocued.test', PW);
+  await login(page, 'admin@ocued.test', PW, { admin: true });
   const c = await adminCounts(page);
   check(c.students === expectCounts.students && c.requests === expectCounts.requests,
     `${kind} page: admin dashboard lists every student and request`, JSON.stringify(c) + ' expected ' + JSON.stringify(expectCounts));
@@ -255,6 +291,237 @@ async function oldQuizDemo() {
   const t = await waitText(page, '#quizResult', []);
   check(/Correct|Endothelium/i.test(t), 'old page: demo quiz button answers', t);
   await page.context().close();
+}
+
+// Landing page, login gate and account flows of the new page (real supabase-js, real PostgREST).
+async function newPageAuthFlows(studentEmail) {
+  const isEntered = (page) => page.evaluate(() => document.getElementById('appShell').classList.contains('entered'));
+  const msg = (page) => page.textContent('#authMessage');
+  {
+    const page = await newPage('new');
+    const heroOk = await page.evaluate(() => ['login', 'register', 'admin'].every(m => document.querySelector(`.lp-hero [data-auth-open="${m}"]`)?.offsetParent));
+    check(heroOk && !(await isEntered(page)), 'new page: signed-out visitor sees the homepage with Student Login, Registration and Admin Login');
+    for (const id of ['profile', 'admin', 'admin-production']) {
+      await page.evaluate(id => { location.hash = id; window.showPage(id); }, id);
+      await page.waitForTimeout(100);
+      check(!(await isEntered(page)), `new page: signed-out visitor cannot open #${id}`);
+    }
+    const rest401 = restLog.filter(r => r.kind === 'new' && /profiles|thesis_requests/.test(r.path)).length;
+    check(page.errors.length === 0, 'new page: no JavaScript errors on the landing page', page.errors.join(' | ') + ' ' + rest401);
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '#admin-production');
+    check(!(await isEntered(page)) && await page.evaluate(() => document.getElementById('authAdminTab').classList.contains('active')),
+      'new page: signed-out deep link to an admin page shows Admin Login');
+    await login(page, 'admin@ocued.test', PW, { admin: true });
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'admin-production', 'new page: after admin login the deep-linked admin page opens');
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new');
+    await page.click('#authAdminTab');
+    await page.fill('#authEmail', studentEmail); await page.fill('#authPassword', PW);
+    await page.click('#authSubmit');
+    await page.waitForFunction(() => /administrator access/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const stored = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('sb-')).length);
+    check(!(await isEntered(page)) && stored === 0, 'new page: Admin Login refuses a student and removes the session', await msg(page));
+    await login(page, studentEmail, PW);
+    check(await page.evaluate(() => document.getElementById('adminNav').style.display === 'none' && document.getElementById('studentNav').style.display !== 'none'),
+      'new page: student login shows the student menu only');
+    await page.evaluate(() => { location.hash = 'admin-production'; window.showPage('admin-production'); });
+    await page.waitForTimeout(100);
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'home', 'new page: student cannot open admin pages');
+    await nav(page, 'profile');
+    await page.reload();
+    await entered(page);
+    check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'profile', 'new page: session restored after reload, same page');
+    await page.click('#appLogout');
+    await page.waitForFunction(() => /logged out/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const left = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('sb-')).length);
+    check(!(await isEntered(page)) && left === 0, 'new page: Logout returns to the homepage and clears the stored session');
+    await page.reload();
+    await page.waitForTimeout(500);
+    check(!(await isEntered(page)), 'new page: after logout a reload stays on the homepage');
+    check(page.errors.length === 0, 'new page: no JavaScript errors (login/logout)', page.errors.join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new');
+    await page.click('#authForgot');
+    await page.fill('#authEmail', studentEmail);
+    await page.click('#authSubmit');
+    await page.waitForFunction(() => /If an account exists/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
+    const ev = authEvents.find(e => e.recover === studentEmail);
+    check(ev && ev.redirect === SITE + '/', 'new page: forgot password requests a reset email that returns to the site', JSON.stringify(ev));
+    await page.context().close();
+    // Opening the emailed link: Supabase returns to the site with the recovery tokens in the URL.
+    const u = users[studentEmail];
+    const s = session(u);
+    const link = `#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=recovery`;
+    const rp = await newPage('new', link);
+    await rp.waitForFunction(() => document.getElementById('authConfirmWrap').style.display !== 'none', null, { timeout: 15000 });
+    check(!(await isEntered(rp)) && !/access_token/.test(await rp.evaluate(() => location.href)), 'new page: reset link opens the new-password form and removes the tokens from the address bar');
+    const NEWPW = 'brand-new-pass-7';
+    await rp.fill('#authPassword', NEWPW); await rp.fill('#authConfirm', NEWPW);
+    await rp.click('#authSubmit');
+    await entered(rp);
+    check(users[studentEmail].password === NEWPW, 'new page: new password saved with Supabase Auth');
+    await rp.context().close();
+    const again = await newPage('new');
+    await login(again, studentEmail, NEWPW);
+    check(true, 'new page: student logs in with the new password');
+    await again.context().close();
+    users[studentEmail].password = PW; saveUsers();
+  }
+}
+
+// The five review decisions of the Command Centre, against the real database (row-level security,
+// guard trigger, audit triggers): status changes, messages to the student, and the audit trail text.
+async function adminDecisionChecks(studentEmail) {
+  const st = Object.values(users).find(u => u.email === studentEmail);
+  const admin = Object.values(users).find(u => u.email === 'admin@ocued.test');
+  const T = { review: 'Decision submitted', clarify: 'Decision clarify', start: 'Decision accepted', reject: 'Decision reject' };
+  // Seeded as the database owner (as if made earlier); the audit triggers record these inserts.
+  sql(`insert into public.thesis_requests(student_id, service_type, thesis_topic, status, quotation) values
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.review)}, 'submitted', null),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.clarify)}, 'submitted', null),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.start)}, 'accepted', 4000),
+       (${lit(st.id)}, 'Statistical Analysis', ${lit(T.reject)}, 'quoted', 5000)`);
+  const status = (topic) => sql(`select status from public.thesis_requests where thesis_topic = ${lit(topic)}`);
+  const page = await newPage('new');
+  await login(page, 'admin@ocued.test', PW, { admin: true });
+  await adminCounts(page);
+  const card = (topic) => page.locator('article.admin-request', { hasText: topic });
+  async function decide(action, topic, expect, answer) {
+    page.promptAnswer = answer;
+    await card(topic).locator(`[data-req-action="${action}"]`).click();
+    for (let i = 0; i < 75 && status(topic) !== expect; i++) await page.waitForTimeout(200);
+    const t = await waitText(page, '#adminSaveStatus', ['Saving']);
+    page.promptAnswer = undefined;
+    return { row: status(topic), text: t };
+  }
+  const acts = async (topic) => (await card(topic).locator('[data-req-action]').evaluateAll(bs => bs.map(b => b.dataset.reqAction))).join(',');
+  check(await acts(T.review) === 'review,clarify,reject' && await acts(T.start) === 'start' && await acts(T.reject) === 'clarify,reject',
+    'decisions: each request offers only the decisions valid for its status', [await acts(T.review), await acts(T.start), await acts(T.reject)].join(' / '));
+
+  let r = await decide('review', T.review, 'reviewing');
+  check(r.row === 'reviewing' && /Under review|reviewing/.test(r.text), 'decision "Start review": submitted → reviewing', JSON.stringify(r));
+  r = await decide('clarify', T.clarify, 'reviewing', 'Please upload the approved protocol.');
+  const cm = sql(`select m.sender_role || '|' || (m.sender_id = ${lit(admin.id)}) || '|' || m.kind || '|' || m.body from public.thesis_messages m
+                  join public.thesis_requests q on q.id = m.request_id where q.thesis_topic = ${lit(T.clarify)}`);
+  check(r.row === 'reviewing' && cm === 'admin|true|message|Clarification needed: Please upload the approved protocol.',
+    'decision "Request clarification": status reviewing, question stored as an admin message', JSON.stringify(r) + ' / ' + cm);
+  r = await decide('start', T.start, 'in_progress');
+  check(r.row === 'in_progress', 'decision "Approve & start work": accepted → in progress', JSON.stringify(r));
+  r = await decide('complete', T.start, 'completed');
+  check(r.row === 'completed', 'decision "Mark completed": in progress → completed', JSON.stringify(r));
+  r = await decide('reject', T.reject, 'rejected', 'Outside the scope of our services.');
+  const rm = sql(`select m.sender_role || '|' || m.body from public.thesis_messages m join public.thesis_requests q on q.id = m.request_id where q.thesis_topic = ${lit(T.reject)}`);
+  check(r.row === 'rejected' && rm === 'admin|Request rejected: Outside the scope of our services.', 'decision "Reject": quoted → rejected, reason stored as an admin message', JSON.stringify(r) + ' / ' + rm);
+
+  // What the database recorded, and what the Command Centre shows for it.
+  const rec = sql(`select string_agg(a.action || ':' || (a.old_row->>'status') || '>' || (a.new_row->>'status') || ':' || (a.actor = ${lit(admin.id)}), ',' order by a.id)
+                   from public.ocued_audit_log a join public.thesis_requests q on q.id = a.row_id
+                   where a.table_name = 'thesis_requests' and a.action = 'update' and q.thesis_topic like 'Decision %'`);
+  check(rec === 'update:submitted>reviewing:true,update:submitted>reviewing:true,update:accepted>in_progress:true,update:in_progress>completed:true,update:quoted>rejected:true',
+    'decisions: every status change recorded in the audit log (lower-case action, admin as actor)', rec);
+  await page.waitForFunction(() => /rejected \(Decision reject\)/.test(document.getElementById('adminAuditList')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  const shown = await page.$$eval('#adminAuditList .item', items => items.map(i => i.querySelector('h3').textContent + ' · ' + i.querySelector('.meta').textContent));
+  const has = (text, who) => shown.some(x => x.startsWith(text + ' · ') && (!who || x.endsWith(' · ' + who)));
+  const want = [
+    ['status submitted → reviewing (Decision submitted)', 'OcuEd Admin'], ['status submitted → reviewing (Decision clarify)', 'OcuEd Admin'],
+    ['status accepted → in progress (Decision accepted)', 'OcuEd Admin'], ['status in progress → completed (Decision accepted)', 'OcuEd Admin'],
+    ['status quoted → rejected (Decision reject)', 'OcuEd Admin'], ['new request: Decision reject'], ['new request: Decision submitted']
+  ];
+  const missing = want.filter(([t, w]) => !has(t, w)).map(([t]) => t);
+  check(missing.length === 0, 'audit trail shows each decision and new request in plain words', 'missing: ' + missing.join(' | ') + ' — shown: ' + shown.slice(0, 12).join(' | '));
+  check(!shown.some(x => /^(insert|update)\b/.test(x)), 'audit trail never falls back to a bare "insert"/"update"', shown.filter(x => /^(insert|update)\b/.test(x)).join(' | '));
+  check(page.errors.length === 0 && page.dialogs.length === 6, 'decisions: no JavaScript errors; one confirmation or prompt per decision (reject asks twice)',
+    page.errors.join(' | ') + ' dialogs ' + page.dialogs.length);
+  await page.context().close();
+
+  // The student sees the clarification and the rejection reason in their own request thread (student RLS).
+  const msgs = await rest('GET', '/thesis_messages?select=body&sender_role=eq.admin', { user: st });
+  const bodies = Array.isArray(msgs.json) ? msgs.json.map(m => m.body) : [];
+  check(bodies.includes('Clarification needed: Please upload the approved protocol.') && bodies.includes('Request rejected: Outside the scope of our services.'),
+    'student can read the clarification and rejection messages for own requests', msgs.text);
+  // A student cannot use the same decisions (guard trigger and RLS unchanged).
+  const forged = await rest('PATCH', `/thesis_requests?thesis_topic=eq.${encodeURIComponent(T.review)}`, { user: st, body: { status: 'completed' } });
+  check(status(T.review) === 'reviewing', 'forged: student cannot apply a decision to own request', forged.status + ' ' + forged.text);
+  const fakeMsg = await rest('POST', '/thesis_messages', { user: st, body: { request_id: sql(`select id from public.thesis_requests where thesis_topic = ${lit(T.review)}`), sender_role: 'admin', sender_id: admin.id, kind: 'message', body: 'Request rejected: fake' } });
+  check(fakeMsg.status >= 400 && sql(`select count(*) from public.thesis_messages where body = 'Request rejected: fake'`) === '0', 'forged: student cannot post a message as the OcuEd team', fakeMsg.status);
+}
+
+// Logos, icons, manifest and the opening intro on the new page.
+async function brandChecks(studentEmail) {
+  const loaded = (page, sel) => page.evaluate(s => { const i = document.querySelector(s); return !!i && i.complete && i.naturalWidth > 0 ? i.naturalWidth + 'x' + i.naturalHeight : 'not loaded'; }, sel);
+  {
+    const page = await newPage('new');
+    check(await loaded(page, '.lp-brand img') === '506x168', 'brand: homepage header logo loads', await loaded(page, '.lp-brand img'));
+    check(await loaded(page, '.lp-foot-logo') === '506x168', 'brand: footer logo (reversed) loads', await loaded(page, '.lp-foot-logo'));
+    const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(l => l.href));
+    // Playwright cannot intercept /favicon.ico requests, so that one file is checked on disk; the rest load in Chromium.
+    const status = [];
+    for (const href of links) {
+      const path = href.replace(SITE, '');
+      if (path === '/favicon.ico') { status.push((existsSync(resolve(ROOT, 'favicon.ico')) ? '200' : '404') + ' ' + path + ' (file)'); continue; }
+      status.push((await page.evaluate(async h => (await fetch(h)).status, href)) + ' ' + path);
+    }
+    check(links.length === 4 && status.every(x => x.startsWith('200')), 'brand: favicon, app icon, iPhone icon and manifest links resolve', status.join(', '));
+    const man = await page.evaluate(async () => {
+      const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+      const icons = await Promise.all(m.icons.map(ic => new Promise(res => { const i = new Image(); i.onload = () => res(ic.sizes === i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => res(false); i.src = ic.src; })));
+      return { theme: m.theme_color, name: m.short_name, ok: icons.every(Boolean), n: icons.length };
+    });
+    check(man.theme === '#0B2D4D' && man.name === 'OcuEd' && man.ok && man.n === 3, 'brand: manifest valid, navy theme, every icon loads at its stated size', JSON.stringify(man));
+    const icoBuf = readFileSync(resolve(ROOT, 'favicon.ico'));
+    const icoSizes = icoBuf.readUInt16LE(2) === 1 ? Array.from({ length: icoBuf.readUInt16LE(4) }, (_, k) => icoBuf[6 + 16 * k] || 256).join(',') : 'not an icon';
+    check(icoSizes === '16,32,48', 'brand: favicon.ico holds 16, 32 and 48 px icons', icoSizes);
+    const colours = await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.lp-btn.primary')); const r = getComputedStyle(document.documentElement); return [r.getPropertyValue('--navy'), r.getPropertyValue('--teal'), r.getPropertyValue('--blue'), b.backgroundColor, b.color].join(' '); });
+    check(colours === '#0B2D4D #00A79D #08A0E9 rgb(0, 167, 157) rgb(11, 45, 77)', 'brand: approved colours; teal buttons use navy text', colours);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown when the browser asks for reduced motion');
+    await login(page, studentEmail, PW);
+    check(await loaded(page, '.brand-logo') === '506x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
+    check(await loaded(page, '.hero-art img') === '261x215' && await page.evaluate(() => !!document.querySelector('.hero-art img').offsetParent),
+      'brand: student dashboard hero shows the OcuEd symbol', await loaded(page, '.hero-art img'));
+    await page.reload(); await entered(page); await page.waitForLoadState('load'); await page.waitForTimeout(300);
+    check(await page.evaluate(() => scrollY) === 0, 'dashboard opens at the top after a reload (no jump to the #page anchor)', await page.evaluate(() => scrollY));
+    check(page.csp.length === 0 && page.errors.length === 0, 'brand: no security-policy blocks or JavaScript errors', page.csp.concat(page.errors).join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { viewport: { width: 390, height: 844 } });
+    const m = await page.evaluate(() => { const r = document.querySelector('.lp-logo').getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth, h: Math.round(r.height), reg: !!document.querySelector('.lp-nav [data-auth-open=register]').offsetParent }; });
+    check(!m.over && m.h === 48 && m.reg, 'brand: phone width — no sideways scrolling, 48 px header logo, Register button kept', JSON.stringify(m));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { motion: 'no-preference', wait: false });
+    await page.waitForSelector('#ocuedIntro', { state: 'visible', timeout: 5000 });
+    const shown = await page.evaluate(() => document.documentElement.classList.contains('ocued-intro'));
+    const t0 = Date.now();
+    await page.waitForSelector('#ocuedIntro', { state: 'detached', timeout: 5000 });
+    const ms = Date.now() - t0;
+    check(shown && ms > 1200 && ms < 2600, 'intro: plays on first entry and ends after about 2 seconds', `visible then removed after ~${ms} ms`);
+    check(await page.evaluate(() => !document.documentElement.classList.contains('ocued-intro')), 'intro: page usable afterwards');
+    await page.evaluate(() => window.showPage('profile'));
+    await page.waitForTimeout(100);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown on internal navigation');
+    await page.reload();
+    await page.waitForTimeout(400);
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro') || document.documentElement.classList.contains('ocued-intro'))), 'intro: not replayed on reload in the same browser session');
+    await login(page, studentEmail, PW);
+    check(page.errors.length === 0 && page.csp.length === 0, 'intro: login works after the intro, no errors', page.errors.concat(page.csp).join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new', '', { motion: 'no-preference', wait: false });
+    await page.waitForSelector('#ocuedIntro', { state: 'visible', timeout: 5000 });
+    await page.click('#ocuedIntro');
+    check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: a tap skips it');
+    await page.context().close();
+  }
 }
 
 if (PHASE === 'before') {
@@ -306,8 +573,7 @@ if (PHASE === 'before') {
     sql(`insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, published)
          values ('Which nerve supplies the superior oblique?', 'III', 'IV', 'VI', 'V', 'B', 'Trochlear nerve.', current_date, true)`);
     const page = await newPage('new');
-    await page.click('#enterOcuEd');
-    await entered(page);
+    await login(page, n.email, PW);
     await nav(page, 'quiz');
     const form = page.locator('#quizLive form.live-quiz').first();
     await form.waitFor({ timeout: 15000 });
@@ -315,9 +581,13 @@ if (PHASE === 'before') {
     await form.locator('input[value=B]').check();
     await form.locator('button').click();
     const t = await waitText(page, '#quizLive [data-qresult]', ['Checking']);
-    check(/Correct/.test(t), 'new page: visitor answers the live quiz (ocued_check_quiz_answer)', t);
+    check(/Correct/.test(t), 'new page: student answers the live quiz (ocued_check_quiz_answer)', t);
     await page.context().close();
   }
+
+  await newPageAuthFlows(n.email);
+  await brandChecks(n.email);
+  await adminDecisionChecks(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);
