@@ -16,13 +16,15 @@ for (const [tag, attr] of [['img', 'alt']]) {
   const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
   check(imgs.every(i => /\swidth="\d+"/.test(i) && /\sheight="\d+"/.test(i)), 'every <img> has width and height (no layout jump)');
   const logos = imgs.filter(i => /ocued-logo/.test(i) && !/intro-logo/.test(i));
-  check(logos.length === 3 && logos.every(i => /alt="OcuEd — Ocular Education &amp; Research"/.test(i)), 'header, sidebar and footer logos have descriptive alt text', logos.length);
+  check(logos.length === 3 && logos.every(i => /alt="OcuEd — Ocular Education &amp; Research"/.test(i)), 'homepage, admin sidebar and student header logos have descriptive alt text', logos.length);
+  check(/<img class="lp-logo" src="assets\/brand\/ocued-logo-stacked-web\.png"/.test(html), 'homepage shows the stacked approved logo');
 }
 const expect = {
   'assets/brand/ocued-logo-horizontal.png': [726, 241], 'assets/brand/ocued-logo-horizontal-reversed.png': [726, 241],
   'assets/brand/ocued-logo-horizontal-web.png': [506, 168], 'assets/brand/ocued-logo-horizontal-reversed-web.png': [506, 168],
   'assets/brand/ocued-symbol.png': [261, 215], 'assets/brand/ocued-symbol-reversed.png': [261, 215],
   'assets/brand/ocued-symbol-web.png': [261, 215], 'assets/brand/ocued-symbol-reversed-web.png': [261, 215],
+  'assets/brand/ocued-logo-stacked-web.png': [504, 345],
   'assets/icons/icon-master.png': [1024, 1024], 'assets/icons/icon-192.png': [192, 192], 'assets/icons/icon-512.png': [512, 512],
   'assets/icons/icon-maskable-512.png': [512, 512], 'assets/icons/apple-touch-icon.png': [180, 180]
 };
@@ -32,22 +34,24 @@ for (const [f, [w, h]] of Object.entries(expect)) {
   const d = existsSync(resolve(ROOT, f)) && png(resolve(ROOT, f));
   check(d && d.w === w && d.h === h, `${f} is a ${w}×${h} PNG`, d ? `${d.w}×${d.h}` : 'missing or not PNG');
 }
-for (const f of ['assets/brand/ocued-logo-horizontal-web.png', 'assets/brand/ocued-logo-horizontal-reversed-web.png', 'assets/brand/ocued-symbol-reversed-web.png', 'assets/brand/ocued-symbol-web.png']) {
+for (const f of ['assets/brand/ocued-logo-horizontal-web.png', 'assets/brand/ocued-logo-horizontal-reversed-web.png', 'assets/brand/ocued-symbol-reversed-web.png', 'assets/brand/ocued-symbol-web.png', 'assets/brand/ocued-logo-stacked-web.png']) {
   const kb = statSync(resolve(ROOT, f)).size / 1024;
   check(kb < 60, `${f} is light enough for phones (${kb.toFixed(0)} KB)`);
 }
 // Pixel checks against the approved reference (assets/brand/source/ocued-logo-reference.png).
 const { inflateSync } = await import('node:zlib');
-function rgba(file) {   // minimal PNG decoder (8-bit RGB or RGBA, non-interlaced) for pixel checks
-  const b = readFileSync(file); let i = 8, w, h, bpp, data = [];
+function rgba(file) {   // minimal PNG decoder (8-bit RGB, RGBA or palette, non-interlaced) for pixel checks
+  const b = readFileSync(file); let i = 8, w, h, bpp, data = [], pal = null, trns = null;
   while (i < b.length) { const len = b.readUInt32BE(i), type = b.toString('latin1', i + 4, i + 8), body = b.subarray(i + 8, i + 8 + len);
-    if (type === 'IHDR') { w = body.readUInt32BE(0); h = body.readUInt32BE(4); if (body[8] !== 8 || ![2, 6].includes(body[9]) || body[12]) return null; bpp = body[9] === 6 ? 4 : 3; }
+    if (type === 'IHDR') { w = body.readUInt32BE(0); h = body.readUInt32BE(4); if (body[8] !== 8 || ![2, 3, 6].includes(body[9]) || body[12]) return null; bpp = { 6: 4, 2: 3, 3: 1 }[body[9]]; }
+    if (type === 'PLTE') pal = body; if (type === 'tRNS') trns = body;
     if (type === 'IDAT') data.push(body); i += 12 + len; }
   const raw = inflateSync(Buffer.concat(data)), stride = w * bpp, out = Buffer.alloc(h * stride);
   for (let y = 0; y < h; y++) { const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     for (let x = 0; x < stride; x++) { const a = x >= bpp ? out[y * stride + x - bpp] : 0, up = y ? out[(y - 1) * stride + x] : 0, c = (x >= bpp && y) ? out[(y - 1) * stride + x - bpp] : 0;
       const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c);
       out[y * stride + x] = (row[x] + [0, a, up, (a + up) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? up : c][f]) & 255; } }
+  if (bpp === 1) return { w, h, at: (x, y) => { const k = out[y * w + x]; return [pal[3 * k], pal[3 * k + 1], pal[3 * k + 2], trns && k < trns.length ? trns[k] : 255]; } };
   return { w, h, at: (x, y) => { const o = (y * w + x) * bpp; return bpp === 4 ? [...out.subarray(o, o + 4)] : [...out.subarray(o, o + 3), 255]; } };
 }
 const ref = rgba(resolve(ROOT, 'assets/brand/source/ocued-logo-reference.png'));
@@ -84,7 +88,26 @@ for (const [name, im] of [['header', light], ['reversed', rev]]) { // divider: o
   }
   check(shape === 0 && colour === 0 && navyLeft === 0, 'reversed logo: same artwork, teal/blue unchanged, navy lettering shown in white', `shape ${shape}, teal/blue changed ${colour}, navy left ${navyLeft}`);
 }
-check(/class="hero-art"><img src="assets\/brand\/ocued-symbol-reversed-web\.png"/.test(html) && !/class="hero-art">👁/.test(html), 'dashboard hero shows the OcuEd symbol, not an emoji eye');
+{ // stacked homepage logo: the approved symbol, placed unscaled at the top centre (only the web palette applied)
+  const st = rgba(resolve(ROOT, 'assets/brand/ocued-logo-stacked-web.png')), sym = rgba(resolve(ROOT, 'assets/brand/ocued-symbol.png'));
+  let x0 = sym.w, y0 = sym.h, x1 = 0, y1 = 0;
+  for (let y = 0; y < sym.h; y++) for (let x = 0; x < sym.w; x++) if (sym.at(x, y)[3] > 12) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const sw = x1 - x0 + 1, ox = Math.floor((st.w - sw) / 2) - x0, oy = 8 - y0;
+  // Limits come from the approved ocued-symbol-web.png, which has the same 256-colour web palette: against
+  // ocued-symbol.png it differs by up to 32 at anti-aliased edges, mean alpha 1.0, mean colour 4.1.
+  let alpha = 0, colour = 0, sumA = 0, sumC = 0, n = 0, nc = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const a = sym.at(x, y), b = st.at(x + ox, y + oy), da = Math.abs(a[3] - b[3]);
+    alpha = Math.max(alpha, da); sumA += da; n++;
+    if (a[3] > 200) { const dc = Math.max(...[0, 1, 2].map(c => Math.abs(a[c] - b[c]))); colour = Math.max(colour, dc); sumC += dc; nc++; }
+  }
+  const mA = sumA / n, mC = sumC / nc;
+  check(alpha <= 64 && colour <= 48 && mA < 2 && mC < 6, 'stacked logo: symbol is the approved artwork (same shape and colours)',
+    `worst alpha ${alpha}, worst colour ${colour}, mean alpha ${mA.toFixed(2)}, mean colour ${mC.toFixed(2)}`);
+  let ink = 0; for (let y = y1 + oy + 1; y < st.h; y++) for (let x = 0; x < st.w; x++) if (st.at(x, y)[3] > 200) ink++;
+  check(ink > 8000, 'stacked logo: wordmark, descriptor and tagline below the symbol', `${ink} px`);
+}
+check(/class="hero-art"><img src="assets\/brand\/ocued-symbol-web\.png"/.test(html) && !/class="hero-art">👁/.test(html), 'student welcome card shows the OcuEd symbol, not an emoji eye');
 const ico = readFileSync(resolve(ROOT, 'favicon.ico'));
 const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, k) => ico[6 + 16 * k] || 256).join(',');
 check(ico.readUInt16LE(2) === 1 && sizes === '16,32,48', 'favicon.ico holds 16, 32 and 48 px', sizes);

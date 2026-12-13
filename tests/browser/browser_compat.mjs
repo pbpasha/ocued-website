@@ -164,8 +164,17 @@ async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width:
   return page;
 }
 const entered = (page) => page.waitForFunction(() => document.getElementById('appShell').classList.contains('entered'), null, { timeout: 15000 });
+// Open the sign-in card in a given mode the way a visitor does. New page: the card is a dialog opened by the
+// homepage buttons (Student Login / Student Registration / Admin Login); once open, its tabs switch mode.
+// Old page: the card is always on the page.
+async function openSignIn(page, mode) {
+  const tab = { login: '#authLoginTab', register: '#authRegisterTab', admin: '#authAdminTab' }[mode];
+  const overlay = page.locator('#authOverlay');
+  if (await overlay.count() && !(await overlay.isVisible())) await page.click(`.lp-hero [data-auth-open="${mode}"]`);
+  else if (await page.locator(tab).count()) await page.click(tab);
+}
 async function register(page, name, email, pw) {
-  await page.click('#authRegisterTab');
+  await openSignIn(page, 'register');
   await page.fill('#authName', name); await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
   if (await page.locator('#authConfirm').count()) await page.fill('#authConfirm', pw);   // new page only
   await page.click('#authSubmit');
@@ -174,12 +183,39 @@ async function register(page, name, email, pw) {
 }
 async function login(page, email, pw, { admin = false } = {}) {
   // New page: pick the Admin Login or Student Login tab (the old page has one login form).
-  if (await page.locator('#authAdminTab').count()) await page.click(admin ? '#authAdminTab' : '#authLoginTab');
+  if (await page.locator('#authAdminTab').count()) await openSignIn(page, admin ? 'admin' : 'login');
   await page.fill('#authEmail', email); await page.fill('#authPassword', pw);
   await page.click('#authSubmit');
   await entered(page);
 }
-async function nav(page, id) { await page.click(`#sidebar a[data-page="${id}"]`); await page.waitForSelector(`#${id}.page.active`); }
+// Click the link a user can see for a page. Old page: the sidebar. New page: the admin sidebar (the Command
+// Centre opens on its Requests tab, Thesis Production on Thesis Projects), or the student top tabs, the
+// Thesis sub-tabs and the account menu.
+async function nav(page, id) {
+  const candidates = [
+    `#sidebar nav a[data-page="${id}"][data-admin-tab="requests"]`,
+    `#sidebar nav a[data-page="${id}"][data-prod-tab="projects"]`,
+    `#sidebar nav a[data-page="${id}"]`,
+    `#studentNav a[data-page="${id}"]`,
+    `.page.active .subtabs a[data-page="${id}"]`,
+  ];
+  if (await page.locator('#prodNavToggle').isVisible().catch(() => false) && await page.locator(`#prodNavChildren a[data-page="${id}"]`).count()
+    && !(await page.locator('#prodNavChildren').isVisible())) await page.click('#prodNavToggle');
+  for (const sel of candidates) {
+    const link = page.locator(sel).first();
+    if (await link.count() && await link.isVisible()) { await link.click(); return page.waitForSelector(`#${id}.page.active`); }
+  }
+  if (id === 'updates' && await page.locator('#studentNav a[data-page="submit"]').isVisible()) { await nav(page, 'submit'); return nav(page, 'updates'); }
+  if (await page.locator(`#userDrop a[data-page="${id}"]`).count()) {
+    await page.click('#userMenuBtn'); await page.click(`#userDrop a[data-page="${id}"]`); return page.waitForSelector(`#${id}.page.active`);
+  }
+  throw new Error('no visible link to #' + id);
+}
+// Logout from the account menu (new page) or the header button (old page).
+async function clickLogout(page) {
+  if (await page.locator('#userMenuBtn').count()) await page.click('#userMenuBtn');
+  await page.click('#appLogout');
+}
 async function waitText(page, sel, busy) {
   await page.waitForFunction(([s, b]) => { const t = document.querySelector(s)?.textContent.trim() || ''; return t && !b.some(x => t.startsWith(x)); },
     [sel, busy], { timeout: 15000 });
@@ -320,7 +356,7 @@ async function newPageAuthFlows(studentEmail) {
   }
   {
     const page = await newPage('new');
-    await page.click('#authAdminTab');
+    await openSignIn(page, 'admin');
     await page.fill('#authEmail', studentEmail); await page.fill('#authPassword', PW);
     await page.click('#authSubmit');
     await page.waitForFunction(() => /administrator access/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
@@ -336,7 +372,7 @@ async function newPageAuthFlows(studentEmail) {
     await page.reload();
     await entered(page);
     check(await page.evaluate(() => document.querySelector('.page.active')?.id) === 'profile', 'new page: session restored after reload, same page');
-    await page.click('#appLogout');
+    await clickLogout(page);
     await page.waitForFunction(() => /logged out/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
     const left = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('sb-')).length);
     check(!(await isEntered(page)) && left === 0, 'new page: Logout returns to the homepage and clears the stored session');
@@ -348,6 +384,7 @@ async function newPageAuthFlows(studentEmail) {
   }
   {
     const page = await newPage('new');
+    await openSignIn(page, 'login');
     await page.click('#authForgot');
     await page.fill('#authEmail', studentEmail);
     await page.click('#authSubmit');
@@ -453,13 +490,81 @@ async function adminDecisionChecks(studentEmail) {
   check(fakeMsg.status >= 400 && sql(`select count(*) from public.thesis_messages where body = 'Request rejected: fake'`) === '0', 'forged: student cannot post a message as the OcuEd team', fakeMsg.status);
 }
 
+// Redesigned layout in a real browser: student top tabs and account menu, admin sidebar and Command Centre
+// tabs, and the tabbed Thesis Production workspace (real project, real version, real database).
+async function layoutChecks(studentEmail) {
+  const vis = (page, sel) => page.locator(sel).first().isVisible();
+  {
+    const page = await newPage('new');
+    await login(page, studentEmail, PW);
+    check(await vis(page, '#studentNav') && !(await vis(page, '#sidebar')) && !(await vis(page, '#authOverlay')), 'layout: student sees the top tabs, no sidebar, sign-in dialog closed');
+    await nav(page, 'updates');
+    check(await page.evaluate(() => document.querySelector('#studentNav a[data-page=submit]').classList.contains('active') && document.querySelector('#updates .subtabs a[data-page=updates]').classList.contains('active')),
+      'layout: Thesis tab and Thesis Update sub-tab highlighted');
+    await page.click('#userMenuBtn');
+    check(await vis(page, '#topUser') && (await page.textContent('#topUser')).includes(studentEmail) && await vis(page, '#appLogout') && await vis(page, '#userDrop a[data-page=telegram]'),
+      'layout: account menu shows the email, Telegram, Contact Us and Logout');
+    await page.keyboard.press('Escape');
+    check(!(await vis(page, '#userDrop')), 'layout: Escape closes the account menu');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await nav(page, 'home');
+    await page.waitForTimeout(200);
+    const m = await page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth, h: document.documentElement.scrollHeight, vh: innerHeight }));
+    check(!m.over && m.h <= m.vh, 'layout: student home on a phone fits one screen without sideways scrolling', JSON.stringify(m));
+    check(page.errors.length === 0 && page.csp.length === 0, 'layout: student pages without JavaScript errors', page.errors.concat(page.csp).join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await newPage('new');
+    await login(page, 'admin@ocued.test', PW, { admin: true });
+    check(await vis(page, '#sidebar') && !(await vis(page, '#studentNav')) && await page.evaluate(() => document.getElementById('admin').dataset.tab === 'overview'),
+      'layout: admin sees the navy sidebar and the Command Centre overview');
+    await page.waitForFunction(() => document.querySelectorAll('#adminRecentRequests tr').length > 0 && document.getElementById('adminInProgressCount').textContent !== '—', null, { timeout: 15000 });
+    const counts = await page.evaluate(() => ['adminRequestCount', 'adminInProgressCount', 'adminCompletedCount'].map(id => document.getElementById(id).textContent).join('/'));
+    const want = sql(`select count(*) || '/' || count(*) filter (where status = 'in_progress') || '/' || count(*) filter (where status = 'completed') from public.thesis_requests`);
+    check(counts === want, 'layout: overview counts (total / in progress / completed) match the database', counts + ' vs ' + want);
+    const recent = await page.$$eval('#adminRecentRequests tr', r => r.length);
+    check(recent === Math.min(5, Number(want.split('/')[0])), 'layout: overview lists the five most recent requests', recent);
+    await page.click('#admin .tabbar a[data-admin-tab=requests]');
+    check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
+
+    await nav(page, 'admin-production');
+    const reqId = sql(`select id from public.thesis_requests where thesis_topic = 'Decision accepted'`);
+    await page.waitForFunction(id => !!document.querySelector(`#prodStartRequest option[value="${id}"]`), reqId, { timeout: 15000 });
+    await page.selectOption('#prodStartRequest', reqId);
+    await page.click('#prodStartForm button');
+    await page.waitForSelector('#prodManualForm', { state: 'visible', timeout: 15000 });
+    check(sql('select count(*) from public.production_projects') === '1', 'production: project started from the Thesis Projects tab');
+    const parts = () => page.evaluate(() => ['prodStartForm', 'prodBriefForm', 'prodAiForm', 'prodManualForm', 'prodRefsPanel']
+      .map(id => (document.getElementById(id)?.getClientRects().length ? 1 : 0)).join('') + '|' + document.querySelectorAll('.prod-review-form').length + ':' + [...document.querySelectorAll('.prod-review-form')].filter(f => f.getClientRects().length).length);
+    const tab = async t => { await page.click(`#admin-production .tabbar a[data-prod-tab=${t}]`); await page.waitForTimeout(150); return parts(); };
+    check(await parts() === '11111|0:0', 'production tabs: Thesis Projects shows the start form, brief, AI, manual and references', await parts());
+    check(await tab('ai') === '01100|0:0', 'production tabs: AI Production shows the brief and AI draft form only', await parts());
+    await tab('manual');
+    check(await parts() === '01010|0:0', 'production tabs: Manual Production shows the brief and the manual editor only', await parts());
+    await page.fill('#prodManualContent', 'Protocol draft written by hand for the layout test.');
+    await page.click('#prodManualForm button[type=submit]');
+    await page.waitForFunction(() => /New manual version saved/.test(document.getElementById('prodStageStatus')?.textContent || ''), null, { timeout: 15000 });
+    check(sql('select count(*) from public.production_versions') === '1', 'production: manual version saved from the Manual Production tab');
+    check(await tab('review') === '00000|1:1', 'production tabs: Review & Approval shows the review form only', await parts());
+    await page.click('#admin-production .tabbar a[data-prod-tab=dashboard]');
+    await page.waitForTimeout(150);
+    const dash = await page.evaluate(() => ({ active: document.getElementById('prodStatActive').textContent, rows: document.querySelectorAll('#prodDashList tr').length,
+      ws: document.getElementById('prodWorkspace').getClientRects().length }));
+    check(dash.active === '1' && dash.rows === 1 && dash.ws === 0, 'production tabs: dashboard shows 1 active project and hides the workspace', JSON.stringify(dash));
+    check(sql('select count(*) from public.production_versions') === '1' && sql(`select count(*) from public.production_stages where status = 'approved'`) === '0',
+      'production tabs: switching tabs changes nothing in the database');
+    check(page.errors.length === 0 && page.csp.length === 0, 'layout: admin pages without JavaScript errors', page.errors.concat(page.csp).join(' | '));
+    await page.context().close();
+  }
+}
+
 // Logos, icons, manifest and the opening intro on the new page.
 async function brandChecks(studentEmail) {
   const loaded = (page, sel) => page.evaluate(s => { const i = document.querySelector(s); return !!i && i.complete && i.naturalWidth > 0 ? i.naturalWidth + 'x' + i.naturalHeight : 'not loaded'; }, sel);
   {
     const page = await newPage('new');
-    check(await loaded(page, '.lp-brand img') === '506x168', 'brand: homepage header logo loads', await loaded(page, '.lp-brand img'));
-    check(await loaded(page, '.lp-foot-logo') === '506x168', 'brand: footer logo (reversed) loads', await loaded(page, '.lp-foot-logo'));
+    check(await loaded(page, '.lp-logo') === '504x345' && await page.locator('.lp-logo').isVisible(), 'brand: homepage shows the stacked approved logo', await loaded(page, '.lp-logo'));
     const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(l => l.href));
     // Playwright cannot intercept /favicon.ico requests, so that one file is checked on disk; the rest load in Chromium.
     const status = [];
@@ -482,9 +587,10 @@ async function brandChecks(studentEmail) {
     check(colours === '#0B2D4D #00A79D #08A0E9 rgb(0, 167, 157) rgb(11, 45, 77)', 'brand: approved colours; teal buttons use navy text', colours);
     check(!(await page.evaluate(() => !!document.getElementById('ocuedIntro'))), 'intro: not shown when the browser asks for reduced motion');
     await login(page, studentEmail, PW);
-    check(await loaded(page, '.brand-logo') === '506x168', 'brand: dashboard sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
+    check(await loaded(page, '.top-brand img') === '506x168' && await page.locator('.top-brand img').isVisible(), 'brand: student header logo (reversed) loads and is shown', await loaded(page, '.top-brand img'));
+    check(await loaded(page, '.brand-logo') === '506x168', 'brand: admin sidebar logo (reversed) loads', await loaded(page, '.brand-logo'));
     check(await loaded(page, '.hero-art img') === '261x215' && await page.evaluate(() => !!document.querySelector('.hero-art img').offsetParent),
-      'brand: student dashboard hero shows the OcuEd symbol', await loaded(page, '.hero-art img'));
+      'brand: student welcome card shows the OcuEd symbol', await loaded(page, '.hero-art img'));
     await page.reload(); await entered(page); await page.waitForLoadState('load'); await page.waitForTimeout(300);
     check(await page.evaluate(() => scrollY) === 0, 'dashboard opens at the top after a reload (no jump to the #page anchor)', await page.evaluate(() => scrollY));
     check(page.csp.length === 0 && page.errors.length === 0, 'brand: no security-policy blocks or JavaScript errors', page.csp.concat(page.errors).join(' | '));
@@ -492,8 +598,13 @@ async function brandChecks(studentEmail) {
   }
   {
     const page = await newPage('new', '', { viewport: { width: 390, height: 844 } });
-    const m = await page.evaluate(() => { const r = document.querySelector('.lp-logo').getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth, h: Math.round(r.height), reg: !!document.querySelector('.lp-nav [data-auth-open=register]').offsetParent }; });
-    check(!m.over && m.h === 48 && m.reg, 'brand: phone width — no sideways scrolling, 48 px header logo, Register button kept', JSON.stringify(m));
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('.lp-logo').getBoundingClientRect();
+      const btns = ['login', 'register', 'admin'].map(k => document.querySelector(`.lp-hero [data-auth-open="${k}"]`).getBoundingClientRect());
+      return { over: document.documentElement.scrollWidth > innerWidth, logo: Math.round(r.width) + 'x' + Math.round(r.height), logoIn: r.left >= 0 && r.right <= innerWidth,
+        buttons: btns.every(b => b.height >= 44 && b.bottom <= innerHeight), page: document.documentElement.scrollHeight, vh: innerHeight };
+    });
+    check(!m.over && m.logoIn && m.buttons && m.page <= m.vh, 'brand: phone width — one screen, no sideways scrolling, full logo, three large buttons above the fold', JSON.stringify(m));
     await page.context().close();
   }
   {
@@ -626,6 +737,8 @@ if (PHASE === 'before') {
   check(anonProf.status >= 400 || (Array.isArray(anonProf.json) && anonProf.json.length === 0), 'forged: visitor reads no profiles', anonProf.text);
   const acceptOther = await rest('POST', '/rpc/respond_to_quotation', { user: s, body: { p_request_id: mine, p_accept: true, p_note: null, p_expected_quotation: 7000 } });
   check(acceptOther.status >= 400 && sql(`select status from public.thesis_requests where id = ${lit(mine)}`) === 'quoted', 'forged: student cannot accept another student\'s quotation', acceptOther.status);
+
+  await layoutChecks(n.email);
 }
 
 const errors = restLog.filter(r => r.status >= 500);

@@ -522,3 +522,32 @@ Problem: the live site opened straight into the student dashboard without a logi
 - Retired `README.txt` (v1.0 package notes) and `tools/brand/build_assets.mjs`; `build_from_reference.py` is the only
   brand generator. Logo files unchanged.
 - Tests: phase2 242/242, browser 22 + 94; all suites pass.
+
+## 2026-12-13 — Approved UI redesign (branch `claude/ocued-ui-redesign`)
+
+Implemented the approved four-screen design on the existing page (same Supabase calls, auth, RLS, roles, IDs and
+data flows; no database change):
+- **Homepage**: one screen with the stacked approved logo (arranged from the approved files by
+  `tools/brand/build_stacked.py`, nothing redrawn), Student Login, Student Registration and Admin Login, five
+  offerings and the trust line. The sign-in card opens as a dialog (close button, Escape, backdrop). The long
+  services/learning/how-it-works sections and the footer were removed from the homepage.
+- **Students**: navy header (reversed logo, bell to Thesis Update, account menu with email, Profile, Telegram,
+  Contact Us, Logout) and top tabs Home, Thesis, Daily Digest, Journals, Quiz, Conferences, Profile; Thesis has
+  sub-tabs Submit Thesis / Thesis Update. Home: welcome card with the student's name and course, Quick Access
+  tiles, Today's Digest, quotation link. The sidebar and the "Submit request" header button are gone for students.
+- **Admins**: navy sidebar (Admin Home, Thesis Requests, Thesis Production submenu with Production Dashboard,
+  Thesis Projects, AI Production Studio, Manual Production, Student Messages, Review & Approval, Knowledge Base;
+  Payments, Daily Quiz, Daily Digest, Conferences, Students), white top bar with bell (unread student messages) and
+  account menu. Command Centre tabs Overview / Requests / Production / Payments / Content; Overview shows Total
+  Requests, In Progress, Completed, Payments, Recent Thesis Requests, Quick Actions and the audit trail.
+- **Thesis Production**: tabs Production Dashboard (Active / In Production / Under Review / Ready for Delivery,
+  Ongoing Projects with progress, Production Tools, modules), Thesis Projects, AI Production, Manual Production,
+  Review & Approval (and Knowledge Base from the sidebar). One workspace; each tab shows the parts it needs.
+- Not implemented from the mockup: the eye photograph (no approved image asset), "Users & Roles" and "Settings"
+  (no such features; the sidebar has Students instead). Student Registration keeps navy text on teal (Option A,
+  contrast) instead of the mockup's white text.
+- Fixed while testing: a supabase-js load failure no longer opens the sign-in dialog (the service banner reports
+  it); production project rows show on one line. Test harness: the Edge Function bundle test runs Deno with
+  `--node-modules-dir=none` (the root `package.json` added for Cloudflare had broken it on `main`).
+- Tests: navigation 136/136, phase2 242/242, assets 51/51, browser 22 + 113 (new real-browser layout and
+  production-tab checks), RLS 155 + 155, production 65, Edge Function 23 + 23; `npm run build` verified.
