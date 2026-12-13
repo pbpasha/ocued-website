@@ -1,0 +1,1 @@
+-- fxb adds nothing outside its own objects.

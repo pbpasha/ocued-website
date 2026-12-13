@@ -551,3 +551,16 @@ data flows; no database change):
   `--node-modules-dir=none` (the root `package.json` added for Cloudflare had broken it on `main`).
 - Tests: navigation 136/136, phase2 242/242, assets 51/51, browser 22 + 113 (new real-browser layout and
   production-tab checks), RLS 155 + 155, production 65, Edge Function 23 + 23; `npm run build` verified.
+
+## 2026-12-13 — Module-aware deploy kit, ORIE Phase 2 step 1 (branch `feature/deploy-module-bundles`, from `main` `c5ddce8`)
+
+Approved: ORIE = migration 006, Thesis AI keeps 005; one deploy bundle per module; manifest-based builder; core
+rollback guard. Nothing deployed; no migration added; the Thesis AI branch is untouched (read only, for a test).
+- `deploy/manifest.txt`: registry (core 001–004; 005 reserved for tai, 006 for orie). `deploy/build_deploy.sh`
+  reads it; refuses unlisted / duplicate / reserved-only / misnamed / future-dated (from 006) migrations and
+  module objects without the module prefix; builds module bundles and generated module rollbacks
+  (`deploy/templates/module_rollback.sql`: never CASCADE, refuses on dependents, data or no YES).
+- Core files `00`, `01`, `02`, `03` byte-for-byte unchanged; `99_rollback.sql` gained only the module guard block
+  (refuses while any module is installed, before any change).
+- `tests/rls/run_rls_tests.sh` applies migrations in manifest order and checks every generated file.
+- New `tests/deploy/run_deploy_kit_tests.sh` (fixture modules, all orders, all rollback scenarios): 79/79.

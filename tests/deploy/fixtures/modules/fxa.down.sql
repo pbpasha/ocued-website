@@ -1,0 +1,1 @@
+-- fxa adds nothing outside its own objects.

@@ -1,6 +1,6 @@
 # OcuEd — Database migrations
 
-Migrations live in `supabase/migrations/` and must be applied **in filename order**. None has been applied to the
+Migrations live in `supabase/migrations/` and are applied **in number order** (see the registry below). None has been applied to the
 live project from this branch. **Use the deploy files** (`deploy/`), which apply all four in one transaction;
 step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 
@@ -25,6 +25,39 @@ step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 `tests/rls/run_rls_tests.sh --deploy-file` tests exactly these files on a live-like PostgreSQL with existing data:
 it fails if `02_ocued_deploy.sql` is out of date, if the preflight shows STOP, if existing rows change, if the
 rollback does not restore the catalogue exactly (164 items), if a rollback refusal does not hold, or if verify shows FAIL.
+
+## Migration registry and module bundles (`deploy/manifest.txt`)
+
+Since 2026-12-13 the deploy kit is module-aware. `deploy/manifest.txt` is the registry of migration numbers and
+deploy bundles; `deploy/build_deploy.sh` reads it instead of taking every file in `supabase/migrations/`.
+
+| Number | Owner | State |
+|---|---|---|
+| 001–004 | core | in `deploy/02_ocued_deploy.sql` (unchanged, byte-for-byte) |
+| 005 | Thesis AI Generator (`feature/thesis-ai-generator`) | reserved |
+| 006 | ORIE Conference Intelligence (`feature/orie-conference-intelligence`) | reserved |
+
+Rules (enforced by the builder; `tests/deploy/run_deploy_kit_tests.sh`):
+
+- Claim a number by adding a `reserved` line to the manifest **before** writing the migration; replace it with a
+  `bundle` line when the migration is added. A file whose number is only reserved, or not in the manifest, is refused.
+- File name `YYYYMMDD_NNN_name.sql` with the **actual creation date**. From 006 on a future date is refused.
+  Migrations are applied in number order (the manifest), not file-name order, so a later number may carry an
+  earlier date than 004/005 (which were dated ahead).
+- Every module has a prefix (`tai_`, `orie_`) and owns exactly the objects whose names start with it; the builder
+  refuses a module migration that creates a table, view, function, type, sequence or trigger without it.
+- Each module bundle gets generated files: `NN_<module>_deploy.sql` (one transaction) and a rollback generated
+  from `deploy/templates/module_rollback.sql` + `deploy/modules/<module>.down.sql` (the module's changes to
+  objects it does not own, such as columns added to `conferences`). The preflight is hand-written.
+- Run `deploy/build_deploy.sh` after any change; `--check` fails if a generated file is stale, `--list` prints
+  the application order.
+
+**Rollback order:** modules first, newest first, then the core. A module rollback refuses (and changes nothing) if
+a module that requires it is installed, if anything outside the module depends on one of its objects, if a module
+table holds rows, or without the typed YES; it never uses CASCADE. `deploy/99_rollback.sql` has one added block
+(the *module guard*, before any change): it refuses while any module is installed, detected as a public function
+absent from the snapshot that the core does not own, or any object that depends on a table or function the core
+rollback drops. Before the guard, the core rollback stopped half-way on Thesis AI 005 with a dependency error.
 
 ## Review against the live schema (2026-12-12)
 

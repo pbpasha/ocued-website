@@ -1,0 +1,27 @@
+# OcuEd migration registry and deploy bundles (read by deploy/build_deploy.sh).
+#
+# Every file in supabase/migrations/ must be listed in exactly one bundle; the builder refuses
+# otherwise. Numbers are claimed here, in the order they are claimed (not merged): reserve a number
+# on its own line before writing the migration, so two branches can never take the same number.
+#
+# Migration file names: YYYYMMDD_NNN_name.sql, where YYYYMMDD is the ACTUAL creation date (never a
+# future date; enforced from 006 on) and NNN is the number claimed here. Order of application is the
+# order of NNN, not of the date.
+#
+# Lines (whitespace-separated, '-' = none):
+#   bundle    NAME  PREFIX  OUTPUT  PREFLIGHT  ROLLBACK  REQUIRES  NNN [NNN ...]
+#   reserved  NNN   NAME    note...
+#
+# * core is first and is the existing 001-004 deploy kit (02 generated; 00, 01, 03, 99 hand-written).
+# * A module bundle owns every object whose name starts with PREFIX. OUTPUT and ROLLBACK are generated
+#   (ROLLBACK from deploy/templates/module_rollback.sql + deploy/modules/NAME.down.sql); PREFLIGHT is
+#   hand-written. REQUIRES lists bundles that must be deployed first (comma-separated).
+# * Roll back in reverse order: modules (newest first), then the core. 99_rollback.sql refuses while
+#   any module is installed.
+# Keep a blank line between entries so that branches adding different entries do not conflict.
+
+bundle    core  -  02_ocued_deploy.sql  01_preflight_check.sql  99_rollback.sql  -  001 002 003 004
+
+reserved  005  tai   Thesis AI Generator (branch feature/thesis-ai-generator)
+
+reserved  006  orie  ORIE Conference Intelligence (branch feature/orie-conference-intelligence)

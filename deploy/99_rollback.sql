@@ -38,6 +38,62 @@ begin
     raise exception 'OcuEd rollback: no snapshot in schema ocued_backup. Nothing was changed. Restore from a backup instead (docs/INDEPENDENT_SETUP.md).';
   end if;
 
+  -- >>> module guard (deploy/manifest.txt): refuse while any OcuEd module is installed >>>
+  -- Modules (Thesis AI, ORIE, ...) depend on the core and must be rolled back first, newest first,
+  -- with their own deploy/9x_<module>_rollback.sql. A module is detected as either
+  --   * a public function absent from the snapshot that this rollback does not own
+  --     (it owns only ocued_*, prod_* and respond_to_quotation), or
+  --   * any object outside the core that depends on a table or function this rollback drops
+  --     (foreign key, view, trigger, policy, column default, index, relation).
+  -- Checked before anything is changed; the list is kept in a transaction-local setting.
+  perform set_config('ocued.rollback_modules', coalesce((
+    with core_rel as (
+      select c.oid from pg_class c
+       where c.relnamespace = 'public'::regnamespace and c.relname = any (v_new_tables || array['ocued_audit_log'])),
+    core_fn as (
+      select p.oid from pg_proc p
+       where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+         and (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname = 'respond_to_quotation')
+         and p.oid::regprocedure::text not in (select signature from ocued_backup.functions)),
+    core_obj(classid, oid) as (
+      select 'pg_class'::regclass, oid from core_rel
+      union all select 'pg_type'::regclass, c.reltype from pg_class c where c.oid in (select oid from core_rel)
+      union all select 'pg_proc'::regclass, oid from core_fn),
+    items(item) as (
+      select 'function ' || p.oid::regprocedure::text from pg_proc p
+       where p.pronamespace = 'public'::regnamespace and p.prokind in ('f', 'p')
+         and not (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname = 'respond_to_quotation')
+         and p.oid::regprocedure::text not in (select signature from ocued_backup.functions)
+      union all
+      select case d.classid
+        when 'pg_constraint'::regclass then (select 'constraint ' || con.conname || ' on ' || con.conrelid::regclass::text
+            from pg_constraint con where con.oid = d.objid and con.conrelid <> 0
+              and con.conrelid not in (select oid from core_rel) and con.conname not like 'ocued\_%')
+        when 'pg_rewrite'::regclass then (select 'view ' || rw.ev_class::regclass::text
+            from pg_rewrite rw where rw.oid = d.objid and rw.ev_class not in (select oid from core_rel))
+        when 'pg_trigger'::regclass then (select 'trigger ' || tg.tgname || ' on ' || tg.tgrelid::regclass::text
+            from pg_trigger tg where tg.oid = d.objid and tg.tgname not like 'ocued\_%'
+              and tg.tgrelid not in (select oid from core_rel))
+        when 'pg_policy'::regclass then (select 'policy "' || pol.polname || '" on ' || pol.polrelid::regclass::text
+            from pg_policy pol where pol.oid = d.objid and pol.polrelid not in (select oid from core_rel)
+              and pol.polname not like 'ocued %')
+        when 'pg_attrdef'::regclass then (select 'column default on ' || ad.adrelid::regclass::text
+            from pg_attrdef ad where ad.oid = d.objid and ad.adrelid not in (select oid from core_rel))
+        when 'pg_class'::regclass then (select 'relation ' || c.oid::regclass::text
+            from pg_class c where c.oid = d.objid and c.relkind in ('r', 'p', 'v', 'm', 'f', 'i')
+              and c.oid not in (select oid from core_rel)
+              and not (c.relkind = 'i' and exists (select 1 from pg_index x where x.indexrelid = c.oid
+                                                    and x.indrelid in (select oid from core_rel))))
+      end
+      from pg_depend d join core_obj o on d.refclassid = o.classid and d.refobjid = o.oid
+      where d.deptype in ('n', 'a'))
+    select left(string_agg(distinct item, ', '), 800) from items where item is not null), ''), true);
+  if current_setting('ocued.rollback_modules', true) <> '' then
+    raise exception 'OcuEd rollback: an OcuEd module is still installed (%). Roll back the modules first, newest first (deploy/9x_<module>_rollback.sql), then run this file again. Nothing was changed.',
+      current_setting('ocued.rollback_modules', true);
+  end if;
+  -- <<< module guard <<<
+
   -- 1. Refuse if a new OcuEd table holds data.
   foreach t in array v_new_tables loop
     if to_regclass('public.' || t) is not null then

@@ -1,0 +1,9 @@
+
+# ---- test fixture modules (appended by tests/deploy/run_deploy_kit_tests.sh) ----
+bundle  fxa  fxa_  91_fxa_deploy.sql  71_fxa_preflight.sql  81_fxa_rollback.sql  -    901
+
+bundle  fxb  fxb_  92_fxb_deploy.sql  72_fxb_preflight.sql  82_fxb_rollback.sql  fxa  902
+
+bundle  fxc  fxc_  93_fxc_deploy.sql  73_fxc_preflight.sql  83_fxc_rollback.sql  -    903
+
+bundle  fxd  fxd_  94_fxd_deploy.sql  74_fxd_preflight.sql  84_fxd_rollback.sql  -    904
