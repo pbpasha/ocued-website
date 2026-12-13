@@ -13,6 +13,7 @@ run tests/rls/run_rls_tests.sh --thesis-ai-deploy
 run node tests/assets/assets.test.mjs
 run node tests/phase2/phase2.test.js
 run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html draft'
+run node tests/thesis-ai/thesis_ai.test.js
 run node tests/production/production_core.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs

@@ -11,8 +11,8 @@ const SRC = fs.readFileSync(file, 'utf8');
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
-// The seven admin pages (unchanged).
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-payments', 'admin-conferences'];
+// The seven original admin pages, plus the Thesis AI Generator (Phase 1 Step 3).
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-payments', 'admin-conferences', 'admin-thesis-ai'];
 // Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Admin Home'],
@@ -24,6 +24,7 @@ const ADMIN_NAV = [
   ['admin-thesis', '', 'Student Messages'],
   ['admin-production', 'review', 'Review & Approval'],
   ['admin-production', 'refs', 'Knowledge Base'],
+  ['admin-thesis-ai', '', 'Thesis AI Generator'],
   ['admin-payments', '', 'Payments'],
   ['admin-quiz', '', 'Daily Quiz'],
   ['admin-digest', '', 'Daily Digest'],
@@ -151,6 +152,11 @@ async function load(role, hash = '') {
     check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
     check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 7);
+    const tai = p.d.querySelector('#adminNav a[data-page="admin-thesis-ai"]');
+    check('Thesis AI Generator is a top-level link right after the Thesis Production submenu', !!tai && tai.parentElement.id === 'adminNav'
+      && tai.previousElementSibling === p.d.getElementById('prodNavGroup') && !tai.closest('#prodNavChildren'));
+    check('Thesis Production submenu links unchanged', JSON.stringify([...p.d.querySelectorAll('#prodNavChildren a')].map(a => a.querySelector('.nav-text').textContent))
+      === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Knowledge Base']));
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);

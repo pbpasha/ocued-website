@@ -19,7 +19,7 @@ const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
 const SITE = 'https://ocued.test';
 // Static files of the site (logos, icons, manifest) are served from the repository root.
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.js': 'application/javascript' };
 const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
 const USERS_FILE = `${WORK}/auth_users.json`;
 const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};
@@ -432,6 +432,9 @@ async function adminDecisionChecks(studentEmail) {
   const card = (topic) => page.locator('article.admin-request', { hasText: topic });
   async function decide(action, topic, expect, answer) {
     page.promptAnswer = answer;
+    // Clear the previous decision's message first: a request already in the target status (clarify on a
+    // request under review) would otherwise let the wait below read the old text before this save ran.
+    await page.evaluate(() => { document.getElementById('adminSaveStatus').textContent = ''; });
     await card(topic).locator(`[data-req-action="${action}"]`).click();
     for (let i = 0; i < 75 && status(topic) !== expect; i++) await page.waitForTimeout(200);
     const t = await waitText(page, '#adminSaveStatus', ['Saving']);

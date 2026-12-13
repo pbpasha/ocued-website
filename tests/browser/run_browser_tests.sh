@@ -6,6 +6,7 @@
 #   2. old live page (git commit 4b577a3) and the new page, BEFORE the deploy
 #   3. deploy/02_ocued_deploy.sql applied
 #   4. old live page and the new page AFTER the deploy, plus forged HTTP requests
+#   5. deploy/thesis_ai/05_deploy.sql applied, then the Thesis AI Generator page (thesis_ai_browser.mjs)
 #
 # Only Supabase Auth is simulated (a small in-process stub that signs real HS256 JWTs which
 # PostgREST verifies). Database permissions, RLS, triggers and functions are all real.
@@ -100,3 +101,9 @@ stop_pgrst
 echo "  deploy/02_ocued_deploy.sql applied"
 start_pgrst
 node "$HERE/browser_compat.mjs" after
+stop_pgrst
+# Thesis AI Generator (migration 005) on top of the deployed database, then its page tests.
+"${PSQL[@]}" -f "$WORK/sql/deploy/thesis_ai/05_deploy.sql" >/dev/null
+echo "  deploy/thesis_ai/05_deploy.sql applied"
+start_pgrst
+node "$HERE/thesis_ai_browser.mjs"

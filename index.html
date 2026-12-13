@@ -311,6 +311,26 @@ body.role-admin .main{margin-left:248px}
 #admin-production[data-prod-tab=ai] .prod-grid2,#admin-production[data-prod-tab=manual] .prod-grid2{grid-template-columns:1fr}
 #admin-production .prod-list,#prodWorkspace>.panel{margin-top:14px}
 .prod-modules{margin-top:16px}
+/* Thesis AI Generator (admin-only): each tab shows its own panel; the module is assets/js/thesis-ai.js */
+#admin-thesis-ai .tai-panel{display:none}
+#admin-thesis-ai[data-tai-tab=theses] [data-tai-panel=theses],#admin-thesis-ai[data-tai-tab=structure] [data-tai-panel=structure],
+#admin-thesis-ai[data-tai-tab=editor] [data-tai-panel=editor],#admin-thesis-ai[data-tai-tab=review] [data-tai-panel=review],
+#admin-thesis-ai[data-tai-tab=library] [data-tai-panel=library],#admin-thesis-ai[data-tai-tab=templates] [data-tai-panel=templates]{display:block}
+.tai-grid{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:14px;align-items:start}
+.tai-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.tai-cat{border:1px solid var(--line);border-radius:11px;padding:13px;background:#fff}
+.tai-cat h4{margin:0 0 4px;font-size:14px;color:var(--navy)}
+.tai-uni{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px 12px;margin-bottom:8px;cursor:pointer;color:var(--ink)}
+.tai-uni.active{border-color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+.tai-ro{background:#fff8e8;border:1px solid #f0dfb6;color:#735d2d;border-radius:9px;padding:10px 12px;margin:10px 0;font-size:13px}
+.tai-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}
+.tai-item.archived{opacity:.6;background:#f7f9fa}
+.tai-item .tai-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tai-sections{margin-left:18px}
+.tai-content{white-space:pre-wrap;word-break:break-word;background:#fbfdfe;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:13px;max-height:360px;overflow:auto}
+.tai-steps{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--muted)}
+#admin-thesis-ai textarea.tai-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:200px}
+@media(max-width:850px){.tai-grid{grid-template-columns:1fr}}
 .item.prod-project{display:flex}
 .item.prod-project>div:first-child{flex:1 1 260px;min-width:0}
 .progress-cell{display:flex;align-items:center;gap:8px;min-width:130px}
@@ -465,6 +485,7 @@ body.role-admin .main{margin-left:248px}
         <a href="#admin-production" data-page="admin-production" data-prod-tab="refs"><span class="nav-text">Knowledge Base</span></a>
       </div>
     </div>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai"><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg><span class="nav-text">Thesis AI Generator</span></a>
     <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
     <a href="#admin-quiz" data-page="admin-quiz"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span class="nav-text">Daily Quiz</span></a>
     <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Daily Digest</span></a>
@@ -731,6 +752,28 @@ body.role-admin .main{margin-left:248px}
     <div id="prodProjects" class="item-list"></div>
   </div>
   <div id="prodWorkspace"></div>
+</section>
+
+<section class="page" id="admin-thesis-ai" data-tai-tab="theses">
+  <div class="page-head">
+    <div><h2>Thesis AI Generator</h2><p>Administrator-controlled thesis writing: structure, section versions and review. Admin-only: nothing here is shown to students. No text is generated automatically.</p></div>
+  </div>
+  <nav class="tabbar" aria-label="Thesis AI Generator sections">
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="theses">Theses</a>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="structure">Structure</a>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="editor">Section Editor</a>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="review">Review &amp; Approval</a>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="library">University Guidelines &amp; Resources</a>
+    <a href="#admin-thesis-ai" data-page="admin-thesis-ai" data-tai-tab="templates">Templates</a>
+  </nav>
+  <div id="taiNotice" class="status-msg" role="status"></div>
+  <div id="taiThesisBar"></div>
+  <div class="tai-panel" data-tai-panel="theses" id="taiTheses"><div class="empty">Loading…</div></div>
+  <div class="tai-panel" data-tai-panel="structure" id="taiStructure"></div>
+  <div class="tai-panel" data-tai-panel="editor" id="taiEditor"></div>
+  <div class="tai-panel" data-tai-panel="review" id="taiReview"></div>
+  <div class="tai-panel" data-tai-panel="library" id="taiLibrary"></div>
+  <div class="tai-panel" data-tai-panel="templates" id="taiTemplates"></div>
 </section>
 
 <section class="page" id="admin-payments">
@@ -1058,12 +1101,13 @@ const labels = {
   'admin-digest':'Administration / Daily Digest',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
+  'admin-thesis-ai':'Administration / Thesis AI Generator',
   'admin-payments':'Administration / Payments',
   'admin-conferences':'Administration / Update Conferences'
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-payments', 'admin-conferences'];
+  'admin-production', 'admin-payments', 'admin-conferences', 'admin-thesis-ai'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -1096,11 +1140,14 @@ function showPage(id) {
 // changes what is shown without reloading; showPage() still guards every page change.
 const ADMIN_TABS = ['overview', 'requests', 'students', 'content'];
 const PROD_TABS = ['dashboard', 'projects', 'ai', 'manual', 'review', 'refs'];
+const TAI_TABS = ['theses', 'structure', 'editor', 'review', 'library', 'templates'];
 let adminTab = 'overview';
 let prodTab = 'dashboard';
+let taiTab = 'theses';
 function applyTabs() {
   byId('admin').dataset.tab = adminTab;
   byId('admin-production').dataset.prodTab = prodTab;
+  byId('admin-thesis-ai').dataset.taiTab = taiTab;
 }
 const NAV_LINKS = '.menu [data-page], .student-tabs [data-page], .subtabs [data-page], .tabbar [data-page]';
 function syncNav(id = document.querySelector('.page.active')?.id) {
@@ -1108,6 +1155,7 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     let on = a.dataset.page === id || (a.dataset.also || '').split(' ').includes(id);
     if (on && a.dataset.adminTab) on = a.dataset.adminTab === adminTab;
     if (on && a.dataset.prodTab) on = a.dataset.prodTab === prodTab;
+    if (on && a.dataset.taiTab && a.closest('.tabbar')) on = a.dataset.taiTab === taiTab;
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -1128,16 +1176,21 @@ document.addEventListener('click', e => {
   const id = a.dataset.page;
   if (!id) return;
   e.preventDefault();
+  // The Thesis AI tabs switch only from the page's own tab bar; its sidebar link opens it as it was left.
+  const taiTabLink = TAI_TABS.includes(a.dataset.taiTab) && !!a.closest('#admin-thesis-ai');
   const tabChanged = (ADMIN_TABS.includes(a.dataset.adminTab) && a.dataset.adminTab !== adminTab)
-    || (PROD_TABS.includes(a.dataset.prodTab) && a.dataset.prodTab !== prodTab);
+    || (PROD_TABS.includes(a.dataset.prodTab) && a.dataset.prodTab !== prodTab)
+    || (taiTabLink && a.dataset.taiTab !== taiTab);
   if (ADMIN_TABS.includes(a.dataset.adminTab)) adminTab = a.dataset.adminTab;
   if (PROD_TABS.includes(a.dataset.prodTab)) prodTab = a.dataset.prodTab;
+  if (taiTabLink) taiTab = a.dataset.taiTab;
   applyTabs();
   // A different tab of the open page: just show it. The same item again: reload it, as before.
   const tabOnly = tabChanged && document.querySelector('.page.active')?.id === id
     && appShell.classList.contains('entered') && currentUser && isOcuEdAdmin;
   if (tabOnly) {
     syncNav(id);
+    if (id === 'admin-thesis-ai' && window.ThesisAI) window.ThesisAI.tabShown(taiTab);
     closeUserMenu();
     setSidebarOpen(false);
     window.scrollTo(0, 0);
@@ -1685,12 +1738,27 @@ function onPageShown(id) {
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-production') return run(loadProduction);
+  if (id === 'admin-thesis-ai') return run(() => window.ThesisAI ? window.ThesisAI.load() : taiAwaitModule());
   const table = Object.keys(CM).find(k => CM[k].page === id);
   if (table) return run(() => cmLoad(table));
 }
 
 // Clears every piece of personal or admin data left in the page, so the next person
 // using a shared device sees nothing from the previous session.
+// The Thesis AI Generator lives in assets/js/thesis-ai.js. A saved session can open the page before that
+// file has arrived: wait for the page to finish loading, then load it (or say the file did not load).
+function taiAwaitModule() {
+  if (document.readyState === 'complete') return taiModuleMissing();
+  window.addEventListener('load', () => {
+    if (document.querySelector('.page.active')?.id !== 'admin-thesis-ai' || !currentUser || !isOcuEdAdmin) return;
+    if (window.ThesisAI) window.ThesisAI.load(); else taiModuleMissing();
+  }, { once: true });
+}
+function taiModuleMissing() {
+  setStatus(byId('taiNotice'), 'error', 'The Thesis AI Generator module (assets/js/thesis-ai.js) did not load. Refresh the page.');
+  const t = byId('taiTheses'); if (t) t.innerHTML = '';
+}
+
 function resetSessionData() {
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
@@ -1717,6 +1785,7 @@ function resetSessionData() {
   { const n = byId('prodNotice'); if (n) setStatus(n, null); const sel = byId('prodStartRequest'); if (sel) sel.innerHTML = '<option value="">Select an accepted request</option>'; }
   const ws = byId('atWorkspace'); if (ws) ws.style.display = 'none';
   if (typeof CM === 'object') for (const t of Object.keys(CM)) { CM[t].rows = []; const l = cmList(t); if (l) l.innerHTML = ''; }
+  if (window.ThesisAI) window.ThesisAI.reset();
 }
 
 // Shared sign-out UI: used by the Logout button and when the session ends elsewhere
@@ -1728,6 +1797,7 @@ function showSignedOut(message, isError = false) {
   pendingPage = 'home';
   adminTab = 'overview';
   prodTab = 'dashboard';
+  taiTab = 'theses';
   applyTabs();
   closeUserMenu();
   setProdNavOpen(false);
@@ -2996,4 +3066,5 @@ if (AUTH_REDIRECT.error) {
   document.documentElement.dataset.authReady = '1';
 });
 </script>
+<script src="assets/js/thesis-ai.js"></script>
 </body></html>
