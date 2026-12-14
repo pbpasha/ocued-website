@@ -6,8 +6,7 @@
 > `docs/orie/ARCHITECTURE.md` section 4 (notably: no columns are added to `public.conferences`). The text below is the
 > original Phase 1 design, kept for review history.
 
-**Status:** design only. Nothing has been deployed, no migration has been added to `supabase/migrations/`, and
-no scanning code exists. **Branch:** `feature/orie-conference-intelligence` · **Date:** 2026-12-13
+**Status:** implementation in progress on `feature/orie-engine`. Migration 008, the admin-only scanner, evidence-backed discovery workflow, curated disabled source candidates, and admin review UI are implemented in the branch. Nothing has been deployed to Supabase or production. **Date:** 2026-12-14
 
 ORIE (OcuEd Ophthalmology Research Intelligence Engine) Conference Intelligence finds ophthalmology conferences
 on official society websites, extracts their facts with evidence, checks them, and puts them in front of an
@@ -68,6 +67,20 @@ change detection; no browser test of the admin conferences tab.
 **Decision:** keep `public.conferences` as the **single published calendar** (manual entries stay there and work
 exactly as today). ORIE keeps its own workflow tables and publishes into `public.conferences` through one
 admin-only function. No second public table, no second student page.
+
+## 2.1 Curated source registry (migration 008)
+
+The migration seeds five **candidate** sources: AIOS Meetings Calendar, Karnataka Ophthalmic Society Conferences, AAO Meetings, APAO Meeting Calendar, and PAAO Events Calendar. Their official pages were identified from the organisations' own websites:
+
+- AIOS: https://aios.org/aios-events1.php
+- Karnataka Ophthalmic Society: https://kosonline.org/conferences/
+- AAO: https://www.aao.org/meetings
+- APAO: https://apaophth.org/congress/calendar/
+- PAAO: https://paao.org/events-calendar/
+
+All five records are deliberately created **disabled**, without official attestation and without robots.txt or terms-of-use approval. These are candidate sources, not a claim that automated access is permitted. An administrator must independently verify the canonical domain, robots policy, terms, and extraction suitability; changing a source URL clears its trust attestations. Sources are never enabled by the seed migration.
+
+The first registry focuses on India (AIOS and KOS) and adds major international calendars (AAO, APAO and PAAO). Additional subspecialty and regional societies can be onboarded after the same review.
 
 ## 3. Architecture
 
