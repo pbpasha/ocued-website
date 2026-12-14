@@ -16,15 +16,15 @@ create table if not exists public.production_visual_assets (
   title text not null check (char_length(trim(title)) between 3 and 240),
   asset_type text not null check (asset_type in
     ('original_illustration','clinical_image','anatomical_diagram','flowchart','graph','table_figure','external_reference')),
-  asset_url text not null check (asset_url ~* '^https://\\S+$'),
+  asset_url text not null check (asset_url like 'https://%'),
   caption text not null default '' check (char_length(caption) <= 3000),
   alt_text text not null default '' check (char_length(alt_text) <= 1000),
   source_title text not null default '' check (char_length(source_title) <= 500),
-  source_url text check (source_url is null or source_url ~* '^https://\\S+$'),
+  source_url text check (source_url is null or source_url like 'https://%'),
   attribution text not null default '' check (char_length(attribution) <= 1500),
   usage_rights text not null check (usage_rights in
     ('created_by_ocued','public_domain','cc_by','cc_by_sa','permission_obtained','educational_use_only','unknown')),
-  rights_evidence_url text check (rights_evidence_url is null or rights_evidence_url ~* '^https://\\S+$'),
+  rights_evidence_url text check (rights_evidence_url is null or rights_evidence_url like 'https://%'),
   status text not null default 'draft' check (status in ('draft','approved','archived')),
   placement_note text not null default '' check (char_length(placement_note) <= 1000),
   created_by uuid default auth.uid(),
