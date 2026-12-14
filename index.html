@@ -1064,6 +1064,7 @@ body.role-admin .main{margin-left:248px}
 <script src="assets/js/orie.js"></script>
 <script src="assets/js/sample-size.js"></script>
 <script src="assets/js/data-management.js"></script>
+<script src="assets/js/statistics.js"></script>
 
 <script>
 const SUPABASE_URL = "https://wkmzwmhwmbzmztktnuhq.supabase.co";
@@ -2508,6 +2509,107 @@ function renderSavedSampleSize(result) {
     '</div><div class="meta">Formula: ' + esc(result.formula || 'Not recorded') + '</div></div>';
 }
 
+function renderStatAnalysisForm(dataset) {
+  const dictionary = Array.isArray(dataset.data_dictionary) ? dataset.data_dictionary : [];
+  const numeric = dictionary.filter(v => (v.analysis_type || v.inferred_type) === 'numeric');
+  const categorical = dictionary.filter(v => (v.analysis_type || v.inferred_type) === 'categorical');
+  const optionList = (items, placeholder) => '<option value="">'+placeholder+'</option>' + items.map(v => '<option value="'+esc(v.name)+'">'+esc(v.label || v.name)+' ('+esc(v.name)+')</option>').join('');
+  const history = Array.isArray((dataset.validation_report || {}).inferential_analyses) ? dataset.validation_report.inferential_analyses : [];
+  const historyHtml = history.length ? history.slice().reverse().map(a =>
+    '<div class="item"><strong>'+esc(a.method_label || a.method)+'</strong><div class="muted">'+esc(a.variable_a || '')+(a.variable_b ? ' · '+esc(a.variable_b) : '')+(a.group_variable ? ' · Grouped by '+esc(a.group_variable) : '')+' · n='+Number(a.n || 0)+'</div>'+
+    '<div class="meta">'+(a.p_value_two_sided == null ? '' : 'Two-sided p='+Number(a.p_value_two_sided).toPrecision(4)+' · ')+'95% CI '+(a.ci_lower == null ? '—' : Number(a.ci_lower).toFixed(3)+' to '+Number(a.ci_upper).toFixed(3))+'</div></div>'
+  ).join('') : '<div class="empty">No inferential analyses saved for this dataset.</div>';
+  return '<details style="margin-top:10px"><summary>Preliminary inferential analysis</summary>'+
+    '<p class="hint">Admin-only exploratory analysis. Select a test based on the approved study design and assumptions; this tool does not select a test automatically. Raw rows are processed in-browser and are not saved in analysis metadata.</p>'+
+    '<form data-stat-analysis="'+esc(dataset.id)+'" class="form-grid" novalidate>'+
+    '<div class="field full"><label>Statistical method</label><select name="method"><option value="welch">Welch independent-samples t-test (two groups)</option><option value="paired">Paired-samples t-test (matched rows)</option><option value="pearson">Pearson correlation</option></select></div>'+
+    '<div class="field"><label>Numeric variable A / outcome</label><select name="variable_a">'+optionList(numeric,'Choose numeric variable')+'</select></div>'+
+    '<div class="field"><label>Numeric variable B / paired measure</label><select name="variable_b">'+optionList(numeric,'Choose second numeric variable')+'</select></div>'+
+    '<div class="field full"><label>Group variable (Welch test only; exactly two groups)</label><select name="group_variable">'+optionList(categorical,'Choose categorical group')+'</select></div>'+
+    '<div class="field"><label>Confidence interval</label><select name="confidence"><option value="95">95%</option><option value="90">90%</option><option value="99">99%</option></select></div>'+
+    '<div class="field full"><button class="btn small" type="submit">Run selected analysis</button><span class="hint" data-stat-status role="status"></span></div></form>'+
+    '<div data-stat-result></div><h4>Saved aggregate analyses</h4>'+historyHtml+'</details>';
+}
+
+async function runProductionDatasetAnalysis(form) {
+  if (!isOcuEdAdmin || !currentUser) throw new Error('Administrator access is required.');
+  const datasetId = form.dataset.statAnalysis;
+  const dataset = prodState.datasets.find(x => x.id === datasetId);
+  if (!dataset || !prodState.projectId || dataset.project_id !== prodState.projectId) throw new Error('Dataset is not part of the open administrator project.');
+  const method = form.elements.method.value;
+  const variableA = form.elements.variable_a.value, variableB = form.elements.variable_b.value;
+  const groupVariable = form.elements.group_variable.value;
+  const dictionary = dataset.data_dictionary || [];
+  const typeOf = name => (dictionary.find(v => v.name === name) || {}).analysis_type;
+  if (!variableA || typeOf(variableA) !== 'numeric') throw new Error('Choose a numeric variable A.');
+  if (method !== 'welch' && (!variableB || variableB === variableA || typeOf(variableB) !== 'numeric')) throw new Error('Choose a different numeric variable B.');
+  if (method === 'welch' && (!groupVariable || typeOf(groupVariable) !== 'categorical')) throw new Error('Choose a categorical grouping variable.');
+  const status = form.querySelector('[data-stat-status]');
+  if (status) status.textContent = 'Loading the private CSV into this browser for analysis…';
+  const signed = await client.storage.from('production-data').createSignedUrl(dataset.storage_path, 60);
+  if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('Could not access the private dataset.');
+  const response = await fetch(signed.data.signedUrl);
+  if (!response.ok) throw new Error('Private dataset download failed (HTTP '+response.status+').');
+  const parsed = window.OcuDataManagement.parseCsv(await response.text());
+  const indexA = parsed.headers.indexOf(variableA), indexB = variableB ? parsed.headers.indexOf(variableB) : -1;
+  const indexGroup = groupVariable ? parsed.headers.indexOf(groupVariable) : -1;
+  if (indexA < 0 || (variableB && indexB < 0) || (groupVariable && indexGroup < 0)) throw new Error('Selected variables do not match the uploaded CSV headers. Check the data dictionary.');
+  const numeric = value => String(value == null ? '' : value).trim() === '' ? NaN : Number(value);
+  let result, completeRows = 0;
+  const confidence = Number(form.elements.confidence.value);
+  if (method === 'welch') {
+    const labels = [...new Set(parsed.data.map(row => String(row[indexGroup] || '').trim()).filter(Boolean))];
+    if (labels.length !== 2) throw new Error('Welch test requires exactly two non-empty groups in the selected grouping variable; found '+labels.length+'.');
+    const a = [], b = [];
+    parsed.data.forEach(row => {
+      const y = numeric(row[indexA]), g = String(row[indexGroup] || '').trim();
+      if (Number.isFinite(y) && labels.includes(g)) (g === labels[0] ? a : b).push(y);
+    });
+    completeRows = a.length + b.length;
+    result = window.OcuStatistics.welchTTest(a, b, confidence);
+    result.group_a_label = labels[0]; result.group_b_label = labels[1];
+    result.group_variable = groupVariable;
+  } else {
+    const a = [], b = [];
+    parsed.data.forEach(row => {
+      const x = numeric(row[indexA]), y = numeric(row[indexB]);
+      if (Number.isFinite(x) && Number.isFinite(y)) { a.push(x); b.push(y); }
+    });
+    completeRows = a.length;
+    result = method === 'paired' ? window.OcuStatistics.pairedTTest(a, b, confidence) : window.OcuStatistics.pearsonCorrelation(a, b, confidence);
+  }
+  result.variable_a = variableA; result.variable_b = variableB || null;
+  result.method_key = method; result.method_label = result.method;
+  result.rows_excluded = parsed.data.length - completeRows;
+  result.confidence_level = confidence;
+  result.data_source_sha256 = dataset.sha256;
+  result.n = completeRows;
+  result.saved_at = new Date().toISOString();
+  const report = { ...(dataset.validation_report || {}) };
+  const analyses = Array.isArray(report.inferential_analyses) ? report.inferential_analyses.slice() : [];
+  analyses.push(result);
+  report.inferential_analyses = analyses.slice(-25);
+  const { error } = await client.from('production_datasets').update({ validation_report: report, updated_at: new Date().toISOString() }).eq('id', datasetId);
+  if (error) throw error;
+  dataset.validation_report = report;
+  const resultEl = form.querySelector('[data-stat-result]');
+  if (resultEl) resultEl.innerHTML = renderStatAnalysisResult(result);
+  if (status) status.textContent = 'Analysis complete. Aggregate result saved; no raw observations were stored.';
+  const list = byId('prodDatasetList');
+  if (list) list.innerHTML = renderProductionDatasetList(prodState.datasets);
+}
+
+function renderStatAnalysisResult(r) {
+  const number = v => v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(4);
+  const estimate = r.mean_difference_a_minus_b ?? r.mean_difference_before_minus_after ?? r.correlation_r;
+  const estimateLabel = r.correlation_r != null ? 'Pearson r' : 'Effect estimate';
+  return '<div class="notice"><strong>'+esc(r.method_label)+'</strong><p>n = '+Number(r.n)+' · Excluded rows = '+Number(r.rows_excluded || 0)+'</p>'+
+    '<p>'+estimateLabel+': '+number(estimate)+' · '+(r.statistic_t == null ? '' : 't = '+number(r.statistic_t)+' · ')+'df = '+number(r.degrees_of_freedom)+'</p>'+
+    '<p>Two-sided p-value: '+number(r.p_value_two_sided)+' · '+Number(r.confidence_level)+'% CI: '+number(r.ci_lower)+' to '+number(r.ci_upper)+'</p>'+
+    (r.group_a_label ? '<p>Groups: '+esc(r.group_a_label)+' (n='+r.group_a_n+') vs '+esc(r.group_b_label)+' (n='+r.group_b_n+')</p>' : '')+
+    '<p class="hint">'+(r.warnings || []).map(esc).join(' ')+'</p></div>';
+}
+
 function renderProductionDatasetList(rows) {
   if (!rows || !rows.length) return '<div class="empty">No de-identified CSV datasets have been uploaded for this project.</div>';
   return rows.map(d => {
@@ -2537,7 +2639,7 @@ function renderProductionDatasetList(rows) {
       '<details style="margin-top:8px"><summary>Preliminary numeric descriptive summaries (' + numericSummary.length + ' variables)</summary>' +
       (numericSummary.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>n</th><th>Mean</th><th>SD</th><th>Median</th><th>Q1–Q3</th><th>Min–Max</th><th>IQR flags</th></tr></thead><tbody>' + numericRows + '</tbody></table></div>' : '<div class="empty">No numeric variables were identified at upload.</div>') +
       '<p class="hint">Exploratory descriptive statistics only. IQR flags use the Tukey 1.5×IQR rule; they are aggregate counts, not confirmed errors, and no records are removed. No inferential tests, p-values, confidence intervals or clinical validation have been performed.</p></details>' +
-      '<div class="row-actions"><button class="btn small ghost" type="button" data-prod-dataset-download="' + esc(d.id) + '">Download original CSV</button><span class="muted">SHA-256: ' + esc(d.sha256 || '') + '</span></div></article>';
+      '<div class="row-actions"><button class="btn small ghost" type="button" data-prod-dataset-download="' + esc(d.id) + '">Download original CSV</button><span class="muted">SHA-256: ' + esc(d.sha256 || '') + '</span></div>' + renderStatAnalysisForm(d) + '</article>';
   }).join('');
 }
 
@@ -3288,6 +3390,7 @@ const prodHandlers = {
     const f = e.target;
     if (!isOcuEdAdmin) return;
     if (f.matches('[data-dataset-dictionary]')) { e.preventDefault(); saveProductionDatasetDictionary(f); return; }
+    if (f.matches('[data-stat-analysis]')) { e.preventDefault(); const status=f.querySelector('[data-stat-status]'); runProductionDatasetAnalysis(f).catch(error=>{ if(status) status.textContent=friendlyError(error,'Statistical analysis failed.'); }); return; }
     const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature', prodSampleSizeForm: 'sampleSize', prodDatasetForm: 'datasetUpload' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
