@@ -23,7 +23,7 @@ alter table public.production_datasets
 
 -- Preserve legacy names when rows exist; never discard the old filename column.
 update public.production_datasets
-   set display_name = left(coalesce(nullif(btrim(original_file_name), ''), 'Legacy dataset'), 200)
+   set display_name = case when char_length(coalesce(nullif(btrim(original_file_name), ''), '')) < 3 then 'Legacy dataset' else left(btrim(original_file_name), 200) end
  where display_name is null;
 
 alter table public.production_datasets
@@ -37,7 +37,7 @@ create or replace function public.prod_dataset_legacy_compat()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.display_name is null or btrim(new.display_name) = '' then
-    new.display_name := left(coalesce(nullif(btrim(new.original_file_name), ''), 'Legacy dataset'), 200);
+    new.display_name := case when char_length(coalesce(nullif(btrim(new.original_file_name), ''), '')) < 3 then 'Legacy dataset' else left(btrim(new.original_file_name), 200) end;
   end if;
   if new.original_file_name is null or btrim(new.original_file_name) = '' then
     new.original_file_name := new.display_name;
