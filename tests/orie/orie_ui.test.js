@@ -365,7 +365,7 @@ function setup(clientOpts) {
   {
     const t = setup();
     await t.ctl.show('workspace'); await settle();
-    const form = t.$('#orieBody form')[0];
+    const form = t.$('#orieBody form').find(f => f.elements.selection_case);
     check(!!form && [...form.elements.selection_case.options].some(o => o.value === U(302)),
       'recommended Thesis Selection assessments are offered for import');
     form.elements.selection_case.value = U(302);
@@ -375,7 +375,7 @@ function setup(clientOpts) {
       'import calls the administrator RPC and opens the returned ORIE research project');
     check(/traceable source snapshot/.test(t.notice().textContent),
       'handoff confirms provenance and preserves the Thesis Production acceptance gate');
-    const refreshed = t.$('#orieBody form')[0];
+    const refreshed = t.$('#orieBody form').find(f => f.elements.selection_case);
     check(![...refreshed.elements.selection_case.options].some(o => o.value === U(302)),
       'an imported assessment is removed from the available-import list');
   }
