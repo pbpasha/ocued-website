@@ -118,6 +118,22 @@ if "${PSQL[@]}" -f "$WORK/sql/deploy/orie/97_orie_rollback.sql" >/dev/null 2>&1;
 else fp t.txt; cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "unconfirmed ORIE rollback refuses and changes nothing"; fi
 yes_file "$WORK/sql/deploy/orie/97_orie_rollback.sql" ocued.orie_rollback_confirm "$WORK/rb.sql"
 "${PSQL[@]}" -A -t -c "select to_jsonb(s)::text from public.orie_conference_sources s order by short_code" | sed 's/^/    source fixture: /'
+  "${PSQL[@]}" -A -t -c "with seed(short_code,name,organisation,scope,country,state,base_url,allowed_hosts,access_method,notes) as (values
+('AIOS','AIOS Meetings Calendar','All India Ophthalmological Society','national','India',null::text,'https://aios.org/aios-events1.php',array['aios.org']::text[],'html','Curated candidate from the society meetings calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+('KOS','KOS Conferences','Karnataka Ophthalmic Society','state','India','Karnataka','https://kosonline.org/conferences/',array['kosonline.org']::text[],'html','Curated candidate from the society conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+('AAO','AAO Meetings','American Academy of Ophthalmology','international','United States',null::text,'https://www.aao.org/meetings',array['www.aao.org']::text[],'html','Curated candidate from the academy meetings page. Confirm robots.txt, terms and extraction suitability before enabling.'),
+('APAO','APAO Meeting Calendar','Asia-Pacific Academy of Ophthalmology','international',null::text,null::text,'https://apaophth.org/congress/calendar/',array['apaophth.org']::text[],'html','Curated candidate from the academy meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
+('PAAO','PAAO Events Calendar','Pan-American Association of Ophthalmology','international',null::text,null::text,'https://paao.org/events-calendar/',array['paao.org']::text[],'html','Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.'))
+select s.short_code,
+ (s.short_code,s.name,s.organisation,s.scope,s.country,s.state,s.base_url,s.allowed_hosts,s.access_method,s.notes)
+ is not distinct from
+ (x.short_code,x.name,x.organisation,x.scope,x.country,x.state,x.base_url,x.allowed_hosts,x.access_method,x.notes) as fields_match,
+ (s.feed_url is null and s.scan_urls='{}'::text[] and s.scan_interval=interval '7 days' and not s.enabled and not s.is_official
+ and s.official_evidence is null and s.official_verified_by is null and s.official_verified_at is null
+ and s.robots_allows is null and s.robots_notes is null and s.terms_allow is null and s.terms_notes is null
+ and s.policy_reviewed_by is null and s.policy_reviewed_at is null and s.last_scan_at is null and s.last_success_at is null
+ and s.consecutive_failures=0 and s.last_content_hash is null) as defaults_match
+from public.orie_conference_sources s join seed x using(short_code) order by s.short_code" | sed 's/^/    seed check: /'
 grep -q "'ocued.orie_rollback_archive', 'NO'" "$WORK/rb.sql"; expect $? "the archive option stays off unless set separately"
 ! grep -rqiE 'service_role|SERVICE_ROLE_KEY|sb_secret_' "$ROOT/deploy/orie/edge-functions" "$ROOT/supabase/functions/orie-literature" "$ROOT/supabase/functions/orie-conference-scan" "$ROOT/supabase/functions/orie-conference-scheduler" "$ROOT/supabase/functions/_shared/orie" "$ROOT/assets/js/orie.js"
 expect $? "no ORIE Edge Function or browser asset reads a service-role or secret key"
