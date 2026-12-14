@@ -92,7 +92,7 @@
   }
   function uuid(){if(!crypto?.randomUUID)throw new Error('Secure file identifiers are not available in this browser.');return crypto.randomUUID();}
   async function load(){
-    if(!window.__OcuEdStatsReady||!window.__OcuEdStatsAdmin){status('error','Administrator access required.');return;}
+    if(!window.__OcuEdTablesReady||!window.__OcuEdTablesAdmin){status('error','Administrator access required.');return;}
     status('info','Loading production projects…');sampleFields();
     try{
       await fetchAdminCore();
@@ -182,7 +182,7 @@
   }
   async function uploadDataset(e){
     e.preventDefault();if(busy)return;
-    if(!window.__OcuEdStatsAdmin)return status('error','Administrator access required.');
+    if(!window.__OcuEdTablesAdmin)return status('error','Administrator access required.');
     const projectId=$('statsProject').value,file=$('statsUploadForm').elements.file.files[0];
     const attested=$('statsUploadForm').elements.deidentified_attested.checked;
     const displayName=$('statsUploadForm').elements.display_name.value.trim();
@@ -342,16 +342,22 @@
     const data=results.histogram||(Array.isArray(results.table)&&results.table.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&('n'in x||'count'in x))?results.table:null);
     if(!data?.length)return '';
     const max=Math.max(...data.map(x=>x.n??x.count),1);
-    return '<div class="stats-bars">'+data.map(x=>'<div class="stats-bar-row"><span>'+esc(x.category??x.label)+'</span><div class="stats-bar-track"><i style="width:'+Math.max(1,100*(x.n??x.count)/max)+'%"></i></div><b>'+(x.n??x.count)+'</b></div>').join('')+'</div>';
+    const bars='<div class="stats-bars">'+data.map(x=>'<div class="stats-bar-row"><span>'+esc(x.category??x.label)+'</span><div class="stats-bar-track"><i style="width:'+Math.max(1,100*(x.n??x.count)/max)+'%"></i></div><b>'+(x.n??x.count)+'</b></div>').join('')+'</div>';
+    if(!results.table||!results.table.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&'percent'in x))return bars;
+    const palette=['#0B2D4D','#00A79D','#08A0E9','#6B7C93','#D79B35','#7B61A8','#3D8B70','#C66A6A'];let start=0,stops=[];
+    data.forEach((x,i)=>{const end=start+Number(x.percent||0);stops.push(palette[i%palette.length]+' '+start+'% '+end+'%');start=end;});
+    return '<div class="stats-chart-pair"><div class="stats-pie" style="background:conic-gradient('+stops.join(',')+')"></div>'+bars+'</div>';
   }
   function renderResult(result){
     currentResult=result;
     const root=$('statsAnalysisOutput');
+    const resultRows=Object.entries(result.results).filter(([k,v])=>!Array.isArray(v)&&!(v&&typeof v==='object')).map(([k,v])=>'<tr><th>'+esc(k.replaceAll('_',' '))+'</th><td>'+esc(typeof v==='number'?Number(v.toPrecision(6)):v)+'</td></tr>').join('');
     root.innerHTML='<div class="stats-result-head"><strong>'+esc(methods[result.run_type]||result.run_type)+'</strong><span>'+esc(result.title)+'</span></div>'+
+      (resultRows?'<div class="stats-table-wrap"><table class="stats-table"><tbody>'+resultRows+'</tbody></table></div>':'')+
       '<pre>'+esc(JSON.stringify(result.results,null,2))+'</pre>'+chartMarkup(result.results)+
       '<p class="hint">Warnings: '+esc((result.warnings||[]).join(' · ')||'None recorded')+'</p>'+
       '<p class="hint">Assumptions: '+esc((result.assumptions||[]).join(' · '))+'</p>';
-    $('statsSaveRun').disabled=false;
+    $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;
   }
   async function runAnalysis(e){
     e.preventDefault();if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
@@ -424,6 +430,7 @@
     const adjusted=Math.ceil(base*de/(1-nr)),baseN=Math.ceil(base);
     const result={base_n:baseN,adjusted_n:adjusted,design_effect:de,nonresponse:nr,per_group:perGroup,formula,confidence_level:1-Number(alpha),power:v.power?Number(v.power):null};
     currentResult={run_type:method,title:methods[method],variables:[],parameters:v,results:result,warnings:[],assumptions};
+    $('statsSaveSample').disabled=false;$('statsSaveRun').disabled=true;
     $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>';
     $('statsSaveSample').disabled=false;
   }
@@ -486,8 +493,8 @@
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsRefresh'))load().catch(err=>status('error',err.message));
   });
-  window.initThesisStatistics=load;
-  window.resetThesisStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;
+  window.initThesisTablesStatistics=load;
+  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
