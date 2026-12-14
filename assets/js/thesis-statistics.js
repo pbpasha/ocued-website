@@ -193,6 +193,7 @@
     const attested=$('statsUploadForm').elements.deidentified_attested.checked;
     const displayName=$('statsUploadForm').elements.display_name.value.trim();
     if(!projectId)return status('error','Select a production project.');
+    if(!displayName)return status('error','Enter a neutral dataset label; the original filename is not stored.');
     if(!file)return status('error','Choose a CSV master chart.');
     if(!attested)return status('error','Confirm that the CSV is de-identified and contains no direct patient identifiers.');
     if(!/\.csv$/i.test(file.name))return status('error','Only CSV files are accepted.');
