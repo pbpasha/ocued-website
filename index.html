@@ -3173,8 +3173,9 @@ const prodHandlers = {
             const queued = await client.rpc('orie_submit_reference', { p_citation: citation, p_origin: 'search', p_parsed: parsed });
             if (queued.error) throw queued.error;
             orieReferenceId = queued.data;
-            const { error: linkSaveError } = await client.from('production_references')
-              .update({ orie_reference_id: orieReferenceId }).eq('id', inserted.id);
+            const { error: linkSaveError } = await client.rpc('orie_attach_thesis_reference', {
+              p_project_reference_id: inserted.id, p_reference_id: orieReferenceId
+            });
             if (linkSaveError) throw linkSaveError;
             queueMessage += ' Added to the ORIE-RVP-001 verification queue.';
           } catch (queueError) {
