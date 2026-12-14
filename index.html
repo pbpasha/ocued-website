@@ -2976,7 +2976,7 @@ const prodHandlers = {
     setStatus(status, 'info', 'Searching literature sources…');
     results.innerHTML = '<div class="empty">Searching PubMed, Crossref and Europe PMC…</div>';
     const data = await client.functions.invoke('orie-literature', { body: { action: 'search', query, providers: ['pubmed','crossref','europepmc'] } });
-    if (data.error) throw new Error(await prodFunctionError(data.error));
+    if (data.error) throw new Error(friendlyError(data.error, 'The literature search service is not available. Check ORIE Source / API Status.'));
     const payload = data.data || {};
     const ids = [...new Set((payload.groups || []).flatMap(g => g.publication_ids || []))].slice(0, 150);
     if (!ids.length) {
