@@ -2,6 +2,8 @@
 select tests.superuser();
 select tests.login(tests.id('a1'));
 
+select tests.check('publication studio: migration 015 installs one project-origin constraint',
+  tests.count($q$select 1 from pg_constraint where conname='production_projects_project_origin_check' and conrelid='public.production_projects'::regclass$q$)=1);
 select tests.check('publication studio: administrator can create a project without a student request',
   tests.try($q$select public.prod_create_research_project('Admin initiated cornea research','Cornea','Does intervention X improve corneal outcomes?')$q$)='OK');
 select tests.check('publication studio: independent project is labelled admin_research and has no request',
