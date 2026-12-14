@@ -1043,6 +1043,7 @@ body.role-admin .main{margin-left:248px}
         <div class="field"><label>Paste table from Excel *</label><textarea name="pasted_table" rows="8" required placeholder="Variable&#9;Group A&#9;Group B&#10;Age (years)&#9;45.2 ± 8.1&#9;46.1 ± 7.9&#10;Female, n (%)&#9;24 (48%)&#9;26 (52%)"></textarea><p class="hint">Use tab-separated columns. Maximum 30 columns and 1,000 rows.</p></div>
         <div class="field"><label>Footnotes / abbreviations</label><textarea name="footnotes" maxlength="5000" placeholder="Define abbreviations, statistical notation and units"></textarea></div>
         <div class="field"><label>Source / table note</label><textarea name="source_note" maxlength="2000" placeholder="Name the approved analysis or authorised aggregate source"></textarea></div>
+        <label class="check"><input type="checkbox" name="aggregate_attest" required> I confirm this table contains aggregate or derived results only, with no patient-level rows or direct identifiers.</label>
         <div class="row-actions"><button class="btn" id="tsTableSave" type="submit">Save table</button><button class="btn ghost" id="tsTableClear" type="button">Clear form</button><button class="btn ghost small" id="tsTableRefresh" type="button">Refresh tables</button></div>
       </form>
     </div>
