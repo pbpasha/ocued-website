@@ -17,25 +17,17 @@ OUT="${1:-$ROOT/deploy/02_ocued_deploy.sql}"
   echo "begin;"
   for f in "$ROOT"/supabase/migrations/*.sql; do
     case "$f" in *_orie_*) continue;; esac
-    n_begin=$(grep -c '^begin;$' "$f" || true); n_commit=$(grep -c '^commit;$' "$f" || true)
-    if [ "$n_begin" != 1 ] || [ "$n_commit" != 1 ]; then echo "build_deploy: $f must have exactly one top-level begin;/commit;" >&2; exit 1; fi
+    n_begin=$(grep -c '^begin;$' "$f" || true)
+    n_commit=$(grep -c '^commit;$' "$f" || true)
+    if [ "$n_begin" != 1 ] || [ "$n_commit" != 1 ]; then
+      echo "build_deploy: $f must have exactly one top-level begin;/commit;" >&2
+      exit 1
+    fi
     echo
     echo "-- ======================================================================"
     echo "-- $(basename "$f")"
     echo "-- ======================================================================"
-    grep -v -e '^begin;
-  done
-  echo
-  echo "commit;"
-} > "$OUT"
-echo "wrote $OUT"
- -e '^commit;
-  done
-  echo
-  echo "commit;"
-} > "$OUT"
-echo "wrote $OUT"
- "$f" | awk 'NF { if (blank) print ""; print; blank=0; next } { blank=1 }'
+    grep -v -e '^begin;$' -e '^commit;$' "$f" | awk 'NF { if (blank) print ""; print; blank=0; next } { blank=1 }'
   done
   echo
   echo "commit;"
