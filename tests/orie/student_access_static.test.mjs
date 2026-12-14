@@ -1,0 +1,29 @@
+// Static security regression for the student/admin boundary. No dependencies required.
+// Run: node tests/orie/student_access_static.test.mjs
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const loaderStart = html.indexOf('async function loadMyRequests()');
+const cardStart = html.indexOf('function studentRequestCard', loaderStart);
+assert.ok(loaderStart >= 0 && cardStart > loaderStart, 'student request loader and card must exist');
+const studentLoader = html.slice(loaderStart, cardStart);
+
+const checks = [
+  ['admin-guidelines is included in the central admin route list', /const ADMIN_PAGES\s*=\s*\[[\s\S]*?'admin-guidelines'/.test(html)],
+  ['showPage rejects non-admin users on guarded pages', /if \(ADMIN_PAGES\.includes\(id\) && !isOcuEdAdmin\)/.test(html)],
+  ['student loader does not query the internal guideline table', !/from\(['"]university_guidelines['"]\)/.test(studentLoader)],
+  ['student details query omits selected_guideline_id', !/selected_guideline_id/.test(studentLoader)],
+  ['student request card has no internal guideline selector or save action', !/data-project-guideline-(?:select|save)/.test(html)],
+  ['student intake still accepts their own university guideline notes', /name="university_guidelines"/.test(html)],
+  ['student intake still supports their own supporting document', /name="attachment"/.test(html)],
+  ['admin guideline page remains present', /id="admin-guidelines"/.test(html)],
+  ['admin guideline loader verifies administrator status', /async function loadGuidelinesAdmin\(\)[\s\S]{0,300}isOcuEdAdmin/.test(html)],
+  ['admin project workspace can read its pinned internal guideline', /selected_guideline_id/.test(html.slice(html.indexOf('async function openProductionProject'), html.indexOf('function onPageShown')))]
+];
+
+for (const [name, passed] of checks) {
+  console.log(`${passed ? 'PASS' : 'FAIL'} ${name}`);
+  assert.ok(passed, name);
+}
+console.log(`RESULT student-access-static: ${checks.length} passed, 0 failed`);
