@@ -30,7 +30,7 @@ Conference calendar          ◄── orie_publish_conference (only approved re
 
 | Section | What it does |
 |---|---|
-| Overview | Counts (awaiting decision, verified, partial / unverified, retracted; conference work; failing providers) and the rules. |
+| Overview | Counts (awaiting decision, verified, partial / unverified, retracted; conference work; failing providers), plus the eight most recent conference discoveries with direct evidence-source links for admin review. |
 | Literature Search | Topic, title, author, DOI, PMID, year range; choice of sources; 24-hour cache; per-source status; conflicts listed, not merged; source records with provenance; "Send to verification queue". |
 | Reference Verification Queue | Add a citation; run the ORIE-RVP-001 proposal; review and edit the ten checks; record the attempt (with publisher check); decide (attestation for VERIFIED); attempt history; record a later retraction / correction; link to a thesis project reference; current eligibility with its reason. |
 | Evidence Library | Topics; evidence entries (design, PICO, findings, limitations, evidence status with rationale); quality appraisals in words; authenticity shown separately; statements with sources, approved only through the database. |
@@ -165,6 +165,6 @@ The core RLS suites keep testing 001–006 exactly as before (`run_rls_tests.sh`
 - Conference extraction understands schema.org JSON-LD events, iCalendar and RSS / Atom; plain HTML pages without
   structured data yield nothing (by design: no guessing, no AI).
 - Organiser, venue and abstract deadline are kept in ORIE but not shown on the student calendar (its schema is unchanged).
-- Scans run when an admin presses "Scan now"; there is no scheduler (a free Supabase cron could call the function later).
+- Scans run when an admin presses "Scan now" or "Scan all due sources"; the Overview surfaces the eight newest discoveries with direct evidence links. There is no unattended scheduler yet. The current scan Edge Function deliberately requires the administrator's own JWT and the database RPC requires an admin identity; do not attach a cron job until a separate, narrowly scoped scheduler identity and database authorization path have been designed and tested. Never put an administrator JWT or service-role key in a cron/GitHub Actions secret as a shortcut.
 - Verification older than 180 days must be redone; there is no reminder yet beyond the eligibility reason shown.
 - Rolling back ORIE with data requires archive mode (data is copied to a kept schema), because history is immutable.
