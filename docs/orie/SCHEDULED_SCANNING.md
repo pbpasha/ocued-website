@@ -15,7 +15,7 @@ A raw long-lived secret is not sent in pg_net headers because pg_net queues requ
 2. The Cron SQL generates a timestamp and random tick UUID. It signs the exact string timestamp + "." + tick UUID using HMAC-SHA256.
 3. Only the timestamp, signature and tick UUID are sent to the Edge Function. The raw HMAC key remains in Vault and the Edge Function secret store.
 4. The Edge Function verifies the signature and a five-minute freshness window before creating a database client.
-5. The database RPC orie_claim_scheduler_tick checks the service_role identity, validates the timestamp again, and records the tick UUID once. Replayed tick IDs are rejected.
+5. The database RPC orie_claim_scheduler_tick checks the anon invocation, validates the HMAC and timestamp again, and records the tick UUID once. Replayed tick IDs are rejected.
 
 The scheduler Edge Function has Verify JWT disabled only for this function. Its timestamped HMAC is the authentication gate. The interactive literature and manual conference functions retain Verify JWT and the administrator's own JWT.
 
@@ -24,13 +24,13 @@ The scheduler Edge Function has Verify JWT disabled only for this function. Its 
 Migration 009:
 - Creates an inaccessible, RLS-enabled one-time tick ledger.
 - Revokes service_role EXECUTE on every public.orie_* function, including any grants inherited from Supabase defaults.
-- Grants service_role only five RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan.
-- Does not grant service_role access to conference verification, duplicate resolution, approval or publication.
+- Grants anon only five tick-bound RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan.
+- Does not expose conference verification, duplicate resolution, approval or publication to anon.
 - Does not create a Cron job.
 
 The due-source selector returns at most three sources that are enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The existing scan-start RPC independently re-checks eligibility and rate limits.
 
-The scheduled Edge Function uses SUPABASE_SERVICE_ROLE_KEY only inside the server runtime. It is never included in browser code, responses, URLs, committed secrets, or GitHub Actions. The manual scanner remains unchanged and continues to use the administrator's own JWT.
+The scheduled Edge Function uses the publishable key only. The raw HMAC secret stays in Vault and Edge Function secrets; only a timestamped signature and random tick UUID travel in the request. The manual scanner remains unchanged and continues to use the administrator's own JWT.
 
 ## 3. Scan behaviour
 
@@ -44,7 +44,7 @@ Each scheduled invocation:
 ## 4. Deployment gates
 
 1. Apply migration 009 as part of deploy/orie/02_orie_deploy.sql.
-2. Run deploy/orie/03_orie_verify.sql; all 20 checks must PASS. In particular, service_role must not be able to execute ORIE RPCs; anon must be limited to the five scheduler wrappers.
+2. Run deploy/orie/03_orie_verify.sql; all 20 checks must PASS. In particular, service_role must not be able to execute ORIE RPCs; anon must be limited to the five HMAC tick-bound scheduler wrappers.
 3. Build the scheduler bundle with deploy/orie/build_orie_edge_functions.sh and deploy orie-conference-scheduler with Verify JWT OFF for this function only.
 4. Configure ORIE_SCHEDULER_HMAC_SECRET and the scheduler needs only SUPABASE_URL, a publishable/anon key and ORIE_SCHEDULER_HMAC_SECRET. Use a random secret of at least 32 bytes.
 5. Enable pg_cron, pg_net, pgcrypto and Vault in Database → Extensions. Store project_url, publishable_key and orie_scheduler_hmac_secret in Vault. The Vault HMAC value must exactly match the Edge Function secret.
