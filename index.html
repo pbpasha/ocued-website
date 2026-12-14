@@ -2517,7 +2517,7 @@ function renderStatAnalysisForm(dataset) {
   const history = Array.isArray((dataset.validation_report || {}).inferential_analyses) ? dataset.validation_report.inferential_analyses : [];
   const historyHtml = history.length ? history.slice().reverse().map(a =>
     '<div class="item"><strong>'+esc(a.method_label || a.method)+'</strong><div class="muted">'+esc(a.variable_a || '')+(a.variable_b ? ' · '+esc(a.variable_b) : '')+(a.group_variable ? ' · Grouped by '+esc(a.group_variable) : '')+' · n='+Number(a.n || 0)+'</div>'+
-    '<div class="meta">'+(a.p_value_two_sided == null ? '' : 'Two-sided p='+Number(a.p_value_two_sided).toPrecision(4)+' · ')+'95% CI '+(a.ci_lower == null ? '—' : Number(a.ci_lower).toFixed(3)+' to '+Number(a.ci_upper).toFixed(3))+'</div></div>'
+    '<div class="meta">'+(a.p_value_two_sided == null ? '' : 'Two-sided p='+Number(a.p_value_two_sided).toPrecision(4)+' · ')+Number(a.confidence_level || 95)+'% CI '+(a.ci_lower == null ? '—' : Number(a.ci_lower).toFixed(3)+' to '+Number(a.ci_upper).toFixed(3))+'</div></div>'
   ).join('') : '<div class="empty">No inferential analyses saved for this dataset.</div>';
   return '<details style="margin-top:10px"><summary>Preliminary inferential analysis</summary>'+
     '<p class="hint">Admin-only exploratory analysis. Select a test based on the approved study design and assumptions; this tool does not select a test automatically. Raw rows are processed in-browser and are not saved in analysis metadata.</p>'+
