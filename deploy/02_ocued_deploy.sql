@@ -2219,7 +2219,7 @@ create table if not exists public.production_statistics_runs (
   project_id uuid not null references public.production_projects(id) on delete restrict,
   dataset_id uuid references public.production_datasets(id) on delete restrict,
   run_type text not null check (run_type in (
-    'descriptive_numeric','frequency','welch_t','paired_t','pearson_correlation','chi_square','fisher_exact',
+    'descriptive_numeric','frequency','welch_t','paired_t','pearson_correlation','chi_square','fisher_exact','mann_whitney_u','wilcoxon_signed_rank',
     'sample_size_proportion','sample_size_mean','sample_size_two_proportions','sample_size_two_means',
     'sample_size_paired_mean','sample_size_correlation')),
   title text not null check (char_length(title) between 3 and 300),
