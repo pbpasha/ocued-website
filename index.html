@@ -2969,9 +2969,9 @@ const prodHandlers = {
     const status = byId('prodLitStatus'), results = byId('prodLitResults');
     const term = form.elements.q.value.trim();
     if (term.length < 2) { setStatus(status, 'error', 'Enter at least two characters.'); return; }
-    const isDoi = /^(?:10\\.|doi:)/i.test(term);
-    const isPmid = /^(?:pmid[:\\s]*)?\\d{1,9}$/i.test(term);
-    const query = { kind: isDoi ? 'doi' : isPmid ? 'pmid' : 'topic', q: term.replace(/^pmid[:\\s]*/i, '').replace(/^doi:/i, '') };
+    const isDoi = /^(?:10\.|doi:)/i.test(term);
+    const isPmid = /^(?:pmid[:\s]*)?\d{1,9}$/i.test(term);
+    const query = { kind: isDoi ? 'doi' : isPmid ? 'pmid' : 'topic', q: term.replace(/^pmid[:\s]*/i, '').replace(/^doi:/i, '') };
     if (form.elements.from.value) query.from = form.elements.from.value;
     if (form.elements.to.value) query.to = form.elements.to.value;
     query.limit = Number(form.elements.limit.value || 20);
