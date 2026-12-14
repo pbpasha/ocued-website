@@ -159,6 +159,20 @@ begin
   perform public.orie_finish_scan(p_scan_id, p_status, p_stats, p_errors);
 end $wrapper$;
 
+-- Remove Supabase's inherited service_role table grants too. ORIE access is through
+-- administrator JWTs or the five HMAC tick-bound RPCs, never direct service-role table access.
+do $revoke_tables$
+declare r record;
+begin
+  for r in
+    select c.relname
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r' and left(c.relname, 5) = 'orie_'
+  loop
+    execute format('revoke all on table public.%I from service_role', r.relname);
+  end loop;
+end $revoke_tables$;
+
 -- Remove any inherited service_role access to ORIE functions. The scheduler uses only the publishable key.
 do $revoke$
 declare r record;
