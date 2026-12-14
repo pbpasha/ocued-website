@@ -24,6 +24,7 @@ const ADMIN_NAV = [
   ['admin-orie', 'literature', 'Literature Intelligence'],
   ['admin-production', 'ai', 'Thesis Content'],
   ['admin-verified-publications', '', 'Verified Publications'],
+  ['admin-figures', '', 'Images and Illustrations'],
   ['admin-orie', 'queue', 'References'],
   ['admin-production', 'review', 'Final Thesis'],
   ['admin-orie', 'conferences', 'Conference Automater'],
