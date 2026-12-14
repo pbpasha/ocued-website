@@ -28,14 +28,14 @@ Migration 009:
 - Does not expose conference verification, duplicate resolution, approval or publication to anon.
 - Does not create a Cron job.
 
-The due-source selector returns at most three sources that are enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The existing scan-start RPC independently re-checks eligibility and rate limits.
+The due-source selector returns at most one source that are enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The existing scan-start RPC independently re-checks eligibility and rate limits.
 
 The scheduled Edge Function uses the publishable key only. The raw HMAC secret stays in Vault and Edge Function secrets; only a timestamped signature and random tick UUID travel in the request. The manual scanner remains unchanged and continues to use the administrator's own JWT.
 
 ## 3. Scan behaviour
 
 Each scheduled invocation:
-- Claims one unique tick and selects at most three due sources.
+- Claims one unique tick and selects at most one due source.
 - Uses the existing safe network pipeline: HTTPS, exact host allowlists, DNS/private-address checks, redirect revalidation, robots.txt, timeouts, response-size caps and politeness delays.
 - Uses rule-based extraction only; evidence is required for each stored field.
 - Creates discoveries and pending change logs only.
@@ -48,7 +48,7 @@ Each scheduled invocation:
 3. Build the scheduler bundle with deploy/orie/build_orie_edge_functions.sh and deploy orie-conference-scheduler with Verify JWT OFF for this function only.
 4. Configure ORIE_SCHEDULER_HMAC_SECRET and the scheduler needs only SUPABASE_URL, a publishable/anon key and ORIE_SCHEDULER_HMAC_SECRET. Use a random secret of at least 32 bytes.
 5. Enable pg_cron, pg_net, pgcrypto and Vault in Database → Extensions. Store project_url, publishable_key and orie_scheduler_hmac_secret in Vault. The Vault HMAC value must exactly match the Edge Function secret.
-6. Review and then run deploy/orie/04_orie_scheduler_setup.sql. This explicitly creates the daily 02:17 UTC job. Migration 009 does not schedule anything.
+6. Review and then run deploy/orie/04_orie_scheduler_setup.sql. This explicitly creates the six-hourly job at minute 17. Migration 009 does not schedule anything.
 7. Inspect cron.job_run_details, Edge Function logs, scan logs and discoveries after the first run. Disable the Cron job if any unexpected behaviour appears.
 
 Never store an administrator's JWT in Vault or Cron. No service-role key is used by the scheduler.
