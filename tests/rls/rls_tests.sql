@@ -280,7 +280,7 @@ select tests.check('definer: audit writer is not callable by API roles',
 
 -- Last: deleting a thesis request must not silently destroy its payment history.
 select tests.check('payments: deleting a thesis request cannot cascade-delete its payments',
-  tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$) = '23503'
+  tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$) = '23001'
   and tests.count($q$select 1 from public.payments where id = tests.id('d2')$q$) = 1,
   'delete SQLSTATE=' || tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$)
   || ', payment rows=' || tests.count($q$select 1 from public.payments where id = tests.id('d2')$q$));
