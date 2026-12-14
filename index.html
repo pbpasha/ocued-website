@@ -2491,18 +2491,26 @@ async function openProdProject(projectId, stageId) {
   const token = ++prodState.token;
   prodState.projectId = projectId;
   renderProdProjects();
-  const [st, refs] = await Promise.all([
+  const [st, refs, intakeResult] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
-    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true })
+    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true }),
+    client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path').eq('request_id', project.request_id).maybeSingle()
   ]);
   if (token !== prodState.token) return;
-  if (st.error || refs.error) { prodNotice('error', errText(st.error || refs.error)); return; }
+  if (st.error || refs.error || intakeResult.error) { prodNotice('error', errText(st.error || refs.error || intakeResult.error)); return; }
   const stages = st.data || [];
   prodState.refs = refs.data || [];
   prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
   const project = prodState.projects.find(p => p.id === projectId);
   const req = project && adminData.requests.find(r => r.id === project.request_id);
   const done = stages.filter(s => s.status === 'approved').length;
+  const intake = intakeResult.data || null;
+  let intakeFileLink = '';
+  if (intake && intake.document_path) {
+    const signed = await client.storage.from('thesis-intake').createSignedUrl(intake.document_path, 300);
+    if (!signed.error && signed.data && signed.data.signedUrl) intakeFileLink = `<a href="${esc(signed.data.signedUrl)}" target="_blank" rel="noopener noreferrer">Open uploaded research document ↗</a>`;
+  }
+  if (token !== prodState.token) return;
   const sid = stageId && stages.some(s => s.id === stageId) ? stageId : (stages.find(s => s.status !== 'approved') || stages[0] || {}).id;
   byId('admin-production').classList.add('project-open');
   byId('prodWorkspace').innerHTML = `<div class="panel prod-head">
@@ -2521,6 +2529,17 @@ async function openProdProject(projectId, stageId) {
       <div class="prod-stepper" role="group" aria-label="Thesis stages">${stages.map(s => `<button type="button" class="prod-step st-${esc(s.status)}${s.id === sid ? ' active' : ''}" data-prod-stage="${esc(s.id)}" title="${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)} — ${esc(PROD_STATUS[s.status] || s.status)}"${s.id === sid ? ' aria-current="step"' : ''}>
         <span class="n">${s.position}</span><span class="t">${esc(PROD_SHORT[s.stage_key] || s.stage_key)}</span><i class="dot" aria-hidden="true"></i><span class="sr-only">${esc(PROD_STATUS[s.status] || s.status)}</span></button>`).join('')}</div>
     </div>
+    ${intake ? `<div class="panel" style="margin-top:12px"><h3 class="subhead">Student research intake</h3>
+      <dl class="admin-meta">
+        <div><dt>Academic year</dt><dd>${esc(intake.academic_year || '—')}</dd></div>
+        <div><dt>Specialty</dt><dd>${esc(intake.specialty || 'Ophthalmology')}</dd></div>
+        <div><dt>Study design</dt><dd>${esc(intake.study_design || 'Not decided')}</dd></div>
+        <div><dt>Current progress</dt><dd>${esc(intake.current_progress || 'Not started')}</dd></div>
+      </dl>
+      ${intake.synopsis ? `<p class="pre">${esc(intake.synopsis)}</p>` : ''}
+      ${intake.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(intake.university_guidelines)}</p>` : ''}
+      ${intakeFileLink ? `<p>${intakeFileLink}</p>` : (intake.document_path ? '<p class="muted">Document link unavailable.</p>' : '<p class="muted">No document attached.</p>')}
+    </div>` : ''}
     <div class="panel" id="prodStagePanel"></div>`;
   if (sid) await openProdStage(sid);
 }
