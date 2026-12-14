@@ -483,3 +483,14 @@ select tests.check('scheduler: service_role receives only the scheduler tick and
 select tests.check('scheduler: user roles cannot execute the due-source selector',
   not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
+
+select tests.superuser();
+select tests.check('scheduler: tick ledger is not directly readable by client roles',
+  not has_table_privilege('anon', 'public.orie_scheduler_ticks', 'select')
+  and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
+  and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select'));
+select set_config('request.jwt.claim.role', 'service_role', true);
+select tests.check('scheduler: a signed tick UUID can be claimed once but not replayed',
+  public.orie_claim_scheduler_tick('00000000-0000-4000-8000-000000000099', floor(extract(epoch from now()))::bigint)
+  and not public.orie_claim_scheduler_tick('00000000-0000-4000-8000-000000000099', floor(extract(epoch from now()))::bigint));
+select set_config('request.jwt.claim.role', '', true);
