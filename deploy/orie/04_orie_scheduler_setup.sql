@@ -12,11 +12,11 @@
 -- select vault.create_secret('<random-32+-byte-secret>', 'orie_scheduler_hmac_secret');
 --
 -- The raw secret is NEVER sent in request headers. pg_net stores only a short-lived HMAC signature.
--- Daily at 02:17 UTC. Each invocation handles at most three sources which are actually due.
+-- Every six hours at minute 17 UTC. Each invocation handles at most one due source and up to three URLs.
 -- Re-running cron.schedule with this same job name updates the existing job.
 select cron.schedule(
   'orie-conference-scheduler',
-  '17 2 * * *',
+  '17 */6 * * *',
   $job$
     with tick as (
       select floor(extract(epoch from clock_timestamp()))::bigint as ts,
@@ -41,7 +41,7 @@ select cron.schedule(
         'x-orie-signature', signature
       ),
       body := jsonb_build_object('tick_id', tick_id),
-      timeout_milliseconds := 20000
+      timeout_milliseconds := 120000
     ) as request_id
     from signed;
   $job$
