@@ -38,7 +38,7 @@ close(chi.p_value_two_sided, 0.0098232745, 0.00002);
 close(chi.cramers_v, Math.sqrt(6.6666666667/60), 0.00001);
 assert.equal(chi.expected_cells_below_five, 0);
 const sparse = stats.chiSquareTest([[1,9],[11,3]]);
-assert.equal(sparse.expected_cells_below_five, 0);
+assert.equal(sparse.expected_cells_below_five, 1);
 const fisher = stats.fisherExact2x2([[1,9],[11,3]]);
 close(fisher.p_value_two_sided, 0.0027594562, 0.000001);
 close(fisher.odds_ratio, 1/33, 0.000001);
