@@ -6,7 +6,7 @@
 > `docs/orie/ARCHITECTURE.md` section 4 (notably: no columns are added to `public.conferences`). The text below is the
 > original Phase 1 design, kept for review history.
 
-**Status:** implementation in progress on `feature/orie-engine`. Migrations 008–009, the admin-only manual scanner, evidence-backed discovery workflow, curated disabled source candidates, admin review UI, and optional HMAC-authenticated scheduled scanner are implemented in the branch. The Cron job is not configured and nothing has been deployed to Supabase or production. **Date:** 2026-12-14
+**Status (2026-12-14):** Conference Intelligence implementation is complete on `feature/orie-engine` and is under final review in PR #9. The admin-only scanner, evidence-backed discovery workflow, eight disabled candidate sources, review workspace, and optional HMAC-authenticated scheduler are implemented. Automated GitHub regression checks pass on commit `e3ef23d99d9808dcd269c09da8a710d16b027ac2`. Cloudflare reported the staging preview build as failed (not deployed), so staging validation remains outstanding. No Supabase migration or Edge Function has been deployed, no Cron job is active, and no source is enabled.
 
 ORIE (OcuEd Ophthalmology Research Intelligence Engine) Conference Intelligence finds ophthalmology conferences
 on official society websites, extracts their facts with evidence, checks them, and puts them in front of an
