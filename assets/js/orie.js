@@ -931,6 +931,42 @@
     async function confSources() {
       const msg = status();
       const sources = await q(client.from('orie_conference_sources').select('*').order('name'));
+      // The browser only selects candidates. The database remains authoritative for source
+      // attestation, policy review, rate limits and scan intervals.
+      const intervalMs = value => {
+        const s = String(value || '7 days').trim().toLowerCase();
+        const days = /^(\\d+(?:\\.\\d+)?)\\s+days?$/.exec(s);
+        if (days) return Number(days[1]) * 86400000;
+        const hours = /^(\\d+(?:\\.\\d+)?)\\s+hours?$/.exec(s);
+        if (hours) return Number(hours[1]) * 3600000;
+        const clock = /^(\\d+):(\\d{2})(?::(\\d{2})(?:\\.(\\d+))?)?$/.exec(s);
+        if (clock) return (Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3] || 0)) * 1000;
+        return 7 * 86400000;
+      };
+      const now = Date.now();
+      const dueSources = sources.filter(s => s.enabled && s.access_method !== 'manual' &&
+        (!s.last_scan_at || now - Date.parse(s.last_scan_at) >= intervalMs(s.scan_interval)));
+      const batch = h('button', { type: 'button', class: 'btn small', disabled: dueSources.length === 0 },
+        dueSources.length ? `Scan all due sources (${dueSources.length})` : 'No enabled sources due');
+      batch.addEventListener('click', action(batch, msg, async () => {
+        const outcomes = [];
+        for (let i = 0; i < dueSources.length; i++) {
+          const source = dueSources[i];
+          msg.textContent = `Scanning ${i + 1}/${dueSources.length}: ${source.name}…`;
+          try {
+            const result = await fn('orie-conference-scan', { action: 'scan', source_id: source.id });
+            outcomes.push({ name: source.name, status: result.status, pages: result.urls_fetched || 0, items: result.items_found || 0, error: null });
+          } catch (error) {
+            outcomes.push({ name: source.name, status: 'not scanned', pages: 0, items: 0,
+              error: String(error && error.message || error).slice(0, 140) });
+          }
+        }
+        const scanned = outcomes.filter(x => x.status === 'succeeded' || x.status === 'partial').length;
+        const found = outcomes.reduce((n, x) => n + x.items, 0);
+        const failed = outcomes.filter(x => x.error || x.status === 'failed' || x.status === 'not scanned').length;
+        return `Batch complete: ${scanned}/${outcomes.length} scanned, ${found} discovery item(s), ${failed} problem(s). No conference was published. ` +
+          outcomes.map(x => `${x.name}: ${x.status}${x.error ? ' (' + x.error + ')' : ''}`).join('; ');
+      }, reload));
       const add = h('form', { class: 'admin-form orie-form', novalidate: true },
         h('div', { class: 'form-grid' },
           field('Short code', h('input', { name: 'short_code', maxlength: 30, placeholder: 'AIOS' })), field('Name', h('input', { name: 'name', maxlength: 200 })),
@@ -983,7 +1019,9 @@
           h('details', null, h('summary', null, 'Attest and review'), attest, review),
           h('div', { class: 'row-actions' }, toggle, scan), smsg);
       });
-      return h('div', null, msg, cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, 'No sources yet.'),
+      return h('div', null, msg, h('div', { class: 'row-actions' }, batch),
+        h('p', { class: 'hint' }, 'Batch scans run sequentially and only for enabled sources whose scan interval has elapsed. Each source is still checked again by the database.'),
+        cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, 'No sources yet.'),
         panel(null, h('details', null, h('summary', null, 'Add a source'), add)));
     }
 
