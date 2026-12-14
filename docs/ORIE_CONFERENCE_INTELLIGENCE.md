@@ -6,7 +6,7 @@
 > `docs/orie/ARCHITECTURE.md` section 4 (notably: no columns are added to `public.conferences`). The text below is the
 > original Phase 1 design, kept for review history.
 
-**Status:** implementation in progress on `feature/orie-engine`. Migration 008, the admin-only scanner, evidence-backed discovery workflow, curated disabled source candidates, and admin review UI are implemented in the branch. Nothing has been deployed to Supabase or production. **Date:** 2026-12-14
+**Status:** implementation in progress on `feature/orie-engine`. Migrations 008–009, the admin-only manual scanner, evidence-backed discovery workflow, curated disabled source candidates, admin review UI, and optional HMAC-authenticated scheduled scanner are implemented in the branch. The Cron job is not configured and nothing has been deployed to Supabase or production. **Date:** 2026-12-14
 
 ORIE (OcuEd Ophthalmology Research Intelligence Engine) Conference Intelligence finds ophthalmology conferences
 on official society websites, extracts their facts with evidence, checks them, and puts them in front of an
@@ -187,7 +187,7 @@ Existing names checked: no table starts with `orie_`; `conferences` exists and i
 | Table | Purpose | Key columns | Written by |
 |---|---|---|---|
 | `orie_conference_sources` | Official source registry | `short_code` unique, `scope`, `base_url` (https), `allowed_hosts[]`, `access_method`, `feed_url`, `scan_urls[]`, `scan_interval ≥ 1 day`, `enabled` (default false), `is_official` + evidence/verifier, failure counters, `last_content_hash` | Admin (config columns); `orie_attest_source()` for `is_official` |
-| `orie_conference_scan_logs` | One scan of one source | `source_id`, `trigger_kind` (manual / scheduled / test), status, timings, URLs/bytes fetched, items found, created/unchanged counts, `extractor_version`, `ai_used`, `errors` | Scan RPCs only (Phase 2) |
+| `orie_conference_scan_logs` | One scan of one source | `source_id`, `trigger_kind` (manual / scheduled / test), optional `scheduler_tick_id`, status, timings, URLs/bytes fetched, items found, created/unchanged counts, `extractor_version`, `ai_used`, `errors` | Scan RPCs only (Phase 2) |
 | `orie_conference_discoveries` | Immutable extracted candidate + evidence | all extracted fields (nullable), `evidence` jsonb per field, `field_confidence`, `confidence`, `validation_issues[]`, `content_hash`, `fingerprint`, bounded `raw_excerpt`, generated `dedupe_key`, `conference_id` match, `match_status`; unique (`source_id`, `source_url`, `fingerprint`) | Ingest RPC only (Phase 2) |
 | `orie_conferences` | Canonical record + workflow | facts (all nullable except name), `status`, `origin` (discovered / manual / adopted), generated `dedupe_key`, `confidence`, checklist (`official_source_verified`, `dates_verified`, verifier), approval and publication stamps, `status_reason`, `duplicate_of`, `sync_required`, `conference_id` → `public.conferences` (unique) | Admin edits facts; workflow columns only via RPCs |
 | `orie_conference_change_logs` | Append-only history | `change_type` (field_change, status_change, source_change, publish, unpublish, merge, note), field, old/new jsonb, `detected_by` (scanner / admin / system), `review_status` (pending / accepted / dismissed / not_applicable) | Triggers and RPCs only |
@@ -324,7 +324,7 @@ the same pattern as *Thesis Production* (`data-prod-tab`), using `data-conf-tab`
 | Risk | Control |
 |---|---|
 | Unapproved data published | Status/approval/publication columns have no UPDATE grant; only definer RPCs with `is_ocued_admin()` change them; `orie_guard_calendar` blocks hand-publishing a linked unapproved row. Tested. |
-| Students or visitors reading ORIE data | RLS on all five tables, admin-only SELECT policy; anon has **no** privilege on any `orie_*` table or function (Supabase's default grants are revoked). Tested. |
+| Students or visitors reading ORIE data | RLS on every ORIE table, admin-only SELECT policies; anon has no table privileges and can execute only five HMAC tick-bound scheduler RPCs. Ordinary anon requests without a fresh claimed tick fail. No service-role key is used by the scheduler. |
 | Privilege escalation via definer functions | All `SECURITY DEFINER` with `set search_path = ''`; execute revoked from `public`/`anon`; internal helpers revoked from `authenticated`. Tested. |
 | Service-role key exposure | Not used. Phase 2 function forwards the admin's JWT (like `thesis-ai-draft`). Phase 3 scheduling uses a narrow, hashed ingest token that can only call the ingest RPC (cannot change status or publish). |
 | SSRF / abuse of the fetcher | HTTPS, per-source host allowlist, redirect re-check, size/time/rate limits, content-type allowlist, origin allowlist on the function. |
@@ -339,7 +339,7 @@ the same pattern as *Thesis Production* (`data-prod-tab`), using `data-conf-tab`
 |---|---|---|
 | Database (real PostgreSQL) | `tests/orie/run_orie_schema_tests.sh`: draft applied twice, **the existing RLS suites re-run on top of it**, plus 63 ORIE checks (anon/student isolation, column privileges, transition matrix, gates, publication, re-sync, calendar guard, audit, catalogue checks) | Same suite on migration 005; deploy round trip incl. rollback of 005; verify checks |
 | Extraction (Node unit) | — | Fixture pages written by us (JSON-LD, iCal, RSS, HTML tables, Indian date formats, ambiguous dates, missing fields → blank), dedupe and confidence |
-| Edge Function (Deno) | — | Mock source server: allowlist, redirects, robots, limits, unchanged hash, admin-only, no service-role key |
+| Edge Function (Deno) | — | Mock source server: allowlist, redirects, robots, limits, unchanged hash, admin JWT for manual scans, HMAC tick and publishable-key wrappers for scheduled scans; no service-role key |
 | UI (jsdom mock) | — | Workspace tabs, feature detection, Manual Entry unchanged (existing tests keep passing) |
 | Browser (Chromium + PostgREST) | — | Admin publish flow end to end; student sees only published |
 | Regression | Full `tests/run_all.sh` | Same |
@@ -348,30 +348,25 @@ the same pattern as *Thesis Production* (`data-prod-tab`), using `data-conf-tab`
 
 Each step is a separate, reviewable commit; nothing deployed without approval.
 
-1. **Migration 005** from the draft + `orie_start_scan` / `orie_ingest_discovery` / `orie_finish_scan`
-   (admin-only), pending field-change generation, trigram matching. Update `deploy/02`, `99_rollback`,
-   `03_verify`, `docs/MIGRATIONS.md`; deploy-file tests green.
-2. **Extraction library** `supabase/functions/_shared/orie/` (pure TypeScript: fetch policy, parsers, date parser,
-   normalisers, confidence, fingerprint) + fixtures + Node tests.
-3. **Edge Function** `orie-conference-scan` (admin JWT, one source per call, origin allowlist), Deno e2e tests.
-4. **Admin workspace** tabs (§7) with feature detection; jsdom + browser tests; existing tests unchanged.
-5. **Source onboarding**: administrator confirms domains and access methods; per-source rules written and
-   tested against saved fixtures.
-6. **Review**: security review, docs, handover; your approval before any deployment.
+Completed on feature/orie-engine:
+1. Conference schema and RPCs in migrations 008–009, separate deploy/verify/rollback bundle.
+2. Safe TypeScript extraction library with HTTPS/allowlist/redirect/robots limits and structured parsers.
+3. Admin-JWT manual Edge Function scanner; sequential Scan all due sources UI.
+4. Admin workspace tabs for sources, records, pending changes, manual entries and review.
+5. Curated starter source registry (AIOS, KOS, AAO, APAO, PAAO), all disabled until human attestation and policy review.
+6. Recent-discovery alerts on the admin Overview with evidence-source links.
+7. Optional scheduled scanner: Vault-backed HMAC-SHA256, five-minute signature window, one-time tick ledger, anon-only tick-bound RPCs, scan-log ownership binding. No service-role key; no automatic approval or publication. The Cron job is intentionally not created by migrations.
 
-Phase 3 (later, optional): scheduled scans (pg_cron + pg_net → Edge Function, ingest token in Vault), weekly
-admin digest of changes, PDF notice extraction, optional AI assist through the provider registry (a free/local
-provider only if it fits the ₹0 budget; off by default), student-facing filters by subspecialty and state.
-
+Remaining optional Phase 3 work: weekly admin digest of changes, PDF notice extraction, optional AI assist through the provider registry (off by default), and student-facing filters by subspecialty and state.
 ## 11. Risks and recommendations
 
 | Risk | Recommendation |
 |---|---|
 | Society sites change layout; HTML rules break | Versioned per-source rules, fixtures, failure counter → source flagged on Overview after 3 failures |
 | Many Indian announcements are PDFs/images/social posts | Manual Entry stays first-class; PDF extraction only in Phase 3 |
-| Supabase Free project pauses when inactive; scheduled jobs then stop | Admin-triggered scans first; check Free-plan limits before scheduling; document the pause behaviour |
-| Edge Function time limits | One source per invocation; at most 20 URLs |
+| Supabase Free project pauses when inactive; scheduled jobs then stop | Before activating the optional Cron job, check Free-plan limits and pause behaviour; manual scans remain available. |
+| Edge Function time limits | Scheduled scans process one source and at most three URLs per tick; manual scans retain their existing cap. |
 | Single administrator approves own verification | Acceptable now; optional "approver ≠ verifier" rule in Phase 2 if more admins join |
 | Website terms of use | Check each source's terms during onboarding; prefer feeds/structured data; low rate |
 | Over-trust in confidence score | Score orders queues only; every publication is a human decision |
-| Deploy kit complexity grows | Migration 005 must ship with its rollback and verify checks in the same commit |
+| Deploy kit complexity grows | Migrations 007–009 ship with the ORIE deploy bundle, verification and rollback together |
