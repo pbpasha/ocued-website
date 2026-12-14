@@ -219,7 +219,15 @@ function hasItemProp(node, name) {
   return String(node.attrs?.itemprop || "").split(/\\s+/).includes(name);
 }
 function microProp(root, name) {
-  return htmlDescendants(root).filter((n) => hasItemProp(n, name));
+  const out = [];
+  const walk = (node) => {
+    for (const child of node.children || []) if (typeof child === "object") {
+      if (hasItemProp(child, name)) out.push(child);
+      if (child.attrs?.itemscope === void 0) walk(child);
+    }
+  };
+  walk(root);
+  return out;
 }
 function microFirst(root, name) {
   return microProp(root, name)[0] || null;
