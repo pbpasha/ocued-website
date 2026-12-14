@@ -2513,16 +2513,61 @@ function renderProductionDatasetList(rows) {
   return rows.map(d => {
     const report = d.validation_report || {};
     const dictionary = Array.isArray(d.data_dictionary) ? d.data_dictionary : [];
-    const variables = dictionary.map(v => '<tr><td>' + esc(v.name) + '</td><td>' + esc(v.label || '') + '</td><td>' + esc(v.inferred_type || 'unknown') + '</td><td>' + Number(v.missing_count || 0).toLocaleString('en-IN') + ' (' + Number(v.missing_percent || 0).toFixed(1) + '%)</td>' + (v.minimum != null ? '<td>' + esc(v.minimum) + ' – ' + esc(v.maximum) + '</td>' : '<td>—</td>') + '</tr>').join('');
+    const variables = dictionary.map((v, i) => '<tr data-var-index="' + i + '"><td>' + esc(v.name) + '<div class="meta">Inferred: ' + esc(v.inferred_type || 'unknown') + '</div></td>' +
+      '<td><input name="label" maxlength="120" value="' + esc(v.label || '') + '" aria-label="Label for ' + esc(v.name) + '"></td>' +
+      '<td><select name="analysis_type" aria-label="Analysis type for ' + esc(v.name) + '">' +
+      ['numeric','categorical','text','date','identifier'].map(type => '<option value="' + type + '"' + ((v.analysis_type || v.inferred_type || 'text') === type ? ' selected' : '') + '>' + type + '</option>').join('') + '</select></td>' +
+      '<td><input name="unit" maxlength="40" value="' + esc(v.unit || '') + '" aria-label="Unit for ' + esc(v.name) + '"></td>' +
+      '<td>' + Number(v.missing_count || 0).toLocaleString('en-IN') + ' (' + Number(v.missing_percent || 0).toFixed(1) + '%)</td>' +
+      '<td>' + (v.minimum != null ? esc(v.minimum) + ' – ' + esc(v.maximum) : '—') + '</td></tr>').join('');
     return '<article class="item dataset-item" data-dataset-id="' + esc(d.id) + '">' +
       '<div class="item-head"><strong>' + esc(d.description || 'De-identified dataset') + '</strong><span class="st st-not_started">Structurally checked</span></div>' +
       '<div class="muted">dataset.csv · ' + Number(d.row_count || 0).toLocaleString('en-IN') + ' rows · ' + Number(d.column_count || 0).toLocaleString('en-IN') + ' variables · ' + Number(d.file_size || 0).toLocaleString('en-IN') + ' bytes</div>' +
       '<div class="muted">Missing cells: ' + Number(report.missing_cells || 0).toLocaleString('en-IN') + ' · Rows with missing values: ' + Number(report.rows_with_missing || 0).toLocaleString('en-IN') + '</div>' +
       '<details style="margin-top:8px"><summary>Data dictionary and missingness (' + dictionary.length + ' variables)</summary>' +
-      '<div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>Label</th><th>Type</th><th>Missing</th><th>Range</th></tr></thead><tbody>' + variables + '</tbody></table></div>' +
+      '<form data-dataset-dictionary="' + esc(d.id) + '" novalidate><div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>Label</th><th>Analysis type</th><th>Unit</th><th>Missing</th><th>Range</th></tr></thead><tbody>' + variables + '</tbody></table></div>' +
+      '<div class="row-actions"><button class="btn small" type="submit">Save data dictionary</button><span class="muted" data-dataset-dictionary-status></span></div></form>' +
       '<p class="hint">Cell values are not stored in this dictionary. This is a structural summary only; no clinical validation or outlier review has been performed.</p></details>' +
       '<div class="row-actions"><button class="btn small ghost" type="button" data-prod-dataset-download="' + esc(d.id) + '">Download original CSV</button><span class="muted">SHA-256: ' + esc(d.sha256 || '') + '</span></div></article>';
   }).join('');
+}
+
+async function saveProductionDatasetDictionary(form) {
+  if (!isOcuEdAdmin) return;
+  const datasetId = form.dataset.datasetDictionary;
+  const dataset = prodState.datasets.find(x => x.id === datasetId);
+  const status = form.querySelector('[data-dataset-dictionary-status]');
+  if (!dataset) { if (status) status.textContent = 'Dataset not found.'; return; }
+  const dictionary = (dataset.data_dictionary || []).map((item, index) => {
+    const row = form.querySelector('tr[data-var-index="' + index + '"]');
+    if (!row) return item;
+    return {
+      ...item,
+      label: String(row.querySelector('[name="label"]').value || '').trim().slice(0, 120) || item.name,
+      analysis_type: row.querySelector('[name="analysis_type"]').value,
+      unit: String(row.querySelector('[name="unit"]').value || '').trim().slice(0, 40)
+    };
+  });
+  const allowed = new Set(['numeric','categorical','text','date','identifier']);
+  if (dictionary.some(v => !allowed.has(v.analysis_type))) {
+    if (status) status.textContent = 'Choose a valid analysis type for every variable.';
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    const { error } = await client.from('production_datasets')
+      .update({ data_dictionary: dictionary, updated_at: new Date().toISOString() })
+      .eq('id', datasetId);
+    if (error) throw error;
+    dataset.data_dictionary = dictionary;
+    byId('prodDatasetList').innerHTML = renderProductionDatasetList(prodState.datasets);
+    prodNotice('success', 'Data dictionary saved. The original CSV file was not changed.');
+  } catch (error) {
+    if (status) status.textContent = friendlyError(error, 'Could not save the data dictionary.');
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 function prodStatusChip(status) {
@@ -3233,6 +3278,7 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
+    if (f.matches('[data-dataset-dictionary]')) { e.preventDefault(); saveProductionDatasetDictionary(f); return; }
     const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature', prodSampleSizeForm: 'sampleSize', prodDatasetForm: 'datasetUpload' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
