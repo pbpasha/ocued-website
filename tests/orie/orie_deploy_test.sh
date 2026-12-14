@@ -76,6 +76,7 @@ run_file "$WORK/sql/deploy/02_ocued_deploy.sql"
 run_file "$WORK/sql/seed.sql"
 for f in "$WORK"/sql/rls_tests.sql "$WORK"/sql/rls_tests_*.sql; do run_file "$f"; done
 read -r CP CF < <("${PSQL[@]}" -A -t -F ' ' -c "select count(*) filter (where ok), count(*) filter (where not ok) from tests.results")
+if [ "$CF" != 0 ]; then "${PSQL[@]}" -A -t -F ' | ' -c "select name, coalesce(detail, '') from tests.results where not ok order by id" | sed 's/^/    failing core test: /'; fi
 [ "$CF" = 0 ]; expect $? "starting point: core deploy with data, core suites green ($CP passed)"
 fp before.txt
 
