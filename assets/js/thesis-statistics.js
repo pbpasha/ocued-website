@@ -28,6 +28,14 @@
     sample_size_paired_mean:'Paired mean difference',
     sample_size_correlation:'Correlation'
   };
+  function directIdentifierHeaders(headers){
+    const tokens=new Set(['id','patient','subject','record','case','mrn','uhid','name','phone','mobile','email','address','dob','passport','ssn','aadhaar','aadhar','abha','healthid','contact']);
+    const compound=/^(?:date_of_birth|birth_date|patient_number|subject_number|record_number|case_number|hospital_number|hospital_id)$/;
+    return headers.filter(header=>{
+      const normalized=String(header||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+      return compound.test(normalized)||normalized.split('_').some(token=>tokens.has(token));
+    });
+  }
   function parseCsv(text){
     text=String(text||'').replace(/^\uFEFF/,'');
     const rows=[];let row=[],cell='',quoted=false;
@@ -203,7 +211,7 @@
     busy=true;$('statsUpload').disabled=true;$('statsUpload').textContent='Validating and uploading…';
     try{
       const text=await file.text(),parsed=parseCsv(text);
-      const directIds=parsed.headers.filter(h=>/(^|_)(name|mrn|uhid|phone|mobile|email|address|dob|date_of_birth)(_|$)/i.test(h));
+      const directIds=directIdentifierHeaders(parsed.headers);
       if(directIds.length)throw new Error('Remove direct-identifier columns before upload: '+directIds.join(', '));
       const dict=dictionaryFrom(parsed),hash=await sha256(file);
       const project=projects.find(p=>p.id===projectId);
@@ -663,7 +671,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
