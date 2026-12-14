@@ -1,3 +1,14 @@
+## 0k. Admin Research Toolbox — first calculator module (2026-12-14)
+
+- Implemented an administrator-only, project-linked sample-size toolbox in the Thesis Production workspace.
+- Six methods: single population proportion, single population mean, two independent proportions, two independent means, paired mean difference and Pearson correlation.
+- Every calculation shows the formula, raw estimate, adjusted whole-number sample size, group/pair count, confidence level, power where applicable, design effect, non-response allowance and assumptions.
+- Results are saved into the existing admin-only sample_size_statistics stage inputs as a sample_size record; existing stage brief and other inputs are preserved.
+- The calculator is a planning aid. It explicitly states limitations (e.g. no finite-population correction, continuity correction or complex clustered designs) and requires statistician review. It does not invent inputs.
+- Extracted formulas into assets/js/sample-size.js for independent unit testing; added tests/orie/sample_size.test.cjs and wired it into tests/run_all.sh and the staging workflow.
+- Updated nine-work-area status cards: Project Management, Literature Intelligence and Research Protocol are marked integrated; Research Toolbox is marked implemented; Data Management, full Statistical Analysis, Figures & Tables library, chapter studio and final export remain staged future work.
+- GitHub Actions run #17 — Staging access regression: **13 static checks passed, 12 sample-size formula tests passed, 174 browser regression tests passed; 0 failures**.
+- Production remains untouched; no merge or deployment performed.
 ## 0j. Student/admin browser regression passed (2026-12-14)
 
 - Removed the remaining student Thesis Update guideline selector, save handler, internal guideline table query and selected-guideline ID from the student request-details query. Student-submitted university guideline notes and their own supporting document remain visible in their own request.
