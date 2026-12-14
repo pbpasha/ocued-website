@@ -623,7 +623,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
       html_extraction_rules: [{ field: 'name', selector: '.event-heading' }, { field: 'start_date', selector: 'time', attribute: 'datetime' }] }), error: null }),
     orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: String(ingested.length) }, error: null }; }
   } });
-  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: page, type: 'text/html' })]]);
+  const net = fakeNet([[/robots/, () => ({ status: 404, body: '', type: 'text/plain' })], [/events$/, () => ({ body: page, type: 'text/html' })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
   check('scan: configured fields are not merged into a different structured event',
     r.res.status === 200 && ingested.length === 2
