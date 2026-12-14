@@ -99,7 +99,7 @@ export function isPrivateAddress(ip: string): boolean {
   // This also blocks unspecified/loopback, discard-only, site-local and other non-global space.
   const groups = a.split(':');
   const first = Number.parseInt(groups[0] || '0', 16);
-  const second = Number.parseInt(groups[1] || '0', 16);
+  const second = groups[1] ? Number.parseInt(groups[1], 16) : 0;
   if (!Number.isInteger(first) || !Number.isInteger(second) || (first & 0xe000) !== 0x2000) return true;
   if (first === 0x2001 && (second <= 0x01ff || second === 0x0db8)) return true; // IETF special-use + documentation
   if (first === 0x2002) return true;                         // 6to4 can embed non-public IPv4 addresses
