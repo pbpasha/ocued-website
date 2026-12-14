@@ -6,7 +6,8 @@ checks(ord, ok, check_name) as (
   select 1, (select count(*) from t) = 24, 'all 24 ORIE tables exist (007: 18, 008: 5, 009: 1)'
   union all select 2, (select relrowsecurity from pg_class where oid = 'public.orie_scheduler_ticks'::regclass)
              and not has_table_privilege('anon', 'public.orie_scheduler_ticks', 'select')
-             and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select'),
+             and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
+             and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select'),
              'scheduler tick ledger is RLS-enabled and inaccessible to client roles'
   union all select 3, not exists (select 1 from t where not relrowsecurity or relforcerowsecurity), 'RLS enabled (not forced) on every ORIE table'
   union all select 4, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and table_name like 'orie\_%' and grantee = 'anon'),
