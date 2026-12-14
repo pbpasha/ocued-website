@@ -94,8 +94,16 @@ export function isPrivateAddress(ip: string): boolean {
   if (/^(fc|fd)/.test(a)) return true;                       // unique local fc00::/7
   if (/^fe[89ab]/.test(a)) return true;                      // link-local fe80::/10
   if (/^ff/.test(a)) return true;                            // multicast
-  if (/^2001:0?db8:/.test(a)) return true;                   // documentation
-  if (/^64:ff9b:/.test(a)) return true;                      // NAT64
+
+  // Only accept global-unicast space (2000::/3), then exclude special-use ranges.
+  // This also blocks unspecified/loopback, discard-only, site-local and other non-global space.
+  const groups = a.split(':');
+  const first = Number.parseInt(groups[0] || '0', 16);
+  const second = Number.parseInt(groups[1] || '0', 16);
+  if (!Number.isInteger(first) || !Number.isInteger(second) || (first & 0xe000) !== 0x2000) return true;
+  if (first === 0x2001 && (second <= 0x01ff || second === 0x0db8)) return true; // IETF special-use + documentation
+  if (first === 0x2002) return true;                         // 6to4 can embed non-public IPv4 addresses
+  if (first === 0x3fff && (second & 0xfff0) === 0) return true; // documentation 3fff::/20
   return false;
 }
 
