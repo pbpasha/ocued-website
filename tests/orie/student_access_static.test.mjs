@@ -32,7 +32,7 @@ const checks = [
   ['data dictionary save is administrator-gated and writes only metadata', /async function saveProductionDatasetDictionary\(form\)[\s\S]*?if \(!isOcuEdAdmin\) return[\s\S]*?update\(\{ data_dictionary: dictionary/.test(html)],
   ['CSV data module computes numeric descriptive summaries without storing raw rows', /numeric_descriptives/.test(dataModule) && /cell_values_saved_to_metadata: false/.test(dataModule)],
   ['admin dataset cards label descriptive summaries as preliminary', /Preliminary numeric descriptive summaries/.test(html)],
-  ['statistics engine is loaded in the application', /assets\\/js\\/statistics\\.js/.test(html)],
+  ['statistics engine is loaded in the application', html.includes('assets/js/statistics.js')],
   ['inferential analysis controls are generated only in admin dataset cards', /data-stat-analysis/.test(html) && /function renderStatAnalysisForm/.test(html)],
   ['student request loader cannot access inferential dataset results', !/inferential_analyses/.test(studentLoader)],
   ['inferential engine exposes only aggregate result fields, not raw row persistence', /p_value_two_sided/.test(statisticsModule) && /standard_error/.test(statisticsModule)]
