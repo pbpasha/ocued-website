@@ -127,7 +127,7 @@ Unchanged in substance from the reviewed design in `docs/ORIE_CONFERENCE_INTELLI
 
 | Threat | Control |
 |---|---|
-| Non-admin use | Page guard; RLS admin-only on every table; `orie_require_admin()` in every RPC; Edge Functions check `is_ocued_admin()` before any external request (tested: zero upstream calls for a student). |
+| Non-admin use | Page guard; RLS admin-only on every ORIE table; ordinary RPCs require `orie_require_admin()`. The scheduler's five anon RPCs require a valid, fresh HMAC tick and cannot verify, approve or publish. |
 | Key leakage | Interactive functions forward the administrator's JWT with the publishable key. The isolated scheduler verifies a timestamped HMAC signature and claims each tick once. It uses the publishable key only; migration 009 exposes five narrowly scoped anon RPCs and no service-role key is used. The optional NCBI key is stripped from stored URLs. |
 | SSRF | https only; exact host allowlists; every redirect re-validated; IP literals and private / loopback / link-local / CGNAT / ULA / mapped addresses refused; DNS answers checked; port 443 only; no credentials in URLs. |
 | Resource abuse | Timeouts, streamed size caps, content-type checks, rate limits, scan intervals, item caps. |
