@@ -140,7 +140,7 @@ checks(ord, ok, check_name) as (
              and (select is_nullable = 'YES' from information_schema.columns where table_schema='public' and table_name='production_projects' and column_name='request_id')
              and (select column_default like '%student_thesis%' from information_schema.columns where table_schema='public' and table_name='production_projects' and column_name='project_origin')
              and not has_function_privilege('anon','public.prod_create_research_project(text,text,text)','EXECUTE'),
-             '015: admin-only independent research projects do not require a student request',
+             '015: admin-only independent research projects do not require a student request'
   union all select 36, exists (select 1 from pg_constraint where conname='production_projects_specialty_check' and conrelid='public.production_projects'::regclass and pg_get_constraintdef(oid) like '%char_length%'),
              '016: project specialty constraint accepts administrator-selected subspecialties'
 )
