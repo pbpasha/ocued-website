@@ -1,0 +1,43 @@
+name: ORIE PostgreSQL regression
+
+on:
+  push:
+    branches:
+      - feature/orie-engine
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orie-postgres-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL server tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+          PG_BIN="$(find /usr/lib/postgresql -mindepth 2 -maxdepth 2 -type d -name bin | sort -V | tail -1)"
+          test -x "$PG_BIN/initdb"
+          echo "PG_BIN=$PG_BIN" >> "$GITHUB_ENV"
+          "$PG_BIN/postgres" --version
+
+      - name: Run core RLS and deployment regression
+        run: bash tests/rls/run_rls_tests.sh
+
+      - name: Run ORIE migration, security and workflow regression
+        run: bash tests/orie/run_orie_tests.sh
+
+      - name: Run ORIE deployment, idempotency and rollback regression
+        run: bash tests/orie/orie_deploy_test.sh
