@@ -44,14 +44,14 @@ Each scheduled invocation:
 ## 4. Deployment gates
 
 1. Apply migration 009 as part of deploy/orie/02_orie_deploy.sql.
-2. Run deploy/orie/03_orie_verify.sql; all 20 checks must PASS. In particular, service_role must not be able to execute orie_publish_conference.
+2. Run deploy/orie/03_orie_verify.sql; all 20 checks must PASS. In particular, service_role must not be able to execute ORIE RPCs; anon must be limited to the five scheduler wrappers.
 3. Build the scheduler bundle with deploy/orie/build_orie_edge_functions.sh and deploy orie-conference-scheduler with Verify JWT OFF for this function only.
-4. Configure ORIE_SCHEDULER_HMAC_SECRET and ensure the Edge Function runtime has SUPABASE_SERVICE_ROLE_KEY. Use a random secret of at least 32 bytes.
+4. Configure ORIE_SCHEDULER_HMAC_SECRET and the scheduler needs only SUPABASE_URL, a publishable/anon key and ORIE_SCHEDULER_HMAC_SECRET. Use a random secret of at least 32 bytes.
 5. Enable pg_cron, pg_net, pgcrypto and Vault in Database → Extensions. Store project_url, publishable_key and orie_scheduler_hmac_secret in Vault. The Vault HMAC value must exactly match the Edge Function secret.
 6. Review and then run deploy/orie/04_orie_scheduler_setup.sql. This explicitly creates the daily 02:17 UTC job. Migration 009 does not schedule anything.
 7. Inspect cron.job_run_details, Edge Function logs, scan logs and discoveries after the first run. Disable the Cron job if any unexpected behaviour appears.
 
-Never store an administrator's JWT in Vault or Cron. Never expose the service-role key to the website, student app, GitHub Actions, or source control.
+Never store an administrator's JWT in Vault or Cron. No service-role key is used by the scheduler.
 
 ## 5. Tests
 
