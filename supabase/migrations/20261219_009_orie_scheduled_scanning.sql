@@ -1,6 +1,6 @@
 -- OcuEd migration 009: narrowly scoped scheduled ORIE conference scans.
 -- The scheduler uses a dedicated Edge Function secret plus a server-only service-role client.
--- Only the three scan RPCs and the due-source selector are granted to service_role.
+-- Only the tick-claim RPC, due-source selector and three scan RPCs are granted to service_role.
 -- No scheduler job is created by this migration; scheduling remains an explicit deployment step.
 begin;
 
@@ -16,6 +16,34 @@ begin
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 end $$;
+
+-- One-time tick ledger. Request headers in pg_net are retained until delivery, so the HMAC
+-- signature is short-lived and tick IDs are claimed once in the database to prevent replay.
+create table if not exists public.orie_scheduler_ticks (
+  tick_id uuid primary key,
+  scheduled_at timestamptz not null,
+  claimed_at timestamptz not null default now()
+);
+alter table public.orie_scheduler_ticks enable row level security;
+revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
+
+create or replace function public.orie_claim_scheduler_tick(p_tick_id uuid, p_timestamp bigint)
+returns boolean language plpgsql security definer set search_path = '' as $
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Scheduler identity required' using errcode = '42501';
+  end if;
+  if p_tick_id is null or p_timestamp is null
+     or to_timestamp(p_timestamp) < now() - interval '5 minutes'
+     or to_timestamp(p_timestamp) > now() + interval '1 minute' then
+    raise exception 'Scheduler tick is outside the accepted time window' using errcode = '22023';
+  end if;
+  delete from public.orie_scheduler_ticks where claimed_at < now() - interval '1 day';
+  insert into public.orie_scheduler_ticks(tick_id, scheduled_at)
+  values (p_tick_id, to_timestamp(p_timestamp))
+  on conflict (tick_id) do nothing;
+  return found;
+end $;
 
 -- Return only due, already-attested and policy-reviewed sources. The Edge Function imposes
 -- a small per-invocation limit; orie_start_scan independently re-checks all eligibility and rate limits.
@@ -60,7 +88,9 @@ begin
 end $scheduler$;
 
 revoke all on function public.orie_scheduled_due_sources(int) from public, anon, authenticated, service_role;
+revoke all on function public.orie_claim_scheduler_tick(uuid,bigint) from public, anon, authenticated, service_role;
 grant execute on function public.orie_scheduled_due_sources(int) to service_role;
+grant execute on function public.orie_claim_scheduler_tick(uuid,bigint) to service_role;
 
 -- These are the only existing scan RPCs the scheduler can invoke. The database still validates
 -- the source, rate limits, evidence, item caps, and scan state on every call.
