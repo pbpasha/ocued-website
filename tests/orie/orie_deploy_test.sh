@@ -3,7 +3,7 @@
 #
 # Simulates production as it is: live website schema and rows, the core deploy (001-006) applied, data in
 # every core table. Then follows docs/orie/DEPLOY_ORIE.md:
-#   build check -> preflight (no STOP, read-only) -> deploy/orie/02 -> verify (20 PASS) -> re-run (no change)
+#   build check -> preflight (no STOP, read-only) -> deploy/orie/02 -> verify (22 PASS) -> re-run (no change)
 #   -> core rollbacks refuse while ORIE is installed -> ORIE rollback refusals -> exact restore
 #   -> ORIE with data: rollback refuses; archive mode keeps every row in orie_archive_* and restores the rest
 # and checks that the ORIE deploy changes no existing row or catalogue item and only adds ORIE objects.
@@ -99,7 +99,7 @@ grep -E '^trigger ' "$WORK/added.txt" | grep -E 'ON public\.(production_publicat
 # 4. Verify.
 VER=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/orie/03_orie_verify.sql")
 N=$(echo "$VER" | grep -c '^PASS' || true); F=$(echo "$VER" | grep -v '^PASS' || true)
-[ -z "$F" ] && [ "$N" = 20 ]; expect $? "verify: all 20 checks PASS" "$F"
+[ -z "$F" ] && [ "$N" = 22 ]; expect $? "verify: all 22 checks PASS" "$F"
 VERC=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/03_verify_deploy.sql"); FC=$(echo "$VERC" | grep -v '^PASS' || true)
 [ -z "$FC" ]; expect $? "the core verify still passes with ORIE installed" "$FC"
 
