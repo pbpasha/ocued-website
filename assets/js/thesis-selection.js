@@ -97,7 +97,7 @@
       const {error}=await client.from('thesis_updates').insert({
         request_id:activeRequest,stage:'intake',progress:0,
         title:'Thesis topic selection: '+decision,
-        body:parts.join('\\n\\n'),visible_to_student:true
+        body:parts.join('\n\n'),visible_to_student:true
       });
       if(error)throw error;
       status('success','Recommendation published to the student. It is now visible under Thesis Update.');
