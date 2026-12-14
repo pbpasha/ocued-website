@@ -59,4 +59,4 @@ Never store an administrator's JWT in Vault or Cron. No service-role key is used
 - bash tests/orie/run_orie_tests.sh — real PostgreSQL migration and privilege tests, including migration idempotency.
 - bash tests/orie/orie_deploy_test.sh — deploy bundle, rollback and privilege regression tests.
 
-These suites have not yet been executed in this development session. Do not treat static inspection as a passing test result.
+CI validation on commit `e3ef23d99d9808dcd269c09da8a710d16b027ac2` completed successfully: the scheduler handler (Deno), ORIE PostgreSQL regression, ORIE regression tests, and the core PostgreSQL security/deployment regression all passed. This confirms automated test coverage only; it does not replace staging validation against a real Supabase staging project. The Cloudflare staging preview build was reported failed and not deployed.
