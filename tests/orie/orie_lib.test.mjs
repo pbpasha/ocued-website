@@ -575,9 +575,9 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
 {
   const db = fakeDb({ rpc: { orie_start_scan: () => ({ data: scanCfg({ access_method: 'rss', feed_url: 'https://events.example.org/feed', scan_urls: [] }), error: null }) } });
   const feed = '<rss><channel><item><title>External</title><link>https://evil.example.com/event</link></item></channel></rss>';
-  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })]]);
+  const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })]]);
   await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
-  check('scan: RSS links outside the explicit host allowlist are never requested', !net.calls.some(c => /evil\\.example/.test(c.url)));
+  check('scan: RSS links outside the explicit host allowlist are never requested', !net.calls.some(c => /evil\.example/.test(c.url)));
 }
 
 {
