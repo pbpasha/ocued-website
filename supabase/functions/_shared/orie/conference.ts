@@ -88,7 +88,7 @@ export function extractJsonLd(html: string, pageUrl: string): ExtractedItem[] {
 
 // ---------- schema.org Event microdata (conservative HTML fallback) ----------
 function decodeHtml(s: string): string {
-  return s.replace(/&(#x[0-9a-f]+|#\\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_m, e) => {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_m, e) => {
     const key = String(e).toLowerCase();
     if (key === 'amp') return '&'; if (key === 'lt') return '<'; if (key === 'gt') return '>';
     if (key === 'quot') return '"'; if (key === 'apos') return "'"; if (key === 'nbsp') return ' ';
@@ -100,26 +100,26 @@ function htmlTree(html: string): any {
   const root: any = { tag: '#root', attrs: {}, children: [] };
   const stack: any[] = [root];
   const voids = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
-  const safeHtml = html.replace(/<(script|style)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi, '');
-  const tokens = safeHtml.match(/<!--[\\s\\S]*?-->|<![^>]*>|<\\/?[a-z][^>]*>|[^<]+/gi) || [];
+  const safeHtml = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const tokens = safeHtml.match(/<!--[\s\S]*?-->|<![^>]*>|<\/?[a-z][^>]*>|[^<]+/gi) || [];
   let index = 0;
   for (const token of tokens) {
     if (token.startsWith('<!--') || /^<!/i.test(token)) continue;
-    if (/^<\\//.test(token)) {
-      const tag = /^<\\/\\s*([a-z0-9:-]+)/i.exec(token)?.[1]?.toLowerCase();
+    if (/^<\//.test(token)) {
+      const tag = /^<\/\s*([a-z0-9:-]+)/i.exec(token)?.[1]?.toLowerCase();
       if (tag) for (let i = stack.length - 1; i > 0; i--) if (stack[i].tag === tag) { stack.length = i; break; }
       continue;
     }
     if (/^<[a-z]/i.test(token)) {
-      const m = /^<([a-z0-9:-]+)([\\s\\S]*?)\\/?\\s*>$/i.exec(token);
+      const m = /^<([a-z0-9:-]+)([\s\S]*?)\/?\s*>$/i.exec(token);
       if (!m) continue;
       const tag = m[1].toLowerCase(), attrs: Record<string,string> = {};
-      const ar = /([^\\s=/>]+)(?:\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+)))?/g;
+      const ar = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
       let a: RegExpExecArray | null;
       while ((a = ar.exec(m[2]))) attrs[a[1].toLowerCase()] = decodeHtml(a[2] ?? a[3] ?? a[4] ?? '');
       const node: any = { tag, attrs, children: [], index: index++ };
       stack[stack.length - 1].children.push(node);
-      if (!voids.has(tag) && !/\\/\\s*>$/.test(token)) stack.push(node);
+      if (!voids.has(tag) && !/\/\s*>$/.test(token)) stack.push(node);
       continue;
     }
     stack[stack.length - 1].children.push(decodeHtml(token));
@@ -131,14 +131,14 @@ function htmlDescendants(node: any, out: any[] = []): any[] {
   return out;
 }
 function htmlText(node: any): string {
-  return (node.children || []).map((x: any) => typeof x === 'string' ? x : htmlText(x)).join(' ').replace(/\\s+/g, ' ').trim();
+  return (node.children || []).map((x: any) => typeof x === 'string' ? x : htmlText(x)).join(' ').replace(/\s+/g, ' ').trim();
 }
 function htmlValue(node: any): string {
   for (const key of ['content','datetime','value','href','src']) if (node.attrs?.[key]) return node.attrs[key].trim();
   return htmlText(node);
 }
 function hasItemProp(node: any, name: string): boolean {
-  return String(node.attrs?.itemprop || '').split(/\\s+/).includes(name);
+  return String(node.attrs?.itemprop || '').split(/\s+/).includes(name);
 }
 function microProp(root: any, name: string): any[] {
   const out: any[] = [];
@@ -160,7 +160,7 @@ function microValue(root: any, name: string): string | null {
 export function extractMicrodata(html: string, pageUrl: string): ExtractedItem[] {
   const tree = htmlTree(html);
   const events = htmlDescendants(tree).filter(n => n.attrs?.itemscope !== undefined &&
-    String(n.attrs?.itemtype || '').split(/\\s+/).some((t: string) => /(?:schema\\.org\\/Event|\\/Event)$/i.test(t)));
+    String(n.attrs?.itemtype || '').split(/\s+/).some((t: string) => /(?:schema\.org\/Event|\/Event)$/i.test(t)));
   const out: ExtractedItem[] = [];
   events.slice(0, 200).forEach((node, idx) => {
     const locator = `microdata Event #${idx}`;
