@@ -52,7 +52,7 @@ function seed() {
       { id: U(92), short_code: 'RECENT', name: 'Recently scanned society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, robots_allows: true, terms_allow: true, scan_interval: '7 days', last_scan_at: new Date().toISOString(), consecutive_failures: 0 }
     ],
     orie_conferences: [{ id: U(101), name: 'Fictional Congress ' + EVIL, status: 'verification', origin: 'discovered', start_date: '2027-02-01', end_date: '2027-02-03', city: 'Pune', country: 'India', official_website: 'https://conf.example.org/2027', field_provenance: { start_date: { by: 'scanner', discovery_id: U(111) } }, official_source_verified: false, dates_verified: false, possible_calendar_duplicate: null, duplicate_of: null }],
-    orie_conference_discoveries: [{ id: U(111), conference_id: U(101), source_url: 'https://conf.example.org/2027', fetched_at: '2026-12-01', extraction_method: 'jsonld', extractor_version: 'orie-conf-1.0', evidence: { start_date: { snippet: '"startDate": "2027-02-01" ' + EVIL } }, dropped_fields: ['venue:no_evidence'], validation_issues: [], created_at: '2026-12-01' }],
+    orie_conference_discoveries: [{ id: U(111), conference_id: U(101), source_id: U(91), name: 'Fictional Congress', match_status: 'matched', source_url: 'https://conf.example.org/2027', fetched_at: '2026-12-01', extraction_method: 'jsonld', extractor_version: 'orie-conf-1.0', evidence: { start_date: { snippet: '"startDate": "2027-02-01" ' + EVIL } }, dropped_fields: ['venue:no_evidence'], validation_issues: [], created_at: '2026-12-01' }],
     orie_conference_change_logs: [{ id: 5, conference_id: U(101), discovery_id: U(111), change_type: 'field_change', field_name: 'start_date', old_value: '2027-02-01', new_value: '2027-02-02', detected_by: 'scanner', review_status: 'pending', created_at: '2026-12-02' }],
     orie_conference_scan_logs: [{ id: U(121), source_id: U(91), status: 'failed', started_at: '2026-12-01', urls_fetched: 0, items_found: 0, discoveries_created: 0, discoveries_unchanged: 0, ai_used: false, errors: [{ code: 'robots_disallowed', url: 'https://conf.example.org/x' }] }]
   };
@@ -293,6 +293,15 @@ function setup(clientOpts) {
     const f2 = t2.$('#orieBody form'); f2.elements.q.value = 'x';
     t2.submit(f2); await settle();
     check(/not deployed yet/.test(t2.$('#orieBody .status-msg').textContent), 'a missing Edge Function is reported as not deployed');
+  }
+
+  // ---- admin overview notifications ----
+  {
+    const t = setup();
+    await t.ctl.show('overview'); await settle();
+    const text = t.body().textContent;
+    check(/Conference discovery alerts/.test(text) && /Fictional Congress/.test(text) && /Open evidence source/.test(text),
+      'admin overview surfaces recent discoveries with source evidence links');
   }
 
   // ---- evidence and statements ----
