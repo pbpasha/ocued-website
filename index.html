@@ -2257,7 +2257,7 @@ function onPageShown(id) {
   if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
   if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
   if (id === 'admin-illustrations') { window.__OcuEdIllustrationReady = !!currentUser; window.__OcuEdIllustrationAdmin = !!isOcuEdAdmin; return run(() => window.initThesisIllustrations && window.initThesisIllustrations()); }
-  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(async () => { if (window.initThesisTablesStatistics) await window.initThesisTablesStatistics(); if (window.initThesisResearchTables) await window.initThesisResearchTables(); }); }
+  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(() => window.initThesisTablesStatistics && window.initThesisTablesStatistics()); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
