@@ -14,13 +14,12 @@ Try them on a throwaway Supabase project or a local database first.
 5. Edge Functions (Supabase Dashboard → Edge Functions → Deploy a new function, paste the single file):
    - `orie-literature` ← `deploy/orie/edge-functions/orie-literature/index.ts`
    - `orie-conference-scan` ← `deploy/orie/edge-functions/orie-conference-scan/index.ts` (keep Verify JWT ON).
-   - `orie-conference-scheduler` ← build with `deploy/orie/build_orie_edge_functions.sh`; set Verify JWT OFF for this function only. It authenticates with `ORIE_SCHEDULER_HMAC_SECRET` and uses `SUPABASE_SERVICE_ROLE_KEY` only server-side. The database revokes service-role access to all ORIE RPCs and grants it back only to tick claim, due-source selection and the three scan RPCs; publication and verification are not callable by the scheduler.
+   - `orie-conference-scheduler` ← build with `deploy/orie/build_orie_edge_functions.sh`; set Verify JWT OFF for this function only. It authenticates with `ORIE_SCHEDULER_HMAC_SECRET` and uses the publishable key and five HMAC tick-bound RPCs. The database grants anon access only to the HMAC tick-claim and four tick-bound scan RPCs; ordinary anonymous requests fail without a fresh claimed tick. No service-role key is used.
    Secrets / variables:
    - `OCUED_ALLOWED_ORIGINS` — the website origin(s), comma-separated (required).
    - `SUPABASE_URL` and the publishable / anon key are provided by Supabase.
    - `ORIE_NCBI_API_KEY` — optional, free; only raises PubMed's rate limit.
    - `ORIE_SCHEDULER_HMAC_SECRET` — a high-entropy HMAC key shared with Vault; the raw key is never sent in request headers.
-   - `SUPABASE_SERVICE_ROLE_KEY` — server-side only for the scheduler runtime; never put it in website code, GitHub Actions logs, or a client app. Manual literature and conference scanning continue using the administrator's own JWT.
    - No AI key is needed for ORIE.
 6. Redeploy `thesis-ai-draft` from `deploy/edge-function/thesis-ai-draft/index.ts` (it now reads ORIE-eligible
    references only). **Do this after step 3**, otherwise Thesis AI returns "ORIE reference verification is unavailable".
