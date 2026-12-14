@@ -1,11 +1,14 @@
 -- RLS and workflow regression for migration 013: Tables & Statistics.
 select tests.superuser();
--- Migration 012's illustration test creates this production project using request c2.
--- Reuse it so the test remains isolated from student-owned production data.
+-- Create an isolated production project using the seeded request c3.
+select tests.superuser();
+insert into public.production_projects(id,request_id,title)
+values ('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-0000000000c3','Tables and Statistics test project')
+on conflict (id) do nothing;
 select tests.login(tests.id('a1'));
 
 insert into public.production_research_tables(id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note)
-values ('00000000-0000-0000-0000-000000000401','00000000-0000-0000-0000-000000000101',
+values ('00000000-0000-0000-0000-000000000401','00000000-0000-0000-0000-000000000102',
   'Baseline characteristics','Describe the study sample.',
   '[{"key":"c1","label":"Variable"},{"key":"c2","label":"Mean ± SD"}]'::jsonb,
   '[["Age (years)","45.2 ± 8.1"],["IOP (mmHg)","16.4 ± 2.5"]]'::jsonb,
@@ -27,7 +30,7 @@ select tests.check('tables: edits create audit snapshots',
 
 insert into public.production_statistical_analyses(id,project_id,title,objective,test_name,variables,
   data_source_notes,method_notes,test_statistic,degrees_freedom,p_value,result_summary,interpretation,assumptions,limitations)
-values ('00000000-0000-0000-0000-000000000402','00000000-0000-0000-0000-000000000101',
+values ('00000000-0000-0000-0000-000000000402','00000000-0000-0000-0000-000000000102',
   'Goldmann versus NCT IOP','Compare paired IOP measurements.','paired_t_test',
   '[{"name":"Goldmann IOP"},{"name":"NCT IOP"}]'::jsonb,
   '200 eye-level paired observations; de-identified dataset.',
@@ -63,11 +66,11 @@ select tests.check('statistics: students cannot read admin analyses',
   tests.count($q$select 1 from public.production_statistical_analyses$q$)=0);
 select tests.check('tables: students cannot insert research tables',
   tests.try($q$insert into public.production_research_tables(id,project_id,title,columns_data,rows_data)
-    values ('00000000-0000-0000-0000-000000000499','00000000-0000-0000-0000-000000000101','Student attempt',
+    values ('00000000-0000-0000-0000-000000000499','00000000-0000-0000-0000-000000000102','Student attempt',
       '[{"key":"a","label":"A"},{"key":"b","label":"B"}]'::jsonb,'[["1","2"]]'::jsonb)$q$)<>'OK');
 select tests.check('statistics: students cannot insert analysis records',
   tests.try($q$insert into public.production_statistical_analyses(id,project_id,title,objective,test_name,data_source_notes,method_notes,result_summary,interpretation)
-    values ('00000000-0000-0000-0000-000000000498','00000000-0000-0000-0000-000000000101','Student attempt','Objective','descriptive','Source notes','Method notes','Results','Interpretation')$q$)<>'OK');
+    values ('00000000-0000-0000-0000-000000000498','00000000-0000-0000-0000-000000000102','Student attempt','Objective','descriptive','Source notes','Method notes','Results','Interpretation')$q$)<>'OK');
 select tests.check('statistics: students cannot approve analysis records',
   tests.try($q$select public.prod_stat_analysis_set_status('00000000-0000-0000-0000-000000000402','approved','Forged student approval attempt',true)$q$)<>'OK');
 
