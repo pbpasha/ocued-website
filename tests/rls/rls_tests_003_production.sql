@@ -135,4 +135,5 @@ select tests.check('production definer: every prod_* SECURITY DEFINER function p
               where n.nspname = 'public' and p.prosecdef and p.proname like 'prod%'
                 and not coalesce(p.proconfig, '{}') @> array['search_path=""']));
 select tests.check('production: thesis request with a production project cannot be deleted',
-  tests.try($q$delete from public.thesis_requests where id = tests.id('c1')$q$) = '23503');
+  tests.try($q$delete from public.thesis_requests where id = tests.id('c1')$q$) = '23503',
+  'delete SQLSTATE=' || tests.try($q$delete from public.thesis_requests where id = tests.id('c1')$q$));
