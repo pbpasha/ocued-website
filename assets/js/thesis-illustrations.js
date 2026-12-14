@@ -13,7 +13,7 @@
   const kinds={clinical_image:'Clinical image',diagram:'Diagram',illustration:'Illustration',graph:'Graph',bar_chart:'Bar chart',pie_chart:'Pie chart',flowchart:'Flowchart',table_image:'Table image',other:'Other'};
   function resetForm(){
     const f=$('illForm');if(!f)return;
-    f.reset();f.elements.asset_id.value='';editing=null;
+    f.reset();f.elements.asset_id.value='';f.elements.item_type.disabled=false;editing=null;
     $('illFormTitle').textContent='Add a figure or table';
     $('illSave').textContent='Save asset';
     $('illFileHint').textContent='PNG, JPEG or WebP · maximum 20 MB. Upload a de-identified, rights-cleared file only.';
@@ -110,6 +110,7 @@
     try{
       let assetId=id;
       if(id){
+        delete data.project_id; delete data.item_type;
         const {error}=await client.from('production_illustrations').update(data).eq('id',id);
         if(error)throw error;
       }else{
@@ -142,7 +143,7 @@
   }
   function edit(id){
     const a=assets.find(x=>x.id===id);if(!a)return;
-    const f=$('illForm');f.reset();editing=a;f.elements.asset_id.value=a.id;
+    const f=$('illForm');f.reset();editing=a;f.elements.asset_id.value=a.id;f.elements.item_type.disabled=true;
     for(const k of ['item_type','asset_kind','title','caption','legend','alt_text','source_type','source_url','source_citation','rights_status','rights_notes','rights_evidence_url','consent_status','consent_notes'])
       if(f.elements[k])f.elements[k].value=a[k]||'';
     f.elements.deidentified.checked=!!a.deidentified;
