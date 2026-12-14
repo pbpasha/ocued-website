@@ -826,7 +826,7 @@ input,select,textarea{
 <div class="field"><label>Sample-size / statistical planning notes</label><textarea name="sample_size_notes" maxlength="5000" placeholder="Record required inputs and statistician review; do not invent assumptions."></textarea></div>
 <div class="field"><label>Recommendation and next steps</label><textarea name="recommendation" maxlength="10000" placeholder="Document rationale, suggested refinements and what the student / supervisor should clarify."></textarea></div>
 <div class="field"><label>Assessment status</label><select name="decision"><option value="draft">Draft</option><option value="needs_revision">Needs revision</option><option value="recommended">Recommended for supervisor review</option><option value="deferred">Deferred</option></select></div>
-<div><button class="btn" type="submit">Save assessment</button></div>
+<div class="row-actions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" id="selectionPublish" type="button" disabled>Publish recommendation to student</button></div><p class="hint">Only the recommendation and next steps are shared. Internal feasibility notes and administrator comments remain private.</p>
 </form></section>
 <section class="panel" id="selectionEditorEmpty"><div class="empty">Choose a thesis request from the queue to begin its assessment.</div></section>
 </div></section>
