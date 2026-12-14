@@ -1,8 +1,6 @@
-// ORIE scheduled conference scanner. This endpoint has no user JWT path: it accepts a dedicated
-// scheduler secret, then uses a server-only service-role client for four explicitly granted scan RPCs.
-// Deploy with Verify JWT OFF for this function only; protect it with ORIE_SCHEDULER_SECRET from Vault.
-// It processes at most three due sources per invocation. It never verifies, approves or publishes records.
-import { type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
+// ORIE scheduled conference scanner. Cron signs a short-lived tick with HMAC-SHA256;
+// the raw secret is never placed in pg_net request headers. The tick ID is claimed once in Postgres.
+import { readJson, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
 
@@ -16,16 +14,29 @@ const ACCEPT: Record<string, string[]> = {
 };
 const MAX_URLS = 10;
 const MAX_SOURCES = 3;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HEX_256_RE = /^[0-9a-f]{64}$/i;
 
 export interface SchedulerDeps extends EdgeDeps {
   createServiceClient(url: string, serviceRoleKey: string): DbClient;
 }
 
-function equalSecret(a: string, b: string): boolean {
-  if (!a || !b || a.length !== b.length) return false;
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function validHmac(secret: string, timestamp: string, tickId: string, signature: string): Promise<boolean> {
+  if (!secret || !/^\d{10}$/.test(timestamp) || !UUID_RE.test(tickId) || !HEX_256_RE.test(signature)) return false;
+  const seconds = Number(timestamp);
+  const now = Math.floor((Date.now()) / 1000);
+  if (!Number.isSafeInteger(seconds) || seconds < now - 300 || seconds > now + 60) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signed = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(timestamp + '.' + tickId)));
+  const expected = [...signed].map(x => x.toString(16).padStart(2, '0')).join('');
+  return constantTimeEqual(expected, signature.toLowerCase());
 }
 
 export async function handleConferenceScheduler(req: Request, deps: SchedulerDeps): Promise<Response> {
@@ -33,14 +44,23 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
   });
   if (req.method !== 'POST') return reply(405, { error: 'POST required' });
-  const expected = deps.env.get('ORIE_SCHEDULER_SECRET') || '';
-  const supplied = req.headers.get('x-orie-scheduler-secret') || '';
-  if (!equalSecret(expected, supplied)) return reply(401, { error: 'Scheduler authentication failed' });
+  const secret = deps.env.get('ORIE_SCHEDULER_HMAC_SECRET') || '';
+  const timestamp = req.headers.get('x-orie-timestamp') || '';
+  const signature = req.headers.get('x-orie-signature') || '';
+  const body = await readJson(req, 2000);
+  const tickId = String(body?.tick_id ?? '');
+  if (!body || Object.keys(body).length !== 1 || !await validHmac(secret, timestamp, tickId, signature)) {
+    return reply(401, { error: 'Scheduler signature invalid or expired' });
+  }
   const url = deps.env.get('SUPABASE_URL') || '';
   const key = deps.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!url || !key) return reply(503, { error: 'Server-side Supabase configuration is missing' });
 
   const db = deps.createServiceClient(url, key);
+  const claim = await db.rpc('orie_claim_scheduler_tick', { p_tick_id: tickId, p_timestamp: Number(timestamp) });
+  if (claim.error) return reply(401, { error: 'Scheduler tick could not be claimed' });
+  if (claim.data !== true) return reply(409, { error: 'Scheduler tick has already been used' });
+
   const due = await db.rpc('orie_scheduled_due_sources', { p_limit: MAX_SOURCES });
   if (due.error || !Array.isArray(due.data)) {
     deps.log?.('scheduled source selection failed', due.error);
@@ -111,6 +131,6 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
       }
     }
   }
-  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes,
+  return reply(200, { tick_id: tickId, due_sources: due.data.length, processed: outcomes.length, outcomes,
     note: 'Scheduled scans create discoveries only. Human verification, approval and publication remain administrator actions.' });
 }
