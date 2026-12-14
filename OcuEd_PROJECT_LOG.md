@@ -1,3 +1,14 @@
+## 0j. Student/admin browser regression passed (2026-12-14)
+
+- Removed the remaining student Thesis Update guideline selector, save handler, internal guideline table query and selected-guideline ID from the student request-details query. Student-submitted university guideline notes and their own supporting document remain visible in their own request.
+- Added the missing administrator breadcrumb label for admin-guidelines.
+- Corrected the nested request-details template literal discovered by the first browser run.
+- Updated the existing sidebar regression fake Supabase client to support .in() and .lte() query chains and safe empty tables; this lets student request-detail queries be exercised rather than silently failing in the mock.
+- Updated the workbench card regression to assert the nine defined work areas rather than an obsolete eight-item navigation list.
+- Dependency-free static suite: **10 passed, 0 failed**.
+- GitHub Actions run #8 — Staging access regression: **174 passed, 0 failed**. This includes student route guards, absence of internal guideline controls/table queries, student intake fields, admin page reachability and sidebar behaviour.
+- Staging SQL security regression tests/orie/admin_only_access_tests.sql had already passed: admin-only guideline table and Storage access; student attempts to assign/change internal guideline selection rejected.
+- Production remains untouched. No merge or production deployment performed.
 ## 0i. Student guideline-selection path removed (2026-12-14)
 
 - Deeper route audit found a second student-facing guideline control embedded in Thesis Update, beyond the removed student library browser. The database trigger already rejected student saves, but the UI exposed the control and queried published internal guideline rows.
