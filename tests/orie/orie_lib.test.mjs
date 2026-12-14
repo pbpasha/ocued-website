@@ -563,13 +563,13 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
     orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'rss-' + ingested.length }, error: null }; }
   } });
   const net = fakeNet([
-    [/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })],
-    [/\\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })],
-    [/\\/congress$/, () => ({ body: EVENT_HTML.replace('Test Society 12th Annual Conference 2027', 'Linked Ophthalmology Congress 2030'), type: 'text/html' })]
+    [/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })],
+    [/\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })],
+    [/\/congress$/, () => ({ body: EVENT_HTML.replace('Test Society 12th Annual Conference 2027', 'Linked Ophthalmology Congress 2030'), type: 'text/html' })]
   ]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
   check('scan: RSS event links on the source allowlist are followed under robots and safe-fetch checks',
-    r.res.status === 200 && net.calls.some(c => /\\/congress$/.test(c.url)) && ingested.length === 2
+    r.res.status === 200 && net.calls.some(c => /\/congress$/.test(c.url)) && ingested.length === 2
     && ingested.some(x => x.source_url === 'https://events.example.org/congress' && x.fields.name === 'Linked Ophthalmology Congress 2030'));
 }
 {
