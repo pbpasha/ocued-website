@@ -26,7 +26,7 @@ declare
   r record;
   v_rows bigint;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
-  v_new_tables text[] := array['production_research_tables','production_statistics_runs','production_dataset_variables','production_datasets','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
+  v_new_tables text[] := array['production_research_tables','production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts'];
 begin
