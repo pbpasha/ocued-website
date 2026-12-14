@@ -64,13 +64,22 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
         if (/html/.test(page.contentType) && Array.isArray(cfg.html_extraction_rules) && cfg.html_extraction_rules.length) {
           const configured = extractConfiguredHtml(page.text, page.url, cfg.html_extraction_rules)[0];
           if (configured) {
-            if (!found.length) found.push(configured);
-            else for (const [field, value] of Object.entries(configured.fields)) {
-              if (found[0].fields[field] === undefined) {
-                found[0].fields[field] = value;
-                found[0].evidence[field] = configured.evidence[field];
+            // Never attach page-level configured fields to an unrelated structured event.
+            // Merge only when the normalized event names match and any dates do not conflict.
+            const normalizeName = (value: unknown) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const configuredName = normalizeName(configured.fields.name);
+            const match = found.find(candidate =>
+              normalizeName(candidate.fields.name) === configuredName &&
+              (!candidate.fields.start_date || !configured.fields.start_date || candidate.fields.start_date === configured.fields.start_date)
+            );
+            if (match) {
+              for (const [field, value] of Object.entries(configured.fields)) {
+                if (match.fields[field] === undefined) {
+                  match.fields[field] = value;
+                  match.evidence[field] = configured.evidence[field];
+                }
               }
-            }
+            } else found.push(configured);
           }
         }
         items += found.length;
