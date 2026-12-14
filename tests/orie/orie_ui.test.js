@@ -335,7 +335,7 @@ function setup(clientOpts) {
   {
     const t = setup();
     await t.ctl.show('workspace'); await settle();
-    const importForm = t.$('#orieBody form').find(f => f.elements.selection_case);
+    const importForm = t.$$('#orieBody form').find(f => f.elements.selection_case);
     check(!!importForm && importForm.elements.selection_case.options.length === 2,
       'only recommended Thesis Selection assessments are offered for import');
     importForm.elements.selection_case.value = U(302);
@@ -343,11 +343,11 @@ function setup(clientOpts) {
     const handoff = t.client.calls.rpc.find(c => c.name === 'orie_import_thesis_selection');
     check(handoff && handoff.args.p_selection_case_id === U(302) && /Thesis Selection handoff/.test(t.body().textContent),
       'import calls the admin handoff RPC and displays preserved source provenance');
-    const existingProjectRow = t.$('#orieBody tr').find(row => /Fictional project/.test(row.textContent));
+    const existingProjectRow = t.$$('#orieBody tr').find(row => /Fictional project/.test(row.textContent));
     existingProjectRow.querySelector('button').click(); await settle();
     const text = t.body().textContent;
     check(/RoB 2/.test(text) && /not AI/.test(text), 'methodology guidance is rule-based and labelled');
-    const qb = t.$('#orieBody form').find(f => f.elements.pico_I);
+    const qb = t.$$('#orieBody form').find(f => f.elements.pico_I);
     qb.elements.pico_I.value = 'laser iridotomy'; qb.elements.pico_O.value = 'IOP';
     t.btn('Build the question from PICO').click();
     check(qb.elements.question.value === 'In adults, does laser iridotomy change IOP?', 'the question builder composes the question from PICO', qb.elements.question.value);
@@ -365,7 +365,7 @@ function setup(clientOpts) {
   {
     const t = setup();
     await t.ctl.show('workspace'); await settle();
-    const form = t.$('#orieBody form').find(f => f.elements.selection_case);
+    const form = t.$$('#orieBody form').find(f => f.elements.selection_case);
     check(!!form && [...form.elements.selection_case.options].some(o => o.value === U(302)),
       'recommended Thesis Selection assessments are offered for import');
     form.elements.selection_case.value = U(302);
@@ -375,7 +375,7 @@ function setup(clientOpts) {
       'import calls the administrator RPC and opens the returned ORIE research project');
     check(/traceable source snapshot/.test(t.notice().textContent),
       'handoff confirms provenance and preserves the Thesis Production acceptance gate');
-    const refreshed = t.$('#orieBody form').find(f => f.elements.selection_case);
+    const refreshed = t.$$('#orieBody form').find(f => f.elements.selection_case);
     check(![...refreshed.elements.selection_case.options].some(o => o.value === U(302)),
       'an imported assessment is removed from the available-import list');
   }
