@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (34) should say PASS. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014.
+-- Reads the system catalogue only. Every row (35) should say PASS. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -136,5 +136,10 @@ checks(ord, ok, check_name) as (
   union all select 34, to_regprocedure('public.prod_statistics_storage_ready()') is not null
              and public.prod_statistics_storage_ready(),
              '013: master-chart bucket is private and restricted to CSV-compatible file types'
+  union all select 35, to_regprocedure('public.prod_create_research_project(text,text,text)') is not null
+             and (select is_nullable = 'YES' from information_schema.columns where table_schema='public' and table_name='production_projects' and column_name='request_id')
+             and (select column_default like '%student_thesis%' from information_schema.columns where table_schema='public' and table_name='production_projects' and column_name='project_origin')
+             and not has_function_privilege('anon','public.prod_create_research_project(text,text,text)','EXECUTE'),
+             '015: admin-only independent research projects do not require a student request'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
