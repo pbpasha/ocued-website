@@ -2772,7 +2772,7 @@ function renderProdRefs(refs) {
   const verified = refs.filter(r => r.verification_status === 'verified');
   const pending = refs.filter(r => r.verification_status === 'unverified');
   const rejected = refs.filter(r => r.verification_status === 'rejected');
-  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${r.orie_reference_id ? `<button class="btn small ghost" type="button" data-ref-open-orie="${esc(r.id)}">Open ORIE verification</button><button class="btn small ghost" type="button" data-ref-link-orie="${esc(r.id)}">Link verified record</button>` : ''}${actions}</div></div>`;
+  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${r.orie_reference_id ? `<button class="btn small ghost" type="button" data-ref-open-orie="${esc(r.id)}">Open ORIE verification</button><button class="btn small ghost" type="button" data-ref-link-orie="${esc(r.id)}">Link matched ORIE record</button>` : ''}${actions}</div></div>`;
   return `<div class="ref-cols">
     <section><h4 class="subhead">Verified — given to the AI (${verified.length})</h4>
       ${verified.map(r => row(r, `<button class="btn small ghost" type="button" data-ref-verify-open="${esc(r.id)}" data-kind="ref">Re-check</button>`)).join('') || '<div class="empty">No verified references yet. The AI drafts without citations until some are verified.</div>'}</section>
