@@ -48,4 +48,5 @@ Students may submit their own university guideline notes or a copy of their inst
 - Student: cannot SELECT guideline rows or read objects from the `university-guidelines` bucket; cannot set/change `selected_guideline_id`.
 - Administrator: all admin routes work; can manage guidelines, pin a version, use ORIE and Thesis Production, and issue student-visible releases.
 - Edge Functions/RPCs: unauthenticated and non-admin calls are denied before any provider call or protected data access.
+- Formal SQL regression: `tests/orie/admin_only_access_tests.sql` (run after migrations 009–016); it creates temporary probe rows in a transaction, verifies admin/non-admin reads and assignment guards, then rolls back.
 - No production database or deployment change is part of this staging implementation.
