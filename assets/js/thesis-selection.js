@@ -43,6 +43,7 @@
     form.elements.recommendation.value=v.recommendation||'';
     form.elements.decision.value=v.decision||'draft';
     $('selectionEditor').hidden=false;
+    $('selectionEditorEmpty').hidden=true;
   }
   async function load(){
     if(!window.__OcuEdSelectionReady)return;
@@ -60,7 +61,7 @@
       if(!activeRequest||!requests.some(r=>r.id===activeRequest))activeRequest=requests[0]?.id||'';
       renderQueue();
       const current=cases.find(c=>c.request_id===activeRequest);
-      if(activeRequest)setForm(current);else $('selectionEditor').hidden=true;
+      if(activeRequest)setForm(current);else { $('selectionEditor').hidden=true; $('selectionEditorEmpty').hidden=false; }
       status('success',requests.length+' request(s) loaded. Selection records are visible only to administrators.');
     }catch(e){console.error('Thesis selection load:',e);status('error','Could not load thesis selection records: '+(e.message||'Please check database setup.'));}
   }
@@ -102,6 +103,6 @@
   document.addEventListener('submit',e=>{if(e.target?.id==='selectionForm')save(e);});
   document.addEventListener('click',e=>{if(e.target.closest('#selectionRefresh'))load();});
   window.initThesisSelection=load;
-  window.resetThesisSelection=()=>{requests=[];cases=[];activeRequest='';window.__selectionProfiles={};if($('selectionQueue'))$('selectionQueue').innerHTML='';if($('selectionEditor'))$('selectionEditor').hidden=true;};
+  window.resetThesisSelection=()=>{requests=[];cases=[];activeRequest='';window.__selectionProfiles={};if($('selectionQueue'))$('selectionQueue').innerHTML='';if($('selectionEditor'))$('selectionEditor').hidden=true;if($('selectionEditorEmpty'))$('selectionEditorEmpty').hidden=false;};
   window.addEventListener('ocued:auth-ready',()=>{window.__OcuEdSelectionReady=true;});
 })();
