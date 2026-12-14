@@ -15,6 +15,15 @@ values
  ('00000000-0000-0000-0000-000000000601','00000000-0000-0000-0000-000000000401','age','Age','numeric','covariate','years',0,8,18,80,'reviewed'),
  ('00000000-0000-0000-0000-000000000602','00000000-0000-0000-0000-000000000401','group','Study group','categorical','exposure','',0,2,null,null,'reviewed');
 
+select tests.check('statistics: private dataset bucket is configured with size and MIME restrictions',
+  tests.val($q$select public::text from storage.buckets where id='ocued-thesis-datasets'$q$)='false'
+  and tests.val($q$select file_size_limit::text from storage.buckets where id='ocued-thesis-datasets'$q$)='20971520'
+  and tests.val($q$select array_length(allowed_mime_types,1)::text from storage.buckets where id='ocued-thesis-datasets'$q$)='3');
+insert into storage.objects(bucket_id,name)
+values ('ocued-thesis-datasets','00000000-0000-0000-0000-000000000103/00000000-0000-0000-0000-000000000401/00000000-0000-0000-0000-000000000501.csv');
+select tests.check('statistics: administrator can read private dataset object metadata',
+  tests.count($q$select 1 from storage.objects where bucket_id='ocued-thesis-datasets'$q$)=1);
+
 select tests.check('statistics: dataset metadata stores file hash and row/column counts, not raw observations',
   tests.val($q$select sha256 from public.production_datasets where id='00000000-0000-0000-0000-000000000401'$q$)=repeat('a',64)
   and tests.val($q$select row_count::text || ':' || column_count::text from public.production_datasets where id='00000000-0000-0000-0000-000000000401'$q$)='10:2'
@@ -63,6 +72,9 @@ select tests.check('statistics: sample-size calculations do not require or attac
   tests.val($q$select dataset_id::text from public.production_statistics_runs where id='00000000-0000-0000-0000-000000000702'$q$) is null);
 
 select tests.anon();
+select tests.check('statistics: anonymous users cannot read or upload private dataset objects',
+  tests.count($q$select 1 from storage.objects where bucket_id='ocued-thesis-datasets'$q$)=0
+  and tests.try($q$insert into storage.objects(bucket_id,name) values ('ocued-thesis-datasets','anon.csv')$q$)<>'OK');
 select tests.check('statistics: anonymous users cannot read datasets',
   tests.count($q$select 1 from public.production_datasets$q$)<=0);
 select tests.check('statistics: anonymous users cannot read dictionary or outputs',
@@ -70,6 +82,9 @@ select tests.check('statistics: anonymous users cannot read dictionary or output
   and tests.count($q$select 1 from public.production_statistics_runs$q$)<=0);
 
 select tests.login(tests.id('b1'));
+select tests.check('statistics: students cannot read or upload private dataset objects',
+  tests.count($q$select 1 from storage.objects where bucket_id='ocued-thesis-datasets'$q$)=0
+  and tests.try($q$insert into storage.objects(bucket_id,name) values ('ocued-thesis-datasets','student.csv')$q$)<>'OK');
 select tests.check('statistics: students cannot read datasets',
   tests.count($q$select 1 from public.production_datasets$q$)=0);
 select tests.check('statistics: students cannot read data dictionaries or results',
