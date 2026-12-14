@@ -18,7 +18,7 @@ begin
     v_tick := nullif(current_setting('orie.scheduler_tick_id', true), '');
     if v_tick ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
        and exists (select 1 from public.orie_scheduler_ticks
-                    where tick_id = v_tick::uuid and claimed_at > now() - interval '5 minutes') then
+                    where tick_id = v_tick::uuid and claimed_at > now() - interval '15 minutes') then
       return;
     end if;
   end if;
@@ -90,7 +90,7 @@ begin
             where l.source_id = s.id and l.status = 'running' and l.started_at > now() - interval '15 minutes'
          )
        order by s.last_scan_at nulls first, s.name
-       limit 3
+       limit 1
     ) x;
   return v;
 end $due$;
