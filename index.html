@@ -1150,6 +1150,23 @@ input,select,textarea{
     <span class="tag">Beta</span>
   </div>
   <div id="pubNotice" class="status-msg" role="status"></div>
+  <div class="panel" id="pubIndependentPanel">
+    <h3 class="subhead">Start an independent research project</h3>
+    <p class="muted">Admin-initiated: no student request is required. Add a topic and research question, then use ORIE Literature Search and Research Workspace to investigate evidence, gaps and study design before preparing the manuscript.</p>
+    <form id="pubIndependentForm" novalidate>
+      <div class="form-grid">
+        <div class="field"><label for="pubIndependentTitle">Research title / topic *</label><input id="pubIndependentTitle" maxlength="300" required placeholder="Enter your ophthalmology research topic"></div>
+        <div class="field"><label for="pubIndependentSpecialty">Specialty / subspecialty</label><input id="pubIndependentSpecialty" maxlength="120" value="Ophthalmology" placeholder="e.g. Cornea, Retina, Glaucoma"></div>
+        <div class="field full"><label for="pubIndependentQuestion">Initial research question / idea</label><textarea id="pubIndependentQuestion" maxlength="3000" placeholder="Describe the question, clinical problem or gap you want to investigate."></textarea></div>
+      </div>
+      <div class="row-actions" style="margin-top:12px">
+        <button class="btn" id="pubIndependentCreate" type="submit">Create independent project</button>
+        <a class="btn small ghost" href="#admin-orie" data-page="admin-orie" data-orie-tab="literature">Search literature in ORIE</a>
+        <a class="btn small ghost" href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace">Open research workspace</a>
+      </div>
+    </form>
+    <div id="pubIndependentStatus" class="status-msg" role="status"></div>
+  </div>
   <div class="panel pub-picker">
     <div class="form-grid">
       <div class="field"><label for="pubProject">Production project</label><select id="pubProject"><option value="">Select a project</option></select></div>
@@ -1176,7 +1193,7 @@ input,select,textarea{
         <div class="field"><label for="pubTitle">Manuscript title *</label><input id="pubTitle" maxlength="300"></div>
         <div class="field"><label for="pubType">Article type</label><select id="pubType"><option value="original_article">Original article</option><option value="brief_report">Brief report</option><option value="case_series">Case series</option><option value="case_report">Case report</option><option value="review">Review</option><option value="letter">Letter</option></select></div>
       </div>
-      <div class="row-actions" style="margin:10px 0"><button class="btn small ghost" type="button" id="pubBuild">Build from approved thesis content</button><span class="muted" id="pubBuildInfo"></span></div>
+      <div class="row-actions" style="margin:10px 0"><button class="btn small ghost" type="button" id="pubBuild">Build from approved project content</button><span class="muted" id="pubBuildInfo"></span></div>
       <div class="field"><label for="pubManuscript">Manuscript</label><textarea id="pubManuscript" class="editor" maxlength="300000" placeholder="Build the manuscript from the approved stages, then edit it here."></textarea>
       <span class="hint">Only approved stage versions are used. Missing sections are inserted as [data needed: …] placeholders, which block approval.</span></div>
     </div>
@@ -2650,7 +2667,7 @@ async function loadProduction() {
   prodNotice(null);
   try { await fetchAdminCore(); } catch (error) { prodNotice('error', 'Unable to load requests: ' + errText(error)); return; }
   const [pj, st] = await Promise.all([
-    client.from('production_projects').select('id,request_id,title,status,created_at').order('created_at', { ascending: false }),
+    client.from('production_projects').select('id,request_id,title,status,project_origin,specialty,research_question,created_at').order('created_at', { ascending: false }),
     client.from('production_stages').select('id,project_id,stage_key,position,status')
   ]);
   if (token !== prodState.token) return;
@@ -2675,7 +2692,7 @@ function renderProdProjects() {
     const stages = prodState.stages.filter(s => s.project_id === p.id);
     const done = stages.filter(s => s.status === 'approved').length;
     const req = adminData.requests.find(r => r.id === p.request_id);
-    const student = req ? studentOf(req).full_name || 'Student' : 'Student';
+    const student = p.project_origin === 'admin_research' ? 'Independent research' : (req ? studentOf(req).full_name || 'Student' : 'Student');
     return `<div class="item prod-project${p.id === prodState.projectId ? ' active' : ''}">
       <div><strong>${esc(trunc(p.title, 90))}</strong><div class="muted">${esc(student)} · ${esc(p.status)} · ${done}/8 stages approved</div></div>
       <div class="prod-progress" aria-label="${done} of 8 stages approved"><span style="width:${Math.round(done / 8 * 100)}%"></span></div>
@@ -2698,7 +2715,7 @@ function renderProdDashboard() {
   const rows = active.slice(0, 6);
   body.innerHTML = rows.length ? rows.map(p => {
     const req = adminData.requests.find(r => r.id === p.request_id);
-    const student = req ? studentOf(req).full_name || 'Student' : 'Student';
+    const student = p.project_origin === 'admin_research' ? 'Independent research' : (req ? studentOf(req).full_name || 'Student' : 'Student');
     const pct = Math.round(approved(p) / PROD_STAGES.length * 100);
     return `<tr><td><strong>${esc(student)}</strong><div class="muted">${esc(trunc(p.title, 70))}</div></td>
       <td><div class="progress-cell"><div class="prod-progress" aria-label="${approved(p)} of ${PROD_STAGES.length} stages approved"><span style="width:${pct}%"></span></div><small>${pct}%</small></div></td>
@@ -2794,7 +2811,7 @@ async function openProdProject(projectId, stageId) {
           <form id="prodRenameForm" class="inline-form" style="display:none" novalidate><label class="sr-only" for="prodRenameTitle">Project title</label>
             <input id="prodRenameTitle" maxlength="300" value="${esc(project ? project.title : '')}">
             <button class="btn small" type="submit">Save title</button><button class="btn small ghost" type="button" data-prod-rename-cancel>Cancel</button></form>
-          <div class="muted">${esc(req ? studentOf(req).full_name || 'Student' : 'Student')} · ${done}/8 stages approved · ${prodState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s)</div></div>
+          <div class="muted">${esc(project?.project_origin === 'admin_research' ? 'Independent research' : (req ? studentOf(req).full_name || 'Student' : 'Student'))} · ${done}/8 stages approved · ${prodState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s)</div></div>
         <div class="prod-head-actions">
           <label class="sr-only" for="prodProjectSwitch">Switch project</label>
           <select id="prodProjectSwitch">${prodState.projects.map(p => `<option value="${esc(p.id)}"${p.id === projectId ? ' selected' : ''}>${esc(trunc(p.title, 60))}</option>`).join('')}</select>
@@ -3488,12 +3505,41 @@ function setPubStep(step) {
   if (step === 'approval') renderPubApproval();
 }
 
+
+async function pubCreateIndependentProject() {
+  const title = byId('pubIndependentTitle').value.trim();
+  const specialty = byId('pubIndependentSpecialty').value.trim() || 'Ophthalmology';
+  const question = byId('pubIndependentQuestion').value.trim();
+  const status = byId('pubIndependentStatus');
+  const button = byId('pubIndependentCreate');
+  if (!title) { setStatus(status, 'error', 'Enter a research title or topic.'); return; }
+  if (!currentUser || !isOcuEdAdmin) { setStatus(status, 'error', 'Administrator access required.'); return; }
+  button.disabled = true;
+  setStatus(status, 'info', 'Creating independent research project…');
+  try {
+    const { data, error } = await client.rpc('prod_create_research_project', {
+      p_title: title, p_specialty: specialty, p_research_question: question || null
+    });
+    if (error) throw error;
+    await loadPublication();
+    byId('pubProject').value = data;
+    await pubSelectProject(data, null);
+    byId('pubIndependentTitle').value = '';
+    byId('pubIndependentQuestion').value = '';
+    setStatus(status, 'success', 'Independent research project created. Continue with ORIE literature search, reference verification and the project stages before preparing the manuscript.');
+  } catch (error) {
+    setStatus(status, 'error', friendlyError(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function loadPublication() {
   const token = ++pubState.token;
   pubNotice(null);
   try { await fetchAdminCore(); } catch (error) { pubNotice('error', 'Unable to load requests: ' + errText(error)); return; }
   const [pj, st, pk] = await Promise.all([
-    client.from('production_projects').select('id,request_id,title,status').order('created_at', { ascending: false }),
+    client.from('production_projects').select('id,request_id,title,status,project_origin,specialty,research_question').order('created_at', { ascending: false }),
     client.from('production_stages').select('project_id,status'),
     client.from('production_publications').select('id').limit(1)
   ]);
@@ -3503,12 +3549,12 @@ async function loadPublication() {
   if (pk.error && !pubState.missing) { pubNotice('error', errText(pk.error)); return; }
   if (pubState.missing) pubNotice('info', 'Saving packages needs database migration 005 (supabase/migrations/20261215_005_knowledge_publication.sql). You can still build and check a manuscript, but it cannot be saved or approved yet.');
   const active = new Set(adminData.requests.filter(r => PROD_ELIGIBLE.includes(r.status)).map(r => r.id));
-  pubState.projects = (pj.data || []).filter(p => active.has(p.request_id));
+  pubState.projects = (pj.data || []).filter(p => p.project_origin === 'admin_research' || active.has(p.request_id));
   pubState.approvedCount = new Map();
   for (const s of st.data || []) if (s.status === 'approved') pubState.approvedCount.set(s.project_id, (pubState.approvedCount.get(s.project_id) || 0) + 1);
   const sel = byId('pubProject'), want = sel.value;
   sel.innerHTML = '<option value="">Select a project</option>' + pubState.projects.map(p =>
-    `<option value="${esc(p.id)}">${esc(trunc(p.title, 70))} (${pubState.approvedCount.get(p.id) || 0}/8 stages approved)</option>`).join('');
+    `<option value="${esc(p.id)}">${esc(trunc(p.title, 70))} ${p.project_origin === 'admin_research' ? '— Independent research' : ''} (${pubState.approvedCount.get(p.id) || 0}/8 stages approved)</option>`).join('');
   if (want && pubState.projects.some(p => p.id === want)) { sel.value = want; await pubSelectProject(want, pubState.current && pubState.current.id); }
   else { byId('pubWorkspace').style.display = 'none'; byId('pubPackage').disabled = true; byId('pubProjectInfo').textContent = pubState.projects.length ? '' : 'No active production projects yet.'; }
 }
@@ -3527,7 +3573,9 @@ async function pubSelectProject(projectId, wantPackage) {
   pubState.packages = pk.data || [];
   pubState.refs = refs.data || [];
   const n = pubState.approvedCount.get(projectId) || 0;
-  byId('pubProjectInfo').textContent = `${n} of 8 stages approved · ${pubState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s).` + (n ? '' : ' Approve thesis stages in Review & Approval before building a manuscript.');
+  const project = pubState.projects.find(p => p.id === projectId);
+  const origin = project?.project_origin === 'admin_research' ? 'Independent research project' : 'Student thesis project';
+  byId('pubProjectInfo').textContent = `${origin} · ${n} of 8 stages approved · ${pubState.refs.filter(r => r.verification_status === 'verified').length} verified reference(s).` + (n ? '' : ' Develop and approve the project stages before building a manuscript.');
   pkgSel.disabled = false;
   pkgSel.innerHTML = '<option value="new">+ New package</option>' + pubState.packages.map(p =>
     `<option value="${esc(p.id)}">${esc(trunc(p.title, 50))} — ${esc(p.journal_name)} (${esc(PUB_STATUS[p.status] || p.status)})</option>`).join('');
@@ -3895,7 +3943,10 @@ const pubHandlers = {
     else if (t.dataset.pubJournal) { byId('pubJournal').value = t.dataset.pubJournal; renderPubJournals(); }
     else if (t.dataset.pubStatus) pubHandlers.status(t.dataset.pubStatus);
   });
-  root.addEventListener('submit', e => e.preventDefault());
+  root.addEventListener('submit', e => {
+    if (e.target.id === 'pubIndependentForm') { e.preventDefault(); if (isOcuEdAdmin) pubCreateIndependentProject().catch(err => setStatus(byId('pubIndependentStatus'), 'error', friendlyError(err))); return; }
+    e.preventDefault();
+  });
   byId('pubProject').addEventListener('change', e => { if (isOcuEdAdmin) pubSelectProject(e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
   byId('pubPackage').addEventListener('change', e => { if (isOcuEdAdmin) pubOpenPackage(byId('pubProject').value, e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
   byId('pubType').addEventListener('change', () => { if (pubState.step === 'journal') renderPubJournals(); });
