@@ -251,7 +251,7 @@
   }
   function researchTablePreview(t){
     const cols=Array.isArray(t.columns_data)?t.columns_data:[],rows=Array.isArray(t.rows_data)?t.rows_data:[];
-    return '<div class="ts-table-preview"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c.label||c.key||'')+'</th>').join('')+'</tr></thead><tbody>'+
+    return '<div class="ts-table-wrap"><table class="ts-preview"><thead><tr>'+cols.map(c=>'<th>'+esc(c.label||c.key||'')+'</th>').join('')+'</tr></thead><tbody>'+
       rows.slice(0,12).map(r=>'<tr>'+cols.map((_,i)=>'<td>'+esc(r[i]??'')+'</td>').join('')+'</tr>').join('')+
       '</tbody></table></div>'+(rows.length>12?'<p class="hint">Previewing 12 of '+rows.length+' rows.</p>':'');
   }
@@ -268,7 +268,8 @@
       if(['draft','changes_requested'].includes(t.status))actions='<button class="btn small" type="button" data-ts-table-review="pending_review" data-ts-table-id="'+esc(t.id)+'">Submit for review</button>';
       else if(t.status==='pending_review')actions='<button class="btn small" type="button" data-ts-table-review="approved" data-ts-table-id="'+esc(t.id)+'">Approve</button><button class="btn small ghost" type="button" data-ts-table-review="changes_requested" data-ts-table-id="'+esc(t.id)+'">Request changes</button><button class="btn small ghost" type="button" data-ts-table-review="rejected" data-ts-table-id="'+esc(t.id)+'">Reject</button>';
       actions+='<button class="btn small ghost" type="button" data-ts-table-edit="'+esc(t.id)+'">Edit</button>';
-      return '<article class="ts-table-card"><div class="ts-table-card-head"><div><strong>Table '+esc(t.table_no)+'. '+esc(t.title)+'</strong><p class="muted">'+esc(t.purpose||'')+'</p></div><span class="tag">'+esc(t.status.replace('_',' '))+'</span></div>'+
+      const statusClass=t.status==='approved'?'approved':t.status==='pending_review'?'review':'';
+      return '<article class="ts-card"><div class="ts-card-head"><div><strong>Table '+esc(t.table_no)+'. '+esc(t.title)+'</strong><p class="muted">'+esc(t.purpose||'')+'</p></div><span class="ts-status '+statusClass+'">'+esc(t.status.replace('_',' '))+'</span></div>'+
         researchTablePreview(t)+(t.footnotes?'<p class="hint"><strong>Footnotes:</strong> '+esc(t.footnotes)+'</p>':'')+(t.source_note?'<p class="hint"><strong>Source:</strong> '+esc(t.source_note)+'</p>':'')+
         (t.review_notes?'<p class="hint"><strong>Review note:</strong> '+esc(t.review_notes)+'</p>':'')+
         '<div class="row-actions">'+actions+'</div></article>';
@@ -608,6 +609,6 @@
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
-    if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
+    if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableStatus'))tableStatus(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
   window.__OcuEdStatsCsv={parseCsv,detectType};
 })();
