@@ -4,6 +4,7 @@
 -- changes no existing row, table, column, policy or permission. Run deploy/orie/01_orie_preflight.sql first.
 
 begin;
+
 -- ======================================================================
 -- 20261217_007_orie_research_core.sql
 -- ======================================================================
