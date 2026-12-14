@@ -25,6 +25,8 @@ jobs:
           deno-version: v2.x
       - name: Run HMAC, freshness, replay and RPC orchestration tests
         run: bash tests/orie/run_orie_scheduler_tests.sh
+      - name: Run ORIE network, parser and handler unit tests
+        run: node --no-warnings tests/orie/orie_lib.test.mjs
 
   postgres-regression:
     name: PostgreSQL security and deployment regression
