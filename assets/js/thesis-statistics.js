@@ -78,8 +78,8 @@
       return {variable_name:name,display_label:labelFor(name),data_type:type,
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
-        observed_min:nums.length?Math.min(...nums):null,
-        observed_max:nums.length?Math.max(...nums):null,
+        observed_min:nums.length?nums.reduce((a,b)=>Math.min(a,b),Infinity):null,
+        observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,
         missing_count:vals.length-present.length,out_of_range_count:0,unique_count:unique,
         validation_status:'needs_review',
         validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
