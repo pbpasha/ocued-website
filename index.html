@@ -2018,9 +2018,11 @@ function renderThread(messages, { markUnread = false } = {}) {
 
 // ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.
 let orieCtl = null;
+let pendingOrieReferenceId = null;
 function loadOrie() {
   if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
   if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
+  if (pendingOrieReferenceId) { orieCtl.state.refId = pendingOrieReferenceId; orieCtl.state.tab = 'queue'; pendingOrieReferenceId = null; }
   return orieCtl.show(orieCtl.state.tab);
 }
 
@@ -2770,7 +2772,7 @@ function renderProdRefs(refs) {
   const verified = refs.filter(r => r.verification_status === 'verified');
   const pending = refs.filter(r => r.verification_status === 'unverified');
   const rejected = refs.filter(r => r.verification_status === 'rejected');
-  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${r.orie_reference_id ? `<button class="btn small ghost" type="button" data-ref-link-orie="${esc(r.id)}">Link ORIE record</button>` : ''}${actions}</div></div>`;
+  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${r.orie_reference_id ? `<button class="btn small ghost" type="button" data-ref-open-orie="${esc(r.id)}">Open ORIE verification</button><button class="btn small ghost" type="button" data-ref-link-orie="${esc(r.id)}">Link verified record</button>` : ''}${actions}</div></div>`;
   return `<div class="ref-cols">
     <section><h4 class="subhead">Verified — given to the AI (${verified.length})</h4>
       ${verified.map(r => row(r, `<button class="btn small ghost" type="button" data-ref-verify-open="${esc(r.id)}" data-kind="ref">Re-check</button>`)).join('') || '<div class="empty">No verified references yet. The AI drafts without citations until some are verified.</div>'}</section>
@@ -3185,6 +3187,12 @@ const prodHandlers = {
           setStatus(byId('prodLitStatus'), 'error', 'Could not save reference: '+friendlyError(err));
         }
       })();
+    }
+    else if (t.dataset.refOpenOrie) {
+      const ref = (prodState.refs || []).find(x => x.id === t.dataset.refOpenOrie);
+      if (!ref?.orie_reference_id) return prodNotice('error', 'This thesis reference has no ORIE verification record yet.');
+      pendingOrieReferenceId = ref.orie_reference_id;
+      showPage('admin-orie');
     }
     else if (t.dataset.refLinkOrie) {
       const ref = (prodState.refs || []).find(x => x.id === t.dataset.refLinkOrie);
