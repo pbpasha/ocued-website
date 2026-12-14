@@ -2853,6 +2853,7 @@ async function openProdProject(projectId, stageId) {
       ${intakeFileLink ? `<p>${intakeFileLink}</p>` : (intake.document_path ? '<p class="muted">Document link unavailable.</p>' : '<p class="muted">No document attached.</p>')}
     </div>` : ''}
     <div class="panel" id="prodStagePanel"></div>`;
+  syncSampleSizeFields();
   if (sid) await openProdStage(sid);
 }
 
@@ -3117,6 +3118,20 @@ const prodHandlers = {
     results.innerHTML = '<p class="hint">'+esc(providerSummary || 'Provider status unavailable')+'</p>'+cards.join('');
     setStatus(status, payload.status === 'partial' ? 'info' : 'success', payload.status === 'partial' ? 'Partial results: one or more sources failed.' : 'Search complete. Check each paper before citing it.');
   }),
+  sampleSize: async form => {
+    const status = byId('prodSampleSizeStatus');
+    try {
+      const result = calculateProjectSampleSize(form);
+      prodState.toolboxResult = result;
+      renderSampleSizeResult(result);
+      setStatus(status, 'success', 'Calculation complete. Review the formula and assumptions before saving.');
+    } catch (error) {
+      prodState.toolboxResult = null;
+      const save = byId('prodSampleSizeSave');
+      if (save) save.disabled = true;
+      setStatus(status, 'error', error.message || 'Check the calculation inputs.');
+    }
+  },
   protocol: prodBusy(async form => {
     const status = byId('prodProtocolStatus');
     const stage = prodState.stages.find(x => x.project_id === prodState.projectId && x.stage_key === 'setup_protocol');
@@ -3214,16 +3229,22 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
-    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature' };
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature', prodSampleSizeForm: 'sampleSize' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
   });
   root.addEventListener('input', e => {
+    if (e.target.closest('#prodSampleSizeForm')) {
+      prodState.toolboxResult = null;
+      const save = byId('prodSampleSizeSave');
+      if (save) save.disabled = true;
+    }
     if (!prodState.stageId) return;
     const key = { prodManualContent: 'manual', prodBrief: 'brief', prodAiInstructions: 'ai' }[e.target.id];
     if (key) prodDraft(prodState.stageId)[key] = e.target.value;
   });
   root.addEventListener('change', e => {
+    if (e.target.id === 'prodSampleMethod') syncSampleSizeFields();
     if (e.target.id === 'prodProjectSwitch' && isOcuEdAdmin) {
       prodState.stageId = null;
       openProdProject(e.target.value).catch(err => prodNotice('error', friendlyError(err)));
@@ -3233,7 +3254,28 @@ const prodHandlers = {
     if (!isOcuEdAdmin) return;
     const t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.prodOpen) { prodState.stageId = null; openProdProject(t.dataset.prodOpen).catch(err => prodNotice('error', friendlyError(err))); }
+    if (t.id === 'prodSampleSizeSave') {
+      const result = prodState.toolboxResult;
+      const stage = prodState.stages.find(x => x.project_id === prodState.projectId && x.stage_key === 'sample_size_statistics');
+      const status = byId('prodSampleSizeStatus');
+      if (!result) return setStatus(status, 'error', 'Calculate a sample size before saving.');
+      if (!stage) return setStatus(status, 'error', 'The sample-size/statistics stage was not found.');
+      t.disabled = true;
+      (async () => {
+        const current = await client.from('production_stages').select('inputs').eq('id', stage.id).maybeSingle();
+        if (current.error || !current.data) throw current.error || new Error('Could not load the sample-size stage.');
+        const inputs = { ...(current.data.inputs || {}), sample_size: result };
+        const { error } = await client.from('production_stages').update({ inputs }).eq('id', stage.id);
+        if (error) throw error;
+        stage.inputs = inputs;
+        byId('prodSampleSizeSaved').innerHTML = renderSavedSampleSize(result);
+        setStatus(status, 'success', 'Sample-size calculation saved to this project.');
+      })().catch(error => {
+        t.disabled = false;
+        setStatus(status, 'error', friendlyError(error, 'Could not save the sample-size calculation.'));
+      });
+    }
+    else if (t.dataset.prodOpen) { prodState.stageId = null; openProdProject(t.dataset.prodOpen).catch(err => prodNotice('error', friendlyError(err))); }
     else if (t.dataset.prodReviewOpen) { setProdMode('review'); openProdProject(t.dataset.prodReviewOpen, t.dataset.stage).catch(err => prodNotice('error', friendlyError(err))); }
     else if (t.hasAttribute('data-prod-close')) closeProdProject();
     else if (t.hasAttribute('data-prod-rename') || t.hasAttribute('data-prod-rename-cancel')) {
