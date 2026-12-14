@@ -28,7 +28,9 @@ Try them on a throwaway Supabase project or a local database first.
    deliberate admin decision (a paid provider may charge per use).
 7. Publish the website (`index.html`, `assets/js/orie.js`, `assets/css/orie.css`).
 8. Live smoke test as an administrator: one PubMed / Crossref search, one verification of a known reference, Source /
-   API Status shows both providers OK. Confirm a student account cannot open the page.
+   API Status shows both providers OK. Confirm a student account cannot open any admin route (especially
+   `#admin-guidelines`), cannot browse the internal guideline library or its Storage bucket, and can still submit
+   thesis intake with their own document. Run `tests/orie/admin_only_access_tests.sql` after migration 016.
 
 ## What changes for existing users
 
