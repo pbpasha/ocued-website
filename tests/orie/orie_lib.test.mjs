@@ -547,7 +547,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
     orie_start_scan: () => ({ data: scanCfg({ scan_urls: ['https://events.example.org/events'] }), error: null }),
     orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'microdata-1' }, error: null }; }
   } });
-  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: html, type: 'text/html' })]]);
+  const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ body: html, type: 'text/html' })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
   check('scan: HTML microdata reaches the ingestion RPC as evidence-backed html_rules discovery',
     r.res.status === 200 && r.json.items_found === 1 && ingested.length === 1
