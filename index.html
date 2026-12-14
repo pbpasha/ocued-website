@@ -2792,6 +2792,18 @@ async function openProdProject(projectId, stageId) {
       </form>
       <div class="section" style="margin-top:12px"><h4 class="subhead">Saved calculation</h4><div id="prodSampleSizeSaved">${renderSavedSampleSize(savedSample)}</div></div>
     </section>
+    <section class="panel data-management-panel" style="margin-top:12px">
+      <h3 class="subhead">Data Management — de-identified master chart</h3>
+      <p class="muted">Upload a de-identified CSV master chart for this project. The original file is stored in a private administrator-only bucket. Structural checks and missingness summaries run in this browser; cell values are not copied into the database metadata.</p>
+      <div class="notice" role="note"><strong>Privacy requirement:</strong> remove patient names, MRNs/UHIDs, phone numbers, email addresses, residential addresses, dates of birth and other direct identifiers before upload. Use study codes. Do not upload identifiable patient data and do not send patient data to external AI services. Header checks catch common identifier fields but cannot detect identifiers hidden inside cell values or free text; manual de-identification review is still required.</div>
+      <form id="prodDatasetForm" class="form-grid" novalidate>
+        <div class="field full"><label for="prodDatasetLabel">Dataset label *</label><input id="prodDatasetLabel" name="description" maxlength="160" required placeholder="e.g. Baseline master chart — cohort A"></div>
+        <div class="field full"><label for="prodDatasetFile">De-identified CSV file *</label><input id="prodDatasetFile" name="file" type="file" accept=".csv,text/csv" required><span class="hint">CSV only · maximum 20 MB · up to 100,000 rows and 250 variables. Excel workbooks are not parsed in this first version.</span></div>
+        <div class="field full"><label><input type="checkbox" name="deidentified" required> I confirm this file has been reviewed and direct patient identifiers have been removed.</label></div>
+        <div class="field full"><button class="btn" type="submit">Validate structure and upload privately</button><div id="prodDatasetStatus" class="status-msg" role="status"></div></div>
+      </form>
+      <div id="prodDatasetList" class="item-list" aria-live="polite">${renderProductionDatasetList(prodState.datasets)}</div>
+    </section>
     ${intake ? `<div class="panel" style="margin-top:12px"><h3 class="subhead">Student research intake</h3>
       <dl class="admin-meta">
         <div><dt>Academic year</dt><dd>${esc(intake.academic_year || '—')}</dd></div>
