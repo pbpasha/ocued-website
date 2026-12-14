@@ -12,7 +12,7 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: core admin workspaces plus the Verified Publications, Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-verified-publications', 'admin-figures', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
@@ -153,13 +153,13 @@ async function load(role, hash = '') {
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-verified-publications','admin-figures','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
-    check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
+    check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));\n    check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-figures"]') && !!p.d.getElementById('admin-figures') && !!p.d.getElementById('figureForm') && !!p.d.getElementById('figureList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 4 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 5 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 10 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 9 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
@@ -171,7 +171,7 @@ async function load(role, hash = '') {
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-selection', 'admin-verified-publications', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
-      JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
+      JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio', 'Images and Illustrations']), mods.join(' | '));
     check('no production module is "Coming soon" any more (Publication Studio is live)', ![...p.d.querySelectorAll('#admin-production .module-card')].some(c => /coming soon/i.test(c.textContent)));
     check('Knowledge Base and Publication Studio are separate pages, not Thesis Production tabs', !p.d.querySelector('[data-prod-tab="refs"]') && !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page'));
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
