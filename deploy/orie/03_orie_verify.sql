@@ -10,8 +10,8 @@ checks(ord, ok, check_name) as (
              and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select'),
              'scheduler tick ledger is RLS-enabled and inaccessible to client roles'
   union all select 3, not exists (select 1 from t where not relrowsecurity or relforcerowsecurity), 'RLS enabled (not forced) on every ORIE table'
-  union all select 4, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and table_name like 'orie\_%' and grantee = 'anon'),
-             'visitors have no privilege on any ORIE table'
+  union all select 4, not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and left(table_name, 5) = 'orie_' and grantee in ('anon','service_role')),
+             'visitors and service_role have no privilege on any ORIE table'
   union all select 5, not exists (select 1 from pg_policies where schemaname = 'public' and tablename like 'orie\_%'
              and (qual is null or qual not like '%is_ocued_admin()%') and (with_check is null or with_check not like '%is_ocued_admin()%')),
              'every ORIE policy requires an administrator'
