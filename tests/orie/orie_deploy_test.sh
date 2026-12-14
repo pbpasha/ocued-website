@@ -121,6 +121,8 @@ done
 if "${PSQL[@]}" -f "$WORK/sql/deploy/orie/97_orie_rollback.sql" >/dev/null 2>&1; then bad "unconfirmed ORIE rollback refuses"
 else fp t.txt; cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "unconfirmed ORIE rollback refuses and changes nothing"; fi
 yes_file "$WORK/sql/deploy/orie/97_orie_rollback.sql" ocued.orie_rollback_confirm "$WORK/rb.sql"
+# TEMP DIAGNOSTIC: expose seeded source values when rollback seed recognition is under investigation.
+"${PSQL[@]}" -A -t -c "select short_code || ':' || (to_jsonb(s) - 'id' - 'created_at' - 'updated_at')::text from public.orie_conference_sources s order by short_code" | sed 's/^/    source: /'
 grep -q "'ocued.orie_rollback_archive', 'NO'" "$WORK/rb.sql"; expect $? "the archive option stays off unless set separately"
 ! grep -rqiE 'service_role|SERVICE_ROLE_KEY|sb_secret_' "$ROOT/deploy/orie/edge-functions" "$ROOT/supabase/functions/orie-literature" "$ROOT/supabase/functions/orie-conference-scan" "$ROOT/supabase/functions/orie-conference-scheduler" "$ROOT/supabase/functions/_shared/orie" "$ROOT/assets/js/orie.js"
 expect $? "no ORIE Edge Function or browser asset reads a service-role or secret key"
