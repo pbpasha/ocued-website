@@ -55,3 +55,5 @@ assert.equal((page.match(/assets\/js\/thesis-statistics\.js/g) || []).length, 1,
 assert.doesNotMatch(page, /<script[^>]+assets\/js\/thesis-research-tables\.js/,
   'the legacy duplicate table module must not be loaded alongside the statistics workspace');
 console.log('PASS statistics integration: only one thesis table event-handler module is loaded');
+assert.doesNotMatch(page, /initThesisResearchTables/,
+  'the admin route must not initialize the removed duplicate table module');
