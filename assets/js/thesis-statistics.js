@@ -19,6 +19,8 @@
     pearson_correlation:'Pearson correlation',
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
+    mann_whitney_u:'Mann–Whitney U (independent groups)',
+    wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
     sample_size_two_proportions:'Two independent proportions',
@@ -332,8 +334,8 @@
     const select=(name,label,arr)=>'<div class="field"><label>'+label+'</label><select name="'+name+'">'+options(arr)+'</select></div>';
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
-    else if(method==='welch_t'&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if(method==='paired_t'&&nums.length>=2)root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
+    else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
+    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2)root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -368,6 +370,21 @@
   }
   function chiP(x,df){return gammaQ(df/2,x/2);}
   function logChoose(n,k){if(k<0||k>n)return -Infinity;return logGamma(n+1)-logGamma(k+1)-logGamma(n-k+1);}
+  function erf(x){
+    const sign=x<0?-1:1,z=Math.abs(x),t=1/(1+0.3275911*z);
+    const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z);
+    return sign*y;
+  }
+  function normalCdf(z){return 0.5*(1+erf(z/Math.SQRT2));}
+  function rankValues(values){
+    const sorted=values.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v),ranks=new Array(values.length),ties=[];
+    for(let i=0;i<sorted.length;){
+      let j=i+1;while(j<sorted.length&&sorted[j].v===sorted[i].v)j++;
+      const rank=((i+1)+j)/2;for(let k=i;k<j;k++)ranks[sorted[k].i]=rank;
+      if(j-i>1)ties.push(j-i);i=j;
+    }
+    return {ranks,ties};
+  }
   function fisher(a,b,c,d){
     const r1=a+b,r2=c+d,c1=a+c,n=r1+r2;
     const lo=Math.max(0,c1-r2),hi=Math.min(r1,c1);
@@ -407,6 +424,39 @@
       const sd=Math.sqrt(variance(diff)),df=diff.length-1,t=sd===0?(mean(diff)===0?0:Math.sign(mean(diff))*Infinity):mean(diff)/(sd/Math.sqrt(diff.length));
       return {results:{n_pairs:diff.length,mean_difference:mean(diff),sd_difference:sd,t,df,p_value:tP(t,df)},
         warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='mann_whitney_u'){
+      const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
+      if(levels.length!==2)throw new Error('Mann–Whitney U requires exactly two observed groups.');
+      const values=[],labels=[];
+      for(let i=0;i<y.length;i++){const n=safeNumber(y[i]);if(n!==null&&!missing(g[i])){values.push(n);labels.push(String(g[i]).trim());}}
+      const n1=labels.filter(x=>x===levels[0]).length,n2=labels.filter(x=>x===levels[1]).length;
+      if(n1<2||n2<2)throw new Error('Each independent group needs at least two complete observations.');
+      const ranked=rankValues(values);let r1=0;
+      ranked.ranks.forEach((rank,i)=>{if(labels[i]===levels[0])r1+=rank;});
+      const u1=r1-n1*(n1+1)/2,u2=n1*n2-u1,N=n1+n2;
+      const tieSum=ranked.ties.reduce((sum,t)=>sum+t*t*t-t,0);
+      const variance=n1*n2/12*(N+1-tieSum/(N*(N-1)));
+      if(variance<=0)throw new Error('Mann–Whitney variance is zero; the groups contain no rank information.');
+      const delta=u1-n1*n2/2,z=(delta-Math.sign(delta)*0.5)/Math.sqrt(variance);
+      const a=values.filter((_,i)=>labels[i]===levels[0]),b=values.filter((_,i)=>labels[i]===levels[1]);
+      return {results:{groups:[{label:levels[0],n:n1,median:quantile(a,.5)},{label:levels[1],n:n2,median:quantile(b,.5)}],u1,u2,u:Math.min(u1,u2),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
+        warnings:[N<20?'Small sample: p-value uses a normal approximation, not an exact distribution.':'P-value uses a tie-corrected normal approximation.'],
+        assumptions:['Independent groups.','Ordinal or continuous outcome.','Similar distribution shapes are needed to interpret this as a median comparison.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
+    }
+    if(method==='wilcoxon_signed_rank'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null&&x!==y)diff.push(x-y);}
+      if(diff.length<2)throw new Error('At least two non-zero complete paired differences are required.');
+      const ranked=rankValues(diff.map(Math.abs));let wPositive=0,wNegative=0;
+      ranked.ranks.forEach((rank,i)=>{if(diff[i]>0)wPositive+=rank;else wNegative+=rank;});
+      const n=diff.length,tieSum=ranked.ties.reduce((sum,t)=>sum+t*t*t-t,0),mu=n*(n+1)/4;
+      const variance=n*(n+1)*(2*n+1)/24-tieSum/48;
+      if(variance<=0)throw new Error('Wilcoxon variance is zero; no rank information is available.');
+      const delta=wPositive-mu,z=(delta-Math.sign(delta)*0.5)/Math.sqrt(variance);
+      return {results:{n_nonzero_pairs:n,n_zero_differences:a.length-diff.length,w_positive:wPositive,w_negative:wNegative,w:Math.min(wPositive,wNegative),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
+        warnings:[n<20?'Small sample: p-value uses a normal approximation, not an exact distribution.':'P-value uses a tie-corrected normal approximation.'],
+        assumptions:['Paired observations are correctly matched by row.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='pearson_correlation'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
