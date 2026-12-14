@@ -273,6 +273,8 @@ create policy "ocued admins add production datasets" on public.production_datase
 drop policy if exists "ocued admins update production datasets" on public.production_datasets;
 create policy "ocued admins update production datasets" on public.production_datasets
   for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+-- Retire the earlier broad policy only after equivalent admin-only read/add/update policies exist.
+drop policy if exists "admins manage production datasets" on public.production_datasets;
 
 drop policy if exists "ocued admins read dataset variables" on public.production_dataset_variables;
 create policy "ocued admins read dataset variables" on public.production_dataset_variables
