@@ -56,6 +56,13 @@ console.log('PASS statistics UI: Mann–Whitney groups render medians without me
 console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
 
 const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.match(page, /function renderApprovedResearchHandoff/);
+assert.match(page, /production_research_tables[\\s\\S]*?eq\\('status', 'approved'\\)/);
+assert.match(page, /production_statistics_runs[\\s\\S]*?eq\\('review_status', 'approved'\\)/);
+assert.match(page, /data-prod-insert-output/);
+assert.match(page, /insertApprovedResearchOutput/);
+console.log('PASS thesis handoff: final compilation imports only human-approved aggregate tables and statistical outputs');
+
 assert.equal((page.match(/assets\/js\/thesis-statistics\.js/g) || []).length, 1,
   'the statistics workspace must load exactly once');
 assert.doesNotMatch(page, /<script[^>]+assets\/js\/thesis-research-tables\.js/,
