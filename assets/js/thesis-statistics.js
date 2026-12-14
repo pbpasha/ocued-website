@@ -80,7 +80,7 @@
         expected_min:null,expected_max:null,
         observed_min:nums.length?Math.min(...nums):null,
         observed_max:nums.length?Math.max(...nums):null,
-        missing_count:vals.length-present.length,unique_count:unique,
+        missing_count:vals.length-present.length,out_of_range_count:0,unique_count:unique,
         validation_status:'needs_review',
         validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
     });
@@ -93,7 +93,7 @@
   function uuid(){if(!crypto?.randomUUID)throw new Error('Secure file identifiers are not available in this browser.');return crypto.randomUUID();}
   async function load(){
     if(!window.__OcuEdStatsReady||!window.__OcuEdStatsAdmin){status('error','Administrator access required.');return;}
-    status('info','Loading production projects…');
+    status('info','Loading production projects…');sampleFields();
     try{
       await fetchAdminCore();
       const {data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false});
@@ -141,29 +141,31 @@
   function renderDictionary(){
     const root=$('statsDictionary');if(!root)return;
     if(!dictionary.length){root.innerHTML='<div class="empty">No data dictionary found. Re-upload the CSV to generate variable metadata.</div>';return;}
-    root.innerHTML='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>CSV column</th><th>Label</th><th>Type</th><th>Role</th><th>Unit</th><th>Expected range</th><th>Missing</th><th>Observed range</th><th>Review</th></tr></thead><tbody>'+
+    root.innerHTML='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>CSV column</th><th>Label</th><th>Type</th><th>Role</th><th>Unit</th><th>Expected range</th><th>Missing</th><th>Out of range</th><th>Observed range</th><th>Review</th></tr></thead><tbody>'+
       dictionary.map(v=>'<tr data-var-row="'+esc(v.id)+'"><td><code>'+esc(v.variable_name)+'</code></td><td><input data-var-field="display_label" value="'+esc(v.display_label)+'" maxlength="200"></td>'+
       '<td><select data-var-field="data_type">'+['numeric','categorical','date','text','identifier','boolean'].map(x=>'<option value="'+x+'" '+(v.data_type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
       '<td><select data-var-field="role">'+['outcome','exposure','covariate','identifier','ignore'].map(x=>'<option value="'+x+'" '+(v.role===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
       '<td><input data-var-field="unit" value="'+esc(v.unit||'')+'" maxlength="100"></td>'+
       '<td><div class="range-inputs"><input data-var-field="expected_min" type="number" step="any" placeholder="Min" value="'+esc(v.expected_min??'')+'"><input data-var-field="expected_max" type="number" step="any" placeholder="Max" value="'+esc(v.expected_max??'')+'"></div></td>'+
-      '<td>'+esc(v.missing_count)+' / '+esc(selectedDataset.row_count)+'</td><td>'+esc(v.observed_min??'—')+' to '+esc(v.observed_max??'—')+'</td>'+
+      '<td>'+esc(v.missing_count)+' / '+esc(selectedDataset.row_count)+'</td><td>'+esc(v.out_of_range_count||0)+'</td><td>'+esc(v.observed_min??'—')+' to '+esc(v.observed_max??'—')+'</td>'+
       '<td><select data-var-field="validation_status">'+['needs_review','reviewed','excluded'].map(x=>'<option value="'+x+'" '+(v.validation_status===x?'selected':'')+'>'+x.replace('_',' ')+'</option>').join('')+'</select><input data-var-field="validation_notes" value="'+esc(v.validation_notes||'')+'" placeholder="Review note" maxlength="2000"></td></tr>').join('')+
       '</tbody></table></div><p class="hint">Only variable definitions and aggregate quality counts are saved. No sample patient values are stored in the database.</p>';
   }
   async function saveDictionary(){
     if(!selectedDataset)return;
+    const parsed=await getData();
     const rows=[...document.querySelectorAll('[data-var-row]')],updates=[];
     for(const row of rows){
       const id=row.dataset.varRow,v=dictionary.find(x=>x.id===id),value=field=>row.querySelector('[data-var-field="'+field+'"]')?.value??'';
       const min=value('expected_min')===''?null:Number(value('expected_min')),max=value('expected_max')===''?null:Number(value('expected_max'));
       if(min!==null&&max!==null&&min>max)throw new Error('Expected minimum cannot exceed expected maximum for '+v.variable_name+'.');
       const note=value('validation_notes').trim();
-      if(value('validation_status')==='reviewed'&&min!==null&&v.observed_min!==null&&v.observed_min<min&&!note)throw new Error('Explain the lower out-of-range value for '+v.variable_name+'.');
-      if(value('validation_status')==='reviewed'&&max!==null&&v.observed_max!==null&&v.observed_max>max&&!note)throw new Error('Explain the upper out-of-range value for '+v.variable_name+'.');
-      updates.push({id,dataset_id:selectedDataset.id,display_label:value('display_label').trim(),data_type:value('data_type'),role:value('role'),unit:value('unit').trim(),expected_min:min,expected_max:max,validation_status:value('validation_status'),validation_notes:note});
+      const colIndex=parsed.headers.indexOf(v.variable_name);
+      const outOfRange=value('data_type')==='numeric'&&(min!==null||max!==null)?parsed.rows.reduce((n,r)=>{const x=safeNumber(r[colIndex]);return n+(x!==null&&((min!==null&&x<min)||(max!==null&&x>max))?1:0);},0):0;
+      if(value('validation_status')==='reviewed'&&outOfRange>0&&!note)throw new Error('Explain '+outOfRange+' out-of-range value(s) for '+v.variable_name+'.');
+      updates.push({id,dataset_id:selectedDataset.id,display_label:value('display_label').trim(),data_type:value('data_type'),role:value('role'),unit:value('unit').trim(),expected_min:min,expected_max:max,out_of_range_count:outOfRange,validation_status:value('validation_status'),validation_notes:note});
     }
-    for(const u of updates){const {id,...payload}=u;const {error}=await client.from('production_dataset_variables').update(payload).eq('id',id);if(error)throw error;}
+    for(const u of updates){const {id,dataset_id,...payload}=u;const {error}=await client.from('production_dataset_variables').update(payload).eq('id',id);if(error)throw error;}
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',selectedDataset.id).order('variable_name');
     if(error)throw error;dictionary=data||[];
     const ds=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();if(ds.error)throw ds.error;selectedDataset=ds.data;
@@ -279,15 +281,16 @@
   function analyse(parsed,method,vars){
     const headers=parsed.headers,index=n=>headers.indexOf(n),col=n=>parsed.rows.map(r=>r[index(n)]);
     if(method==='descriptive_numeric'){
-      const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null),m=mean(nums);
+      const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null);if(!nums.length)throw new Error('No numeric observations remain after missing-value exclusions.');const m=mean(nums);
       const hist=[];if(nums.length){const min=Math.min(...nums),max=Math.max(...nums),bins=10,width=(max-min||1)/bins;for(let i=0;i<bins;i++)hist.push({label:(min+i*width).toFixed(2),count:0});nums.forEach(x=>{const k=Math.min(bins-1,Math.floor((x-min)/width));hist[k].count++;});}
       return {results:{n:nums.length,missing:raw.length-nums.length,mean:m,sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:Math.min(...nums),max:Math.max(...nums),histogram:hist},
         warnings:nums.length<30?['Small sample: inspect distribution and assumptions.']:[],assumptions:['Complete-case analysis for the selected variable.','Observations are assumed to be independent.'],variables:[vars.variable]};
     }
     if(method==='frequency'){
-      const raw=col(vars.variable),vals=raw.filter(x=>!missing(x)).map(x=>String(x).trim()),counts={};vals.forEach(x=>counts[x]=(counts[x]||0)+1);
-      const table=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([category,n])=>({category,n,percent:100*n/vals.length}));
-      return {results:{n:vals.length,missing:raw.length-vals.length,table},warnings:[],assumptions:['Percentages use non-missing observations only.'],variables:[vars.variable]};
+      const raw=col(vars.variable),vals=raw.filter(x=>!missing(x)).map(x=>String(x).trim());if(!vals.length)throw new Error('No non-missing categories remain.');const counts={};vals.forEach(x=>counts[x]=(counts[x]||0)+1);
+      let entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]),warnings=[];if(entries.length>100){const rest=entries.slice(99).reduce((n,x)=>n+x[1],0);entries=entries.slice(0,99);entries.push(['Other categories',rest]);warnings.push('Only the 99 most frequent categories are shown; remaining categories are grouped as Other.');}
+      const table=entries.map(([category,n])=>({category,n,percent:100*n/vals.length}));
+      return {results:{n:vals.length,missing:raw.length-vals.length,table},warnings,assumptions:['Percentages use non-missing observations only.'],variables:[vars.variable]};
     }
     if(method==='welch_t'){
       const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
@@ -322,6 +325,7 @@
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
       if(method==='fisher_exact'&&(ra.length!==2||cb.length!==2))throw new Error('Fisher exact requires a 2×2 table with exactly two categories in each variable.');
       if(ra.length<2||cb.length<2)throw new Error('Both categorical variables need at least two observed categories.');
+      if(method==='chi_square'&&(ra.length>10||cb.length>10))throw new Error('Chi-square output is limited to 10 categories per variable; combine categories only with a documented rationale.');
       const table=ra.map(()=>cb.map(()=>0));let n=0;
       for(let i=0;i<a.length;i++){if(missing(a[i])||missing(b[i]))continue;table[ra.indexOf(String(a[i]).trim())][cb.indexOf(String(b[i]).trim())]++;n++;}
       if(method==='fisher_exact'){const [x,y]=table;const f=fisher(x[0],x[1],y[0],y[1]);return {results:{n,rows:ra,columns:cb,...f},warnings:[],assumptions:['Two-sided Fisher exact test for a 2×2 table.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};}
@@ -334,7 +338,7 @@
     throw new Error('Unsupported analysis type.');
   }
   function chartMarkup(results){
-    const data=results.table||results.histogram;
+    const data=results.histogram||(Array.isArray(results.table)&&results.table.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&('n'in x||'count'in x))?results.table:null);
     if(!data?.length)return '';
     const max=Math.max(...data.map(x=>x.n??x.count),1);
     return '<div class="stats-bars">'+data.map(x=>'<div class="stats-bar-row"><span>'+esc(x.category??x.label)+'</span><div class="stats-bar-track"><i style="width:'+Math.max(1,100*(x.n??x.count)/max)+'%"></i></div><b>'+(x.n??x.count)+'</b></div>').join('')+'</div>';
