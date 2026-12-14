@@ -3159,6 +3159,11 @@ const prodHandlers = {
             duplicate = check.data?.[0] || null;
           }
           if (duplicate) { button.textContent = 'Already in thesis library'; return; }
+          const { data: inserted, error: insertError } = await client.from('production_references').insert({
+            project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
+            verification_status: 'unverified', created_by: currentUser.id
+          }).select('id').single();
+          if (insertError) throw insertError;
           let orieReferenceId = null;
           let queueMessage = 'Saved to the thesis library as UNVERIFIED.';
           try {
@@ -3168,15 +3173,13 @@ const prodHandlers = {
             const queued = await client.rpc('orie_submit_reference', { p_citation: citation, p_origin: 'search', p_parsed: parsed });
             if (queued.error) throw queued.error;
             orieReferenceId = queued.data;
+            const { error: linkSaveError } = await client.from('production_references')
+              .update({ orie_reference_id: orieReferenceId }).eq('id', inserted.id);
+            if (linkSaveError) throw linkSaveError;
             queueMessage += ' Added to the ORIE-RVP-001 verification queue.';
           } catch (queueError) {
-            queueMessage += ' ORIE queue submission failed: ' + friendlyError(queueError) + '.';
+            queueMessage += ' ORIE queue submission/link failed: ' + friendlyError(queueError) + '. The thesis copy is saved; add it to ORIE verification manually.';
           }
-          const { data: inserted, error: insertError } = await client.from('production_references').insert({
-            project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
-            verification_status: 'unverified', created_by: currentUser.id, orie_reference_id: orieReferenceId
-          }).select('id').single();
-          if (insertError) throw insertError;
           button.textContent = 'Saved — unverified'; button.disabled = true;
           prodNotice('success', queueMessage + ' Do not cite it as verified.');
           prodState.refs.push({ id:inserted.id, citation, doi:p.doi, pmid:p.pmid, url, orie_reference_id:orieReferenceId, verification_status:'unverified' });
