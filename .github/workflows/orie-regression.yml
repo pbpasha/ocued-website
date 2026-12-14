@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/orie-engine]
+    branches: [feature/orie-engine, work/admin-command-centre-stage1]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
+      - name: Run approved Admin Command Centre navigation regression
+        run: node tests/admin-sidebar/regression.test.js index.html draft
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
