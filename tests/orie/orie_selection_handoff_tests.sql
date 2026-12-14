@@ -63,7 +63,7 @@ select tests.check(
                       and statistics_plan like '%Bland%'
                       and statistics_plan like '%Calculate sample size%'
                       and source_assessment_snapshot ->> 'sample_size_notes' like '%Calculate sample size%'
-                      and gaps like '%Local evidence%'$q$) = 1,
+                      and gaps like '%Local evidence%'$q$) = 1
   and tests.count($q$select 1 from public.ocued_audit_log
                     where table_name = 'orie_research_projects'
                       and action = 'thesis_selection_import'
