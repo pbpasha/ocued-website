@@ -2638,7 +2638,7 @@ async function openProdProject(projectId, stageId) {
   const [st, refs, intakeResult] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
     client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true }),
-    client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path').eq('request_id', project.request_id).maybeSingle()
+    client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id').eq('request_id', project.request_id).maybeSingle()
   ]);
   if (token !== prodState.token) return;
   if (st.error || refs.error || intakeResult.error) { prodNotice('error', errText(st.error || refs.error || intakeResult.error)); return; }
