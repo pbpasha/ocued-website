@@ -335,13 +335,18 @@ function setup(clientOpts) {
     const t = setup({ fn: { 'orie-conference-scan': { scan_id: 'x', status: 'succeeded', urls_fetched: 1, items_found: 2, errors: [] } } });
     t.ctl.state.convTab = 'sources';
     await t.ctl.show('conferences'); await settle();
-    check(t.btn('Scan now').disabled && /Not attested/.test(t.body().textContent) && /Policy not reviewed/.test(t.body().textContent), 'a new source is disabled, not attested and not reviewed; it cannot be scanned');
+    check(t.btn('Scan now').disabled && t.btn('No enabled sources due').disabled && /Not attested/.test(t.body().textContent) && /Policy not reviewed/.test(t.body().textContent), 'a new source is disabled, not attested and not reviewed; it cannot be scanned or batch-scanned');
     t.btn('Enable').click(); await settle();
     check(t.client.calls.update.some(u => u.table === 'orie_conference_sources' && u.values.enabled === true), 'enable asks the database (which refuses unattested sources)');
     await settle();
     t.btn('Scan now').click(); await settle();
     const scan = t.client.calls.fn.find(c => c.name === 'orie-conference-scan');
     check(scan && scan.body.action === 'scan' && scan.body.source_id === U(91) && /Nothing was published/.test(t.notice().textContent) && t.notice().classList.contains('is-success'), 'scan calls the Edge Function and says nothing was published');
+    const batch = t.btn('Scan all due sources (1)');
+    check(!!batch && !batch.disabled, 'enabled sources whose interval is due are available to the sequential batch scanner');
+    batch.click(); await settle();
+    check(t.client.calls.fn.filter(c => c.name === 'orie-conference-scan').length === 2 && /Batch complete/.test(t.notice().textContent) && /No conference was published/.test(t.notice().textContent),
+      'batch scanner runs each due source sequentially and never publishes automatically');
     t.ctl.state.convTab = 'records';
     await t.ctl.show('conferences'); await settle();
     t.btn('Open').click(); await settle();
