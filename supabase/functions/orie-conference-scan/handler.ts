@@ -13,8 +13,8 @@ const ACCEPT: Record<string, string[]> = {
   html: ['text/html', 'application/xhtml+xml'],
   jsonld: ['text/html', 'application/xhtml+xml', 'application/ld+json', 'application/json'],
   json_api: ['application/json', 'application/ld+json'],
-  rss: ['application/rss+xml', 'application/xml', 'text/xml'],
-  atom: ['application/atom+xml', 'application/xml', 'text/xml'],
+  rss: ['application/rss+xml', 'application/xml', 'text/xml', 'text/html', 'application/xhtml+xml'],
+  atom: ['application/atom+xml', 'application/xml', 'text/xml', 'text/html', 'application/xhtml+xml'],
   ical: ['text/calendar'],
 };
 const MAX_URLS = 10;
@@ -40,6 +40,8 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
   const accept = ACCEPT[cfg.access_method] ?? ACCEPT.html;
   const urls = [...new Set([cfg.feed_url, ...(cfg.scan_urls || [])].filter(Boolean) as string[])];
   if (!urls.length) urls.push(cfg.base_url);
+  const queued = new Set(urls);
+  const allowed = new Set((cfg.allowed_hosts || []).map(h => h.toLowerCase()));
   const errors: { url: string; code: string; message: string }[] = [];
   const results: unknown[] = [];
   let fetched = 0, bytes = 0, items = 0;
@@ -47,7 +49,8 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
   const robots = new Map<string, RobotsRules>();
   let finished = false;
   try {
-    for (const url of urls.slice(0, MAX_URLS)) {
+    while (urls.length && fetched < MAX_URLS) {
+      const url = urls.shift()!;
       let u: URL;
       try { u = new URL(url); } catch { errors.push({ url, code: 'invalid_url', message: 'Invalid URL' }); continue; }
       if (!robots.has(u.hostname)) robots.set(u.hostname, await fetchRobots(u, cfg.allowed_hosts, net));
@@ -58,6 +61,20 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
         fetched++; bytes += page.bytes; hashes.push(page.sha256);
         const found = extractAny(page.text, page.contentType, page.url).slice(0, 100);
         items += found.length;
+        // RSS/Atom entries are candidates, not conference facts. Follow only HTTPS links on
+        // this source's explicit host allowlist; every linked page gets its own robots and safeFetch checks.
+        if (/rss|atom/.test(cfg.access_method) && /xml/.test(page.contentType)) {
+          for (const candidate of found) {
+            const link = candidate.fields.official_website;
+            if (typeof link !== 'string' || urls.length + fetched >= MAX_URLS) continue;
+            try {
+              const target = new URL(link);
+              if (target.protocol === 'https:' && !target.username && !target.password && allowed.has(target.hostname.toLowerCase()) && !queued.has(target.toString())) {
+                queued.add(target.toString()); urls.push(target.toString());
+              }
+            } catch { /* malformed feed links are ignored, never fetched */ }
+          }
+        }
         for (const it of found) {
           const r = await db.rpc('orie_ingest_discovery', { p_scan_id: cfg.scan_id, p_item: {
             source_url: it.source_url, fetched_at: (deps.now?.() ?? new Date()).toISOString(), extraction_method: it.extraction_method,
