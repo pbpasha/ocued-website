@@ -98,10 +98,10 @@ begin
                'Curated candidate from the academy meetings page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
               ('APAO', 'APAO Meeting Calendar', 'Asia-Pacific Academy of Ophthalmology', 'international', null::text, null::text,
                'https://apaophth.org/congress/calendar/', array['apaophth.org']::text[], 'html',
-               'Curated candidate from the academy meeting calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+               'Curated candidate from the academy meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
               ('PAAO', 'PAAO Events Calendar', 'Pan-American Association of Ophthalmology', 'international', null::text, null::text,
                'https://paao.org/events-calendar/', array['paao.org']::text[], 'html',
-               'Curated candidate from the association events calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.')
+               'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
           )
           select count(*) from public.orie_conference_sources s
            where not exists (
