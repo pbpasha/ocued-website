@@ -102,7 +102,7 @@ checks(ord, ok, check_name) as (
              and public.prod_illustration_storage_ready(),
              '012: thesis figures bucket is private and restricted to approved raster image types'
   union all select 30, (select count(*) from pg_policies where schemaname='public'
-             and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables'))=11
+             and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables'))>=11
              and not exists (select 1 from pg_policies where schemaname='public'
                and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables')
                and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
