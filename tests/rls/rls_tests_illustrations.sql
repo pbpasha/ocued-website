@@ -32,6 +32,18 @@ select tests.check('illustrations: metadata edits reset approval',
   and tests.val($q$select reviewed_at::text from public.production_illustrations where id='00000000-0000-0000-0000-000000000201'$q$) is null);
 select tests.check('illustrations: metadata edits create audit snapshots',
   tests.count($q$select 1 from public.ocued_audit_log where table_name='production_illustrations' and row_id='00000000-0000-0000-0000-000000000201' and action='illustration_metadata_updated'$q$)>=1);
+
+insert into public.production_illustrations(id,project_id,item_type,asset_kind,title,caption,alt_text,
+  source_type,rights_status,rights_notes,deidentified,consent_status,consent_notes)
+values ('00000000-0000-0000-0000-000000000202','00000000-0000-0000-0000-000000000101',
+  'figure','clinical_image','Patient fundus image','Clinical image caption.','De-identified retinal image.',
+  'patient_image','original_work','Original clinical image; consent review required.',false,'pending','Consent documentation is not yet available.');
+insert into public.production_illustration_versions(illustration_id,storage_path,mime_type,file_size,change_note)
+values ('00000000-0000-0000-0000-000000000202',
+  '00000000-0000-0000-0000-000000000101/00000000-0000-0000-0000-000000000202/00000000-0000-0000-0000-000000000302.png',
+  'image/png',100,'Clinical image awaiting privacy review');
+select tests.check('illustrations: clinical images cannot enter review without de-identification and consent evidence',
+  tests.try($q$select public.prod_illustration_set_status('00000000-0000-0000-0000-000000000202','pending_review',null,false)$q$)='22023');
 select tests.check('illustrations: asset versions cannot be updated or deleted',
   tests.affected($q$update public.production_illustration_versions set change_note='tampered' where illustration_id='00000000-0000-0000-0000-000000000201'$q$)=-1
   and tests.affected($q$delete from public.production_illustration_versions where illustration_id='00000000-0000-0000-0000-000000000201'$q$)=-1);
