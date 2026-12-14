@@ -48,4 +48,4 @@ assert.throws(() => summarizeCsv('study_id,age\nS01,60,extra'), /expected 2/i);
 assert.throws(() => summarizeCsv('study_id,note\nS01,"unclosed'), /unclosed quoted field/i);
 assert.throws(() => summarizeCsv(''), /empty/i);
 
-console.log('RESULT data-management: 30 passed, 0 failed');
+console.log('RESULT data-management: 31 passed, 0 failed');
