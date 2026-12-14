@@ -42,7 +42,7 @@ create or replace function public.orie_claim_scheduler_tick(
   p_tick_id uuid, p_timestamp bigint, p_signature text
 )
 returns boolean language plpgsql security definer set search_path = '' as $claim$
-declare v_secret text; v_expected bytea; v_supplied bytea;
+declare v_secret text; v_expected bytea; v_supplied bytea; v_diff int;
 begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'anon' then
     raise exception 'Anonymous scheduler invocation required' using errcode = '42501';
@@ -61,7 +61,10 @@ begin
     convert_to(p_timestamp::text || '.' || p_tick_id::text, 'UTF8'),
     convert_to(v_secret, 'UTF8'), 'sha256');
   v_supplied := decode(p_signature, 'hex');
-  if v_expected <> v_supplied then
+  -- Compare all 32 bytes rather than relying on a short-circuit bytea equality check.
+  select coalesce(bit_or(get_byte(v_expected, i) # get_byte(v_supplied, i)), 1)
+    into v_diff from generate_series(0, 31) i;
+  if v_diff <> 0 then
     raise exception 'Scheduler signature is invalid' using errcode = '42501';
   end if;
   delete from public.orie_scheduler_ticks where claimed_at < now() - interval '1 day';
