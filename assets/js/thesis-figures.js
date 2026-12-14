@@ -18,17 +18,17 @@
     if(error) throw error;
     signed.set(path,data.signedUrl); return data.signedUrl;
   }
-  function renderProjects(){
+  function renderStageOptions(){\n    $('figureStage').innerHTML='<option value="">Not linked to a chapter stage</option>'+stages.filter(s=>s.project_id===projectId).map(s=>'<option value="'+esc(s.id)+'">'+esc((s.position+'. '+s.stage_key.replaceAll('_',' ')))+'</option>').join('');\n  }\n  function renderProjects(){
     const sel=$('figureProject');
     sel.innerHTML='<option value="">Select a thesis project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+'</option>').join('');
-    if(projectId && projects.some(p=>p.id===projectId)) sel.value=projectId;
+    if(projectId && projects.some(p=>p.id===projectId)) sel.value=projectId; renderStageOptions();
   }
   async function loadProjects(){
     if(!ready()){status('error','Administrator access required.');return;}
     status('info','Loading thesis projects…');
     const {data,error}=await client.from('production_projects').select('id,title,created_at').order('created_at',{ascending:false});
     if(error) throw error;
-    projects=data||[];\n    const stageResult=await client.from('production_stages').select('id,project_id,stage_key,position').order('position',{ascending:true});\n    if(stageResult.error) throw stageResult.error; stages=stageResult.data||[]; renderProjects();\n    $('figureStage').innerHTML='<option value="">Not linked to a chapter stage</option>'+stages.filter(s=>s.project_id===projectId).map(s=>'<option value="'+esc(s.id)+'">'+esc((s.position+'. '+s.stage_key.replaceAll('_',' ')))+'</option>').join('');
+    projects=data||[];\n    const stageResult=await client.from('production_stages').select('id,project_id,stage_key,position').order('position',{ascending:true});\n    if(stageResult.error) throw stageResult.error; stages=stageResult.data||[]; renderProjects();
     if(!projects.length){$('figureList').innerHTML='<div class="empty">Start a thesis project in Thesis Production first. Figures are stored inside that project.</div>';status(null);return;}
     if(projectId && projects.some(p=>p.id===projectId)) await loadFigures(); else {projectId=projects[0].id;renderProjects();await loadFigures();}
     status(null);
@@ -82,7 +82,7 @@
       const payload={project_id:projectId,stage_id:$('figureStage').value||null,title:$('figureTitle').value.trim(),figure_type:$('figureType').value,origin_type:origin,asset_path:path,caption:$('figureCaption').value.trim(),alt_text:$('figureAlt').value.trim(),chapter_label:$('figureChapter').value.trim(),source_url:$('figureSourceUrl').value.trim()||null,source_citation:$('figureSourceCitation').value.trim()||null,license_details:$('figureLicense').value.trim(),ai_disclosure:$('figureAiDisclosure').value.trim()||null,patient_consent_confirmed:$('figureConsent').checked,deidentified_confirmed:$('figureDeidentified').checked};
       const {error}=await client.from('production_figures').insert(payload);
       if(error){await client.storage.from(BUCKET).remove([path]);throw error;}
-      signed.delete(path);resetForm();formStatus('success','Figure saved as a draft. Review its source, rights and clinical-image safeguards before approval.');
+      signed.delete(path);resetForm();updateConditional();formStatus('success','Figure saved as a draft. Review its source, rights and clinical-image safeguards before approval.');
       await loadFigures();
     }catch(e){formStatus('error',e.message||'Unable to save figure.');}
     finally{busy=false;btn.disabled=false;}
@@ -106,7 +106,7 @@
   function init(){
     if(!ready()){status('error','Administrator access required.');return;}
     $('figureRefresh').addEventListener('click',()=>loadProjects().catch(e=>status('error',e.message)));
-    $('figureProject').addEventListener('change',e=>{projectId=e.target.value;loadFigures().catch(err=>status('error',err.message));});
+    $('figureProject').addEventListener('change',e=>{projectId=e.target.value;renderStageOptions();loadFigures().catch(err=>status('error',err.message));});
     $('figureForm').addEventListener('submit',e=>{e.preventDefault();saveFigure();});
     $('figureType').addEventListener('change',updateConditional);
     $('figureOrigin').addEventListener('change',updateConditional);
