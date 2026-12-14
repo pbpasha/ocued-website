@@ -48,3 +48,10 @@ assert.equal(element('statsSaveRun').disabled, false);
 
 console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
 console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
+
+const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.equal((page.match(/assets\/js\/thesis-statistics\.js/g) || []).length, 1,
+  'the statistics workspace must load exactly once');
+assert.doesNotMatch(page, /<script[^>]+assets\/js\/thesis-research-tables\.js/,
+  'the legacy duplicate table module must not be loaded alongside the statistics workspace');
+console.log('PASS statistics integration: only one thesis table event-handler module is loaded');
