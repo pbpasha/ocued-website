@@ -2491,6 +2491,8 @@ async function openProdProject(projectId, stageId) {
   const token = ++prodState.token;
   prodState.projectId = projectId;
   renderProdProjects();
+  const project = prodState.projects.find(p => p.id === projectId);
+  if (!project) { prodNotice('error', 'Project not found in the current list. Refresh projects and try again.'); return; }
   const [st, refs, intakeResult] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
     client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true }),
@@ -2501,8 +2503,7 @@ async function openProdProject(projectId, stageId) {
   const stages = st.data || [];
   prodState.refs = refs.data || [];
   prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
-  const project = prodState.projects.find(p => p.id === projectId);
-  const req = project && adminData.requests.find(r => r.id === project.request_id);
+  const req = adminData.requests.find(r => r.id === project.request_id);
   const done = stages.filter(s => s.status === 'approved').length;
   const intake = intakeResult.data || null;
   let intakeFileLink = '';
