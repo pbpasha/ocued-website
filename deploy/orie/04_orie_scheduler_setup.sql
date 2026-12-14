@@ -1,33 +1,48 @@
 -- OPTIONAL ORIE scheduler setup. Run only after migration 009 and after deploying
--- orie-conference-scheduler with Verify JWT OFF and ORIE_SCHEDULER_SECRET configured.
--- Before running this file, enable pg_cron and pg_net in Database -> Extensions.
--- Store these three values in Supabase Vault (never commit real values):
---   project_url          = https://<project-ref>.supabase.co
---   publishable_key      = sb_publishable_... (or the project's legacy anon key)
---   orie_scheduler_secret = the exact high-entropy value configured as the Edge Function secret
+-- orie-conference-scheduler with Verify JWT OFF and ORIE_SCHEDULER_HMAC_SECRET configured.
+-- Before running this file, enable pg_cron, pg_net, pgcrypto and Vault in Database -> Extensions.
+-- Store these values in Supabase Vault (never commit real values):
+--   project_url                 = https://<project-ref>.supabase.co
+--   publishable_key             = sb_publishable_... (or the project's legacy anon key)
+--   orie_scheduler_hmac_secret  = the exact high-entropy HMAC secret configured on the Edge Function
 --
 -- Example Vault commands (run separately in SQL Editor, replacing placeholders):
 -- select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
 -- select vault.create_secret('<publishable-key>', 'publishable_key');
--- select vault.create_secret('<random-32+-byte-secret>', 'orie_scheduler_secret');
+-- select vault.create_secret('<random-32+-byte-secret>', 'orie_scheduler_hmac_secret');
 --
+-- The raw secret is NEVER sent in request headers. pg_net stores only a short-lived HMAC signature.
 -- Daily at 02:17 UTC. Each invocation handles at most three sources which are actually due.
 -- Re-running cron.schedule with this same job name updates the existing job.
 select cron.schedule(
   'orie-conference-scheduler',
   '17 2 * * *',
   $job$
+    with tick as (
+      select floor(extract(epoch from clock_timestamp()))::bigint as ts,
+             gen_random_uuid() as tick_id,
+             (select decrypted_secret from vault.decrypted_secrets where name = 'orie_scheduler_hmac_secret') as secret,
+             (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') as project_url,
+             (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key') as publishable_key
+    ),
+    signed as (
+      select *, encode(extensions.hmac(
+        convert_to(ts::text || '.' || tick_id::text, 'UTF8'),
+        convert_to(secret, 'UTF8'), 'sha256'), 'hex') as signature
+      from tick
+    )
     select net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
-             || '/functions/v1/orie-conference-scheduler',
+      url := project_url || '/functions/v1/orie-conference-scheduler',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key'),
-        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'publishable_key'),
-        'x-orie-scheduler-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'orie_scheduler_secret')
+        'apikey', publishable_key,
+        'Authorization', 'Bearer ' || publishable_key,
+        'x-orie-timestamp', ts::text,
+        'x-orie-signature', signature
       ),
-      body := jsonb_build_object('trigger', 'cron'),
+      body := jsonb_build_object('tick_id', tick_id),
       timeout_milliseconds := 20000
-    ) as request_id;
+    ) as request_id
+    from signed;
   $job$
 );
