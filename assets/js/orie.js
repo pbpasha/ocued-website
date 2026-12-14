@@ -1045,7 +1045,7 @@
         ['rejected', 'Rejected', r => r.status === 'rejected'],
         ['', 'All records', () => true]
       ];
-      const active = state.confFilter || 'open';
+      const active = state.confFilter === undefined ? 'open' : state.confFilter;
       const selected = groups.find(g => g[0] === active) || groups[0];
       const filters = h('nav', { class: 'orie-conf-filters', 'aria-label': 'Filter conferences' },
         groups.map(([key, label, test]) => {
