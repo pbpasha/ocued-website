@@ -2183,7 +2183,8 @@ function onPageShown(id) {
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
   if (window.resetThesisSelection) window.resetThesisSelection();
-  if (window.resetVerifiedPublications) window.resetVerifiedPublications();\n  if (window.resetThesisFigures) window.resetThesisFigures();
+  if (window.resetVerifiedPublications) window.resetVerifiedPublications();
+  if (window.resetThesisFigures) window.resetThesisFigures();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -4609,5 +4610,6 @@ if (AUTH_REDIRECT.error) {
 });
 </script>
 <script src="assets/js/thesis-selection.js" defer></script>
-<script src="assets/js/verified-publications.js" defer></script>\n<script src="assets/js/thesis-figures.js" defer></script>
+<script src="assets/js/verified-publications.js" defer></script>
+<script src="assets/js/thesis-figures.js" defer></script>
 </body></html>
