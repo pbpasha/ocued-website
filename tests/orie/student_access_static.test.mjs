@@ -19,7 +19,7 @@ const checks = [
   ['student intake still supports their own supporting document', /name="attachment"/.test(html)],
   ['admin guideline page remains present', /id="admin-guidelines"/.test(html)],
   ['admin guideline loader verifies administrator status', /async function loadGuidelinesAdmin\(\)[\s\S]{0,300}isOcuEdAdmin/.test(html)],
-  ['admin project workspace can read its pinned internal guideline', /selected_guideline_id/.test(html.slice(html.indexOf('async function openProdProject'), html.indexOf('function onPageShown')))]
+  ['admin project workspace can read its pinned internal guideline', /selected_guideline_id/.test(html.slice(html.indexOf('async function openProdProject'), html.indexOf('async function openProdStage')))]
 ];
 
 for (const [name, passed] of checks) {
