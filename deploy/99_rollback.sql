@@ -43,9 +43,9 @@ begin
 
   -- The private figures bucket must also be empty before rollback.
   if to_regclass('storage.objects') is not null then
-    execute 'select count(*) from storage.objects where bucket_id = ''ocued-thesis-figures''' into v_rows;
+    execute 'select count(*) from storage.objects where bucket_id in (''ocued-thesis-figures'',''ocued-thesis-datasets'')' into v_rows;
     if v_rows > 0 then
-      raise exception 'OcuEd rollback: private thesis figures bucket contains % object(s). Export and empty it first. Nothing was changed.', v_rows;
+      raise exception 'OcuEd rollback: private thesis figures / datasets buckets contain % object(s). Export and empty them first. Nothing was changed.', v_rows;
     end if;
   end if;
 
@@ -86,9 +86,11 @@ begin
   if to_regclass('storage.objects') is not null then
     execute 'drop policy if exists "ocued admins read thesis figures" on storage.objects';
     execute 'drop policy if exists "ocued admins upload thesis figures" on storage.objects';
+    execute 'drop policy if exists "ocued admins read thesis datasets" on storage.objects';
+    execute 'drop policy if exists "ocued admins upload thesis datasets" on storage.objects';
   end if;
   if to_regclass('storage.buckets') is not null then
-    execute 'delete from storage.buckets where id = ''ocued-thesis-figures''';
+    execute 'delete from storage.buckets where id in (''ocued-thesis-figures'',''ocued-thesis-datasets'')';
   end if;
 
   -- 4. The new tables (empty, checked above) and the audit log.
