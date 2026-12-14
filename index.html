@@ -559,6 +559,7 @@ body.role-admin .main{margin-left:248px}
         <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Student Messages</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Review &amp; Approval</span></a>
         <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Knowledge Base</span></a>
+        <a href="#admin-guidelines" data-page="admin-guidelines"><span class="nav-text">University Guidelines</span></a>
         <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
       </div>
     </div>
@@ -633,7 +634,7 @@ body.role-admin .main{margin-left:248px}
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
 <div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Academic year</label><input name="academic_year" placeholder="e.g. 2026–2029" maxlength="20"></div><div class="field"><label>Specialty</label><input name="specialty" value="Ophthalmology" maxlength="100"></div><div class="field"><label>Study design (if decided)</label><select name="study_design"><option value="">Not decided</option><option>Cross-sectional</option><option>Prospective observational</option><option>Retrospective</option><option>Randomized controlled trial</option><option>Case-control</option><option>Cohort</option><option>Case series</option><option>Other</option></select></div><div class="field"><label>Current progress</label><select name="current_progress"><option value="">Not started</option><option>Topic selection</option><option>Synopsis preparation</option><option>Ethics approval</option><option>Data collection</option><option>Data analysis</option><option>Thesis writing</option><option>Revision / final submission</option></select></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / research document</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv"><span class="hint">Private upload · PDF, Word, Excel, PowerPoint or CSV · maximum 20 MB.</span></div><div class="field full"><label>Synopsis / research summary (optional)</label><textarea name="synopsis" maxlength="20000" placeholder="Paste your approved synopsis or a brief research summary. Do not include patient names or identifiers."></textarea></div><div class="field full"><label>University thesis guidelines (optional)</label><textarea name="university_guidelines" maxlength="10000" placeholder="Mention the required format, chapter order, word limit or citation style. You may also attach the official guideline document."></textarea></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
-<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
+<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div><div class="panel" style="margin-top:18px"><div class="section-head"><div><h3>University thesis guidelines</h3><p>Published official formats and instructions relevant to your university.</p></div><button class="btn ghost small" id="studentGuidelinesRefresh" type="button">Refresh</button></div><div id="studentGuidelinesNotice" class="status-msg" role="status"></div><div id="studentGuidelinesList" class="item-list"><div class="empty">Loading published guidelines…</div></div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Sample question</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel" id="quizDemo"><div class="eyebrow" style="color:var(--teal)">Cornea · Demonstration</div><h3 style="color:var(--navy);margin:8px 0">Which layer of the cornea is primarily responsible for maintaining corneal deturgescence?</h3><form id="quizForm"><div style="display:grid;gap:10px;margin:16px 0"><label><input type="radio" name="answer" value="A" required style="width:auto"> A. Epithelium</label><label><input type="radio" name="answer" value="B" style="width:auto"> B. Bowman layer</label><label><input type="radio" name="answer" value="C" style="width:auto"> C. Endothelium</label><label><input type="radio" name="answer" value="D" style="width:auto"> D. Descemet membrane</label></div><button class="btn" type="submit">Check answer</button></form><div class="success" id="quizResult"></div><p class="hint" style="margin-top:12px">This is a demonstration question. Published quizzes will include references and explanations.</p></div></section>
@@ -847,6 +848,28 @@ body.role-admin .main{margin-left:248px}
     <div id="prodProjects" class="item-list"></div>
   </div>
   <div id="prodWorkspace"></div>
+</section>
+
+<section class="page" id="admin-guidelines">
+  <div class="page-head"><div><h2>University Guidelines Library</h2><p>Upload official university thesis formats, manage versions and publish approved guidance for students.</p></div><button class="btn ghost small" id="guidelinesRefresh" type="button">Refresh</button></div>
+  <div id="guidelinesAdminNotice" class="status-msg" role="status"></div>
+  <div class="panel">
+    <h3 class="subhead">Add a university guideline</h3>
+    <form id="guidelineForm" class="form-grid">
+      <div class="field"><label for="guidelineUniversity">University name *</label><input id="guidelineUniversity" name="university_name" required maxlength="200" placeholder="e.g. Rajiv Gandhi University of Health Sciences"></div>
+      <div class="field"><label for="guidelineCourse">Course (optional)</label><input id="guidelineCourse" name="course" maxlength="100" placeholder="e.g. MS Ophthalmology"></div>
+      <div class="field"><label for="guidelineSpecialty">Specialty</label><input id="guidelineSpecialty" name="specialty" value="Ophthalmology" maxlength="100"></div>
+      <div class="field"><label for="guidelineTitle">Document title *</label><input id="guidelineTitle" name="title" required maxlength="240" placeholder="Thesis formatting guidelines"></div>
+      <div class="field"><label for="guidelineVersion">Version / academic year *</label><input id="guidelineVersion" name="version_label" required maxlength="80" placeholder="2026 edition"></div>
+      <div class="field"><label for="guidelineFrom">Effective from</label><input id="guidelineFrom" name="effective_from" type="date"></div>
+      <div class="field"><label for="guidelineTo">Effective until</label><input id="guidelineTo" name="effective_to" type="date"></div>
+      <div class="field"><label for="guidelineSource">Official source URL</label><input id="guidelineSource" name="source_url" type="url" maxlength="1000" placeholder="https://..."></div>
+      <div class="field full"><label for="guidelineSummary">Notes for students</label><textarea id="guidelineSummary" name="summary" maxlength="3000" placeholder="Briefly explain which students and submissions this version applies to."></textarea></div>
+      <div class="field full"><label for="guidelineFile">Official document (PDF or Word, max 20 MB)</label><input id="guidelineFile" name="document" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+      <div class="field full"><button class="btn" type="submit" id="guidelineSubmit">Save as draft</button><p class="hint">Only publish documents after checking that they came from an official university source. Drafts are visible to administrators only.</p></div>
+    </form>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="panel-head"><h3>Guideline records</h3><span class="muted">Draft · Published · Archived</span></div><div id="guidelineAdminList" class="item-list"></div></div>
 </section>
 
 <section class="page" id="admin-knowledge" data-kb-tab="search">
@@ -2001,15 +2024,138 @@ function loadOrie() {
   return orieCtl.show(orieCtl.state.tab);
 }
 
+// University Guidelines Library — admin management and student read-only access.
+const GUIDELINE_BUCKET = 'university-guidelines';
+const GUIDELINE_MAX_BYTES = 20 * 1024 * 1024;
+const GUIDELINE_MIME = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
+function guidelineStatusChip(status) {
+  const cls = status === 'published' ? 'approved' : status === 'archived' ? 'changes_requested' : 'not_started';
+  return '<span class="st st-' + cls + '">' + esc(status) + '</span>';
+}
+async function loadGuidelinesAdmin() {
+  const notice = byId('guidelinesAdminNotice'), list = byId('guidelineAdminList');
+  if (!currentUser || !isOcuEdAdmin) return setStatus(notice, 'error', 'Administrator access required.');
+  setStatus(notice, null);
+  list.innerHTML = '<div class="empty">Loading guideline records…</div>';
+  const { data, error } = await client.from('university_guidelines')
+    .select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,source_url,document_path,summary,status,created_at')
+    .order('created_at', { ascending: false });
+  if (error) { list.innerHTML = ''; return setStatus(notice, 'error', 'Could not load guidelines: ' + friendlyError(error)); }
+  if (!data?.length) { list.innerHTML = '<div class="empty">No guideline records yet. Add the first official university document above.</div>'; return; }
+  list.innerHTML = data.map(g => `<article class="item">
+    <div class="item-head"><div><strong>${esc(g.title)}</strong><div class="muted">${esc(g.university_name)} · ${esc(g.specialty || 'Ophthalmology')} · ${esc(g.version_label)}</div></div>${guidelineStatusChip(g.status)}</div>
+    <div class="muted">${esc(g.course || 'All courses')}${g.effective_from ? ' · From ' + esc(g.effective_from) : ''}${g.effective_to ? ' · Until ' + esc(g.effective_to) : ''}</div>
+    ${g.summary ? '<p class="pre">' + esc(g.summary) + '</p>' : ''}
+    <div class="row-actions">
+      ${g.document_path ? '<button type="button" class="btn small ghost" data-guideline-file="' + esc(g.id) + '">Open document</button>' : '<span class="muted">No file attached</span>'}
+      ${g.source_url ? '<a class="btn small ghost" href="' + esc(g.source_url) + '" target="_blank" rel="noopener noreferrer">Official source ↗</a>' : ''}
+      ${g.status !== 'published' ? '<button type="button" class="btn small" data-guideline-status="published" data-guideline-id="' + esc(g.id) + '">Publish</button>' : '<button type="button" class="btn small ghost" data-guideline-status="draft" data-guideline-id="' + esc(g.id) + '">Unpublish</button>'}
+      ${g.status !== 'archived' ? '<button type="button" class="btn small ghost" data-guideline-status="archived" data-guideline-id="' + esc(g.id) + '">Archive</button>' : ''}
+    </div></article>`).join('');
+}
+byId('guidelinesRefresh')?.addEventListener('click', () => loadGuidelinesAdmin());
+byId('guidelineForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.currentTarget, button = byId('guidelineSubmit'), notice = byId('guidelinesAdminNotice');
+  if (!currentUser || !isOcuEdAdmin) return setStatus(notice, 'error', 'Administrator access required.');
+  const fd = new FormData(form), file = fd.get('document');
+  if (file && file.size) {
+    if (file.size > GUIDELINE_MAX_BYTES) return setStatus(notice, 'error', 'File exceeds the 20 MB limit.');
+    if (!GUIDELINE_MIME.has(file.type)) return setStatus(notice, 'error', 'Please choose a PDF or Word document.');
+  }
+  const from = fd.get('effective_from') || null, to = fd.get('effective_to') || null;
+  if (from && to && to < from) return setStatus(notice, 'error', 'Effective-until date must be on or after effective-from date.');
+  const source = String(fd.get('source_url') || '').trim();
+  if (source && !/^https:\/\//i.test(source)) return setStatus(notice, 'error', 'Official source URL must begin with https://.');
+  await withBusy(button, 'Saving…', async () => {
+    const row = {
+      university_name: String(fd.get('university_name')).trim(),
+      course: String(fd.get('course') || '').trim() || null,
+      specialty: String(fd.get('specialty') || '').trim() || 'Ophthalmology',
+      title: String(fd.get('title')).trim(),
+      version_label: String(fd.get('version_label')).trim(),
+      effective_from: from, effective_to: to, source_url: source || null,
+      summary: String(fd.get('summary') || '').trim() || null, status: 'draft'
+    };
+    const { data, error } = await client.from('university_guidelines').insert(row).select('id').single();
+    if (error) throw error;
+    if (file && file.size) {
+      const safe = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-100) || 'guidelines';
+      const path = data.id + '/' + safe;
+      const up = await client.storage.from(GUIDELINE_BUCKET).upload(path, file, { upsert: false, contentType: file.type });
+      if (up.error) {
+        await client.from('university_guidelines').delete().eq('id', data.id);
+        throw up.error;
+      }
+      const link = await client.from('university_guidelines').update({ document_path: path }).eq('id', data.id);
+      if (link.error) throw link.error;
+    }
+    form.reset();
+    byId('guidelineSpecialty').value = 'Ophthalmology';
+    setStatus(notice, 'success', 'Saved as draft. Review the official source, then publish when ready.');
+    await loadGuidelinesAdmin();
+  }).catch(err => setStatus(notice, 'error', 'Could not save guideline: ' + friendlyError(err)));
+});
+byId('guidelineAdminList')?.addEventListener('click', async e => {
+  const statusBtn = e.target.closest('[data-guideline-status]');
+  const fileBtn = e.target.closest('[data-guideline-file]');
+  if (!currentUser || !isOcuEdAdmin) return;
+  if (statusBtn) {
+    const id = statusBtn.dataset.guidelineId, status = statusBtn.dataset.guidelineStatus;
+    const { error } = await client.from('university_guidelines').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+    if (error) setStatus(byId('guidelinesAdminNotice'), 'error', friendlyError(error));
+    else { setStatus(byId('guidelinesAdminNotice'), 'success', 'Guideline status updated.'); await loadGuidelinesAdmin(); }
+  }
+  if (fileBtn) {
+    const { data, error } = await client.from('university_guidelines').select('document_path').eq('id', fileBtn.dataset.guidelineFile).single();
+    if (error || !data?.document_path) return setStatus(byId('guidelinesAdminNotice'), 'error', 'Document not found.');
+    const signed = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(data.document_path, 300);
+    if (signed.error) return setStatus(byId('guidelinesAdminNotice'), 'error', friendlyError(signed.error));
+    window.open(signed.data.signedUrl, '_blank', 'noopener');
+  }
+});
+async function loadStudentGuidelines() {
+  const box = byId('studentGuidelinesList'), notice = byId('studentGuidelinesNotice');
+  if (!box || !currentUser || !client) return;
+  setStatus(notice, null);
+  const { data, error } = await client.from('university_guidelines')
+    .select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,source_url,document_path,summary')
+    .eq('status', 'published').order('university_name').order('effective_from', { ascending: false });
+  if (error) { box.innerHTML = ''; return setStatus(notice, 'error', 'Unable to load published guidelines: ' + friendlyError(error)); }
+  if (!data?.length) { box.innerHTML = '<div class="empty">No university guidelines have been published yet. Check again later.</div>'; return; }
+  box.innerHTML = data.map(g => `<article class="item">
+    <div class="item-head"><strong>${esc(g.title)}</strong><span class="st st-approved">Published</span></div>
+    <div class="muted">${esc(g.university_name)} · ${esc(g.course || 'All courses')} · ${esc(g.specialty || 'Ophthalmology')}</div>
+    <div class="muted">Version: ${esc(g.version_label)}${g.effective_from ? ' · Effective from ' + esc(g.effective_from) : ''}${g.effective_to ? ' to ' + esc(g.effective_to) : ''}</div>
+    ${g.summary ? '<p class="pre">' + esc(g.summary) + '</p>' : ''}
+    <div class="row-actions">
+      ${g.document_path ? '<button type="button" class="btn small" data-student-guideline-file="' + esc(g.id) + '">View official document</button>' : ''}
+      ${g.source_url ? '<a class="btn small ghost" href="' + esc(g.source_url) + '" target="_blank" rel="noopener noreferrer">University source ↗</a>' : ''}
+    </div></article>`).join('');
+  box.dataset.guidelinePaths = JSON.stringify(data.filter(g => g.document_path).map(g => ({ id:g.id, path:g.document_path })));
+}
+byId('studentGuidelinesRefresh')?.addEventListener('click', loadStudentGuidelines);
+byId('studentGuidelinesList')?.addEventListener('click', async e => {
+  const b = e.target.closest('[data-student-guideline-file]');
+  if (!b || !currentUser) return;
+  const rows = JSON.parse(byId('studentGuidelinesList').dataset.guidelinePaths || '[]');
+  const row = rows.find(x => x.id === b.dataset.studentGuidelineFile);
+  if (!row) return setStatus(byId('studentGuidelinesNotice'), 'error', 'Document not found.');
+  const { data, error } = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(row.path, 300);
+  if (error) return setStatus(byId('studentGuidelinesNotice'), 'error', friendlyError(error));
+  window.open(data.signedUrl, '_blank', 'noopener');
+});
+
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
-  if (id === 'updates') return run(loadMyRequests);
+  if (id === 'updates') return run(async () => { await Promise.all([loadMyRequests(), loadStudentGuidelines()]); });
   if (id === 'conferences') return run(loadPublicConferences);
   if (id === 'quiz') return run(loadPublicQuiz);
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-thesis') return run(openAdminThesis);
+  if (id === 'admin-guidelines') return run(loadGuidelinesAdmin);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-production') return run(loadProduction);
   if (id === 'admin-knowledge') return run(loadKnowledge);
