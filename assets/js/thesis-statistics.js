@@ -575,10 +575,11 @@
     if(e.target?.id==='statsUploadForm')uploadDataset(e);
     if(e.target?.id==='statsDictionaryForm'){e.preventDefault();saveDictionary().catch(err=>status('error',err.message));}
     if(e.target?.id==='statsAnalysisForm')runAnalysis(e);
+    if(e.target?.id==='tsTableForm')saveResearchTable(e).catch(err=>tableStatus('error',err.message));
     if(e.target?.id==='statsSampleForm')calculateSample(e);
   });
   document.addEventListener('change',e=>{
-    if(e.target?.id==='statsProject')loadDatasets().catch(err=>status('error',err.message));
+    if(e.target?.id==='statsProject')loadDatasets().then(loadResearchTables).catch(err=>status('error',err.message));
     if(e.target?.id==='statsAnalysisType')renderAnalysisFields();
     if(e.target?.id==='statsSampleMethod')sampleFields();
     if(e.target?.id==='statsDataset')selectDataset(e.target.value).catch(err=>status('error',err.message));
@@ -591,12 +592,22 @@
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsRefresh'))load().catch(err=>status('error',err.message));
+    if(e.target.closest('#tsTableClear'))clearResearchTableForm();
+    if(e.target.closest('#tsTableRefresh'))loadResearchTables().catch(err=>tableStatus('error',err.message));
+    const edit=e.target.closest('[data-ts-table-edit]');if(edit)editResearchTable(edit.dataset.tsTableEdit);
+    const review=e.target.closest('[data-ts-table-review]');if(review)reviewResearchTable(review.dataset.tsTableId,review.dataset.tsTableReview).catch(err=>tableStatus('error',err.message));
+    const tab=e.target.closest('[data-ts-section]');if(tab){
+      const section=tab.dataset.tsSection;
+      document.querySelectorAll('[data-ts-section]').forEach(x=>{const active=x===tab;x.classList.toggle('active',active);x.setAttribute('aria-selected',active?'true':'false');});
+      $('statsEnginePanel').hidden=section!=='engine';$('researchTablesPanel').hidden=section!=='tables';
+      if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
+    }
   });
   window.initThesisTablesStatistics=load;
-  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
+  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
-    if($('statsHistory'))$('statsHistory').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
-    if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');};
+    if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
+    if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
   window.__OcuEdStatsCsv={parseCsv,detectType};
 })();
