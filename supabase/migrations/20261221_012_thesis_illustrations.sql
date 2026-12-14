@@ -27,12 +27,12 @@ create table if not exists public.production_illustrations (
   alt_text text not null default '' check (char_length(alt_text) <= 1000),
   source_type text not null default 'original' check (source_type in
     ('original','licensed','public_domain','ai_generated','patient_image')),
-  source_url text check (source_url is null or (source_url ~* '^https://\\S+$' and char_length(source_url) <= 1000)),
+  source_url text check (source_url is null or (source_url ~* '^https://\S+$' and char_length(source_url) <= 1000)),
   source_citation text check (source_citation is null or char_length(source_citation) <= 2000),
   rights_status text not null default 'unknown' check (rights_status in
     ('original_work','public_domain','cc_by','cc_by_sa','cc_by_nc','permission_granted','ai_generated','unknown')),
   rights_notes text not null default '' check (char_length(rights_notes) <= 3000),
-  rights_evidence_url text check (rights_evidence_url is null or (rights_evidence_url ~* '^https://\\S+$' and char_length(rights_evidence_url) <= 1000)),
+  rights_evidence_url text check (rights_evidence_url is null or (rights_evidence_url ~* '^https://\S+$' and char_length(rights_evidence_url) <= 1000)),
   patient_identifiable boolean not null default false,
   deidentified boolean not null default false,
   consent_status text not null default 'not_applicable' check (consent_status in
@@ -58,7 +58,7 @@ create table if not exists public.production_illustration_versions (
   id uuid primary key default gen_random_uuid(),
   illustration_id uuid not null references public.production_illustrations(id) on delete restrict,
   version_no int not null check (version_no > 0),
-  storage_path text not null unique check (storage_path ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(png|jpg|jpeg|webp)$'),
+  storage_path text not null unique check (storage_path ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.(png|jpg|jpeg|webp)$'),
   mime_type text not null check (mime_type in ('image/png','image/jpeg','image/webp')),
   file_size bigint not null check (file_size between 1 and 20971520),
   sha256 text check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$'),
