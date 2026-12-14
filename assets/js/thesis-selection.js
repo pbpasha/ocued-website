@@ -65,6 +65,33 @@
       status('success',requests.length+' request(s) loaded. Selection records are visible only to administrators.');
     }catch(e){console.error('Thesis selection load:',e);status('error','Could not load thesis selection records: '+(e.message||'Please check database setup.'));}
   }
+  async function publishOutcome(){
+    if(!window.__OcuEdSelectionReady||!window.__OcuEdSelectionAdmin){status('error','Administrator access required.');return;}
+    if(!activeRequest){status('error','Select a thesis request first.');return;}
+    const saved=cases.find(c=>c.request_id===activeRequest);
+    if(!saved){status('error','Save the assessment before publishing a recommendation.');return;}
+    const request=requests.find(r=>r.id===activeRequest);
+    const labels={draft:'Assessment update',needs_revision:'Revision requested',recommended:'Recommended for supervisor review',deferred:'Deferred'};
+    const decision=labels[saved.decision]||'Assessment update';
+    const parts=[
+      'Research question: '+(saved.research_question||'Not specified'),
+      'Suggested study design: '+(saved.suggested_design||'To be discussed'),
+      'Recommendation and next steps: '+(saved.recommendation||'Please contact OcuEd for the next steps.'),
+      'This is an academic recommendation for discussion with your guide/supervisor. Final approval, feasibility, sample-size planning and ethics clearance remain subject to the appropriate institutional review.'
+    ];
+    if(!confirm('Publish this recommendation to the student now? Internal feasibility notes will remain private.'))return;
+    const button=$('selectionPublish'); if(button){button.disabled=true;button.textContent='Publishing…';}
+    try{
+      const {error}=await client.from('thesis_updates').insert({
+        request_id:activeRequest,stage:'intake',progress:0,
+        title:'Thesis topic selection: '+decision,
+        body:parts.join('\\n\\n'),visible_to_student:true
+      });
+      if(error)throw error;
+      status('success','Recommendation published to the student. It is now visible under Thesis Update.');
+    }catch(e){console.error('Thesis selection publish:',e);status('error','Could not publish recommendation: '+(e.message||'Please try again.'));}
+    finally{if(button){button.disabled=false;button.textContent='Publish recommendation to student';}}
+  }
   async function save(e){
     e.preventDefault();
     if(!window.__OcuEdSelectionReady||!window.__OcuEdSelectionAdmin){status('error','Administrator access required.');return;}
@@ -102,6 +129,7 @@
   });
   document.addEventListener('submit',e=>{if(e.target?.id==='selectionForm')save(e);});
   document.addEventListener('click',e=>{if(e.target.closest('#selectionRefresh'))load();});
+  document.addEventListener('click',e=>{if(e.target.closest('#selectionPublish'))publishOutcome();});
   window.initThesisSelection=load;
   window.resetThesisSelection=()=>{requests=[];cases=[];activeRequest='';window.__selectionProfiles={};if($('selectionQueue'))$('selectionQueue').innerHTML='';if($('selectionEditor'))$('selectionEditor').hidden=true;if($('selectionEditorEmpty'))$('selectionEditorEmpty').hidden=false;};
   window.addEventListener('ocued:auth-ready',()=>{window.__OcuEdSelectionReady=true;});
