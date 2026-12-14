@@ -1669,7 +1669,11 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   const activeAdminLink = document.querySelector('#adminNav a.active');
-  document.querySelectorAll('#adminNav .nav-sub').forEach(group => setNavGroupOpen(group, !!activeAdminLink && group.contains(activeAdminLink)));
+  document.querySelectorAll('#adminNav .nav-sub').forEach(group => {
+    const activeHere = !!activeAdminLink && group.contains(activeAdminLink);
+    const productionPage = group.id === 'prodNavGroup' && id === 'admin-production';
+    setNavGroupOpen(group, activeHere || productionPage);
+  });
   // Horizontal tab rails: keep the active tab in view and show which edges can scroll.
   document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
     const on = rail.querySelector('.active');
