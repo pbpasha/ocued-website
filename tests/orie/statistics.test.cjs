@@ -30,4 +30,4 @@ assert.throws(() => stats.pairedTTest([1,1,1], [2,2,2]), /zero variability/i);
 assert.throws(() => stats.pearsonCorrelation([1,2,3], [2,3,4]), /at least four/i);
 assert.throws(() => stats.pearsonCorrelation([1,1,1,1], [2,3,4,5]), /non-zero variability/i);
 assert.throws(() => stats.welchTTest([1,2], [3,4], 80), /confidence/i);
-console.log('RESULT inferential-statistics: 23 assertions passed, 0 failed');
+console.log('RESULT inferential-statistics: 22 assertions passed, 0 failed');
