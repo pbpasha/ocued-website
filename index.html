@@ -1450,7 +1450,7 @@ document.addEventListener('click', e => {
   const id = a.dataset.page;
   if (!id) return;
   e.preventDefault();
-  if (a.dataset.orieTab && window.OcuOrie && window.OcuOrie.TABS.includes(a.dataset.orieTab)) { activeOrieTab = a.dataset.orieTab; pendingOrieTab = a.dataset.orieTab; }
+  if (a.dataset.orieTab && ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'sources', 'audit'].includes(a.dataset.orieTab)) { activeOrieTab = a.dataset.orieTab; pendingOrieTab = a.dataset.orieTab; }
   const tabChanged = (ADMIN_TABS.includes(a.dataset.adminTab) && a.dataset.adminTab !== adminTab)
     || (PROD_TABS.includes(a.dataset.prodTab) && a.dataset.prodTab !== prodTab);
   if (ADMIN_TABS.includes(a.dataset.adminTab)) adminTab = a.dataset.adminTab;
