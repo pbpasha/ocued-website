@@ -7,7 +7,8 @@ create or replace function public.orie_html_rules_valid(p_rules jsonb)
 returns boolean language plpgsql immutable set search_path = '' as $$
 declare r jsonb; sel text;
 begin
-  if jsonb_typeof(p_rules) <> 'array' or jsonb_array_length(p_rules) > 20 then return false; end if;
+  if jsonb_typeof(p_rules) <> 'array' then return false; end if;
+  if jsonb_array_length(p_rules) > 20 then return false; end if;
   for r in select value from jsonb_array_elements(p_rules) loop
     if jsonb_typeof(r) <> 'object'
       or not (r ? 'field' and r ? 'selector')
