@@ -2263,6 +2263,15 @@ begin;
 drop function if exists public.orie_scheduled_due_sources(int);
 drop function if exists public.orie_claim_scheduler_tick(uuid,bigint);
 
+-- Private one-time tick ledger. Client roles have no table privileges or policies.
+create table if not exists public.orie_scheduler_ticks (
+  tick_id uuid primary key,
+  scheduled_at timestamptz not null,
+  claimed_at timestamptz not null default now()
+);
+alter table public.orie_scheduler_ticks enable row level security;
+revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
+
 create or replace function public.orie_require_admin() returns void
 language plpgsql stable security definer set search_path = '' as $admin$
 declare v_tick text;
@@ -2281,15 +2290,6 @@ begin
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
 end $admin$;
-
--- Private one-time tick ledger. Client roles have no table privileges or policies.
-create table if not exists public.orie_scheduler_ticks (
-  tick_id uuid primary key,
-  scheduled_at timestamptz not null,
-  claimed_at timestamptz not null default now()
-);
-alter table public.orie_scheduler_ticks enable row level security;
-revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
 
 -- The Edge Function passes a publishable key as anon, never a service-role key. The DB independently
 -- verifies HMAC-SHA256 against the secret held in Supabase Vault, checks freshness, and rejects replays.
