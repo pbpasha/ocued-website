@@ -159,6 +159,10 @@ function setup(clientOpts) {
   check(/'admin-orie', 'admin-payments'/.test(HTML) && /if \(id === 'admin-orie'\) return run\(loadOrie\);/.test(HTML), 'admin-orie is an admin page (guarded) with its own loader');
   check((HTML.match(/href="#admin-orie" data-page="admin-orie"/g) || []).length >= 4, 'reachable from the sidebar, Command Centre (quick action and card) and Production tools');
 
+  check(/Configure HTML extraction/.test(SRC) && /html_extraction_rules/.test(SRC) &&
+    /Add extraction rule/.test(SRC) && /Save extraction rules/.test(SRC),
+    'admin conference source editor exposes bounded HTML extraction rules and persists them through the admin client');
+
   // ---- h() safety ----
   {
     const { w } = setup();
