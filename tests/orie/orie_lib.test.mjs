@@ -607,7 +607,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
       html_extraction_rules: [{ field: 'name', selector: '.event-heading' }, { field: 'start_date', selector: 'time', attribute: 'datetime' }] }), error: null }),
     orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'configured-html' }, error: null }; }
   } });
-  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: html, type: 'text/html' })]]);
+  const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ body: html, type: 'text/html' })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
   check('scan: configured HTML extraction rules are passed through and ingested with evidence',
     r.res.status === 200 && ingested.length === 1 && ingested[0].extraction_method === 'html_rules'
