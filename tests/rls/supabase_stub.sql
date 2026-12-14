@@ -83,6 +83,7 @@ create table if not exists storage.objects (
   unique(bucket_id,name)
 );
 alter table storage.objects enable row level security;
+grant select on storage.buckets to authenticated,service_role;
 grant select,insert on storage.objects to anon,authenticated,service_role;
 
 -- ---------- baseline application schema (live-like): the same file a new project would use ----------
