@@ -2637,7 +2637,7 @@ async function openProdProject(projectId, stageId) {
   if (!project) { prodNotice('error', 'Project not found in the current list. Refresh projects and try again.'); return; }
   const [st, refs, intakeResult] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,inputs,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
-    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true }),
+    client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at,orie_reference_id').eq('project_id', projectId).order('created_at', { ascending: true }),
     client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id').eq('request_id', project.request_id).maybeSingle()
   ]);
   if (token !== prodState.token) return;
@@ -2770,7 +2770,7 @@ function renderProdRefs(refs) {
   const verified = refs.filter(r => r.verification_status === 'verified');
   const pending = refs.filter(r => r.verification_status === 'unverified');
   const rejected = refs.filter(r => r.verification_status === 'rejected');
-  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${actions}</div></div>`;
+  const row = (r, actions) => `<div class="prod-ref">${refBody(r)}<div class="ref-side">${refStatusChip(r.verification_status)}${r.orie_reference_id ? `<button class="btn small ghost" type="button" data-ref-link-orie="${esc(r.id)}">Link ORIE record</button>` : ''}${actions}</div></div>`;
   return `<div class="ref-cols">
     <section><h4 class="subhead">Verified — given to the AI (${verified.length})</h4>
       ${verified.map(r => row(r, `<button class="btn small ghost" type="button" data-ref-verify-open="${esc(r.id)}" data-kind="ref">Re-check</button>`)).join('') || '<div class="empty">No verified references yet. The AI drafts without citations until some are verified.</div>'}</section>
@@ -3157,29 +3157,27 @@ const prodHandlers = {
             duplicate = check.data?.[0] || null;
           }
           if (duplicate) { button.textContent = 'Already in thesis library'; return; }
-          const { data: inserted, error: insertError } = await client.from('production_references').insert({
-            project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
-            verification_status: 'unverified', created_by: currentUser.id
-          }).select('id').single();
-          if (insertError) throw insertError;
+          let orieReferenceId = null;
           let queueMessage = 'Saved to the thesis library as UNVERIFIED.';
           try {
             const parsed = {};
             for (const k of ['title','doi','pmid','journal','year']) if (p[k] != null) parsed[k] = String(p[k]);
             if (p.first_author) parsed.first_author = p.first_author;
-            const referenceId = await client.rpc('orie_submit_reference', { p_citation: citation, p_origin: 'search', p_parsed: parsed });
-            if (referenceId.error) throw referenceId.error;
-            const { error: linkError } = await client.from('orie_project_references').insert({
-              project_reference_id: inserted.id, reference_id: referenceId.data, linked_by: currentUser.id
-            });
-            if (linkError) throw linkError;
-            queueMessage += ' Also added to the ORIE-RVP-001 verification queue.';
+            const queued = await client.rpc('orie_submit_reference', { p_citation: citation, p_origin: 'search', p_parsed: parsed });
+            if (queued.error) throw queued.error;
+            orieReferenceId = queued.data;
+            queueMessage += ' Added to the ORIE-RVP-001 verification queue.';
           } catch (queueError) {
-            queueMessage += ' ORIE queue linking did not complete: ' + friendlyError(queueError) + ' Add it to the verification queue manually.';
+            queueMessage += ' ORIE queue submission failed: ' + friendlyError(queueError) + '.';
           }
+          const { data: inserted, error: insertError } = await client.from('production_references').insert({
+            project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
+            verification_status: 'unverified', created_by: currentUser.id, orie_reference_id: orieReferenceId
+          }).select('id').single();
+          if (insertError) throw insertError;
           button.textContent = 'Saved — unverified'; button.disabled = true;
           prodNotice('success', queueMessage + ' Do not cite it as verified.');
-          prodState.refs.push({ id:inserted.id, citation, doi:p.doi, pmid:p.pmid, url, verification_status:'unverified' });
+          prodState.refs.push({ id:inserted.id, citation, doi:p.doi, pmid:p.pmid, url, orie_reference_id:orieReferenceId, verification_status:'unverified' });
           const meta = byId('prodTitleShow')?.parentElement?.querySelector('.muted');
           if (meta) meta.textContent = meta.textContent.replace(/\d+ verified reference\(s\)/, prodState.refs.filter(x=>x.verification_status==='verified').length+' verified reference(s)');
         } catch (err) {
@@ -3187,6 +3185,17 @@ const prodHandlers = {
           setStatus(byId('prodLitStatus'), 'error', 'Could not save reference: '+friendlyError(err));
         }
       })();
+    }
+    else if (t.dataset.refLinkOrie) {
+      const ref = (prodState.refs || []).find(x => x.id === t.dataset.refLinkOrie);
+      if (!ref?.orie_reference_id) return prodNotice('error', 'No ORIE verification record is linked to this thesis reference.');
+      t.disabled = true;
+      client.rpc('orie_link_project_reference', { p_project_reference_id: ref.id, p_reference_id: ref.orie_reference_id })
+        .then(({ error }) => {
+          if (error) throw error;
+          prodNotice('success', 'ORIE publication linked. It becomes eligible for thesis AI only after ORIE-RVP-001 verification is completed successfully.');
+          t.textContent = 'ORIE linked';
+        }).catch(err => { t.disabled = false; prodNotice('error', friendlyError(err)); });
     }
     else if (t.dataset.prodStage) openProdStage(t.dataset.prodStage).catch(err => prodNotice('error', friendlyError(err)));
     else if (t.dataset.prodMode) setProdMode(t.dataset.prodMode);
