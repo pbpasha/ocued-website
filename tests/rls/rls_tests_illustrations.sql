@@ -1,7 +1,7 @@
 -- RLS and workflow regression for migration 012: Images & Illustrations.
 select tests.superuser();
 insert into public.production_projects(id,request_id,title)
-values ('00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-0000000000c1','Illustration test project')
+values ('00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-0000000000c2','Illustration test project')
 on conflict (id) do nothing;
 
 select tests.login(tests.id('a1'));
