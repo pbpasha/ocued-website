@@ -14,7 +14,7 @@
 --   * ORIE is not installed;
 --   * anything outside ORIE depends on an ORIE object (a view, a foreign key, a function...);
 --   * any ORIE table holds data (other than the built-in provider rows and the five untouched starter
---     archive line to YES: then every ORIE table is first copied, row for row, into a new schema
+--     sources), UNLESS you also set the archive line to YES: then every ORIE table is copied, row for row, into a new schema
 --     orie_archive_<timestamp> (kept; nothing is lost) and only then removed.
 --
 -- Where: Supabase Dashboard -> SQL Editor -> New query -> paste this whole file, change NO to YES on the
