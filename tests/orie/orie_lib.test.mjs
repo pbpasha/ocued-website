@@ -516,7 +516,7 @@ const REF = { id: '22222222-2222-4222-8222-222222222222', original_citation: 'Ex
 }
 // conference scan
 const SRC = '44444444-4444-4444-8444-444444444444';
-const scanCfg = (o = {}) => ({ scan_id: 'scan-1', base_url: 'https://events.example.org/', feed_url: null, scan_urls: ['https://events.example.org/events', 'https://events.example.org/private/list'], allowed_hosts: ['events.example.org'], access_method: 'jsonld', last_content_hash: null, ...o });
+const scanCfg = (o = {}) => ({ scan_id: 'scan-1', base_url: 'https://events.example.org/', feed_url: null, scan_urls: ['https://events.example.org/events', 'https://events.example.org/private/list'], allowed_hosts: ['events.example.org'], access_method: 'jsonld', last_content_hash: null, html_extraction_rules: [], ...o });
 const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"Test Society 12th Annual Conference 2027","startDate":"2027-03-05"}</script>';
 
 {
@@ -597,6 +597,22 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })]]);
   await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
   check('scan: RSS links outside the explicit host allowlist are never requested', !net.calls.some(c => /evil\.example/.test(c.url)));
+}
+
+{
+  const ingested = [];
+  const html = '<h1 class="event-heading">TNOA Cornea Update 2032</h1><time datetime="2032-04-03">3 Apr 2032</time>';
+  const db = fakeDb({ rpc: {
+    orie_start_scan: () => ({ data: scanCfg({ access_method: 'html', scan_urls: ['https://events.example.org/events'],
+      html_extraction_rules: [{ field: 'name', selector: '.event-heading' }, { field: 'start_date', selector: 'time', attribute: 'datetime' }] }), error: null }),
+    orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'configured-html' }, error: null }; }
+  } });
+  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: html, type: 'text/html' })]]);
+  const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
+  check('scan: configured HTML extraction rules are passed through and ingested with evidence',
+    r.res.status === 200 && ingested.length === 1 && ingested[0].extraction_method === 'html_rules'
+    && ingested[0].fields.name === 'TNOA Cornea Update 2032' && ingested[0].fields.start_date === '2032-04-03'
+    && ingested[0].evidence.name.snippet.includes('TNOA Cornea Update'), JSON.stringify(ingested[0]));
 }
 
 {
