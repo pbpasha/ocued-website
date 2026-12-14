@@ -106,7 +106,7 @@ checks(ord, ok, check_name) as (
              and not exists (select 1 from pg_policies where schemaname='public'
                and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables')
                and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
-                    or coalesce(qual,with_check) !~ 'is_ocued_admin\\(\\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\\(\\)')),
+                    or coalesce(qual,with_check) !~ 'is_ocued_admin\(\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\(\)')),
              '013-014: dataset, analysis and research-table policies are administrator-only'
   union all select 31, not has_table_privilege('anon','public.production_datasets','SELECT')
              and not has_table_privilege('anon','public.production_dataset_variables','SELECT')
