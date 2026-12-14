@@ -2461,5 +2461,4 @@ grant execute on function public.orie_start_scheduled_scan(uuid,uuid) to anon;
 grant execute on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb) to anon;
 grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) to anon;
 
-
 commit;
