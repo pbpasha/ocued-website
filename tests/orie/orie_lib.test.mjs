@@ -571,7 +571,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   check('scan: HTML microdata reaches the ingestion RPC as evidence-backed html_rules discovery',
     r.res.status === 200 && r.json.items_found === 1 && ingested.length === 1
     && ingested[0].extraction_method === 'html_rules' && ingested[0].fields.start_date === '2029-01-15'
-    && ingested[0].evidence.start_date?.snippet && ingested[0].extractor_version === 'orie-conf-1.1', JSON.stringify(ingested[0]));
+    && ingested[0].evidence.start_date?.snippet && ingested[0].extractor_version === 'orie-conf-1.2', JSON.stringify(ingested[0]));
 }
 
 {
