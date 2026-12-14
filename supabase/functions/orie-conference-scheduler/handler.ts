@@ -13,7 +13,6 @@ const ACCEPT: Record<string, string[]> = {
   ical: ['text/calendar'],
 };
 const MAX_URLS = 10;
-const MAX_SOURCES = 3;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX_256_RE = /^[0-9a-f]{64}$/i;
 
