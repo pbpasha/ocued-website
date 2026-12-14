@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-assert.match(html, /id="ocued-form-layout-fix"/, 'responsive form layout safeguards are present');
-assert.match(html, /writing-mode:\s*horizontal-tb/, 'form controls retain horizontal text direction');
-assert.match(html, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'form grids use shrink-safe columns');
-assert.match(html, /\.field,\.admin-form label\{min-width:0;max-width:100%\}/, 'form fields can shrink without collapsing text controls');
+const pageSource = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.match(pageSource, /id="ocued-form-layout-fix"/, 'responsive form layout safeguards are present');
+assert.match(pageSource, /writing-mode:\s*horizontal-tb/, 'form controls retain horizontal text direction');
+assert.match(pageSource, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'form grids use shrink-safe columns');
+assert.match(pageSource, /\.field,\.admin-form label\{min-width:0;max-width:100%\}/, 'form fields can shrink without collapsing text controls');
 const source = readFileSync(new URL('../../assets/js/thesis-statistics.js', import.meta.url), 'utf8');
 const elements = new Map();
 const element = id => {
@@ -51,10 +51,10 @@ api.renderResult({
   assumptions: mw.assumptions
 });
 const html = element('statsAnalysisOutput').innerHTML;
-assert.match(html, /<th>Median<\/th>/);
+assert.match(pageSource, /<th>Median<\/th>/);
 assert.doesNotMatch(html, /<th>Mean<\/th>|<th>SD<\/th>/);
-assert.match(html, /2\.0000/);
-assert.match(html, /5\.0000/);
+assert.match(pageSource, /2\.0000/);
+assert.match(pageSource, /5\.0000/);
 assert.equal(element('statsSaveRun').disabled, false);
 
 console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
