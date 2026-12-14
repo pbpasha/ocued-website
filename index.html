@@ -4143,17 +4143,19 @@ async function loadMyRequests() {
     return;
   }
   const ids = requests.map(r => r.id);
-  let u, m, p;
+  let u, m, p, d;
   try {
-    [u, m, p] = await Promise.all([
+    [u, m, p, d] = await Promise.all([
       client.from('thesis_updates').select('id,request_id,stage,progress,title,body,created_at')
         .in('request_id', ids).eq('visible_to_student', true).order('created_at', { ascending: false }),
       client.from('thesis_messages').select('id,request_id,sender_role,kind,body,created_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
       client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note,voided_at')
-        .in('request_id', ids).order('created_at', { ascending: true })
+        .in('request_id', ids).order('created_at', { ascending: true }),
+      client.from('thesis_request_details').select('request_id,academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path')
+        .in('request_id', ids)
     ]);
-  } catch (e) { u = m = p = { error: e }; }
+  } catch (e) { u = m = p = d = { error: e }; }
   if (currentUser?.id !== uid) return;
   if (u.error || m.error || p.error) {
     console.error('Thesis update extras:', u.error || m.error || p.error);
@@ -4162,10 +4164,11 @@ async function loadMyRequests() {
   const U = groupBy(u.error ? [] : u.data, 'request_id');
   const M = groupBy(m.error ? [] : m.data, 'request_id');
   const P = groupBy(p.error ? [] : p.data, 'request_id');
-  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error)).join('');
+  const D = new Map((d.error ? [] : d.data || []).map(x => [x.request_id, x]));
+  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, D.get(r.id) || null)).join('');
 }
 
-function studentRequestCard(r, updates, messages, payments, canMessage) {
+function studentRequestCard(r, updates, messages, payments, canMessage, details = null) {
   const id = esc(r.id);
   const latest = updates[0];
   const q = r.quotation != null ? Number(r.quotation) : null;
@@ -4179,6 +4182,15 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
       <div><dt>Deadline</dt><dd>${esc(r.deadline ? fmtDate(r.deadline) : 'Not specified')}</dd></div>
       <div><dt>Quotation</dt><dd>${showQuote ? esc(fmtINR(q)) : 'Not yet quoted'}</dd></div>
     </dl>
+    ${details ? `<details class="research-details"><summary><strong>Research details submitted</strong></summary><dl class="admin-meta">
+      <div><dt>Academic year</dt><dd>${esc(details.academic_year || '—')}</dd></div>
+      <div><dt>Specialty</dt><dd>${esc(details.specialty || 'Ophthalmology')}</dd></div>
+      <div><dt>Study design</dt><dd>${esc(details.study_design || 'Not decided')}</dd></div>
+      <div><dt>Current progress</dt><dd>${esc(details.current_progress || 'Not started')}</dd></div>
+    </dl>
+    ${details.synopsis ? `<p class="pre">${esc(details.synopsis)}</p>` : ''}
+    ${details.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(details.university_guidelines)}</p>` : ''}
+    ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details>` : ''}
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
       <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
     <div>
