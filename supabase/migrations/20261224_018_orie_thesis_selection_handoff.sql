@@ -115,7 +115,10 @@ begin
     nullif('Recommendation: ' || coalesce(v_case.recommendation, ''), 'Recommendation: ')
   ), 8000);
 
-  v_statistics := nullif(left(coalesce(v_case.statistical_analysis_plan, ''), 8000), '');
+  v_statistics := nullif(left(concat_ws(E'\n\n',
+    nullif('Statistical analysis plan: ' || coalesce(v_case.statistical_analysis_plan, ''), 'Statistical analysis plan: '),
+    nullif('Sample-size planning notes: ' || coalesce(v_case.sample_size_notes, ''), 'Sample-size planning notes: ')
+  ), 8000), '');
   v_gaps := left(concat_ws(E'\n\n',
     nullif('Literature gap: ' || coalesce(v_case.literature_gap, ''), 'Literature gap: '),
     nullif('Novelty assessment: ' || coalesce(v_case.novelty_assessment, ''), 'Novelty assessment: ')
@@ -139,6 +142,7 @@ begin
     'study_population', v_case.study_population,
     'feasibility', v_case.feasibility,
     'statistical_analysis_plan', v_case.statistical_analysis_plan,
+    'sample_size_notes', v_case.sample_size_notes,
     'literature_gap', v_case.literature_gap,
     'novelty_assessment', v_case.novelty_assessment,
     'inclusion_criteria', v_case.inclusion_criteria,
