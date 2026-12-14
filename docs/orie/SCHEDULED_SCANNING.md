@@ -1,60 +1,62 @@
-# ORIE scheduled conference scanning — security and rollout design
+# ORIE scheduled conference scanning
 
-**Status:** implementation specification only. No cron job, secret, Edge Function setting, migration, or live project has been changed.
-**Scope:** optional scheduled invocation of the existing rule-based conference scanner. It does not change the verification, approval, or publication workflow.
+**Status:** implementation and migration 009 are on feature/orie-engine. Nothing is deployed and no cron job is active.
 
-## 1. Current state
+## 1. Authentication and replay protection
 
-The current scanner is admin-session-only:
-- `orie-conference-scan` calls `adminGate` before any database or external-network work.
-- `orie_start_scan` checks that a source is enabled, attested as official, and has both robots.txt and terms reviews.
-- Scan limits, URL allowlists, redirect validation, evidence capture, and the manual admin workflow remain authoritative.
-- The browser's “Scan all due sources” action is an admin-initiated batch, not a background schedule.
+Supabase documents pg_cron with pg_net for scheduled Edge Function invocation and recommends Vault for credentials:
+- https://supabase.com/docs/guides/functions/schedule-functions
+- https://supabase.com/docs/guides/cron
+- https://supabase.com/docs/guides/database/extensions/pg_net
 
-Do not send an admin's personal access token to Cron, store it in Vault, or disable JWT verification on the existing admin endpoint.
+A raw long-lived secret is not sent in pg_net headers because pg_net queues request headers until delivery. Instead:
 
-## 2. Supabase scheduling primitives
+1. Vault stores a high-entropy HMAC key. The same value is configured as ORIE_SCHEDULER_HMAC_SECRET in the scheduler Edge Function.
+2. The Cron SQL generates a timestamp and random tick UUID. It signs the exact string timestamp + "." + tick UUID using HMAC-SHA256.
+3. Only the timestamp, signature and tick UUID are sent to the Edge Function. The raw HMAC key remains in Vault and the Edge Function secret store.
+4. The Edge Function verifies the signature and a five-minute freshness window before creating a database client.
+5. The database RPC orie_claim_scheduler_tick checks the service_role identity, validates the timestamp again, and records the tick UUID once. Replayed tick IDs are rejected.
 
-Supabase documents `pg_cron` with `pg_net` for periodic Edge Function invocation and recommends Vault for credentials. Availability and configuration must be checked in the target project before deployment:
-- [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
-- [Supabase Cron](https://supabase.com/docs/guides/cron)
-- [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net)
+The scheduler Edge Function has Verify JWT disabled only for this function. Its timestamped HMAC is the authentication gate. The interactive literature and manual conference functions retain Verify JWT and the administrator's own JWT.
 
-Do not send a raw long-lived secret in request headers: pg_net queues request headers until delivery. Use a timestamped HMAC-SHA256 signature over the timestamp and exact request body, with a short acceptance window, constant-time signature comparison, and replay/idempotency protection. Supabase's guidance for copied/restored projects also highlights rotating receiver-checked secrets to prevent copied jobs from calling production.
+## 2. Narrow database privileges
 
-## 3. Required isolated scheduled path
+Migration 009:
+- Creates an inaccessible, RLS-enabled one-time tick ledger.
+- Revokes service_role EXECUTE on every public.orie_* function, including any grants inherited from Supabase defaults.
+- Grants service_role only five RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan.
+- Does not grant service_role access to conference verification, duplicate resolution, approval or publication.
+- Does not create a Cron job.
 
-Implement a separate scheduled entry point; do not weaken `adminGate` or the manual scan endpoint.
+The due-source selector returns at most three sources that are enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The existing scan-start RPC independently re-checks eligibility and rate limits.
 
-1. Cron invokes a dedicated scheduler Edge Function with JWT verification disabled only for that function. The handler rejects every request without a valid timestamped HMAC signature. Reject stale timestamps and malformed bodies; make each schedule tick idempotent.
-2. The scheduler handler uses server-side credentials only. No service-role or scheduler secret may appear in browser assets, logs, responses, committed SQL snippets, or GitHub Actions output.
-3. The privileged database path is narrow: it may claim a small bounded number of due sources and start, ingest, and finish scans only. It must not expose general table access or conference approval/publication operations to the scheduler.
-4. The database independently re-checks enabled status, official attestation, robots and terms review, due time, scan interval, failure state, per-run limits, and concurrent-scan exclusion. The scheduler cannot choose arbitrary URLs or bypass source allowlists.
-5. Each scan continues to use the existing safe network layer, including robots.txt, HTTPS, exact host allowlists, redirect revalidation, DNS/private-address checks, timeouts, size caps, and politeness delays.
-6. Scheduled discoveries remain unverified. No scheduled code may call verification, duplicate resolution, approval, or publication RPCs.
-7. Record scheduler tick ID, scan IDs, start/end times, per-source outcome, and bounded errors. Alert the admin on repeated failures; never expose unreviewed source content to students.
+The scheduled Edge Function uses SUPABASE_SERVICE_ROLE_KEY only inside the server runtime. It is never included in browser code, responses, URLs, committed secrets, or GitHub Actions. The manual scanner remains unchanged and continues to use the administrator's own JWT.
+
+## 3. Scan behaviour
+
+Each scheduled invocation:
+- Claims one unique tick and selects at most three due sources.
+- Uses the existing safe network pipeline: HTTPS, exact host allowlists, DNS/private-address checks, redirect revalidation, robots.txt, timeouts, response-size caps and politeness delays.
+- Uses rule-based extraction only; evidence is required for each stored field.
+- Creates discoveries and pending change logs only.
+- Never verifies, approves, resolves duplicates or publishes a conference.
 
 ## 4. Deployment gates
 
-Before implementation is enabled:
-- Confirm the target Supabase project supports and has `pg_cron`, `pg_net`, and Vault enabled.
-- Agree on a conservative cadence (initially daily) and a strict per-tick source cap.
-- Add migration tests proving unauthenticated and ordinary authenticated users cannot execute scheduler-only RPCs, and that the scheduler cannot approve or publish.
-- Add Edge Function tests for invalid signatures, stale timestamps, replay, disabled/unreviewed sources, concurrent ticks, and partial failures.
-- Add a dry-run mode and verify it creates no scan logs or discoveries.
-- Configure the secret in Vault and the Edge Function environment through the Supabase Dashboard; do not commit secret values.
-- Deploy to a non-production project first, inspect Cron job runs and pg_net responses, then enable production only after admin review.
-- Add a documented disable/rollback procedure and rotate the HMAC secret after project copies/restores.
+1. Apply migration 009 as part of deploy/orie/02_orie_deploy.sql.
+2. Run deploy/orie/03_orie_verify.sql; all 20 checks must PASS. In particular, service_role must not be able to execute orie_publish_conference.
+3. Build the scheduler bundle with deploy/orie/build_orie_edge_functions.sh and deploy orie-conference-scheduler with Verify JWT OFF for this function only.
+4. Configure ORIE_SCHEDULER_HMAC_SECRET and ensure the Edge Function runtime has SUPABASE_SERVICE_ROLE_KEY. Use a random secret of at least 32 bytes.
+5. Enable pg_cron, pg_net, pgcrypto and Vault in Database → Extensions. Store project_url, publishable_key and orie_scheduler_hmac_secret in Vault. The Vault HMAC value must exactly match the Edge Function secret.
+6. Review and then run deploy/orie/04_orie_scheduler_setup.sql. This explicitly creates the daily 02:17 UTC job. Migration 009 does not schedule anything.
+7. Inspect cron.job_run_details, Edge Function logs, scan logs and discoveries after the first run. Disable the Cron job if any unexpected behaviour appears.
 
-## 5. Explicit non-goals
+Never store an administrator's JWT in Vault or Cron. Never expose the service-role key to the website, student app, GitHub Actions, or source control.
 
-- No AI extraction.
-- No automatic trust of seeded source candidates.
-- No automatic approval or student-calendar publication.
-- No personal admin JWT in scheduled infrastructure.
-- No service-role key in client-side code.
-- No live deployment or Cron activation as part of this code change.
+## 5. Tests
 
-## 6. Current operational fallback
+- bash tests/orie/run_orie_scheduler_tests.sh — Deno unit tests for HMAC validation, bounded source selection and scheduled trigger.
+- bash tests/orie/run_orie_tests.sh — real PostgreSQL migration and privilege tests, including migration idempotency.
+- bash tests/orie/orie_deploy_test.sh — deploy bundle, rollback and privilege regression tests.
 
-Until the isolated scheduler path is implemented, use the admin-only **Scan all due sources** action. Candidate source records remain disabled until an admin attests each source and reviews its robots.txt and terms. This is intentional fail-closed behaviour, not a setup defect.
+These suites have not yet been executed in this development session. Do not treat static inspection as a passing test result.
