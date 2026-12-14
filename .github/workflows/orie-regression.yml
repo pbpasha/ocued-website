@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/orie-engine]
+    branches: [feature/orie-engine, 'work/**']
   workflow_dispatch:
 
 permissions:
