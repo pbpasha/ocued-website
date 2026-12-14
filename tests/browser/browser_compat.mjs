@@ -438,6 +438,30 @@ async function newPageAuthFlows(studentEmail) {
 
 // The five review decisions of the Command Centre, against the real database (row-level security,
 // guard trigger, audit triggers): status changes, messages to the student, and the audit trail text.
+async function adminPublicationChecks(studentEmail) {
+  const topic = 'Independent publication browser test ' + Date.now();
+  const page = await newPage('new');
+  await login(page, 'admin@ocued.test', PW, { admin: true });
+  await nav(page, 'admin-publication');
+  await page.fill('#pubIndependentTitle', topic);
+  await page.fill('#pubIndependentSpecialty', 'Cornea');
+  await page.fill('#pubIndependentQuestion', 'Does the proposed intervention improve corneal outcomes?');
+  await page.click('#pubIndependentCreate');
+  await page.waitForFunction(() => /Independent research project created/.test(document.getElementById('pubIndependentStatus')?.textContent || ''), null, { timeout: 15000 });
+  const projectId = await page.inputValue('#pubProject');
+  const row = sql(`select project_origin || '|' || coalesce(request_id::text, 'null') || '|' || specialty from public.production_projects where id = ${lit(projectId)}`);
+  const stages = sql(`select count(*) from public.production_stages where project_id = ${lit(projectId)}`);
+  check(!!projectId && row === 'admin_research|null|Cornea', 'Publication Studio: admin creates an independent project without a student request', row);
+  check(stages === '8', 'Publication Studio: independent project receives all eight production stages', stages);
+  const student = Object.values(users).find(u => u.email === studentEmail);
+  const read = await rest('GET', '/production_projects?select=id', { user: student });
+  check(Array.isArray(read.json) && read.json.length === 0, 'Publication Studio: student cannot list independent research projects', read.status + ' ' + read.text);
+  const create = await rest('POST', '/rpc/prod_create_research_project', { user: student, body: { p_title: 'Student forged publication', p_specialty: 'Ophthalmology', p_research_question: null } });
+  check(create.status >= 400 && sql(`select count(*) from public.production_projects where title = 'Student forged publication'`) === '0',
+    'Publication Studio: student cannot create an independent research project', create.status + ' ' + create.text);
+  await page.context().close();
+}
+
 async function adminDecisionChecks(studentEmail) {
   const st = Object.values(users).find(u => u.email === studentEmail);
   const admin = Object.values(users).find(u => u.email === 'admin@ocued.test');
@@ -912,6 +936,7 @@ if (PHASE === 'before') {
   await newPageAuthFlows(n.email);
   await brandChecks(n.email);
   await adminDecisionChecks(n.email);
+  if (PHASE === 'after') await adminPublicationChecks(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);
