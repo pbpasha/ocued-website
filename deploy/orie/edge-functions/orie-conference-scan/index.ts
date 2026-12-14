@@ -64,7 +64,7 @@ async function readJson(req, max = 2e4) {
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // supabase/functions/_shared/orie/conference.ts
-var EXTRACTOR_VERSION = "orie-conf-1.0";
+var EXTRACTOR_VERSION = "orie-conf-1.1";
 var clip = (s, n = 300) => s.replace(/\s+/g, " ").trim().slice(0, n);
 function isoDate(v) {
   if (typeof v !== "string") return null;
@@ -101,14 +101,18 @@ function extractJsonLd(html, pageUrl) {
       continue;
     }
     const nodes = [];
-    const walk = (x) => {
-      if (!x || typeof x !== "object") return;
+    const seen = /* @__PURE__ */ new Set();
+    const walk = (x, depth = 0) => {
+      if (!x || typeof x !== "object" || depth > 20 || seen.has(x) || nodes.length >= 1e3) return;
+      seen.add(x);
       if (Array.isArray(x)) {
-        x.forEach(walk);
+        x.forEach((v) => walk(v, depth + 1));
         return;
       }
       nodes.push(x);
-      if (Array.isArray(x["@graph"])) x["@graph"].forEach(walk);
+      Object.values(x).forEach((v) => {
+        if (v && typeof v === "object") walk(v, depth + 1);
+      });
     };
     walk(data);
     nodes.forEach((node, k) => {
@@ -151,6 +155,120 @@ function extractJsonLd(html, pageUrl) {
   }
   return out;
 }
+
+// schema.org Event microdata (conservative HTML fallback)
+function decodeHtml(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_m, e) => {
+    const key = String(e).toLowerCase();
+    if (key === "amp") return "&";
+    if (key === "lt") return "<";
+    if (key === "gt") return ">";
+    if (key === "quot") return '"';
+    if (key === "apos") return "'";
+    if (key === "nbsp") return " ";
+    const n = key.startsWith("#x") ? parseInt(key.slice(2), 16) : parseInt(key.slice(1), 10);
+    try {
+      return Number.isFinite(n) && n > 0 && n <= 1114111 ? String.fromCodePoint(n) : "";
+    } catch {
+      return "";
+    }
+  });
+}
+function htmlTree(html) {
+  const root = { tag: "#root", attrs: {}, children: [] };
+  const stack = [root];
+  const voids = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+  const safeHtml = html.replace(/<(script|style)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi, "");
+  const tokens = safeHtml.match(/<!--[\\s\\S]*?-->|<![^>]*>|<\\/?[a-z][^>]*>|[^<]+/gi) || [];
+  let index = 0;
+  for (const token of tokens) {
+    if (token.startsWith("<!--") || /^<!/i.test(token)) continue;
+    if (/^<\\//.test(token)) {
+      const tag = /^<\\/\\s*([a-z0-9:-]+)/i.exec(token)?.[1]?.toLowerCase();
+      if (tag) for (let i = stack.length - 1; i > 0; i--) if (stack[i].tag === tag) { stack.length = i; break; }
+      continue;
+    }
+    if (/^<[a-z]/i.test(token)) {
+      const m = /^<([a-z0-9:-]+)([\\s\\S]*?)\\/?\\s*>$/i.exec(token);
+      if (!m) continue;
+      const tag = m[1].toLowerCase(), attrs = {};
+      const ar = /([^\\s=/>]+)(?:\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+)))?/g;
+      let a;
+      while (a = ar.exec(m[2])) attrs[a[1].toLowerCase()] = decodeHtml(a[2] ?? a[3] ?? a[4] ?? "");
+      const node = { tag, attrs, children: [], index: index++ };
+      stack[stack.length - 1].children.push(node);
+      if (!voids.has(tag) && !/\\/\\s*>$/.test(token)) stack.push(node);
+      continue;
+    }
+    stack[stack.length - 1].children.push(decodeHtml(token));
+  }
+  return root;
+}
+function htmlDescendants(node, out = []) {
+  for (const child of node.children || []) if (typeof child === "object") { out.push(child); htmlDescendants(child, out); }
+  return out;
+}
+function htmlText(node) {
+  return (node.children || []).map((x) => typeof x === "string" ? x : htmlText(x)).join(" ").replace(/\\s+/g, " ").trim();
+}
+function htmlValue(node) {
+  for (const key of ["content", "datetime", "value", "href", "src"]) if (node.attrs?.[key]) return node.attrs[key].trim();
+  return htmlText(node);
+}
+function hasItemProp(node, name) {
+  return String(node.attrs?.itemprop || "").split(/\\s+/).includes(name);
+}
+function microProp(root, name) {
+  return htmlDescendants(root).filter((n) => hasItemProp(n, name));
+}
+function microFirst(root, name) {
+  return microProp(root, name)[0] || null;
+}
+function microValue(root, name) {
+  const n = microFirst(root, name);
+  if (!n) return null;
+  const v = htmlValue(n);
+  return v ? v : null;
+}
+function extractMicrodata(html, pageUrl) {
+  const tree = htmlTree(html);
+  const events = htmlDescendants(tree).filter((n) => n.attrs?.itemscope !== void 0 && String(n.attrs?.itemtype || "").split(/\\s+/).some((t) => /(?:schema\\.org\\/Event|\\/Event)$/i.test(t)));
+  const out = [];
+  events.slice(0, 200).forEach((node, idx) => {
+    const locator = `microdata Event #${idx}`;
+    const item = { source_url: pageUrl, extraction_method: "html_rules", fields: {}, evidence: {} };
+    const add = (field, value, prop, max = 300) => {
+      if (value) put(item, field, clip(value, max), `itemprop="${prop}": ${clip(value, 500)}`, locator);
+    };
+    add("name", microValue(node, "name"), "name", 200);
+    const sd = isoDate(microValue(node, "startDate")); if (sd) add("start_date", sd, "startDate", 10);
+    const ed = isoDate(microValue(node, "endDate")); if (ed) add("end_date", ed, "endDate", 10);
+    const org = microFirst(node, "organizer");
+    if (org) add("organiser", org.attrs?.itemscope !== void 0 ? microValue(org, "name") : htmlValue(org), "organizer", 200);
+    const place = microFirst(node, "location");
+    if (place) {
+      add("venue", place.attrs?.itemscope !== void 0 ? microValue(place, "name") : htmlValue(place), "location", 300);
+      const address = place.attrs?.itemscope !== void 0 ? microFirst(place, "address") : null;
+      if (address) {
+        add("city", microValue(address, "addressLocality"), "addressLocality", 120);
+        add("state", microValue(address, "addressRegion"), "addressRegion", 120);
+        add("country", microValue(address, "addressCountry"), "addressCountry", 120);
+      }
+    }
+    const url = httpsUrl(microValue(node, "url"), pageUrl); if (url) add("official_website", url, "url");
+    const offer = microFirst(node, "offers");
+    if (offer) {
+      const reg = httpsUrl(offer.attrs?.itemscope !== void 0 ? microValue(offer, "url") : htmlValue(offer), pageUrl);
+      if (reg) add("registration_url", reg, "offers.url");
+      const price = microValue(offer, "price"), currency = microValue(offer, "priceCurrency");
+      if (price && currency) add("fees_text", `${currency} ${price}`, "offers.price");
+      const deadline = isoDate(microValue(offer, "validThrough")); if (deadline) add("registration_deadline", deadline, "validThrough", 10);
+    }
+    if (item.fields.name) out.push(item);
+  });
+  return out;
+}
+
 function unfoldIcs(text) {
   return text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
 }
@@ -235,7 +353,22 @@ function extractFeed(xml, pageUrl) {
 function extractAny(body, contentType, pageUrl) {
   if (/calendar/.test(contentType)) return extractIcs(body, pageUrl);
   if (/(rss|atom)\+xml|\/xml/.test(contentType)) return extractFeed(body, pageUrl);
-  if (/html/.test(contentType)) return extractJsonLd(body, pageUrl);
+  if (/html/.test(contentType)) {
+    const structured = extractJsonLd(body, pageUrl);
+    const microdata = extractMicrodata(body, pageUrl);
+    for (const candidate of microdata) {
+      const name = String(candidate.fields.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const start = candidate.fields.start_date;
+      const match = start ? structured.find((x) => String(x.fields.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === name && x.fields.start_date === start) : null;
+      if (match) {
+        for (const [key, value] of Object.entries(candidate.fields)) if (match.fields[key] === void 0) {
+          match.fields[key] = value;
+          match.evidence[key] = candidate.evidence[key];
+        }
+      } else structured.push(candidate);
+    }
+    return structured.slice(0, 200);
+  }
   if (/json/.test(contentType)) return extractJsonLd(`<script type="application/ld+json">${body}</script>`, pageUrl).map((i) => ({ ...i, extraction_method: "jsonld" }));
   return [];
 }
