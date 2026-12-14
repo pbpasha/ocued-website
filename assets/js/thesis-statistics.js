@@ -80,7 +80,7 @@
         expected_min:null,expected_max:null,
         observed_min:nums.length?nums.reduce((a,b)=>Math.min(a,b),Infinity):null,
         observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,
-        missing_count:vals.length-present.length,out_of_range_count:0,unique_count:unique,
+        missing_count:vals.length-present.length,out_of_range_count:0,invalid_count:0,unique_count:unique,
         validation_status:'needs_review',
         validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
     });
@@ -141,13 +141,13 @@
   function renderDictionary(){
     const root=$('statsDictionary');if(!root)return;
     if(!dictionary.length){root.innerHTML='<div class="empty">No data dictionary found. Re-upload the CSV to generate variable metadata.</div>';return;}
-    root.innerHTML='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>CSV column</th><th>Label</th><th>Type</th><th>Role</th><th>Unit</th><th>Expected range</th><th>Missing</th><th>Out of range</th><th>Observed range</th><th>Review</th></tr></thead><tbody>'+
+    root.innerHTML='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>CSV column</th><th>Label</th><th>Type</th><th>Role</th><th>Unit</th><th>Expected range</th><th>Missing</th><th>Invalid</th><th>Out of range</th><th>Observed range</th><th>Review</th></tr></thead><tbody>'+
       dictionary.map(v=>'<tr data-var-row="'+esc(v.id)+'"><td><code>'+esc(v.variable_name)+'</code></td><td><input data-var-field="display_label" value="'+esc(v.display_label)+'" maxlength="200"></td>'+
       '<td><select data-var-field="data_type">'+['numeric','categorical','date','text','identifier','boolean'].map(x=>'<option value="'+x+'" '+(v.data_type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
       '<td><select data-var-field="role">'+['outcome','exposure','covariate','identifier','ignore'].map(x=>'<option value="'+x+'" '+(v.role===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
       '<td><input data-var-field="unit" value="'+esc(v.unit||'')+'" maxlength="100"></td>'+
       '<td><div class="range-inputs"><input data-var-field="expected_min" type="number" step="any" placeholder="Min" value="'+esc(v.expected_min??'')+'"><input data-var-field="expected_max" type="number" step="any" placeholder="Max" value="'+esc(v.expected_max??'')+'"></div></td>'+
-      '<td>'+esc(v.missing_count)+' / '+esc(selectedDataset.row_count)+'</td><td>'+esc(v.out_of_range_count||0)+'</td><td>'+esc(v.observed_min??'—')+' to '+esc(v.observed_max??'—')+'</td>'+
+      '<td>'+esc(v.missing_count)+' / '+esc(selectedDataset.row_count)+'</td><td>'+esc(v.invalid_count||0)+'</td><td>'+esc(v.out_of_range_count||0)+'</td><td>'+esc(v.observed_min??'—')+' to '+esc(v.observed_max??'—')+'</td>'+
       '<td><select data-var-field="validation_status">'+['needs_review','reviewed','excluded'].map(x=>'<option value="'+x+'" '+(v.validation_status===x?'selected':'')+'>'+x.replace('_',' ')+'</option>').join('')+'</select><input data-var-field="validation_notes" value="'+esc(v.validation_notes||'')+'" placeholder="Review note" maxlength="2000"></td></tr>').join('')+
       '</tbody></table></div><p class="hint">Only variable definitions and aggregate quality counts are saved. No sample patient values are stored in the database.</p>';
   }
@@ -160,10 +160,15 @@
       const min=value('expected_min')===''?null:Number(value('expected_min')),max=value('expected_max')===''?null:Number(value('expected_max'));
       if(min!==null&&max!==null&&min>max)throw new Error('Expected minimum cannot exceed expected maximum for '+v.variable_name+'.');
       const note=value('validation_notes').trim();
-      const colIndex=parsed.headers.indexOf(v.variable_name);
-      const outOfRange=value('data_type')==='numeric'&&(min!==null||max!==null)?parsed.rows.reduce((n,r)=>{const x=safeNumber(r[colIndex]);return n+(x!==null&&((min!==null&&x<min)||(max!==null&&x>max))?1:0);},0):0;
-      if(value('validation_status')==='reviewed'&&outOfRange>0&&!note)throw new Error('Explain '+outOfRange+' out-of-range value(s) for '+v.variable_name+'.');
-      updates.push({id,dataset_id:selectedDataset.id,display_label:value('display_label').trim(),data_type:value('data_type'),role:value('role'),unit:value('unit').trim(),expected_min:min,expected_max:max,out_of_range_count:outOfRange,validation_status:value('validation_status'),validation_notes:note});
+      const colIndex=parsed.headers.indexOf(v.variable_name),rawValues=parsed.rows.map(r=>r[colIndex]);
+      const numericValues=value('data_type')==='numeric'?rawValues.filter(x=>!missing(x)).map(safeNumber):[];
+      const invalidCount=value('data_type')==='numeric'?numericValues.filter(x=>x===null).length:0;
+      const validNums=numericValues.filter(x=>x!==null);
+      const observedMin=validNums.length?validNums.reduce((a,b)=>Math.min(a,b),Infinity):null;
+      const observedMax=validNums.length?validNums.reduce((a,b)=>Math.max(a,b),-Infinity):null;
+      const outOfRange=value('data_type')==='numeric'&&(min!==null||max!==null)?validNums.filter(x=>(min!==null&&x<min)||(max!==null&&x>max)).length:0;
+      if(value('validation_status')==='reviewed'&&(outOfRange>0||invalidCount>0)&&!note)throw new Error('Explain '+invalidCount+' invalid and '+outOfRange+' out-of-range value(s) for '+v.variable_name+'.');
+      updates.push({id,dataset_id:selectedDataset.id,display_label:value('display_label').trim(),data_type:value('data_type'),role:value('role'),unit:value('unit').trim(),expected_min:min,expected_max:max,observed_min:observedMin,observed_max:observedMax,out_of_range_count:outOfRange,invalid_count:invalidCount,validation_status:value('validation_status'),validation_notes:note});
     }
     for(const u of updates){const {id,dataset_id,...payload}=u;const {error}=await client.from('production_dataset_variables').update(payload).eq('id',id);if(error)throw error;}
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',selectedDataset.id).order('variable_name');
