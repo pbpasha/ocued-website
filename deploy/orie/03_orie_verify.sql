@@ -39,6 +39,14 @@ checks(ord, ok, check_name) as (
              'provider records keep the raw response fingerprint and, separately, the parsed metadata fingerprint'
   union all select 18, (select count(*) from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')
                          and not enabled and not is_official and robots_allows is null and terms_allow is null) = 5,
-             'curated starter sources are present but disabled, unattested and policy-unreviewed'
+             'curated starter sources are present but disabled, unattested and policy-unreviewed',
+  union all select 19, to_regprocedure('public.orie_scheduled_due_sources(integer)') is not null
+             and has_function_privilege('service_role', 'public.orie_scheduled_due_sources(integer)', 'execute')
+             and not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'execute')
+             and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'execute')
+             and has_function_privilege('service_role', 'public.orie_start_scan(uuid,text)', 'execute')
+             and has_function_privilege('service_role', 'public.orie_ingest_discovery(uuid,jsonb)', 'execute')
+             and has_function_privilege('service_role', 'public.orie_finish_scan(uuid,text,jsonb,jsonb)', 'execute'),
+             'scheduled scanner uses service_role-only due-source and scan RPC grants'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
