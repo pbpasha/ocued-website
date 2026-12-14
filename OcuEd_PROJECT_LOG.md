@@ -4,7 +4,7 @@
 - Frontend: added `admin-guidelines` to the central `ADMIN_PAGES` guard (it was the missing admin route); removed the student-facing published University Guidelines browser and loader. Student intake still accepts university guideline notes and a student-supplied supporting document.
 - Database migration `20261220_016_admin_only_thesis_workbench.sql`: removed student SELECT policies from `university_guidelines` and the `university-guidelines` Storage bucket; trigger now rejects student attempts to set, change or clear `selected_guideline_id`. Admin policies remain.
 - Applied migration 016 to **OcuEd-Staging** only using the Supabase migration workflow. OcuEd-Production was not modified.
-- Staging SQL checks passed: admin can read a test guideline row and Storage object; non-admin cannot; admin can pin a guideline; non-admin insert/update attempts are rejected. All checks used a transaction and rolled back test rows.
+- Staging SQL checks passed: admin can read a test guideline row and Storage object; non-admin cannot; admin can pin a guideline; non-admin insert/update attempts are rejected. Formal `tests/orie/admin_only_access_tests.sql` also passed against OcuEd-Staging; all probe rows rolled back.
 - Added student/admin regression assertions in `tests/admin-sidebar/regression.test.js`; browser/jsdom suite has not yet been executed in this session. Run it before release.
 - Specification and access model updated: `docs/orie/THESIS_WORKBENCH_SPEC.md`, `docs/orie/ADMIN_ACCESS_MODEL.md`, `docs/MIGRATIONS.md`.
 - Still not done: full student/admin browser E2E, staging live UI smoke test, remaining student/admin access audit, release review. Do not merge to main or deploy production yet.
