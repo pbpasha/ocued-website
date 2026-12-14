@@ -24,6 +24,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run HMAC scheduler handler tests
+        run: bash tests/orie/run_orie_scheduler_tests.sh
+
+      - name: Run ORIE network, parser and handler unit tests
+        run: node --no-warnings tests/orie/orie_lib.test.mjs
+
       - name: Install PostgreSQL server tools
         run: |
           sudo apt-get update
