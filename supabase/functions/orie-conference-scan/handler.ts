@@ -6,7 +6,7 @@
 // private addresses, size / time / content-type limits. Extraction is rule-based (no AI). Each discovered value
 // is stored only with its evidence; nothing is published (a person verifies, approves and publishes).
 import { adminGate, readJson, UUID_RE, type EdgeDeps } from '../_shared/orie/edge.ts';
-import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
+import { extractAny, extractConfiguredHtml, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
 
 const ACCEPT: Record<string, string[]> = {
@@ -34,7 +34,7 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
     const status = started.error.code === '42501' ? 403 : started.error.code === '54000' ? 429 : started.error.code === 'P0002' ? 404 : 409;
     return json(status, { error: started.error.message });
   }
-  const cfg = started.data as { scan_id: string; base_url: string; feed_url: string | null; scan_urls: string[]; allowed_hosts: string[]; access_method: string; last_content_hash: string | null };
+  const cfg = started.data as { scan_id: string; base_url: string; feed_url: string | null; scan_urls: string[]; allowed_hosts: string[]; access_method: string; last_content_hash: string | null; html_extraction_rules?: unknown };
   const net: NetDeps = { fetch: deps.fetch, resolve: deps.resolve };
   const sleep = deps.sleep ?? (ms => new Promise(r => setTimeout(r, ms)));
   const accept = ACCEPT[cfg.access_method] ?? ACCEPT.html;
@@ -61,6 +61,18 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
         const page = await safeFetch(url, { allowedHosts: cfg.allowed_hosts, accept, maxBytes: 2_000_000, timeoutMs: 15_000, maxRedirects: 3 }, net);
         fetched++; bytes += page.bytes; hashes.push(page.sha256);
         const found = extractAny(page.text, page.contentType, page.url).slice(0, 100);
+        if (/html/.test(page.contentType) && Array.isArray(cfg.html_extraction_rules) && cfg.html_extraction_rules.length) {
+          const configured = extractConfiguredHtml(page.text, page.url, cfg.html_extraction_rules)[0];
+          if (configured) {
+            if (!found.length) found.push(configured);
+            else for (const [field, value] of Object.entries(configured.fields)) {
+              if (found[0].fields[field] === undefined) {
+                found[0].fields[field] = value;
+                found[0].evidence[field] = configured.evidence[field];
+              }
+            }
+          }
+        }
         items += found.length;
         // RSS/Atom entries are candidates, not conference facts. Follow only HTTPS links on
         // this source's explicit host allowlist; every linked page gets its own robots and safeFetch checks.
