@@ -967,7 +967,7 @@ body.role-admin .main{margin-left:248px}
 <section class="page" id="admin-verified-publications">
   <div class="page-head">
     <div><h2>Verified Publications</h2><p>A read-only library of publications with ORIE-RVP-001 verification decisions. Eligibility is rechecked against current evidence, publisher checks, protocol freshness and integrity notices.</p></div>
-    <button class="btn ghost small" id="verifiedPubRefresh" type="button">Refresh</button>
+    <div class="row-actions"><a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue" class="btn ghost small">Open verification queue</a><button class="btn ghost small" id="verifiedPubRefresh" type="button">Refresh</button></div>
   </div>
   <div class="notice">A search result or a citation labelled VERIFIED in an old record is not automatically eligible. Only references that pass the live ORIE eligibility check are marked “Eligible now”. This library does not make editorial quality judgements or replace reading the original paper.</div>
   <div id="verifiedPubStatus" class="status-msg" role="status"></div>
