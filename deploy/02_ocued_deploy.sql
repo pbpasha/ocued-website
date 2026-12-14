@@ -2021,6 +2021,11 @@ begin
       raise exception 'Add a source or licence evidence URL' using errcode = '22023';
     end if;
     if v.patient_identifiable then raise exception 'Identifiable patient images are not allowed' using errcode = '22023'; end if;
+    if v.asset_kind='clinical_image' and
+       (not v.deidentified or v.consent_status not in ('documented','not_applicable')
+        or char_length(trim(coalesce(v.consent_notes,'')))<10) then
+      raise exception 'Clinical images must be de-identified with documented consent or a recorded not-applicable rationale' using errcode = '22023';
+    end if;
     if v.source_type='patient_image' and
        (v.asset_kind<>'clinical_image' or not v.deidentified or v.consent_status<>'documented'
         or char_length(trim(coalesce(v.consent_notes,'')))<10) then
