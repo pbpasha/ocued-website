@@ -1,7 +1,7 @@
 # OcuEd — Database migrations
 
 Migrations live in `supabase/migrations/` and must be applied **in filename order**. None has been applied to the
-live project from this branch. **Use the deploy files** (`deploy/`), which apply core migrations 001–006 and 011–013 in one transaction;
+live project from this branch. **Use the deploy files** (`deploy/`), which apply core migrations 001–006 and 011–014 in one transaction;
 step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 
 | File | Purpose | Requires |
@@ -15,8 +15,10 @@ step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 | `20261217_007_orie_research_core.sql` | **ORIE** (separate module, own deploy files in `deploy/orie/`): literature records with provenance, reference verification under ORIE-RVP-001, eligibility, evidence library, research workspace, and the Publication Studio gate trigger. Not in `deploy/02_ocued_deploy.sql`. Details: `docs/orie/ARCHITECTURE.md`. | 006 |
 | `20261218_008_orie_conference_intelligence.sql` | **ORIE** conference intelligence: attested sources, scans, evidence, change detection, human approval and publication to `public.conferences` (no new core columns). Not in `deploy/02_ocued_deploy.sql`. | 007 |
 | `20261221_011_thesis_selection_workspace.sql` | Admin-only thesis topic assessment: PICO, objectives, design, feasibility, statistical planning notes and human recommendation. Students and anonymous users have no table access. Included in the core deploy bundle. | 004; `thesis_requests` |
-| `20261221_012_thesis_illustrations.sql` | Admin-only figures and tables: private storage bucket, immutable file versions, automatic figure/table numbering, source and licensing records, patient de-identification/consent gates, audit snapshots and human approval. Students and anonymous users have no access. Included in the core deploy bundle. | 003; `production_projects`; Supabase Storage |\n| `20261221_013_thesis_statistics.sql` | Admin-only de-identified CSV dataset intake (20 MB / 100,000 rows / 250 variables), private storage, SHA-256 provenance, metadata-only data dictionary and quality counts, six sample-size methods, descriptive and explicitly selected inferential tests, aggregate-only outputs and human review. No raw observations are stored in database tables. | 003; 002 audit; Supabase Storage |
-| `20261221_013_thesis_tables_statistics.sql` | Admin-only thesis table builder and statistical analysis register: paste tab-separated tables, automatic table/analysis numbering, descriptive summary helper, methods/results/assumptions/limitations fields, human approval, audit snapshots and RLS. Raw values in the descriptive helper remain browser-only; no patient-level dataset is stored. | 003; `production_projects`; audit log |
+| `20261221_012_thesis_illustrations.sql` | Admin-only figures and tables: private storage bucket, immutable file versions, automatic figure/table numbering, source and licensing records, patient de-identification/consent gates, audit snapshots and human approval. Students and anonymous users have no access. Included in the core deploy bundle. | 003; `production_projects`; Supabase Storage |
+| `20261221_013_thesis_statistics.sql` | Admin-only de-identified CSV dataset intake (20 MB / 100,000 rows / 250 variables), private storage, SHA-256 provenance, metadata-only data dictionary and quality counts, descriptive and selected inferential tests, six sample-size methods, aggregate-only outputs and human review. Raw observations are not stored in database tables. | 003; 002 audit; Supabase Storage |
+| `20261221_014_thesis_research_tables.sql` | Admin-only thesis table builder for aggregate results: paste tab-separated tables, automatic table numbering, captions/purpose, footnotes/source notes, audit snapshots, human approval and RLS. Editing resets approval. No patient-level data should be entered. | 003; 002 audit; `production_projects` |
+| `20261221_013_thesis_statistics.sql` | Admin-only de-identified CSV dataset intake (20 MB / 100,000 rows / 250 variables), private storage, SHA-256 provenance, metadata-only data dictionary and quality counts, six sample-size methods, descriptive and explicitly selected inferential tests, aggregate-only outputs and human review. No raw observations are stored in database tables. | 003; 002 audit; Supabase Storage |
 
 ## Deploy files
 
@@ -24,7 +26,7 @@ step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 |---|---|---|
 | `deploy/00_backup_snapshot.sql` | Adds a private schema `ocued_backup` only | Copies profiles / thesis_requests / admin_users and records their permissions, policies, triggers and functions. Run before 02. Refuses after a deploy or if a snapshot exists. |
 | `deploy/01_preflight_check.sql` | No (read-only) | Checks the live schema is compatible; prints PASS/INFO/WARN/STOP, no personal data. |
-| `deploy/02_ocued_deploy.sql` | **Yes** | 001 + 002 + 003 + 004 + 005 + 006 + 011 + 012 + 013 in ONE transaction (all or nothing). Generated by `deploy/build_deploy.sh`; safe to re-run. |
+| `deploy/02_ocued_deploy.sql` | **Yes** | 001 + 002 + 003 + 004 + 005 + 006 + 011 + 012 + 013 + 014 in ONE transaction (all or nothing). Generated by `deploy/build_deploy.sh`; safe to re-run. |
 | `deploy/03_verify_deploy.sql` | No (read-only) | Confirms the result (25 PASS/FAIL checks; rows 21–23 cover migration 005, rows 24–25 migration 006; including `ensure_rls`, `is_ocued_admin`, `handle_new_user` and the website's own permissions). |
 | `deploy/97_rollback_006.sql` | **Yes**, only if needed | Removes migration 006 only (its two triggers and seven functions; no data involved). Needs a typed confirmation. Tested: `tests/rls/upgrade_006_test.sh`. |
 | `deploy/98_rollback_005.sql` | **Yes**, only if needed | Removes migration 005 only (its two tables and five functions), after copying any of their rows into `ocued_backup`. Needs a typed confirmation; refuses while 006 is applied. Everything else stays. Tested: `tests/rls/upgrade_005_test.sh`. |
