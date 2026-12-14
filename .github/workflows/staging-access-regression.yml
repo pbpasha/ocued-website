@@ -8,6 +8,7 @@ on:
       - index.html
       - assets/js/sample-size.js
       - assets/js/data-management.js
+      - assets/js/statistics.js
       - tests/admin-sidebar/**
       - tests/orie/**
       - .github/workflows/staging-access-regression.yml
@@ -37,6 +38,8 @@ jobs:
         run: node tests/orie/sample_size.test.cjs
       - name: Run CSV data management tests
         run: node tests/orie/data_management.test.cjs
+      - name: Run inferential statistics tests
+        run: node tests/orie/statistics.test.cjs
       - name: Install browser-DOM test dependency
         run: npm ci
         working-directory: tests/admin-sidebar
