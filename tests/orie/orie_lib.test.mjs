@@ -556,6 +556,31 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
 }
 
 {
+  const ingested = [];
+  const feed = '<rss><channel><item><title>Linked Ophthalmology Congress 2030</title><link>https://events.example.org/congress</link></item></channel></rss>';
+  const db = fakeDb({ rpc: {
+    orie_start_scan: () => ({ data: scanCfg({ access_method: 'rss', feed_url: 'https://events.example.org/feed', scan_urls: [] }), error: null }),
+    orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'rss-' + ingested.length }, error: null }; }
+  } });
+  const net = fakeNet([
+    [/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })],
+    [/\\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })],
+    [/\\/congress$/, () => ({ body: EVENT_HTML.replace('Test Society 12th Annual Conference 2027', 'Linked Ophthalmology Congress 2030'), type: 'text/html' })]
+  ]);
+  const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
+  check('scan: RSS event links on the source allowlist are followed under robots and safe-fetch checks',
+    r.res.status === 200 && net.calls.some(c => /\\/congress$/.test(c.url)) && ingested.length === 2
+    && ingested.some(x => x.source_url === 'https://events.example.org/congress' && x.fields.name === 'Linked Ophthalmology Congress 2030'));
+}
+{
+  const db = fakeDb({ rpc: { orie_start_scan: () => ({ data: scanCfg({ access_method: 'rss', feed_url: 'https://events.example.org/feed', scan_urls: [] }), error: null }) } });
+  const feed = '<rss><channel><item><title>External</title><link>https://evil.example.com/event</link></item></channel></rss>';
+  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/feed$/, () => ({ body: feed, type: 'application/rss+xml' })]]);
+  await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
+  check('scan: RSS links outside the explicit host allowlist are never requested', !net.calls.some(c => /evil\\.example/.test(c.url)));
+}
+
+{
   const db = fakeDb({ rpc: { orie_start_scan: () => ({ data: scanCfg({ scan_urls: ['https://events.example.org/events'] }), error: null }) } });
   const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ status: 302, body: '', headers: { location: 'https://evil.example.com/events' } })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
