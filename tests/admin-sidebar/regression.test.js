@@ -12,7 +12,7 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: core admin workspaces plus the Verified Publications, Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   ['admin-production', 'ai', 'Thesis Content'],
   ['admin-verified-publications', '', 'Verified Publications'],
   ['admin-illustrations', '', 'Images and Illustrations'],
+  ['admin-tables-statistics', '', 'Tables and Statistics'],
   ['admin-orie', 'queue', 'References'],
   ['admin-production', 'review', 'Final Thesis'],
   ['admin-orie', 'conferences', 'Conference Automater'],
@@ -154,14 +155,15 @@ async function load(role, hash = '') {
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-illustrations','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-illustrations','admin-tables-statistics','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
     check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
     check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
+    check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsAnalysisForm') && !!p.d.getElementById('tsTablesList') && !!p.d.getElementById('tsStatsList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 5 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 9 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 8 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
