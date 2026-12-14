@@ -59,5 +59,19 @@ checks(ord, ok, check_name) as (
              and exists (select 1 from information_schema.columns where table_schema = 'public'
                            and table_name = 'orie_conference_scan_logs' and column_name = 'scheduler_tick_id'),
              'scheduler uses HMAC-verified anon RPCs; service_role has no ORIE function grants'
+  union all select 21,
+             (select count(*) from information_schema.columns where table_schema='public' and table_name='orie_research_projects'
+               and column_name in ('source_selection_case_id','source_request_id','source_assessment_snapshot','source_assessment_imported_at','source_assessment_imported_by')) = 5
+             and to_regprocedure('public.orie_import_thesis_selection(uuid)') is not null
+             and not has_function_privilege('anon','public.orie_import_thesis_selection(uuid)','execute')
+             and has_function_privilege('authenticated','public.orie_import_thesis_selection(uuid)','execute'),
+             'approved Thesis Selection handoff is traceable and the import RPC is authenticated-only'
+  union all select 22,
+             exists (select 1 from pg_trigger where tgname = 'orie_selection_handoff_immutable'
+                       and tgrelid = 'public.orie_research_projects'::regclass and not tgisinternal)
+             and to_regprocedure('public.orie_selection_handoff_guard()') is not null
+             and not has_function_privilege('anon','public.orie_selection_handoff_guard()','execute')
+             and not has_function_privilege('service_role','public.orie_selection_handoff_guard()','execute'),
+             'selection handoff provenance is immutable and its trigger function is not an API endpoint'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
