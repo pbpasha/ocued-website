@@ -27,9 +27,12 @@ language plpgsql stable security definer set search_path = '' as $admin$
 declare v_tick text;
 begin
   -- Anonymous access is permitted only inside a scheduler wrapper that has set a valid, recently
-  -- claimed tick ID. Check the active database role: this remains 'anon' inside SECURITY DEFINER
-  -- functions, while legacy request.jwt.claim.role GUCs are not guaranteed on modern PostgREST.
-  if auth.uid() is null and current_setting('role', true) = 'anon' then
+  -- claimed tick ID. Read the role from either legacy or modern PostgREST JWT claim settings. The JSON claims
+  -- setting is present on modern PostgREST and is also used by the isolated regression harness.
+  if auth.uid() is null and coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+  ) = 'anon' then
     v_tick := nullif(current_setting('orie.scheduler_tick_id', true), '');
     if v_tick ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
        and exists (select 1 from public.orie_scheduler_ticks
