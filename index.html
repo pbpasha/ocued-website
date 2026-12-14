@@ -2508,6 +2508,23 @@ function renderSavedSampleSize(result) {
     '</div><div class="meta">Formula: ' + esc(result.formula || 'Not recorded') + '</div></div>';
 }
 
+function renderProductionDatasetList(rows) {
+  if (!rows || !rows.length) return '<div class="empty">No de-identified CSV datasets have been uploaded for this project.</div>';
+  return rows.map(d => {
+    const report = d.validation_report || {};
+    const dictionary = Array.isArray(d.data_dictionary) ? d.data_dictionary : [];
+    const variables = dictionary.map(v => '<tr><td>' + esc(v.name) + '</td><td>' + esc(v.label || '') + '</td><td>' + esc(v.inferred_type || 'unknown') + '</td><td>' + Number(v.missing_count || 0).toLocaleString('en-IN') + ' (' + Number(v.missing_percent || 0).toFixed(1) + '%)</td>' + (v.minimum != null ? '<td>' + esc(v.minimum) + ' – ' + esc(v.maximum) + '</td>' : '<td>—</td>') + '</tr>').join('');
+    return '<article class="item dataset-item" data-dataset-id="' + esc(d.id) + '">' +
+      '<div class="item-head"><strong>' + esc(d.description || 'De-identified dataset') + '</strong><span class="st st-approved">Structurally checked</span></div>' +
+      '<div class="muted">dataset.csv · ' + Number(d.row_count || 0).toLocaleString('en-IN') + ' rows · ' + Number(d.column_count || 0).toLocaleString('en-IN') + ' variables · ' + Number(d.file_size || 0).toLocaleString('en-IN') + ' bytes</div>' +
+      '<div class="muted">Missing cells: ' + Number(report.missing_cells || 0).toLocaleString('en-IN') + ' · Rows with missing values: ' + Number(report.rows_with_missing || 0).toLocaleString('en-IN') + '</div>' +
+      '<details style="margin-top:8px"><summary>Data dictionary and missingness (' + dictionary.length + ' variables)</summary>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>Label</th><th>Type</th><th>Missing</th><th>Range</th></tr></thead><tbody>' + variables + '</tbody></table></div>' +
+      '<p class="hint">Cell values are not stored in this dictionary. This is a structural summary only; no clinical validation or outlier review has been performed.</p></details>' +
+      '<div class="row-actions"><button class="btn small ghost" type="button" data-prod-dataset-download="' + esc(d.id) + '">Download original CSV</button><span class="muted">SHA-256: ' + esc(d.sha256 || '') + '</span></div></article>';
+  }).join('');
+}
+
 function prodStatusChip(status) {
   return `<span class="st st-${esc(status)}">${esc(PROD_STATUS[status] || status)}</span>`;
 }
