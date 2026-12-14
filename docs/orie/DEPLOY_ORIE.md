@@ -47,5 +47,6 @@ Try them on a throwaway Supabase project or a local database first.
    the archive line to `YES`: ORIE tables are copied into a kept schema `orie_archive_<timestamp>` first.
 2. It refuses (and changes nothing) if ORIE is missing, if anything outside ORIE depends on it, or if data exists
    without archive mode. It uses no CASCADE and touches no core data; conferences ORIE published stay on the calendar.
-3. Redeploy the previous `thesis-ai-draft` if Thesis AI must work without ORIE.
-4. Core rollbacks (`deploy/97`, `98`, `99`) refuse while ORIE is installed: roll back ORIE first.
+3. The ORIE rollback automatically unschedules the optional `orie-conference-scheduler` Cron job when `pg_cron` is installed. After rollback, delete the `orie_scheduler_hmac_secret` Vault secret and remove the scheduler Edge Function secret/function.
+4. Redeploy the previous `thesis-ai-draft` if Thesis AI must work without ORIE.
+5. Core rollbacks (`deploy/97`, `98`, `99`) refuse while ORIE is installed: roll back ORIE first.
