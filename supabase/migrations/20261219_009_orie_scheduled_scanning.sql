@@ -36,15 +36,6 @@ begin
   end if;
 end $admin$;
 
--- Private one-time tick ledger. Client roles have no table privileges or policies.
-create table if not exists public.orie_scheduler_ticks (
-  tick_id uuid primary key,
-  scheduled_at timestamptz not null,
-  claimed_at timestamptz not null default now()
-);
-alter table public.orie_scheduler_ticks enable row level security;
-revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
-
 -- The Edge Function passes a publishable key as anon, never a service-role key. The DB independently
 -- verifies HMAC-SHA256 against the secret held in Supabase Vault, checks freshness, and rejects replays.
 create or replace function public.orie_claim_scheduler_tick(
