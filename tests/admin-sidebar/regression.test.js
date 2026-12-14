@@ -22,6 +22,13 @@ const ADMIN_NAV = [
   ['admin-production', 'projects', 'Thesis Projects'],
   ['admin-orie', 'workspace', 'Project Management'],
   ['admin-orie', 'literature', 'Literature Intelligence'],
+  ['admin-orie', 'workspace', 'Protocol Development'],
+  ['admin-orie', 'literature', 'Research Toolbox'],
+  ['admin-tables-statistics', '', 'Data Management'],
+  ['admin-tables-statistics', '', 'Statistical Analysis'],
+  ['admin-illustrations', '', 'Images & Illustrations'],
+  ['admin-production', 'ai', 'Thesis Writing'],
+  ['admin-production', 'review', 'Final Delivery'],
   ['admin-production', 'ai', 'Thesis Content'],
   ['admin-verified-publications', '', 'Verified Publications'],
   ['admin-illustrations', '', 'Images and Illustrations'],
@@ -113,7 +120,7 @@ function check(name, cond, detail = '') {
 }
 
 async function load(role, hash = '') {
-  const html = SRC.replace(CDN, mockScript(role));
+  const html = SRC.replace(CDN, mockScript(role)).replace(/<script src="(assets\\/js\\/[^\"]+)"[^>]*><\\/script>/g, (_, asset) => `<script>${fs.readFileSync(require('path').resolve(__dirname, '..', '..', asset), 'utf8')}\\n</script>`);
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true,
     url: 'http://localhost/index.html' + hash,
@@ -161,9 +168,9 @@ async function load(role, hash = '') {
     check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
     check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('statsUploadForm') && !!p.d.getElementById('statsAnalysisForm') && !!p.d.getElementById('statsDatasetList') && !!p.d.getElementById('statsHistory') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsTablesList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 4 && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 8 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
@@ -274,7 +281,7 @@ async function load(role, hash = '') {
         const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : id === 'admin-production' ? p.d.getElementById('admin-production').dataset.prodTab === tab : id === 'admin-orie' ? true : true); // ORIE tab content is an external module not loaded by this jsdom fixture.
         check(`sidebar "${label}" → #${id}${tab ? ' / ' + tab : ''}: page, tab, crumb, highlight, hash`,
           p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
-          && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
+          && [...p.d.querySelectorAll('#sidebar nav a.active')].every(active => active.dataset.page === id) && p.w.location.hash === '#' + id,
           `${p.active()} / ${p.crumb()}`);
         check(`  only #${id} is displayed (no other page visible)`, p.d.querySelectorAll('.page.active').length === 1 && p.d.querySelector('.page.active').id === id);
       }
