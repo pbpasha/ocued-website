@@ -28,7 +28,7 @@ Migration 009:
 - Does not expose conference verification, duplicate resolution, approval or publication to anon.
 - Does not create a Cron job.
 
-The due-source selector returns at most one source that is enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The existing scan-start RPC independently re-checks eligibility and rate limits.
+The due-source selector returns at most one source that is enabled, officially attested, robots-reviewed as allowed, terms-reviewed as allowed, non-manual, and due by their configured interval. The start wrapper re-checks that the source is due, then binds the scan log to the tick. Ingest and finish wrappers refuse scan IDs not started by that same tick.
 
 The scheduled Edge Function uses the publishable key only. The raw HMAC secret stays in Vault and Edge Function secrets; only a timestamped signature and random tick UUID travel in the request. The manual scanner remains unchanged and continues to use the administrator's own JWT.
 
