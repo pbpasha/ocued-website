@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/orie-engine
+      - work/admin-command-centre-stage1
   pull_request:
     branches:
       - main
