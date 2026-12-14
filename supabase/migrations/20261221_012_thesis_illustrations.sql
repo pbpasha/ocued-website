@@ -48,7 +48,8 @@ create table if not exists public.production_illustrations (
   updated_at timestamptz not null default now(),
   unique (project_id,item_type,sequence_no),
   check (not patient_identifiable),
-  check (source_type <> 'patient_image' or asset_kind = 'clinical_image')
+  check (source_type <> 'patient_image' or asset_kind = 'clinical_image'),
+  check (not (asset_kind = 'clinical_image' and source_type = 'ai_generated'))
 );
 
 create index if not exists production_illustrations_project_idx
@@ -191,6 +192,13 @@ begin
     end if;
     if v.rights_status='unknown' or char_length(trim(v.rights_notes))<10 then
       raise exception 'Document the source and usage rights before review' using errcode = '22023';
+    end if;
+    if (v.source_type='original' and v.rights_status<>'original_work')
+       or (v.source_type='licensed' and v.rights_status not in ('cc_by','cc_by_sa','cc_by_nc','permission_granted','public_domain'))
+       or (v.source_type='public_domain' and v.rights_status<>'public_domain')
+       or (v.source_type='ai_generated' and v.rights_status<>'ai_generated')
+       or (v.source_type='patient_image' and v.rights_status not in ('original_work','permission_granted')) then
+      raise exception 'The rights status does not match the declared source type' using errcode = '22023';
     end if;
     if v.rights_status in ('public_domain','cc_by','cc_by_sa','cc_by_nc','permission_granted')
        and v.source_url is null and v.rights_evidence_url is null then
