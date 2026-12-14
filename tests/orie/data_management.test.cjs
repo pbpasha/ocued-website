@@ -24,6 +24,19 @@ assert.equal(age.maximum, 60);
 assert.equal(age.missing_count, 1);
 const sex = summary.data_dictionary.find(x => x.name === 'sex');
 assert.equal(sex.inferred_type, 'categorical');
+const ageStats = summary.validation_report.numeric_descriptives.find(x => x.variable === 'age');
+assert.equal(ageStats.n, 2);
+assert.equal(ageStats.mean, 57.5);
+assert.equal(ageStats.standard_deviation, 3.536);
+assert.equal(ageStats.median, 57.5);
+assert.equal(ageStats.q1, 56.25);
+assert.equal(ageStats.q3, 58.75);
+assert.equal(ageStats.minimum, 55);
+assert.equal(ageStats.maximum, 60);
+assert.equal(summary.data_dictionary.find(x => x.name === 'study_id').analysis_type, 'identifier');
+assert.equal(summary.validation_report.numeric_descriptives.length, 2);
+assert.equal(summary.validation_report.cell_values_saved_to_metadata, false);
+assert.ok(!JSON.stringify(summary).includes('S01'), 'raw study IDs must not be included in metadata');
 
 const quoted = summarizeCsv('study_id,diagnosis,note\nS1,AMD,"wet, neovascular"\nS2,DR,"line one\nline two"');
 assert.equal(quoted.row_count, 2);
@@ -35,4 +48,4 @@ assert.throws(() => summarizeCsv('study_id,age\nS01,60,extra'), /expected 2/i);
 assert.throws(() => summarizeCsv('study_id,note\nS01,"unclosed'), /unclosed quoted field/i);
 assert.throws(() => summarizeCsv(''), /empty/i);
 
-console.log('RESULT data-management: 19 passed, 0 failed');
+console.log('RESULT data-management: 30 passed, 0 failed');
