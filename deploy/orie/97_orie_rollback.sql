@@ -13,7 +13,7 @@
 --   * the confirmation below is not changed to YES;
 --   * ORIE is not installed;
 --   * anything outside ORIE depends on an ORIE object (a view, a foreign key, a function...);
---   * any ORIE table holds data (other than the 5 built-in provider rows), UNLESS you also set the
+--   * any ORIE table holds data (other than the built-in provider rows and the five untouched starter
 --     archive line to YES: then every ORIE table is first copied, row for row, into a new schema
 --     orie_archive_<timestamp> (kept; nothing is lost) and only then removed.
 --
@@ -79,6 +79,48 @@ begin
       if t = 'orie_providers' then
         execute 'select count(*) from public.orie_providers where code not in (''pubmed'',''crossref'',''europepmc'',''pmc'',''publisher'')
                    or last_success_at is not null or last_failure_at is not null' into v_rows;
+      elsif t = 'orie_conference_sources' then
+        -- The five migration-seeded candidates are as much part of a fresh install as the
+        -- built-in provider rows. Ignore them only while every curated field and safety
+        -- default is untouched. Any added or configured source is user data and blocks
+        -- a non-archive rollback.
+        execute $sources$
+          with seed(short_code, name, organisation, scope, country, state, base_url, allowed_hosts, access_method, notes) as (
+            values
+              ('AIOS', 'AIOS Meetings Calendar', 'All India Ophthalmological Society', 'national', 'India', null::text,
+               'https://aios.org/aios-events1.php', array['aios.org']::text[], 'html',
+               'Curated candidate from the society meetings calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+              ('KOS', 'KOS Conferences', 'Karnataka Ophthalmic Society', 'state', 'India', 'Karnataka',
+               'https://kosonline.org/conferences/', array['kosonline.org']::text[], 'html',
+               'Curated candidate from the society conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+              ('AAO', 'AAO Meetings', 'American Academy of Ophthalmology', 'international', 'United States', null::text,
+               'https://www.aao.org/meetings', array['www.aao.org']::text[], 'html',
+               'Curated candidate from the academy meetings page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+              ('APAO', 'APAO Meeting Calendar', 'Asia-Pacific Academy of Ophthalmology', 'international', null::text, null::text,
+               'https://apaophth.org/congress/calendar/', array['apaophth.org']::text[], 'html',
+               'Curated candidate from the academy meeting calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+              ('PAAO', 'PAAO Events Calendar', 'Pan-American Association of Ophthalmology', 'international', null::text, null::text,
+               'https://paao.org/events-calendar/', array['paao.org']::text[], 'html',
+               'Curated candidate from the association events calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.')
+          )
+          select count(*) from public.orie_conference_sources s
+           where not exists (
+             select 1 from seed x
+              where (s.short_code, s.name, s.organisation, s.scope, s.country, s.state, s.base_url,
+                     s.allowed_hosts, s.access_method, s.notes)
+                    is not distinct from
+                    (x.short_code, x.name, x.organisation, x.scope, x.country, x.state, x.base_url,
+                     x.allowed_hosts, x.access_method, x.notes)
+                and s.feed_url is null and s.scan_urls = '{}'::text[] and s.scan_interval = interval '7 days'
+                and not s.enabled and not s.is_official and s.official_evidence is null
+                and s.official_verified_by is null and s.official_verified_at is null
+                and s.robots_allows is null and s.robots_notes is null
+                and s.terms_allow is null and s.terms_notes is null
+                and s.policy_reviewed_by is null and s.policy_reviewed_at is null
+                and s.last_scan_at is null and s.last_success_at is null
+                and s.consecutive_failures = 0 and s.last_content_hash is null
+           )
+        $sources$ into v_rows;
       else
         execute format('select count(*) from public.%I', t) into v_rows;
       end if;
