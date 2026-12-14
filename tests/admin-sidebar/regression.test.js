@@ -11,8 +11,8 @@ const SRC = fs.readFileSync(file, 'utf8');
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
-// The admin pages: the original seven plus the Knowledge Base and Publication Studio pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
+// The admin pages: the original seven plus the Knowledge Base, Publication Studio and ORIE pages.
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
 // Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Admin Home'],
@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   ['admin-production', 'review', 'Review & Approval'],
   ['admin-knowledge', '', 'Knowledge Base'],
   ['admin-publication', '', 'Publication Studio'],
+  ['admin-orie', '', 'Research Intelligence'],
   ['admin-payments', '', 'Payments'],
   ['admin-quiz', '', 'Daily Quiz'],
   ['admin-digest', '', 'Daily Digest'],

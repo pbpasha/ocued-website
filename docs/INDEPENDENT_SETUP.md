@@ -10,7 +10,7 @@ everything around it. All steps work from a browser unless marked **(terminal)**
 |---|---|---|
 | Website | `index.html` (one file) in GitHub `pbpasha/ocued-website` | Served as a static page (for example GitHub Pages from `main`). |
 | Database, logins, API | Supabase project `lnmkirecnigsybzbcqeg` | PostgreSQL with row-level security; Supabase Auth for logins. |
-| AI drafting (optional) | Supabase Edge Function `thesis-ai-draft` + Anthropic API | Admin-only. Off until the function and its secrets exist. |
+| AI drafting (optional) | Supabase Edge Function `thesis-ai-draft` | Admin-only. **Off**: no AI provider is installed (zero-cost policy). |
 | Database changes | `supabase/migrations/001…004` → combined into `deploy/02_ocued_deploy.sql` | Versioned; never edit a migration after it is applied: add `005_…`. |
 | Tests | `tests/` | Real PostgreSQL, real PostgREST, Chromium, Deno. `tests/run_all.sh`. |
 
@@ -23,7 +23,6 @@ Design and security background: `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `doc
 |---|---|---|
 | GitHub | the code, publishing the site | free |
 | Supabase | database and logins | Free plan available; paid plans add daily backups (see §8) |
-| Anthropic Console | AI drafting only | pay per use, with a spend limit you set |
 
 Keep at least two people with Owner access to the GitHub repository and the Supabase organisation, so the
 project survives one lost account. Use two-factor authentication on all three.
@@ -35,10 +34,9 @@ project survives one lost account. Use two-factor authentication on all three.
 | Supabase project URL, publishable (anon) key | no — public by design | in `index.html` |
 | Supabase database password | **yes** | Supabase only; typed when a terminal tool asks. Reset: Dashboard → Database settings. |
 | Supabase service-role / secret keys | **yes** | Not used by OcuEd at all. Never put them in the page, Git or the Edge Function secrets. |
-| `ANTHROPIC_API_KEY` | **yes** | Supabase → Edge Functions → Secrets only. |
 | Student data, backups, CSV exports | **yes (personal data)** | Private storage only. Never in Git, chat or email. |
 
-If a secret leaks: revoke it at its source first (Anthropic Console → API keys; Supabase → database password
+If a secret leaks: revoke it at its source first (Supabase → database password
 reset), then set the new value.
 
 ## 4. Set up a complete copy from scratch (staging project or rebuild)
@@ -91,7 +89,7 @@ replace step 6 on the live site.
 | Remove an administrator | `delete from public.admin_users where user_id = (select id from auth.users where email = '…');` |
 | See who is admin | `select u.email from public.admin_users a join auth.users u on u.id = a.user_id;` |
 | Remove a test account | Authentication → Users → the user → Delete. If Supabase refuses, the account still has thesis requests; delete those first (a request with payments cannot be deleted, by design) or keep the account. |
-| AI usage and spend | Anthropic Console → Usage; Supabase → Edge Functions → `thesis-ai-draft` → Logs |
+| Thesis AI function calls | Supabase → Edge Functions → `thesis-ai-draft` → Logs |
 | Audit trail | SQL Editor: `select * from public.ocued_audit_log order by created_at desc limit 50;` |
 
 ## 8. Backups and recovery
@@ -127,10 +125,9 @@ replace step 6 on the live site.
 | GitHub Actions tests (optional) | free for public repos; private repos use included minutes | a run takes minutes |
 | Supabase Free plan | US$0 | 2 free projects per account; may pause when inactive; no backups |
 | Supabase paid plan (Pro or above) | monthly fee — see supabase.com/pricing | daily backups, no pausing; Edge Function invocations include a quota, overage billed per million |
-| Anthropic API (AI drafting) | per use: model `claude-opus-5-5`, US$4 per million input tokens, US$20 per million output tokens | typically US$0.10–0.50 per draft, at most ≈ US$1.50 (64,000-token output cap); set a spend limit |
 
 No paid service is switched on by this project: Supabase stays on whatever plan you choose, and AI drafting costs
-nothing until an admin clicks **Generate AI draft**.
+nothing: no AI provider is installed.
 
 ## 10. Maintenance
 
@@ -141,7 +138,7 @@ nothing until an admin clicks **Generate AI draft**.
   `curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`). A wrong hash makes the page refuse the library.
 - **Edge Function changes:** edit `supabase/functions/…`, run `deploy/build_edge_function.sh` (terminal) to rebuild the
   single file, run the tests, then paste the new single file in the Dashboard editor (it keeps no history: Git does).
-- **AI model:** set in `supabase/functions/_shared/providers/anthropic.ts`; review `docs/AI_ENGINE.md` before changing.
+- **AI provider:** none installed; adding one needs approval first (cost, data handling): `docs/AI_ENGINE.md`.
   Every AI draft stays unapproved until an admin reviews it; references must be verified by a person.
-- **Every few months:** check the admin list, Anthropic spend limit and key, backups, and that the Free project is
+- **Every few months:** check the admin list, backups, and that the Free project is
   not paused; read Supabase's changelog for breaking changes to Auth or Edge Functions.

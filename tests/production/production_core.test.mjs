@@ -61,19 +61,27 @@ check('DOI case-insensitive match', validateDraft('10.1016/J.OPHTHA.2020.01.001.
 
 // ---------- handler with fakes ----------
 const STAGE_ID = '11111111-1111-4111-8111-111111111111';
-function makeDb({ admin = true, stage = { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: { brief: 'brief text' }, status: 'drafting' }, insertError = null } = {}) {
-  const calls = { inserts: [], rpc: [] };
+const ORIE_OK = { data: [{ project_reference_id: 'pr1', citation: 'Ref A', doi: '10.1000/a', pmid: null, url: null, orie_reference_id: 'or1', decided_at: '2026-12-01T00:00:00Z' }], error: null };
+function makeDb({ admin = true, stage = { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: { brief: 'brief text' }, status: 'drafting' }, insertError = null, orie = ORIE_OK } = {}) {
+  const calls = { inserts: [], rpc: [], rpcArgs: [], tables: [] };
   const tables = {
     production_stages: [stage, { stage_key: 'setup_protocol', position: 1, approved_version_id: 'v1', status: 'approved', project_id: 'p1' }].filter(Boolean),
     production_projects: [{ id: 'p1', title: 'Project T', request_id: 'r1' }],
     thesis_requests: [{ id: 'r1', service_type: 'full_thesis', thesis_topic: 'T', requirements: 'req', full_name: 'Student Name', email: 'student@example.com', phone: '9999999999' }],
     production_versions: [{ id: 'v1', content: 'approved protocol' }],
-    production_references: [{ project_id: 'p1', citation: 'Ref A', doi: '10.1000/a', pmid: null, url: null, verification_status: 'verified' }],
+    // Legacy note-only "verified" reference: must NEVER reach the AI (ORIE is the only source).
+    production_references: [{ project_id: 'p1', citation: 'Legacy Ref L', doi: '10.1000/legacy', pmid: null, url: null, verification_status: 'verified' }],
   };
   const db = {
     calls,
-    rpc: async (fn, args) => { calls.rpc.push(fn); return fn === 'is_ocued_admin' ? { data: admin, error: null } : { data: null, error: { message: 'nope' } }; },
+    rpc: async (fn, args) => {
+      calls.rpc.push(fn); calls.rpcArgs.push(args);
+      if (fn === 'is_ocued_admin') return { data: admin, error: null };
+      if (fn === 'orie_eligible_project_references') return typeof orie === 'function' ? orie(args) : orie;
+      return { data: null, error: { message: 'nope' } };
+    },
     from(table) {
+      calls.tables.push(table);
       let rows = (tables[table] || []).slice(); let inserted = null;
       const q = {
         select() { return q; },
@@ -95,8 +103,10 @@ function makeProvider(impl) {
   return prov;
 }
 const okProvider = () => makeProvider(() => ({ text: 'Draft [citation needed]\n## For the reviewer\n- x', provider: 'fake', model: 'fake-1', stopReason: 'end_turn', usage: { input_tokens: 1, output_tokens: 2 } }));
-function env(vars = {}) { const m = { OCUED_ALLOWED_ORIGINS: 'https://ocued.example', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon-key', ...vars }; return { get: k => m[k] }; }
-async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://ocued.example', body = { stage_id: STAGE_ID }, db = makeDb(), provider = okProvider(), envVars = {} } = {}) {
+// Most tests run with AI explicitly enabled by an administrator (OCUED_AI_PROVIDER) and the per-request opt-in;
+// the "AI disabled by default" tests below remove them.
+function env(vars = {}) { const m = { OCUED_ALLOWED_ORIGINS: 'https://ocued.example', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon-key', OCUED_AI_PROVIDER: 'fake', ...vars }; return { get: k => m[k] }; }
+async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://ocued.example', body = { stage_id: STAGE_ID, ai_opt_in: true }, db = makeDb(), provider = okProvider(), envVars = {} } = {}) {
   const headers = { 'content-type': 'application/json' };
   if (auth) headers.authorization = auth;
   if (origin) headers.origin = origin;
@@ -121,15 +131,35 @@ async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://oc
 {
   const db = makeDb({ stage: { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: {}, status: 'approved' } });
   const r = await call({ db }); check('approved stage without reopen -> 409, provider not called', r.res.status === 409 && r.provider.calls.length === 0);
-  const r2 = await call({ db: makeDb({ stage: { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: {}, status: 'approved' } }), body: { stage_id: STAGE_ID, reopen: true } });
+  const r2 = await call({ db: makeDb({ stage: { id: STAGE_ID, stage_key: 'methodology', project_id: 'p1', inputs: {}, status: 'approved' } }), body: { stage_id: STAGE_ID, reopen: true, ai_opt_in: true } });
   check('approved stage with reopen:true -> 200', r2.res.status === 200);
 }
 { const r = await call({ provider: makeProvider(() => { throw new ProviderError('ANTHROPIC_API_KEY is not set', 'config'); }) }); check('config error -> 503', r.res.status === 503 && r.json.kind === 'config'); }
+// ---- AI is disabled by default and needs an explicit administrator opt-in ----
+for (const v of [undefined, '', 'disabled', 'NONE', ' off ']) {
+  const r = await call({ envVars: { OCUED_AI_PROVIDER: v } });
+  check(`AI disabled (OCUED_AI_PROVIDER=${JSON.stringify(v)}) -> 503 kind disabled, provider never called, nothing read or saved`,
+    r.res.status === 503 && r.json.kind === 'disabled' && r.provider.calls.length === 0 && r.db.calls.inserts.length === 0
+    && r.db.calls.tables.length === 0 && r.db.calls.rpc.length === 1 && r.db.calls.rpc[0] === 'is_ocued_admin', JSON.stringify(r.json));
+}
+{
+  let constructed = 0;
+  const req = new Request('https://fn.example/thesis-ai-draft', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer tok', origin: 'https://ocued.example' }, body: JSON.stringify({ stage_id: STAGE_ID, ai_opt_in: true }) });
+  const res = await handleDraftRequest(req, { env: env({ OCUED_AI_PROVIDER: undefined, ANTHROPIC_API_KEY: undefined }), createUserClient: () => makeDb(), getProvider: () => { constructed++; return okProvider(); }, log: () => {} });
+  check('AI disabled by default: no provider is even constructed and no API key is needed', res.status === 503 && constructed === 0);
+}
+{ const r = await call({ db: makeDb({ admin: false }), envVars: { OCUED_AI_PROVIDER: undefined } }); check('AI disabled: a non-admin still gets 403 (no information about AI settings)', r.res.status === 403); }
+for (const optIn of [undefined, false, 'true', 1]) {
+  const body = optIn === undefined ? { stage_id: STAGE_ID } : { stage_id: STAGE_ID, ai_opt_in: optIn };
+  const r = await call({ body });
+  check(`AI enabled but no explicit opt-in (ai_opt_in=${JSON.stringify(optIn)}) -> 400 kind opt_in, provider never called, nothing saved`,
+    r.res.status === 400 && r.json.kind === 'opt_in' && r.provider.calls.length === 0 && r.db.calls.inserts.length === 0);
+}
 { const r = await call({ provider: makeProvider(() => { throw new ProviderError('declined', 'refused'); }) }); check('refusal -> 422, nothing saved', r.res.status === 422 && r.db.calls.inserts.length === 0); }
 { const r = await call({ provider: makeProvider(() => { throw new ProviderError('rate', 'upstream'); }) }); check('upstream -> 502', r.res.status === 502); }
 { const r = await call({ provider: makeProvider(() => { throw new Error('boom secret'); }) }); check('unknown error -> 502 without leaking message', r.res.status === 502 && !JSON.stringify(r.json).includes('secret')); }
 {
-  const r = await call({ body: { stage_id: STAGE_ID, instructions: 'Use STROBE' } });
+  const r = await call({ body: { stage_id: STAGE_ID, instructions: 'Use STROBE', ai_opt_in: true } });
   check('success -> 200', r.res.status === 200, JSON.stringify(r.json));
   const ins = r.db.calls.inserts[0];
   check('inserted exactly one version', r.db.calls.inserts.length === 1 && ins.table === 'production_versions');
@@ -143,6 +173,36 @@ async function call({ method = 'POST', auth = 'Bearer tok', origin = 'https://oc
   check('admin checked before provider', r.db.calls.rpc[0] === 'is_ocued_admin');
 }
 { const r = await call({ db: makeDb({ insertError: { message: 'rls' } }) }); check('insert failure -> 500', r.res.status === 500); }
+
+// ---------- ORIE-only references (ORIE-RVP-001), fail closed ----------
+{
+  const r = await call();
+  const sent = r.provider.calls[0].prompt;
+  check('ORIE: eligible references come from orie_eligible_project_references for this project', r.db.calls.rpc.includes('orie_eligible_project_references')
+    && JSON.stringify(r.db.calls.rpcArgs[r.db.calls.rpc.indexOf('orie_eligible_project_references')]) === JSON.stringify({ p_project_id: 'p1' }));
+  check('ORIE: the legacy production_references table is never read', !r.db.calls.tables.includes('production_references'));
+  check('ORIE: a legacy note-only verified reference never reaches the prompt', !sent.includes('Legacy Ref L') && !sent.includes('10.1000/legacy'));
+  check('ORIE: the validation compares the draft against the ORIE list', r.db.calls.inserts[0].obj.validation.validated === false);
+}
+for (const [label, orie] of [
+  ['RPC error (ORIE not installed / refused)', { data: null, error: { code: 'PGRST202', message: 'function not found' } }],
+  ['malformed reply (not an array)', { data: { citation: 'x' }, error: null }],
+  ['null reply', { data: null, error: null }],
+]) {
+  const r = await call({ db: makeDb({ orie }) });
+  check(`ORIE fail closed: ${label} -> 503, provider not called, nothing saved, no legacy fallback`,
+    r.res.status === 503 && r.json.kind === 'orie' && r.provider.calls.length === 0 && r.db.calls.inserts.length === 0 && !r.db.calls.tables.includes('production_references'));
+}
+{
+  const r = await call({ db: makeDb({ orie: { data: [{ citation: 'No ORIE id', doi: '10.1000/noid' }, { citation: '', orie_reference_id: 'x' }, null, ORIE_OK.data[0]], error: null } }) });
+  const sent = r.provider.calls[0].prompt;
+  check('ORIE: rows without an ORIE reference id or citation are dropped', r.res.status === 200 && !sent.includes('10.1000/noid') && sent.includes('10.1000/a'));
+}
+{
+  const r = await call({ db: makeDb({ orie: { data: [], error: null } }) });
+  check('ORIE: no eligible references -> the draft is still generated with none (placeholders required)', r.res.status === 200 && !r.provider.calls[0].prompt.includes('10.1000/'));
+}
+{ const r = await call({ db: makeDb({ admin: false }) }); check('ORIE: non-admin is refused before the ORIE lookup', r.res.status === 403 && !r.db.calls.rpc.includes('orie_eligible_project_references')); }
 
 { const r = await call({ envVars: { OCUED_ALLOWED_ORIGINS: undefined } }); check('browser origin refused when OCUED_ALLOWED_ORIGINS unset (fail closed)', r.res.status === 403 && /not configured/.test(r.json.error) && r.provider.calls.length === 0); }
 { const r = await call({ origin: null, envVars: { OCUED_ALLOWED_ORIGINS: undefined } }); check('server-to-server call (no Origin) still needs admin JWT and works', r.res.status === 200); }

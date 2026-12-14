@@ -28,6 +28,9 @@ begin
   if current_setting('ocued.rollback006_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd 006 rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
   end if;
+  if to_regclass('public.orie_providers') is not null or to_regclass('public.orie_conference_sources') is not null then
+    raise exception 'OcuEd 006 rollback: ORIE is installed and depends on this. Run deploy/orie/97_orie_rollback.sql first. Nothing was changed.';
+  end if;
   if to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is null
      and to_regprocedure('public.prod_pub_approval_rules()') is null
      and to_regprocedure('public.prod_reference_note_rule()') is null then

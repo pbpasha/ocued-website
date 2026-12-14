@@ -94,9 +94,9 @@ elif [ "$MODE" = "--deploy-file" ]; then
   echo "  deploy file: up to date, preflight without STOP, existing data unchanged, rollback exact, applied twice, verify all PASS"
 else
   SUITE="all migrations"
-  for f in "$WORK"/sql/migrations/*.sql; do run_file "$f"; done
+  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
   # Idempotency: every migration must apply a second time without error.
-  for f in "$WORK"/sql/migrations/*.sql; do run_file "$f"; done
+  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
 fi
 "${PSQL[@]}" -c "update tests.state set v = '$SUITE' where k = 'suite'" >/dev/null
 run_file "$WORK/sql/seed.sql"

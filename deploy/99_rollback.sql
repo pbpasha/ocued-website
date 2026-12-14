@@ -33,6 +33,9 @@ begin
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
   end if;
+  if to_regclass('public.orie_providers') is not null or to_regclass('public.orie_conference_sources') is not null then
+    raise exception 'OcuEd emergency rollback: ORIE is installed and depends on this. Run deploy/orie/97_orie_rollback.sql first. Nothing was changed.';
+  end if;
   if to_regclass('ocued_backup.table_grants') is null or to_regclass('ocued_backup.column_grants') is null
      or to_regclass('ocued_backup.table_settings') is null or to_regclass('ocued_backup.columns') is null then
     raise exception 'OcuEd rollback: no snapshot in schema ocued_backup. Nothing was changed. Restore from a backup instead (docs/INDEPENDENT_SETUP.md).';

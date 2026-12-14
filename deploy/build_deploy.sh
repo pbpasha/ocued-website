@@ -3,6 +3,8 @@
 # as ONE transaction: if any statement fails, nothing is applied.
 # Each migration has exactly one top-level "begin;" and "commit;" line; those are removed
 # and a single begin/commit wraps the whole file. Re-run after changing any migration.
+# ORIE migrations (*_orie_*) are NOT part of the core deploy: they have their own independent
+# module (deploy/orie/build_orie_deploy.sh), so ORIE can be installed and rolled back on its own.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/deploy/02_ocued_deploy.sql}"
@@ -14,6 +16,7 @@ OUT="${1:-$ROOT/deploy/02_ocued_deploy.sql}"
   echo
   echo "begin;"
   for f in "$ROOT"/supabase/migrations/*.sql; do
+    case "$f" in *_orie_*) continue;; esac
     n_begin=$(grep -c '^begin;$' "$f" || true); n_commit=$(grep -c '^commit;$' "$f" || true)
     if [ "$n_begin" != 1 ] || [ "$n_commit" != 1 ]; then echo "build_deploy: $f must have exactly one top-level begin;/commit;" >&2; exit 1; fi
     echo

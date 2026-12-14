@@ -8,7 +8,7 @@ administrator deploys and configures it with your approval.
 | Building block | Where | State |
 |---|---|---|
 | Provider-neutral AI interface (`AIProvider`), prompt builder, integrity rules, draft checks | `supabase/functions/_shared/thesis_production.ts` | Ready, tested without any AI call |
-| Provider registry (add a provider in one file) | `supabase/functions/_shared/providers/index.ts` | Only `anthropic` registered |
+| Provider registry (add a provider in one file) | `supabase/functions/_shared/providers/index.ts` | No provider registered (zero-cost policy); AI drafting disabled |
 | Admin-only Edge Function with server-side `is_ocued_admin()` check | `supabase/functions/thesis-ai-draft/` | **Not deployed / not configured** unless you did steps 7–10 of `docs/DEPLOY_BROWSER.md` |
 | Human review at every stage (immutable versions, approve / request changes) | migration 003, admin page **Thesis Production** | Live after the deploy |
 | Verified-reference list per project | `production_references` | Live after the deploy |
@@ -28,3 +28,10 @@ administrator deploys and configures it with your approval.
 
 Literature search assistant (PubMed / Crossref lookups to *suggest* references for admin verification), sample-size
 calculators, statistics plan templates, and a de-identified case library. Each would follow the rules above.
+
+## ORIE (built on branch `feature/orie-engine`, not deployed)
+
+ORIE implements the literature search assistant and the reference verification described above, plus an evidence
+library, a research workspace and Conference Intelligence: see `docs/orie/ARCHITECTURE.md` and the protocol
+`docs/orie/ORIE-RVP-001.md`. It follows the rules above: admin-only, nothing verified or published without a person,
+no AI and no paid service. Thesis AI now cites only ORIE-verified references.

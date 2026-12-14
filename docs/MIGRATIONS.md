@@ -12,6 +12,8 @@ step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 | `20261214_004_live_core_privileges.sql` | Least privilege on the live `profiles`, `thesis_requests`, `admin_users`; profile email locked to the login email; no FORCE RLS on OcuEd tables. | 003 |
 | `20261215_005_knowledge_publication.sql` | Knowledge Base entries (`production_knowledge`) and Publication Studio packages (`production_publications`), both admin-only. Verification only through `prod_kb_verify`; a package moves draft → ready for approval → approved → submitted only through `prod_pub_set_status`, which refuses approval while placeholders or unverified DOIs / PMIDs remain or no thesis stage is approved. A submitted package is frozen; no deletes through the API. | 004 |
 | `20261216_006_publication_approval_rules.sql` | Server-side approval rules for publication packages: every stage the article type is built from approved, a reference list whose entries all match verified project references, all 12 checklist items saved, journal requirements confirmed by an admin with the author-instructions address; re-checked on submission; a checklist change returns an approved package to draft. Verifying or rejecting a project reference needs a note. Adds 7 functions and 2 triggers only. Details: `docs/MIGRATION_006.md`. | 005 |
+| `20261217_007_orie_research_core.sql` | **ORIE** (separate module, own deploy files in `deploy/orie/`): literature records with provenance, reference verification under ORIE-RVP-001, eligibility, evidence library, research workspace, and the Publication Studio gate trigger. Not in `deploy/02_ocued_deploy.sql`. Details: `docs/orie/ARCHITECTURE.md`. | 006 |
+| `20261218_008_orie_conference_intelligence.sql` | **ORIE** conference intelligence: attested sources, scans, evidence, change detection, human approval and publication to `public.conferences` (no new core columns). Not in `deploy/02_ocued_deploy.sql`. | 007 |
 
 ## Deploy files
 
@@ -63,6 +65,12 @@ saves profiles, submits requests and lets the admin set status and quotation. Th
 database before the deploy (its extra features show a setup notice). So: apply the database first, then publish
 the new page; there is no window in which the live site is broken. An earlier note in this file said the old page
 would break; that applied only to the unreleased page at `37281f7`, which the live site never used.
+
+## ORIE deploy files
+
+ORIE (007 + 008) is deployed and rolled back on its own, after the core deploy: `deploy/orie/01_orie_preflight.sql`,
+`02_orie_deploy.sql`, `03_orie_verify.sql`, `97_orie_rollback.sql`. The core rollbacks (`97`, `98`, `99`) refuse while
+ORIE is installed. Steps: `docs/orie/DEPLOY_ORIE.md`. Tested by `tests/orie/orie_deploy_test.sh`.
 
 ## Rollback
 

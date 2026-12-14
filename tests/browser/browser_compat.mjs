@@ -19,7 +19,7 @@ const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
 const SITE = 'https://ocued.test';
 // Static files of the site (logos, icons, manifest) are served from the repository root.
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.js': 'text/javascript', '.css': 'text/css' };
 const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
 const USERS_FILE = `${WORK}/auth_users.json`;
 const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};

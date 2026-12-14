@@ -1096,7 +1096,7 @@ async function load(role, hash = '', opts = {}) {
     p.$('#prodAiInstructions').value = 'Use PICO';
     await p.submit(p.$('#prodAiForm')); await tick(100);
     const fc = p.w.__calls.find(c => c.fn === 'thesis-ai-draft');
-    check('AI draft calls thesis-ai-draft with stage id and instructions only', fc && fc.body.stage_id === 'st2' && fc.body.instructions === 'Use PICO' && fc.body.reopen === false && Object.keys(fc.body).length === 3, JSON.stringify(fc && fc.body));
+    check('AI draft calls thesis-ai-draft with stage id, instructions and the administrator\'s explicit AI opt-in only', fc && fc.body.stage_id === 'st2' && fc.body.instructions === 'Use PICO' && fc.body.reopen === false && fc.body.ai_opt_in === true && Object.keys(fc.body).length === 4, JSON.stringify(fc && fc.body));
     check('AI version shown as unapproved AI-assisted draft', /AI-assisted \(claude-opus-5-5\)/.test(p.text('#prodStagePanel')) && /unapproved/.test(p.text('#prodStageStatus')));
     await p.click(p.$('#prodStagePanel [data-prod-mode="review"]'));
     rf().elements.attest.checked = true;

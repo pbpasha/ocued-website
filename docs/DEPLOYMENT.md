@@ -6,7 +6,7 @@
 |---|---|---|
 | `index.html` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Already in the page. The publishable (anon) key is public by design; security comes from RLS. |
 | `index.html` CSP | `connect-src` | Must list the project's `https://<ref>.supabase.co` and `wss://<ref>.supabase.co`. Update it if the project changes. |
-| Edge Function secrets | `ANTHROPIC_API_KEY`, `OCUED_ALLOWED_ORIGINS`, optional `OCUED_AI_PROVIDER`, `OCUED_AI_MODEL`, `OCUED_AI_EFFORT`, `OCUED_AI_TIMEOUT_MS`, `OCUED_SUPABASE_PUBLISHABLE_KEY` | See `docs/AI_ENGINE.md`. Set in the dashboard (Edge Functions → Secrets) or with `supabase secrets set NAME=value`. |
+| Edge Function secrets | `OCUED_ALLOWED_ORIGINS`, optional `OCUED_SUPABASE_PUBLISHABLE_KEY`. No AI key: no AI provider is installed and AI drafting is off (`OCUED_AI_PROVIDER` unset) | See `docs/AI_ENGINE.md`. Set in the dashboard (Edge Functions → Secrets) or with `supabase secrets set NAME=value`. |
 
 No secret is stored in the repository. Never put the service-role key in `index.html` or in a function that
 browsers call.
@@ -23,12 +23,11 @@ browsers call.
 5. [ ] Optional: check the supabase-js SRI hash on jsDelivr's package page.
 6. [ ] Publish the new `index.html` (merge to `main`). No hurry: the current live page keeps working after step 3
        (tested in a real browser).
-7. [ ] **Optional, paid — needs approval:** create an Anthropic API key with a monthly spend limit, paste
-       `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor (or `supabase functions deploy
-       thesis-ai-draft`), and add `ANTHROPIC_API_KEY` and `OCUED_ALLOWED_ORIGINS` as Edge Function secrets.
-       Keep Verify JWT on.
-8. [ ] Smoke test as admin: start a production project on a test request, generate one AI draft, confirm it is
-       saved as an unapproved version with checks, request changes, add a manual version, approve.
+7. [ ] Optional: paste `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor (or `supabase
+       functions deploy thesis-ai-draft`) and add `OCUED_ALLOWED_ORIGINS`. Keep Verify JWT on. No AI provider is
+       installed (zero-cost policy), so **Generate AI draft** answers that AI drafting is disabled.
+8. [ ] Smoke test as admin: start a production project on a test request, add a manual version, request changes,
+       approve.
 9. [ ] Smoke test as a student: quiz works and shows no answer before answering; accept a test quotation; the
        Thesis Production page is not reachable.
 10. [ ] Remove test data.
@@ -36,8 +35,8 @@ browsers call.
 ## Known limitations
 
 - The bodies of `is_ocued_admin()`, `handle_new_user()` and `rls_auto_enable()` were not supplied; the preflight checks what the migrations rely on.
-- The AI adapter has not made a live call; drafts longer than `OCUED_AI_TIMEOUT_MS` (default 140 s, capped at 145 s because of Supabase's 150 s request idle limit) are stopped.
-- Only one AI provider (Claude) is implemented.
+- No AI provider is installed (zero-cost policy): AI drafting stays disabled until a provider is approved and added
+  (`docs/AI_ENGINE.md`, "Adding a provider").
 - Approved production work is not shared with students automatically (by design; there is no "deliver" step yet).
 - No file uploads (student data files, analysis output) — admins paste the material into the stage brief.
 - No automated reference lookup (PubMed/Crossref); verification is manual.

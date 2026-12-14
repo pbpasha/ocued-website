@@ -11,6 +11,12 @@
 //   * The draft is stored as a NEW, UNAPPROVED version. Approval happens only in
 //     prod_review_version(), by a human, with attestation.
 //   * The prompt contains no student name, email, phone or institution.
+//   * AI is DISABLED BY DEFAULT and optional (OcuEd works fully without it: versions are written by hand).
+//     A provider is called only when BOTH (1) an administrator explicitly enabled one for this function
+//     (OCUED_AI_PROVIDER secret; unset / "disabled" / "none" / "off" = disabled, no default provider) and
+//     (2) the request carries the administrator's explicit opt-in (ai_opt_in: true), which the page sends
+//     only after the administrator confirms that an external, possibly paid, service will be called.
+//     When disabled, nothing beyond the admin check is read and no API key is needed.
 import { buildDraftPrompt, ProviderError, type AIProvider, validateDraft } from '../_shared/thesis_production.ts';
 
 // Minimal shape of the supabase-js client used here.
@@ -47,6 +53,12 @@ export function publishableKey(env: Deps['env']): string | null {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Values of OCUED_AI_PROVIDER that mean "AI drafting is disabled" (unset is disabled too).
+const AI_DISABLED = ['', 'disabled', 'none', 'off'];
+export function aiEnabled(env: Deps['env']): boolean {
+  return !AI_DISABLED.includes((env.get('OCUED_AI_PROVIDER') || '').trim().toLowerCase());
+}
 
 function corsHeaders(origin: string | null, allowed: string[]): Record<string, string> {
   const h: Record<string, string> = {
@@ -86,10 +98,21 @@ export async function handleDraftRequest(req: Request, deps: Deps): Promise<Resp
   const admin = await db.rpc('is_ocued_admin');
   if (admin.error || admin.data !== true) return json(403, { error: 'Administrator access required.' });
 
-  let body: { stage_id?: unknown; instructions?: unknown; reopen?: unknown };
+  // Disabled by default: stop before reading any project data or constructing a provider.
+  if (!aiEnabled(deps.env)) {
+    return json(503, {
+      error: 'AI drafting is disabled (the default). Write this version manually; OcuEd and ORIE work fully without AI. An administrator can enable an AI provider for this function explicitly (see docs/AI_ENGINE.md).',
+      kind: 'disabled',
+    });
+  }
+
+  let body: { stage_id?: unknown; instructions?: unknown; reopen?: unknown; ai_opt_in?: unknown };
   try { body = await req.json(); } catch { return json(400, { error: 'Send a JSON body.' }); }
   const stageId = String(body.stage_id ?? '');
   if (!UUID_RE.test(stageId)) return json(400, { error: 'stage_id must be a UUID.' });
+  if (body.ai_opt_in !== true) {
+    return json(400, { error: 'Confirm that this request may be sent to the external AI provider (ai_opt_in: true). Nothing was sent.', kind: 'opt_in' });
+  }
   const instructions = typeof body.instructions === 'string' ? body.instructions.trim().slice(0, 4000) : '';
 
   const stage = await db.from('production_stages').select('id,stage_key,project_id,inputs,status').eq('id', stageId).maybeSingle();
@@ -113,9 +136,20 @@ export async function handleDraftRequest(req: Request, deps: Deps): Promise<Resp
     const byId = new Map((vers.data || []).map((v: any) => [v.id, v.content]));
     approvedStages = approvedRows.map((s: any) => ({ key: s.stage_key, title: s.stage_key.replace(/_/g, ' '), content: String(byId.get(s.approved_version_id) || '') }));
   }
-  const refs = await db.from('production_references').select('citation,doi,pmid,url')
-    .eq('project_id', project.data.id).eq('verification_status', 'verified');
-  const verifiedReferences = refs.data || [];
+  // References come ONLY from ORIE (ORIE-RVP-001): the server returns the project's references that are
+  // VERIFIED by a human decision on the current protocol, integrity-screened with no retraction/correction
+  // notice, not stale, and explicitly linked to this project. PARTIALLY VERIFIED, UNVERIFIED, RETRACTED OR
+  // CORRECTED, unlinked, missing and stale references are excluded by the database, not by this code.
+  // Fail closed: if ORIE cannot answer (not installed, error, malformed reply) no draft is generated, and
+  // there is deliberately NO fallback to the legacy production_references.verification_status flag.
+  const refs = await db.rpc('orie_eligible_project_references', { p_project_id: project.data.id });
+  if (refs.error || !Array.isArray(refs.data)) {
+    log('orie eligibility', refs.error);
+    return json(503, { error: 'ORIE reference verification is unavailable, so no draft was generated. Thesis AI uses only references verified through ORIE-RVP-001.', kind: 'orie' });
+  }
+  const verifiedReferences = refs.data
+    .filter((r: any) => r && typeof r.citation === 'string' && r.citation.trim() && typeof r.orie_reference_id === 'string')
+    .map((r: any) => ({ citation: r.citation, doi: r.doi ?? null, pmid: r.pmid ?? null, url: r.url ?? null }));
 
   const prompt = buildDraftPrompt({
     stageKey: stage.data.stage_key,
@@ -134,7 +168,7 @@ export async function handleDraftRequest(req: Request, deps: Deps): Promise<Resp
     result = await provider.generate(prompt);
   } catch (error) {
     if (error instanceof ProviderError) {
-      const status = error.kind === 'config' ? 503 : error.kind === 'upstream' ? 502 : 422;
+      const status = error.kind === 'config' || error.kind === 'disabled' ? 503 : error.kind === 'upstream' ? 502 : 422;
       return json(status, { error: error.message, kind: error.kind });
     }
     log('provider failure', error);

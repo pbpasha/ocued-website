@@ -439,7 +439,7 @@ body.role-admin .main{margin-left:248px}
   #admin-production .overview-grid{grid-template-columns:1fr}
   .review-actions .btn{flex:1 1 100%}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="assets/css/orie.css"></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
 (function () {
@@ -562,6 +562,7 @@ body.role-admin .main{margin-left:248px}
         <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
       </div>
     </div>
+    <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">Research Intelligence</span></a>
     <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
     <a href="#admin-quiz" data-page="admin-quiz"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span class="nav-text">Daily Quiz</span></a>
     <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Daily Digest</span></a>
@@ -673,6 +674,7 @@ body.role-admin .main{margin-left:248px}
           <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Update Digest</a>
           <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>New Conference</a>
           <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Thesis Production</a>
+          <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Research Intelligence (ORIE)</a>
         </div>
       </section>
     </div>
@@ -699,6 +701,7 @@ body.role-admin .main{margin-left:248px}
       <a class="card content-card" href="#admin-quiz" data-page="admin-quiz"><svg class="i gold" aria-hidden="true"><use href="#i-trophy"/></svg><h3>Daily Quiz</h3><p>Write, schedule and publish quiz questions.</p></a>
       <a class="card content-card" href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><h3>Daily Digest</h3><p>Clinical pearls, cases and announcements.</p></a>
       <a class="card content-card" href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><h3>Conferences</h3><p>Maintain the conference calendar.</p></a>
+      <a class="card content-card" href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><h3>Research Intelligence (ORIE)</h3><p>Literature search, reference verification (ORIE-RVP-001), evidence library and conference intelligence.</p></a>
     </div>
   </div>
 </section>
@@ -807,6 +810,7 @@ body.role-admin .main{margin-left:248px}
           <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>Review &amp; Approval</a>
           <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Knowledge Base</a>
           <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg>Publication Studio</a>
+          <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Verify references (ORIE)</a>
         </div>
       </section>
     </div>
@@ -815,7 +819,7 @@ body.role-admin .main{margin-left:248px}
       <div class="module-grid">
       <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Every production project with its approved-stage progress.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">One project per accepted request, with eight supervised stages from protocol to final compilation.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Needs the thesis-ai-draft function and an AI key.</p><span class="tag">Available — needs setup</span></article>
+      <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">Optional AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Off by default: works only if an administrator enables an AI provider for the thesis-ai-draft function.</p><span class="tag">Optional — off by default</span></article>
       <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write or edit any stage by hand. Every save is a new, immutable version.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Message history, unread markers, student-visible updates and internal notes.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Approve or request changes, with attestation and notes. Placeholders block approval.</p><span class="tag">Available</span></article>
@@ -967,6 +971,25 @@ body.role-admin .main{margin-left:248px}
   </div>
 </section>
 
+<section class="page" id="admin-orie" data-orie-tab="overview">
+  <div class="page-head">
+    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace and conference intelligence. Admin-only; no AI and no paid services.</p></div>
+    <span class="tag">ORIE-RVP-001 v1.0</span>
+  </div>
+  <nav class="tabbar" aria-label="ORIE sections">
+    <a href="#admin-orie" data-orie-tab="overview">Overview</a>
+    <a href="#admin-orie" data-orie-tab="literature">Literature Search</a>
+    <a href="#admin-orie" data-orie-tab="queue">Reference Verification Queue</a>
+    <a href="#admin-orie" data-orie-tab="evidence">Evidence Library</a>
+    <a href="#admin-orie" data-orie-tab="workspace">Research Workspace</a>
+    <a href="#admin-orie" data-orie-tab="conferences">Conference Intelligence</a>
+    <a href="#admin-orie" data-orie-tab="sources">Source / API Status</a>
+    <a href="#admin-orie" data-orie-tab="audit">Verification Audit History</a>
+  </nav>
+  <div id="orieNotice" class="status-msg" role="status"></div>
+  <div id="orieBody"></div>
+</section>
+
 <section class="page" id="admin-payments">
   <div class="section-head">
     <div><h2>Payments</h2><p>Record payments against thesis requests and track balances. Students see the payments recorded for their own requests.</p></div>
@@ -1012,6 +1035,7 @@ body.role-admin .main{margin-left:248px}
 </div>
 <!-- supabase-js pinned to an exact version with Subresource Integrity (see docs/SECURITY.md, F12). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/js/orie.js"></script>
 
 <script>
 const SUPABASE_URL = "https://lnmkirecnigsybzbcqeg.supabase.co";
@@ -1294,12 +1318,13 @@ const labels = {
   'admin-production':'Administration / Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
+  'admin-orie':'Administration / Research Intelligence (ORIE)',
   'admin-payments':'Administration / Payments',
   'admin-conferences':'Administration / Update Conferences'
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
+  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -1935,6 +1960,14 @@ function renderThread(messages, { markUnread = false } = {}) {
   }).join('');
 }
 
+// ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.
+let orieCtl = null;
+function loadOrie() {
+  if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
+  if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
+  return orieCtl.show(orieCtl.state.tab);
+}
+
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
@@ -1948,6 +1981,7 @@ function onPageShown(id) {
   if (id === 'admin-production') return run(loadProduction);
   if (id === 'admin-knowledge') return run(loadKnowledge);
   if (id === 'admin-publication') return run(loadPublication);
+  if (id === 'admin-orie') return run(loadOrie);
   const table = Object.keys(CM).find(k => CM[k].page === id);
   if (table) return run(() => cmLoad(table));
 }
@@ -1978,6 +2012,8 @@ function resetSessionData() {
   byId('admin-production').classList.remove('project-open');
   Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
+  orieCtl = null;
+  { const el = byId('orieBody'); if (el) el.replaceChildren(); setStatus(byId('orieNotice'), null); }
   for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm']) { const f = byId(id); if (f) f.reset(); }
   for (const id of ['pubManuscript', 'pubLetter', 'pubTitle', 'pubJournal']) { const el = byId(id); if (el) el.value = ''; }
   byId('pubWorkspace').style.display = 'none';
@@ -2680,10 +2716,10 @@ const prodHandlers = {
       if (!confirm('This stage is approved. A new draft will reopen it for review. Continue?')) return;
       reopen = true;
     }
-    if (!confirm('Generate an AI draft for this stage? This uses the paid AI service. No student name, email or phone is sent, and only verified references are included.')) return;
+    if (!confirm('Generate an AI draft for this stage? AI drafting is optional and off unless an administrator enabled a provider for the thesis-ai-draft function. Continuing sends the stage brief to that external provider, which may charge for use. No student name, email or phone is sent, and only ORIE-verified references are included.')) return;
     setStatus(byId('prodStageStatus'), 'info', 'Generating a draft. This can take a few minutes…');
     const { data, error } = await client.functions.invoke('thesis-ai-draft', {
-      body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen }
+      body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen, ai_opt_in: true }
     });
     if (error) { setStatus(byId('prodStageStatus'), 'error', await prodFunctionError(error)); return; }
     delete prodDraft(prodState.stageId).ai;

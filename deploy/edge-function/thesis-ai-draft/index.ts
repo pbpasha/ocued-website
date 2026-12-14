@@ -147,69 +147,21 @@ function validateDraft(text, verified = []) {
   };
 }
 
-// supabase/functions/_shared/providers/anthropic.ts
-import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
-var EFFORTS = ["low", "medium", "high", "xhigh", "max"];
-function createAnthropicProvider(env) {
-  const apiKey = env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) throw new ProviderError("ANTHROPIC_API_KEY is not configured for this function.", "config");
-  const model = env.get("OCUED_AI_MODEL") || "claude-opus-5-5";
-  const effortSetting = env.get("OCUED_AI_EFFORT");
-  const effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : "medium";
-  const requested = Number(env.get("OCUED_AI_TIMEOUT_MS"));
-  const timeoutMs = Math.min(requested > 0 ? requested : 14e4, 145e3);
-  const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries: 0 });
-  return {
-    name: "anthropic",
-    model,
-    async generate(req) {
-      const stream = client.beta.messages.stream({
-        model,
-        max_tokens: req.maxTokens ?? 64e3,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        thinking: { type: "adaptive" },
-        output_config: { effort },
-        system: req.system,
-        messages: [{ role: "user", content: req.prompt }]
-      });
-      let message;
-      try {
-        message = await stream.finalMessage();
-      } catch (error) {
-        if (error instanceof Anthropic.APIConnectionTimeoutError) throw new ProviderError("The AI draft took too long. Narrow the brief or set a lower OCUED_AI_EFFORT, then try again.", "upstream");
-        if (error instanceof Anthropic.AuthenticationError) throw new ProviderError("The AI provider rejected the configured API key.", "config");
-        if (error instanceof Anthropic.RateLimitError) throw new ProviderError("The AI provider is rate limiting requests. Try again shortly.", "upstream");
-        if (error instanceof Anthropic.APIError) throw new ProviderError(`AI provider error (${error.status ?? "network"}).`, "upstream");
-        throw error;
-      }
-      if (message.stop_reason === "refusal") {
-        throw new ProviderError("The model declined to draft this section. Write it manually or adjust the brief.", "refused");
-      }
-      const text = message.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("\n\n").trim();
-      if (message.stop_reason === "max_tokens") {
-        throw new ProviderError("The draft was cut off at the output limit. Narrow the brief and try again.", "truncated");
-      }
-      if (!text) throw new ProviderError("The model returned no text.", "empty");
-      return {
-        text,
-        provider: "anthropic",
-        model: message.model,
-        stopReason: message.stop_reason,
-        usage: { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens }
-      };
-    }
-  };
-}
-
 // supabase/functions/_shared/providers/index.ts
-var REGISTRY = {
-  anthropic: createAnthropicProvider
-};
+var REGISTRY = {};
+var AI_DISABLED_VALUES = ["", "disabled", "none", "off"];
+function configuredProvider(env) {
+  const name = (env.get("OCUED_AI_PROVIDER") || "").trim().toLowerCase();
+  return AI_DISABLED_VALUES.includes(name) ? null : name;
+}
 function getProvider(env) {
-  const name = (env.get("OCUED_AI_PROVIDER") || "anthropic").toLowerCase();
+  const name = configuredProvider(env);
+  if (!name) throw new ProviderError("AI drafting is disabled for this function (OCUED_AI_PROVIDER is not set).", "disabled");
   const factory = REGISTRY[name];
-  if (!factory) throw new ProviderError(`Unknown AI provider "${name}". Available: ${Object.keys(REGISTRY).join(", ")}.`, "config");
+  if (!factory) {
+    const available = Object.keys(REGISTRY);
+    throw new ProviderError(`Unknown AI provider "${name}". ${available.length ? `Available: ${available.join(", ")}.` : "No AI provider is installed."}`, "config");
+  }
   return factory(env);
 }
 
@@ -233,6 +185,10 @@ function publishableKey(env) {
   return env.get("OCUED_SUPABASE_PUBLISHABLE_KEY") || null;
 }
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var AI_DISABLED = ["", "disabled", "none", "off"];
+function aiEnabled(env) {
+  return !AI_DISABLED.includes((env.get("OCUED_AI_PROVIDER") || "").trim().toLowerCase());
+}
 function corsHeaders(origin, allowed) {
   const h = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -265,6 +221,12 @@ async function handleDraftRequest(req, deps) {
   const db = deps.createUserClient(auth, supabaseUrl, key);
   const admin = await db.rpc("is_ocued_admin");
   if (admin.error || admin.data !== true) return json(403, { error: "Administrator access required." });
+  if (!aiEnabled(deps.env)) {
+    return json(503, {
+      error: "AI drafting is disabled (the default). Write this version manually; OcuEd and ORIE work fully without AI. An administrator can enable an AI provider for this function explicitly (see docs/AI_ENGINE.md).",
+      kind: "disabled"
+    });
+  }
   let body;
   try {
     body = await req.json();
@@ -273,6 +235,9 @@ async function handleDraftRequest(req, deps) {
   }
   const stageId = String(body.stage_id ?? "");
   if (!UUID_RE.test(stageId)) return json(400, { error: "stage_id must be a UUID." });
+  if (body.ai_opt_in !== true) {
+    return json(400, { error: "Confirm that this request may be sent to the external AI provider (ai_opt_in: true). Nothing was sent.", kind: "opt_in" });
+  }
   const instructions = typeof body.instructions === "string" ? body.instructions.trim().slice(0, 4e3) : "";
   const stage = await db.from("production_stages").select("id,stage_key,project_id,inputs,status").eq("id", stageId).maybeSingle();
   if (stage.error) {
@@ -295,8 +260,12 @@ async function handleDraftRequest(req, deps) {
     const byId = new Map((vers.data || []).map((v) => [v.id, v.content]));
     approvedStages = approvedRows.map((s) => ({ key: s.stage_key, title: s.stage_key.replace(/_/g, " "), content: String(byId.get(s.approved_version_id) || "") }));
   }
-  const refs = await db.from("production_references").select("citation,doi,pmid,url").eq("project_id", project.data.id).eq("verification_status", "verified");
-  const verifiedReferences = refs.data || [];
+  const refs = await db.rpc("orie_eligible_project_references", { p_project_id: project.data.id });
+  if (refs.error || !Array.isArray(refs.data)) {
+    log("orie eligibility", refs.error);
+    return json(503, { error: "ORIE reference verification is unavailable, so no draft was generated. Thesis AI uses only references verified through ORIE-RVP-001.", kind: "orie" });
+  }
+  const verifiedReferences = refs.data.filter((r) => r && typeof r.citation === "string" && r.citation.trim() && typeof r.orie_reference_id === "string").map((r) => ({ citation: r.citation, doi: r.doi ?? null, pmid: r.pmid ?? null, url: r.url ?? null }));
   const prompt = buildDraftPrompt({
     stageKey: stage.data.stage_key,
     projectTitle: project.data.title,
@@ -313,7 +282,7 @@ async function handleDraftRequest(req, deps) {
     result = await provider.generate(prompt);
   } catch (error) {
     if (error instanceof ProviderError) {
-      const status = error.kind === "config" ? 503 : error.kind === "upstream" ? 502 : 422;
+      const status = error.kind === "config" || error.kind === "disabled" ? 503 : error.kind === "upstream" ? 502 : 422;
       return json(status, { error: error.message, kind: error.kind });
     }
     log("provider failure", error);

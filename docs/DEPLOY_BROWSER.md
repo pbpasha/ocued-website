@@ -107,45 +107,28 @@ statement to remove them.
 
 ---
 
-## Optional: AI drafting (paid service)
+## Optional: the `thesis-ai-draft` function (AI drafting stays off)
 
-### Step 6 — Anthropic API key with a spending limit  ⚠ paid, needs your approval
+No AI provider is installed (zero-cost policy), so no AI key or paid account is needed and AI drafting stays
+disabled. Deploying the function is optional; without it the page says the function is not deployed.
 
-1. Sign in at `console.anthropic.com` (add billing if asked).
-2. **Settings → Limits**: set a monthly spend limit (for example US$10).
-3. **API keys → Create key**. Copy it once; paste it only in step 8.
-
-Cost: typically US$0.10–0.50 per draft, at most about US$1.50 (64,000-token output cap). Nothing is spent until
-an admin clicks **Generate AI draft** and confirms.
-
-### Step 7 — Create the Edge Function (dashboard editor)
+### Step 6 — Create the Edge Function (dashboard editor)
 
 1. On GitHub open `deploy/edge-function/thesis-ai-draft/index.ts` on `main` and copy the raw file (as in "How to copy").
 2. Supabase Dashboard → **Edge Functions** → **Deploy a new function** → **Via Editor**.
 3. Name it exactly `thesis-ai-draft`, replace the example code with what you copied, **Deploy function**.
 4. Leave **Verify JWT** switched **on** (Supabase's default). It accepts both the old and the new signing keys.
 
-### Step 8 — Function secrets
+### Step 7 — Function secret
 
-Dashboard → **Edge Functions** → **Secrets** (`/dashboard/project/_/functions/secrets`). Add:
+Dashboard → **Edge Functions** → **Secrets** (`/dashboard/project/_/functions/secrets`). Add
+`OCUED_ALLOWED_ORIGINS` = your site's address as shown in the address bar, no trailing slash, e.g.
+`https://ocued-site.eyeboizz.workers.dev`. Do not set `OCUED_AI_PROVIDER`. Never add the service-role key.
 
-| Name | Value |
-|---|---|
-| `ANTHROPIC_API_KEY` | the key from step 6 |
-| `OCUED_ALLOWED_ORIGINS` | your site's address as shown in the address bar, no trailing slash, e.g. `https://ocued-site.eyeboizz.workers.dev` |
+### Step 8 — Check
 
-Optional: `OCUED_AI_EFFORT` = `low`, `medium` (default) or `high`. Do not set a timeout above the default:
-Supabase ends any request that sends nothing for 150 seconds, on every plan, so the function stops at 145 s.
-Never add the service-role key: the function does not use it.
-
-### Step 9 — Test one AI draft
-
-Admin → Thesis Production → project → a stage → short brief → **Generate AI draft**. It is saved as an
-unapproved *AI-assisted* version with its checks. Messages you may see:
-- *not deployed yet*: the function name must be exactly `thesis-ai-draft`.
-- *Supabase rejected your login*: log out, log in again, retry. Keep Verify JWT on.
-- *API key not configured / rejected*: check step 8.
-- *took too long*: shorten the brief or set `OCUED_AI_EFFORT=low`.
+Admin → Thesis Production → project → a stage → **Generate AI draft** → the message says AI drafting is disabled
+and nothing is sent anywhere. Write the version manually.
 
 ---
 
