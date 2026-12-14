@@ -531,8 +531,12 @@ select set_config('request.jwt.claim.role', 'anon', false);
 select tests.check('scheduler: scan logs carry the tick binding column',
   exists (select 1 from information_schema.columns where table_schema = 'public'
            and table_name = 'orie_conference_scan_logs' and column_name = 'scheduler_tick_id'));
+-- Exercise the denial as the actual anon database role, not only as the owner with an anon JWT claim.
+select tests.anon();
 select tests.check('scheduler: anonymous due-source wrapper fails without a claimed tick',
   tests.try($q$select public.orie_scheduled_due_sources('00000000-0000-4000-8000-000000000098')$q$) = '42501');
+select tests.superuser();
+select set_config('request.jwt.claim.role', 'anon', false);
 select tests.check('scheduler: a claimed tick cannot ingest into an unrelated manual/test scan',
   tests.try($q$select public.orie_ingest_scheduled_discovery(
     '00000000-0000-4000-8000-000000000099',
