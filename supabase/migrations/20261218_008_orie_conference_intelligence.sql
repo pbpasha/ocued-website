@@ -956,4 +956,31 @@ begin
   end loop;
 end $$;
 
+
+-- ---------------------------------------------------------------------------
+-- 14. Curated starter registry. These are candidate official pages only:
+--     intentionally disabled, unattested, and policy-unreviewed. An administrator
+--     must confirm the domain, inspect robots.txt and terms, and attest each source
+--     before it can be enabled. Never seed a source as trusted.
+-- ---------------------------------------------------------------------------
+insert into public.orie_conference_sources
+  (short_code, name, organisation, scope, country, state, base_url, allowed_hosts, access_method, notes)
+values
+  ('AIOS', 'AIOS Meetings Calendar', 'All India Ophthalmological Society', 'national', 'India', null,
+   'https://aios.org/aios-events1.php', array['aios.org'], 'html',
+   'Curated candidate from the society meetings calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+  ('KOS', 'KOS Conferences', 'Karnataka Ophthalmic Society', 'state', 'India', 'Karnataka',
+   'https://kosonline.org/conferences/', array['kosonline.org'], 'html',
+   'Curated candidate from the society conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+  ('AAO', 'AAO Meetings', 'American Academy of Ophthalmology', 'international', 'United States', null,
+   'https://www.aao.org/meetings', array['www.aao.org'], 'html',
+   'Curated candidate from the academy meetings page. Confirm robots.txt, terms and extraction suitability before enabling.'),
+  ('APAO', 'APAO Meeting Calendar', 'Asia-Pacific Academy of Ophthalmology', 'international', null, null,
+   'https://apaophth.org/congress/calendar/', array['apaophth.org'], 'html',
+   'Curated candidate from the academy meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
+  ('PAAO', 'PAAO Events Calendar', 'Pan-American Association of Ophthalmology', 'international', null, null,
+   'https://paao.org/events-calendar/', array['paao.org'], 'html',
+   'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
+on conflict (short_code) do nothing;
+
 commit;
