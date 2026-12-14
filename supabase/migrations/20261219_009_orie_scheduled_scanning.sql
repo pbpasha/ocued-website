@@ -44,7 +44,22 @@ begin
   return v;
 end $$;
 
-revoke all on function public.orie_scheduled_due_sources(int) from public, anon, authenticated;
+-- Supabase projects may grant service_role EXECUTE on newly created functions by default.
+-- Remove that inherited access from every ORIE RPC, then add back only the scheduler's four entry points.
+do $
+declare r record;
+begin
+  for r in
+    select p.oid::regprocedure as signature
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname like 'orie\\_%' escape '\\'
+  loop
+    execute format('revoke all on function %s from service_role', r.signature);
+  end loop;
+end $;
+
+revoke all on function public.orie_scheduled_due_sources(int) from public, anon, authenticated, service_role;
 grant execute on function public.orie_scheduled_due_sources(int) to service_role;
 
 -- These are the only existing scan RPCs the scheduler can invoke. The database still validates
@@ -52,5 +67,7 @@ grant execute on function public.orie_scheduled_due_sources(int) to service_role
 grant execute on function public.orie_start_scan(uuid,text) to service_role;
 grant execute on function public.orie_ingest_discovery(uuid,jsonb) to service_role;
 grant execute on function public.orie_finish_scan(uuid,text,jsonb,jsonb) to service_role;
+-- Explicitly document the narrow boundary: publication / verification remain unavailable to the scheduler.
+revoke all on function public.orie_publish_conference(uuid) from service_role;
 
 commit;
