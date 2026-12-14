@@ -966,132 +966,89 @@ body.role-admin .main{margin-left:248px}
 
 <section class="page" id="admin-tables-statistics">
   <div class="page-head">
-    <div><h2>Tables and Statistics</h2><p>Create thesis-ready research tables and record statistical methods, results and interpretation for administrator review.</p></div>
-    <button class="btn ghost small" id="tsRefresh" type="button">Refresh</button>
+    <div><h2>Tables and Statistics</h2><p>Manage a private master dataset, review its data dictionary, run supported statistical analyses and prepare thesis-ready tables.</p></div>
+    <button class="btn ghost small" id="statsRefresh" type="button">Refresh</button>
   </div>
-  <div class="notice">Admin-only workspace. Use de-identified or aggregate data only. Do not paste patient names, hospital numbers, contact details or identifiable clinical records. OcuEd does not fabricate sample sizes, p-values, confidence intervals or statistical findings. Inferential results must come from a verified analysis and receive human statistical review.</div>
-  <div id="tsStatus" class="status-msg" role="status"></div>
-  <div class="panel ts-project-picker"><div class="field"><label for="tsProject">Production project</label><select id="tsProject"><option value="">Select a production project</option></select></div></div>
-  <div class="ts-tabs" role="tablist" aria-label="Tables and Statistics workspace">
-    <button type="button" class="active" data-ts-tab="tables" role="tab" aria-selected="true">Thesis Tables</button>
-    <button type="button" data-ts-tab="stats" role="tab" aria-selected="false">Statistical Analysis</button>
+  <div class="notice">Administrator-only workspace. Upload only de-identified CSV files and confirm that direct identifiers have been removed. Raw observations remain in private file storage; only dataset metadata and aggregate statistical outputs are stored in database tables. Statistical tests are selected by the administrator and require human review before thesis use.</div>
+  <div id="statsStatus" class="status-msg" role="status"></div>
+  <div class="panel stats-project-picker"><div class="field"><label for="statsProject">Production project</label><select id="statsProject"><option value="">Select a production project</option></select></div></div>
+  <div class="ts-tabs" role="tablist" aria-label="Tables and Statistics sections">
+    <button type="button" class="active" data-ts-section="engine" role="tab" aria-selected="true">Dataset &amp; Statistical Analysis</button>
+    <button type="button" data-ts-section="tables" role="tab" aria-selected="false">Thesis Tables</button>
   </div>
-  <div id="tsTablesPanel">
+  <div id="statsEnginePanel">
+    <div class="stats-layout">
+      <div class="stats-section panel">
+        <h3>1. Upload master chart (CSV)</h3>
+        <p class="hint">Maximum 20 MB, 100,000 rows and 250 variables. The CSV is stored in a private bucket. OcuEd records its SHA-256 hash to detect file changes.</p>
+        <form id="statsUploadForm" class="stack">
+          <div class="field"><label>Dataset name</label><input name="display_name" maxlength="200" placeholder="e.g. Final de-identified master chart"></div>
+          <div class="field"><label>CSV file *</label><input name="file" type="file" accept=".csv,text/csv" required></div>
+          <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this CSV is de-identified and contains no direct patient identifiers.</label>
+          <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
+        </form>
+        <h3 class="stats-subhead">Project datasets</h3>
+        <div id="statsDatasetList" class="stats-dataset-list"><div class="empty">Select a project to view datasets.</div></div>
+      </div>
+      <div class="stats-section panel">
+        <h3>2. Dataset integrity and data dictionary</h3>
+        <div id="statsDatasetMeta" class="stats-dataset-meta"><p class="muted">Select a dataset to inspect its file hash and metadata.</p></div>
+        <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download private CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
+        <form id="statsDictionaryForm" class="stack">
+          <div id="statsDictionary"><div class="empty">The data dictionary will appear after you select a dataset.</div></div>
+          <button class="btn ghost" type="submit">Save data dictionary</button>
+        </form>
+      </div>
+    </div>
+    <div class="stats-section panel">
+      <h3>3. Statistical analysis</h3>
+      <p class="hint">Analyses run in the browser against the private CSV after its hash and row/column counts are rechecked. Raw patient observations are not sent to the database.</p>
+      <form id="statsAnalysisForm" class="stack">
+        <div class="field"><label for="statsAnalysisType">Select statistical method</label><select id="statsAnalysisType" name="run_type">
+          <option value="descriptive_numeric">Descriptive statistics (numeric)</option><option value="frequency">Frequency table (categorical)</option><option value="welch_t">Welch independent-samples t-test</option><option value="paired_t">Paired t-test</option><option value="pearson_correlation">Pearson correlation</option><option value="chi_square">Pearson chi-square</option><option value="fisher_exact">Fisher exact (2×2)</option>
+        </select></div>
+        <div id="statsAnalysisFields" class="form-grid"><p class="hint">Validate a dataset to choose the analysis variables.</p></div>
+        <div class="field"><label for="statsInterpretation">Administrator interpretation / context</label><textarea id="statsInterpretation" rows="3" maxlength="3000" placeholder="Record the clinical or research interpretation. Avoid causal claims not supported by the study design."></textarea></div>
+        <div class="row-actions"><button class="btn" type="submit">Run analysis</button><button class="btn ghost" id="statsSaveRun" type="button" disabled>Save aggregate result</button></div>
+      </form>
+      <div id="statsAnalysisOutput" class="stats-output"></div>
+    </div>
+    <div class="stats-section panel">
+      <h3>4. Sample-size calculator</h3>
+      <p class="hint">Sample-size calculations use explicit administrator-supplied assumptions. They are stored separately and are not linked to a patient dataset.</p>
+      <form id="statsSampleForm" class="stack">
+        <div class="field"><label for="statsSampleMethod">Calculation method</label><select id="statsSampleMethod" name="method">
+          <option value="sample_size_proportion">Single population proportion</option><option value="sample_size_mean">Single population mean</option><option value="sample_size_two_proportions">Two independent proportions</option><option value="sample_size_two_means">Two independent means</option><option value="sample_size_paired_mean">Paired mean difference</option><option value="sample_size_correlation">Correlation</option>
+        </select></div>
+        <div id="statsSampleFields" class="form-grid"></div>
+        <div class="row-actions"><button class="btn" type="submit">Calculate sample size</button><button class="btn ghost" id="statsSaveSample" type="button" disabled>Save calculation</button></div>
+      </form>
+      <div id="statsSampleOutput" class="stats-output"></div>
+    </div>
+    <div class="stats-section panel">
+      <h3>5. Statistical outputs and review</h3>
+      <div id="statsHistory"><div class="empty">Saved aggregate analyses will appear here.</div></div>
+    </div>
+  </div>
+  <div id="researchTablesPanel" hidden>
+    <div class="notice">Build thesis tables from approved aggregate results or other authorised summary data. Do not paste patient-level rows. Verify every denominator, unit, percentage and total before submitting a table for review.</div>
+    <div id="tsTableStatus" class="status-msg" role="status"></div>
     <div class="panel ts-editor">
       <h3 id="tsTableFormTitle">Create a thesis table</h3>
-      <p class="muted">Copy a table from Excel and paste it below. The first row becomes column headings; each following row becomes one table row.</p>
+      <p class="muted">Copy a summary table from Excel and paste it below. The first row becomes the column headings; each following row becomes a table row.</p>
       <form id="tsTableForm" class="stack">
         <input type="hidden" name="table_id">
         <div class="field"><label>Table title *</label><input name="title" maxlength="300" required placeholder="e.g. Baseline demographic characteristics"></div>
-        <div class="field"><label>Purpose / what this table shows</label><textarea name="purpose" maxlength="2000" placeholder="Briefly describe the table's role in the study"></textarea></div>
-        <div class="field"><label>Paste table from Excel *</label><textarea name="pasted_table" rows="8" required placeholder="Variable&#9;Group A&#9;Group B&#10;Age (years)&#9;45.2 ± 8.1&#9;46.1 ± 7.9&#10;Female, n (%)&#9;24 (48%)&#9;26 (52%)"></textarea><p class="hint">Use tab-separated columns. Maximum 30 columns and 1,000 data rows. Check every value and unit before saving.</p></div>
+        <div class="field"><label>Purpose / what this table shows</label><textarea name="purpose" maxlength="2000" placeholder="Briefly describe the table's purpose"></textarea></div>
+        <div class="field"><label>Paste table from Excel *</label><textarea name="pasted_table" rows="8" required placeholder="Variable&#9;Group A&#9;Group B&#10;Age (years)&#9;45.2 ± 8.1&#9;46.1 ± 7.9&#10;Female, n (%)&#9;24 (48%)&#9;26 (52%)"></textarea><p class="hint">Use tab-separated columns. Maximum 30 columns and 1,000 rows.</p></div>
         <div class="field"><label>Footnotes / abbreviations</label><textarea name="footnotes" maxlength="5000" placeholder="Define abbreviations, statistical notation and units"></textarea></div>
-        <div class="field"><label>Data source / table note</label><textarea name="source_note" maxlength="2000" placeholder="Describe the approved dataset or source; do not include identifiers"></textarea></div>
-        <div class="row-actions"><button class="btn" id="tsTableSave" type="submit">Save table</button><button class="btn ghost" id="tsTableClear" type="button">Clear form</button></div>
+        <div class="field"><label>Source / table note</label><textarea name="source_note" maxlength="2000" placeholder="Name the approved analysis or authorised aggregate source"></textarea></div>
+        <div class="row-actions"><button class="btn" id="tsTableSave" type="submit">Save table</button><button class="btn ghost" id="tsTableClear" type="button">Clear form</button><button class="btn ghost small" id="tsTableRefresh" type="button">Refresh tables</button></div>
       </form>
     </div>
     <div class="section-head"><div><h3>Project thesis tables</h3><p class="muted">Table numbers are assigned automatically. Editing a reviewed table resets its approval.</p></div></div>
-    <div id="tsTablesList" class="ts-list"><div class="empty">Select a production project to view its tables.</div></div>
+    <div id="tsTablesList" class="ts-list"><div class="empty">Select a project to view thesis tables.</div></div>
   </div>
-  <div id="tsStatsPanel" hidden>
-    <div class="panel ts-editor">
-      <h3 id="tsAnalysisFormTitle">Record statistical analysis</h3>
-      <p class="muted">Record the analysis that was actually performed. Do not use this form to invent or estimate inferential results.</p>
-      <form id="tsAnalysisForm" class="stack">
-        <input type="hidden" name="analysis_id">
-        <div class="field"><label>Analysis title *</label><input name="title" maxlength="300" required placeholder="e.g. Comparison of IOP measurements"></div>
-        <div class="field"><label>Research objective *</label><textarea name="objective" required maxlength="3000" placeholder="What question does this analysis answer?"></textarea></div>
-        <div class="field"><label>Statistical method *</label><select name="test_name" required>
-          <option value="descriptive">Descriptive statistics</option><option value="independent_t_test">Independent samples t-test</option><option value="paired_t_test">Paired t-test</option><option value="chi_square">Chi-square test</option><option value="fisher_exact">Fisher's exact test</option><option value="one_way_anova">One-way ANOVA</option><option value="mann_whitney">Mann–Whitney U test</option><option value="wilcoxon_signed_rank">Wilcoxon signed-rank test</option><option value="pearson_correlation">Pearson correlation</option><option value="spearman_correlation">Spearman correlation</option><option value="linear_regression">Linear regression</option><option value="logistic_regression">Logistic regression</option><option value="other">Other (explain in method notes)</option>
-        </select></div>
-        <div class="field"><label>Variables (one per line)</label><textarea name="variables" rows="3" placeholder="Outcome: IOP by Goldmann applanation&#10;Predictor: Non-contact tonometry"></textarea></div>
-        <div class="field"><label>Data source and sample details *</label><textarea name="data_source_notes" required maxlength="3000" placeholder="Identify the approved, de-identified dataset and sample size. No patient identifiers."></textarea></div>
-        <div class="field"><label>Method and test justification *</label><textarea name="method_notes" required maxlength="5000" placeholder="Explain why the test was selected, paired/independent structure, assumptions and software/version used"></textarea></div>
-        <div class="ts-metrics">
-          <div class="field"><label>Test statistic</label><input name="test_statistic" maxlength="100" placeholder="e.g. t = 2.14"></div>
-          <div class="field"><label>Degrees of freedom</label><input name="degrees_freedom" maxlength="100" placeholder="e.g. 99"></div>
-          <div class="field"><label>p-value</label><input name="p_value" type="number" min="0" max="1" step="any" placeholder="0.032"></div>
-          <div class="field"><label>Confidence interval lower</label><input name="ci_lower" type="number" step="any"></div>
-          <div class="field"><label>Confidence interval upper</label><input name="ci_upper" type="number" step="any"></div>
-          <div class="field"><label>Effect size</label><input name="effect_size" maxlength="200" placeholder="e.g. Cohen's d = 0.35"></div>
-        </div>
-        <div class="field"><label>Results summary *</label><textarea name="result_summary" required maxlength="5000" placeholder="Report the actual result with units, estimate, test statistic and p-value where applicable"></textarea></div>
-        <div class="field"><label>Interpretation *</label><textarea name="interpretation" required maxlength="5000" placeholder="Explain what the result means in relation to the objective; avoid causal claims not supported by the design"></textarea></div>
-        <div class="field"><label>Assumptions checked</label><textarea name="assumptions" maxlength="3000" placeholder="Normality, homogeneity, independence, expected cell counts, model fit, etc."></textarea></div>
-        <div class="field"><label>Limitations / cautions</label><textarea name="limitations" maxlength="3000" placeholder="Missing data, small subgroups, multiple testing, measurement limitations, etc."></textarea></div>
-        <div class="row-actions"><button class="btn" id="tsAnalysisSave" type="submit">Save analysis</button><button class="btn ghost" id="tsAnalysisClear" type="button">Clear form</button></div>
-      </form>
-    </div>
-    <div class="panel ts-calculator">
-      <h3>Quick descriptive summary (browser only)</h3>
-      <p class="muted">Paste de-identified numeric values separated by commas, spaces or new lines. The browser calculates n, mean, sample SD, median and range. Raw values are not uploaded or stored. This helper does not perform inferential tests.</p>
-      <div class="field"><label for="tsRawValues">Numeric values</label><textarea id="tsRawValues" rows="3" placeholder="12.4, 13.1, 11.8, 14.0"></textarea></div>
-      <button class="btn ghost small" id="tsCalculate" type="button">Calculate descriptive summary</button>
-      <p id="tsDescriptiveSummary" class="ts-summary" role="status">Paste de-identified numeric values to calculate descriptive statistics locally.</p>
-    </div>
-    <div class="section-head"><div><h3>Project statistical analyses</h3><p class="muted">Only human-reviewed analyses can be marked approved for final thesis use.</p></div></div>
-    <div id="tsStatsList" class="ts-list"><div class="empty">Select a production project to view analysis records.</div></div>
-  </div>
-</section>
-
-<section class="page" id="admin-tables-statistics">
-  <div class="page-head"><div><h2>Tables and Statistics</h2><p>De-identified CSV intake, data dictionary, quality checks, sample-size planning and explicitly selected statistical analyses. Raw observations remain in private storage; only aggregate outputs are saved.</p></div><button class="btn ghost small" id="statsRefresh" type="button">Refresh</button></div>
-  <div class="notice">Admin-only research workspace. Upload de-identified CSV files only (maximum 20 MB, 100,000 rows and 250 variables). The original CSV is stored in a private bucket. The database stores its SHA-256, variable metadata and aggregate results—not raw patient observations. No test is selected automatically and no clinical interpretation or result is invented.</div>
-  <div id="statsStatus" class="status-msg" role="status"></div>
-  <div class="panel stats-project"><div class="field"><label for="statsProject">Production project</label><select id="statsProject"><option value="">Select a production project</option></select></div></div>
-  <div class="stats-grid">
-    <section class="panel stats-section">
-      <h3>1. Dataset intake</h3>
-      <form id="statsUploadForm" class="stack">
-        <div class="field"><label>Dataset display name</label><input name="display_name" maxlength="200" required placeholder="e.g. De-identified glaucoma master chart"></div>
-        <div class="field"><label>CSV master chart</label><input name="file" type="file" accept=".csv,text/csv" required></div>
-        <label class="check"><input type="checkbox" name="deidentified_attested" required> I confirm this file is de-identified and contains no direct patient identifiers.</label>
-        <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
-      </form>
-      <h4 class="subhead">Project datasets</h4><div id="statsDatasetList" class="stats-dataset-list"><div class="empty">Select a project.</div></div>
-      <div id="statsDatasetMeta" class="stats-dataset-meta"></div>
-      <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download original CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
-    </section>
-    <section class="panel stats-section">
-      <h3>2. Data dictionary and quality review</h3>
-      <p class="muted">Review each variable label, type, role, unit, missingness and observed range. Add expected ranges where appropriate. Mark each variable reviewed or excluded before validating the dataset.</p>
-      <form id="statsDictionaryForm" class="stack"><div id="statsDictionary"><div class="empty">Select a dataset to inspect its data dictionary.</div></div><button class="btn" type="submit">Save dictionary</button></form>
-    </section>
-  </div>
-  <section class="panel stats-section">
-    <h3>3. Statistical analysis</h3>
-    <p class="muted">Select the test yourself. Analyses use complete cases for the selected variables; assumptions and exclusions are recorded with the aggregate result.</p>
-    <form id="statsAnalysisForm" class="stack">
-      <div class="field"><label for="statsAnalysisType">Analysis / test</label><select id="statsAnalysisType">
-        <option value="descriptive_numeric">Descriptive statistics (numeric)</option><option value="frequency">Frequency table (categorical)</option>
-        <option value="welch_t">Welch independent-samples t-test</option><option value="paired_t">Paired t-test</option>
-        <option value="pearson_correlation">Pearson correlation</option><option value="chi_square">Pearson chi-square</option><option value="fisher_exact">Fisher exact (2×2)</option>
-      </select></div>
-      <div id="statsAnalysisFields" class="form-grid"><p class="hint">Validate a dataset to choose variables.</p></div>
-      <div class="field"><label for="statsInterpretation">Administrator interpretation / limitations (optional)</label><textarea id="statsInterpretation" maxlength="5000" placeholder="Enter a human-reviewed interpretation. Do not infer clinical significance from a p-value alone."></textarea></div>
-      <div class="row-actions"><button class="btn" type="submit">Calculate analysis</button><button class="btn ghost" id="statsSaveRun" type="button" disabled>Save aggregate output</button></div>
-    </form>
-    <div id="statsAnalysisOutput" class="stats-output"></div>
-  </section>
-  <section class="panel stats-section">
-    <h3>4. Sample-size calculator</h3>
-    <p class="muted">Six methods are available. Enter the study assumptions explicitly; design effect and non-response adjustment are required. No default clinical values are inserted.</p>
-    <form id="statsSampleForm" class="stack">
-      <div class="field"><label for="statsSampleMethod">Calculation method</label><select id="statsSampleMethod">
-        <option value="sample_size_proportion">Single population proportion</option><option value="sample_size_mean">Single population mean</option>
-        <option value="sample_size_two_proportions">Two independent proportions</option><option value="sample_size_two_means">Two independent means</option>
-        <option value="sample_size_paired_mean">Paired mean difference</option><option value="sample_size_correlation">Correlation</option>
-      </select></div>
-      <div id="statsSampleFields" class="form-grid"></div>
-      <div class="row-actions"><button class="btn" type="submit">Calculate sample size</button><button class="btn ghost" id="statsSaveSample" type="button" disabled>Save calculation</button></div>
-    </form>
-    <div id="statsSampleOutput" class="stats-output"></div>
-  </section>
-  <section class="panel stats-section">
-    <h3>5. Review and approved outputs</h3>
-    <p class="muted">Saved analyses are drafts until an administrator submits and approves them. Approved outputs can be considered during final thesis assembly.</p>
-    <div id="statsHistory"><div class="empty">No saved outputs yet.</div></div>
-  </section>
 </section>
 
 <section class="page" id="admin-illustrations">
@@ -2299,7 +2256,7 @@ function onPageShown(id) {
   if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
   if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
   if (id === 'admin-illustrations') { window.__OcuEdIllustrationReady = !!currentUser; window.__OcuEdIllustrationAdmin = !!isOcuEdAdmin; return run(() => window.initThesisIllustrations && window.initThesisIllustrations()); }
-  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(() => window.initThesisTablesStatistics && window.initThesisTablesStatistics()); }
+  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(async () => { if (window.initThesisTablesStatistics) await window.initThesisTablesStatistics(); if (window.initThesisResearchTables) await window.initThesisResearchTables(); }); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
@@ -2318,6 +2275,7 @@ function resetSessionData() {
   if (window.resetVerifiedPublications) window.resetVerifiedPublications();
   if (window.resetThesisIllustrations) window.resetThesisIllustrations();
   if (window.resetThesisTablesStatistics) window.resetThesisTablesStatistics();
+  if (window.resetThesisResearchTables) window.resetThesisResearchTables();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -4746,5 +4704,6 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/verified-publications.js" defer></script>
 <script src="assets/js/thesis-illustrations.js" defer></script>
 <script src="assets/js/thesis-statistics.js" defer></script>
+<script src="assets/js/thesis-research-tables.js" defer></script>
 
 </body></html>
