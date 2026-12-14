@@ -101,12 +101,18 @@
         ? values.reduce((sum, value) => sum + Math.pow(value - mean, 2), 0) / (values.length - 1)
         : null;
       const sorted = values.slice().sort((a, b) => a - b);
+      const q1 = quantile(sorted, 0.25), q3 = quantile(sorted, 0.75);
+      const iqr = q3 - q1;
+      const lowerFence = q1 - 1.5 * iqr, upperFence = q3 + 1.5 * iqr;
+      const outlierCount = values.filter(value => value < lowerFence || value > upperFence).length;
       const round = value => value == null ? null : Number(value.toFixed(3));
       return [{
         variable: item.name, n: values.length, missing_count: item.missing_count,
         mean: round(mean), standard_deviation: variance == null ? null : round(Math.sqrt(variance)),
-        median: round(quantile(sorted, 0.5)), q1: round(quantile(sorted, 0.25)),
-        q3: round(quantile(sorted, 0.75)), minimum: round(sorted[0]), maximum: round(sorted[sorted.length - 1])
+        median: round(quantile(sorted, 0.5)), q1: round(q1),
+        q3: round(q3), minimum: round(sorted[0]), maximum: round(sorted[sorted.length - 1]),
+        iqr_lower_fence: round(lowerFence), iqr_upper_fence: round(upperFence),
+        tukey_iqr_flag_count: outlierCount
       }];
     });
     return {
