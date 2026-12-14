@@ -17,6 +17,11 @@ create table if not exists public.orie_scheduler_ticks (
 alter table public.orie_scheduler_ticks enable row level security;
 revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
 
+-- Bind each scheduled scan log to the tick that started it. Manual scans remain NULL.
+alter table public.orie_conference_scan_logs add column if not exists scheduler_tick_id uuid;
+create index if not exists orie_scan_logs_scheduler_tick_idx
+  on public.orie_conference_scan_logs(scheduler_tick_id) where scheduler_tick_id is not null;
+
 create or replace function public.orie_require_admin() returns void
 language plpgsql stable security definer set search_path = '' as $admin$
 declare v_tick text;
@@ -110,15 +115,33 @@ end $wrapper$;
 
 create or replace function public.orie_start_scheduled_scan(p_tick_id uuid, p_source_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $wrapper$
+declare v jsonb; v_scan_id uuid;
 begin
   perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
-  return public.orie_start_scan(p_source_id, 'scheduled');
+  perform public.orie_require_admin();
+  if not exists (
+    select 1 from public.orie_conference_sources s
+     where s.id = p_source_id and s.enabled and s.is_official and s.robots_allows is true
+       and s.terms_allow is true and s.access_method <> 'manual'
+       and (s.last_scan_at is null or s.last_scan_at <= now() - s.scan_interval)
+  ) then
+    raise exception 'Source is not currently due for a scheduled scan' using errcode = '42501';
+  end if;
+  v := public.orie_start_scan(p_source_id, 'scheduled');
+  v_scan_id := (v ->> 'scan_id')::uuid;
+  update public.orie_conference_scan_logs set scheduler_tick_id = p_tick_id where id = v_scan_id;
+  return v;
 end $wrapper$;
 
 create or replace function public.orie_ingest_scheduled_discovery(p_tick_id uuid, p_scan_id uuid, p_item jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $wrapper$
 begin
   perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  perform public.orie_require_admin();
+  if not exists (select 1 from public.orie_conference_scan_logs
+                  where id = p_scan_id and scheduler_tick_id = p_tick_id and status = 'running') then
+    raise exception 'Scan does not belong to this scheduler tick' using errcode = '42501';
+  end if;
   return public.orie_ingest_discovery(p_scan_id, p_item);
 end $wrapper$;
 
@@ -128,6 +151,11 @@ create or replace function public.orie_finish_scheduled_scan(
 returns void language plpgsql security definer set search_path = '' as $wrapper$
 begin
   perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  perform public.orie_require_admin();
+  if not exists (select 1 from public.orie_conference_scan_logs
+                  where id = p_scan_id and scheduler_tick_id = p_tick_id and status = 'running') then
+    raise exception 'Scan does not belong to this scheduler tick' using errcode = '42501';
+  end if;
   perform public.orie_finish_scan(p_scan_id, p_status, p_stats, p_errors);
 end $wrapper$;
 
