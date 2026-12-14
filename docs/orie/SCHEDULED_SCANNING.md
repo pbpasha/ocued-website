@@ -15,7 +15,7 @@ A raw long-lived secret is not sent in pg_net headers because pg_net queues requ
 2. The Cron SQL generates a timestamp and random tick UUID. It signs the exact string timestamp + "." + tick UUID using HMAC-SHA256.
 3. Only the timestamp, signature and tick UUID are sent to the Edge Function. The raw HMAC key remains in Vault and the Edge Function secret store.
 4. The Edge Function verifies the signature and a five-minute freshness window before creating a database client.
-5. The database RPC orie_claim_scheduler_tick checks the anon invocation, validates the HMAC and timestamp again, and records the tick UUID once. Replayed tick IDs are rejected.
+5. The database RPC orie_claim_scheduler_tick checks the anon invocation, validates the HMAC and timestamp again, and records the tick UUID once. Replayed tick IDs are rejected. The claimed tick capability expires after 15 minutes.
 
 The scheduler Edge Function has Verify JWT disabled only for this function. Its timestamped HMAC is the authentication gate. The interactive literature and manual conference functions retain Verify JWT and the administrator's own JWT.
 
