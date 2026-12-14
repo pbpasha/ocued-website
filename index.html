@@ -632,7 +632,7 @@ body.role-admin .main{margin-left:248px}
     <div><h2 class="panel-title">Thesis &amp; research support</h2>
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
-<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
+<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Academic year</label><input name="academic_year" placeholder="e.g. 2026–2029" maxlength="20"></div><div class="field"><label>Specialty</label><input name="specialty" value="Ophthalmology" maxlength="100"></div><div class="field"><label>Study design (if decided)</label><select name="study_design"><option value="">Not decided</option><option>Cross-sectional</option><option>Prospective observational</option><option>Retrospective</option><option>Randomized controlled trial</option><option>Case-control</option><option>Cohort</option><option>Case series</option><option>Other</option></select></div><div class="field"><label>Current progress</label><select name="current_progress"><option value="">Not started</option><option>Topic selection</option><option>Synopsis preparation</option><option>Ethics approval</option><option>Data collection</option><option>Data analysis</option><option>Thesis writing</option><option>Revision / final submission</option></select></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / research document</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv"><span class="hint">Private upload · PDF, Word, Excel, PowerPoint or CSV · maximum 20 MB.</span></div><div class="field full"><label>Synopsis / research summary (optional)</label><textarea name="synopsis" maxlength="20000" placeholder="Paste your approved synopsis or a brief research summary. Do not include patient names or identifiers."></textarea></div><div class="field full"><label>University thesis guidelines (optional)</label><textarea name="university_guidelines" maxlength="10000" placeholder="Mention the required format, chapter order, word limit or citation style. You may also attach the official guideline document."></textarea></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
@@ -1750,12 +1750,13 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (form.elements.attachment.files.length > 0) {
-    message.textContent = 'Document upload is not available yet. Remove the selected file and try again.';
+  const d = Object.fromEntries(new FormData(form));
+  const attachment = form.elements.attachment.files[0] || null;
+  const allowedTypes = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/csv'];
+  if (attachment && (attachment.size > 20 * 1024 * 1024 || !allowedTypes.includes(attachment.type))) {
+    message.textContent = 'Choose a PDF, Word, Excel, PowerPoint or CSV file smaller than 20 MB.';
     return;
   }
-
-  const d = Object.fromEntries(new FormData(form));
 
   const profile = {
     full_name: d.name.trim(),
@@ -1783,15 +1784,50 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     const profileError = await saveOwnProfile(profile);
     if (profileError) throw profileError;
 
-    const { error } = await client
+    const { data: savedRequest, error } = await client
       .from('thesis_requests')
-      .insert(request);
+      .insert(request)
+      .select('id')
+      .single();
 
     if (error) throw error;
 
+    const detail = {
+      request_id: savedRequest.id,
+      student_id: currentUser.id,
+      academic_year: d.academic_year.trim() || null,
+      specialty: d.specialty.trim() || 'Ophthalmology',
+      study_design: d.study_design || null,
+      current_progress: d.current_progress || null,
+      synopsis: d.synopsis.trim() || null,
+      university_guidelines: d.university_guidelines.trim() || null
+    };
+    const { error: detailError } = await client.from('thesis_request_details').insert(detail);
+    if (detailError) throw new Error('Your request was created, but its research details could not be saved: ' + friendlyError(detailError));
+
+    let uploadNote = '';
+    if (attachment) {
+      const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-100) || 'research-document';
+      const objectPath = currentUser.id + '/' + savedRequest.id + '/' + safeName;
+      const { error: uploadError } = await client.storage.from('thesis-intake').upload(objectPath, attachment, {
+        upsert: false, contentType: attachment.type
+      });
+      if (uploadError) {
+        uploadNote = ' Your request is saved, but the document upload failed; you can submit the document later.';
+        console.error('Thesis intake upload:', uploadError);
+      } else {
+        const { error: pathError } = await client.from('thesis_request_details')
+          .update({ document_path: objectPath }).eq('request_id', savedRequest.id);
+        if (pathError) {
+          uploadNote = ' Your request is saved, but the document link could not be recorded. Please contact OcuEd.';
+          console.error('Thesis intake document path:', pathError);
+        }
+      }
+    }
+
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
-    message.textContent = 'Success! Your quotation request has been received. We will review it and get back to you. You can follow it on the Thesis Update page.';
+    message.textContent = 'Success! Your thesis request and research details have been received.' + uploadNote + ' You can follow it on the Thesis Update page.';
     lastProfile = { ...profile };
     form.reset();
     prefillRequestForm(lastProfile);
