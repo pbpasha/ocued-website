@@ -16,7 +16,7 @@ values
  ('00000000-0000-0000-0000-000000000602','00000000-0000-0000-0000-000000000401','group','Study group','categorical','exposure','',0,2,null,null,'reviewed');
 
 select tests.check('statistics: private dataset bucket is configured with size and MIME restrictions',
-  tests.val($q$select public::text from storage.buckets where id='ocued-thesis-datasets'$q$)='false'
+  tests.val($q$select "public"::text from storage.buckets where id='ocued-thesis-datasets'$q$)='false'
   and tests.val($q$select file_size_limit::text from storage.buckets where id='ocued-thesis-datasets'$q$)='20971520'
   and tests.val($q$select array_length(allowed_mime_types,1)::text from storage.buckets where id='ocued-thesis-datasets'$q$)='3');
 insert into storage.objects(bucket_id,name)
