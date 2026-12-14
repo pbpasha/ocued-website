@@ -817,9 +817,9 @@ body.role-admin .main{margin-left:248px}
     </div>
   <details class="panel prod-modules" open>
       <summary><strong>ORIE Thesis Workbench — complete workflow</strong> <span class="muted">— target product structure and current staging status</span></summary>
-      <p class="muted" style="margin:12px 0">The nine work areas below form one connected project. Existing admin production stages remain the current foundation; items marked Planned require implementation before student release.</p>
+      <p class="muted" style="margin:12px 0">The nine work areas below form one connected, administrator-only project workflow. Existing production stages are the current foundation; items marked Planned are future admin tools. Students will never operate these work areas.</p>
       <div class="module-grid">
-      <article class="module-card"><h3><span class="module-num">01</span>Project Management</h3><p class="muted">Student intake, university/course/speciality, synopsis and draft uploads, project status, timeline and progress.</p><span class="tag">Foundation exists · student workspace planned</span></article>
+      <article class="module-card"><h3><span class="module-num">01</span>Project Management</h3><p class="muted">Admin review of student intake, university/course/speciality, synopsis and uploaded files; project status, ownership, timeline and controlled student-visible progress.</p><span class="tag">Intake exists · admin project integration planned</span></article>
       <article class="module-card"><h3><span class="module-num">02</span>Literature Intelligence</h3><p class="muted">Search PubMed, Crossref and Europe PMC; save and compare papers; show source links and ORIE verification status.</p><span class="tag">ORIE search exists · project integration planned</span></article>
       <article class="module-card"><h3><span class="module-num">03</span>Research Protocol</h3><p class="muted">Research question, objectives, hypothesis, design, methodology, eligibility criteria, outcomes and ethics checklist.</p><span class="tag">Planned integration</span></article>
       <article class="module-card"><h3><span class="module-num">04</span>Research Toolbox</h3><p class="muted">Sample-size calculation and epidemiology tools with formulas, assumptions and explanations.</p><span class="tag">Planned</span></article>
@@ -851,7 +851,7 @@ body.role-admin .main{margin-left:248px}
 </section>
 
 <section class="page" id="admin-guidelines">
-  <div class="page-head"><div><h2>University Guidelines Library</h2><p>Upload official university thesis formats, manage versions and publish approved guidance for students.</p></div><button class="btn ghost small" id="guidelinesRefresh" type="button">Refresh</button></div>
+  <div class="page-head"><div><h2>University Guidelines Library</h2><p>Admin-only repository of official university thesis formats. Review, version and approve packs for internal project use; students cannot browse or download this library.</p></div><button class="btn ghost small" id="guidelinesRefresh" type="button">Refresh</button></div>
   <div id="guidelinesAdminNotice" class="status-msg" role="status"></div>
   <div class="panel">
     <h3 class="subhead">Add a university guideline</h3>
@@ -864,12 +864,12 @@ body.role-admin .main{margin-left:248px}
       <div class="field"><label for="guidelineFrom">Effective from</label><input id="guidelineFrom" name="effective_from" type="date"></div>
       <div class="field"><label for="guidelineTo">Effective until</label><input id="guidelineTo" name="effective_to" type="date"></div>
       <div class="field"><label for="guidelineSource">Official source URL</label><input id="guidelineSource" name="source_url" type="url" maxlength="1000" placeholder="https://..."></div>
-      <div class="field full"><label for="guidelineSummary">Notes for students</label><textarea id="guidelineSummary" name="summary" maxlength="3000" placeholder="Briefly explain which students and submissions this version applies to."></textarea></div>
+      <div class="field full"><label for="guidelineSummary">Internal admin notes</label><textarea id="guidelineSummary" name="summary" maxlength="3000" placeholder="Record scope, applicability, source checks and caveats for the OcuEd team."></textarea></div>
       <div class="field full"><label for="guidelineFile">Official document (PDF or Word, max 20 MB)</label><input id="guidelineFile" name="document" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
-      <div class="field full"><button class="btn" type="submit" id="guidelineSubmit">Save as draft</button><p class="hint">Only publish documents after checking that they came from an official university source. Drafts are visible to administrators only.</p></div>
+      <div class="field full"><button class="btn" type="submit" id="guidelineSubmit">Save as draft</button><p class="hint">Approve a pack for internal project use only after checking the official university source. All records and documents remain admin-only.</p></div>
     </form>
   </div>
-  <div class="panel" style="margin-top:14px"><div class="panel-head"><h3>Guideline records</h3><span class="muted">Draft · Published · Archived</span></div><div id="guidelineAdminList" class="item-list"></div></div>
+  <div class="panel" style="margin-top:14px"><div class="panel-head"><h3>Internal guideline packs</h3><span class="muted">Draft · Approved for internal use · Archived</span></div><div id="guidelineAdminList" class="item-list"></div></div>
 </section>
 
 <section class="page" id="admin-knowledge" data-kb-tab="search">
@@ -2026,13 +2026,13 @@ function loadOrie() {
   return orieCtl.show(orieCtl.state.tab);
 }
 
-// University Guidelines Library — admin management and student read-only access.
+// Internal University Guidelines Library — administrator access only.
 const GUIDELINE_BUCKET = 'university-guidelines';
 const GUIDELINE_MAX_BYTES = 20 * 1024 * 1024;
 const GUIDELINE_MIME = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
 function guidelineStatusChip(status) {
   const cls = status === 'published' ? 'approved' : status === 'archived' ? 'changes_requested' : 'not_started';
-  return '<span class="st st-' + cls + '">' + esc(status) + '</span>';
+  return '<span class="st st-' + cls + '">' + esc(status === 'published' ? 'Approved for internal use' : status) + '</span>';
 }
 async function loadGuidelinesAdmin() {
   const notice = byId('guidelinesAdminNotice'), list = byId('guidelineAdminList');
@@ -2051,7 +2051,7 @@ async function loadGuidelinesAdmin() {
     <div class="row-actions">
       ${g.document_path ? '<button type="button" class="btn small ghost" data-guideline-file="' + esc(g.id) + '">Open document</button>' : '<span class="muted">No file attached</span>'}
       ${g.source_url ? '<a class="btn small ghost" href="' + esc(g.source_url) + '" target="_blank" rel="noopener noreferrer">Official source ↗</a>' : ''}
-      ${g.status !== 'published' ? '<button type="button" class="btn small" data-guideline-status="published" data-guideline-id="' + esc(g.id) + '">Publish</button>' : '<button type="button" class="btn small ghost" data-guideline-status="draft" data-guideline-id="' + esc(g.id) + '">Unpublish</button>'}
+      ${g.status !== 'published' ? '<button type="button" class="btn small" data-guideline-status="published" data-guideline-id="' + esc(g.id) + '" >Approve for admin use</button>' : '<button type="button" class="btn small ghost" data-guideline-status="draft" data-guideline-id="' + esc(g.id) + '" >Return to draft</button>'}
       ${g.status !== 'archived' ? '<button type="button" class="btn small ghost" data-guideline-status="archived" data-guideline-id="' + esc(g.id) + '">Archive</button>' : ''}
     </div></article>`).join('');
 }
@@ -2094,7 +2094,7 @@ byId('guidelineForm')?.addEventListener('submit', async e => {
     }
     form.reset();
     byId('guidelineSpecialty').value = 'Ophthalmology';
-    setStatus(notice, 'success', 'Saved as draft. Review the official source, then publish when ready.');
+    setStatus(notice, 'success', 'Saved as draft. Review the official source, then approve for internal use when ready.');
     await loadGuidelinesAdmin();
   }).catch(err => setStatus(notice, 'error', 'Could not save guideline: ' + friendlyError(err)));
 });
@@ -4468,21 +4468,19 @@ async function loadMyRequests() {
     return;
   }
   const ids = requests.map(r => r.id);
-  let u, m, p, d, g;
+  let u, m, p, d;
   try {
-    [u, m, p, d, g] = await Promise.all([
+    [u, m, p, d] = await Promise.all([
       client.from('thesis_updates').select('id,request_id,stage,progress,title,body,created_at')
         .in('request_id', ids).eq('visible_to_student', true).order('created_at', { ascending: false }),
       client.from('thesis_messages').select('id,request_id,sender_role,kind,body,created_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
       client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note,voided_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
-      client.from('thesis_request_details').select('request_id,academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id')
-        .in('request_id', ids),
-      client.from('university_guidelines').select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,status')
-        .eq('status', 'published').order('university_name')
+      client.from('thesis_request_details').select('request_id,academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path')
+        .in('request_id', ids)
     ]);
-  } catch (e) { u = m = p = d = g = { error: e }; }
+  } catch (e) { u = m = p = d = { error: e }; }
   if (currentUser?.id !== uid) return;
   if (u.error || m.error || p.error) {
     console.error('Thesis update extras:', u.error || m.error || p.error);
@@ -4492,12 +4490,10 @@ async function loadMyRequests() {
   const M = groupBy(m.error ? [] : m.data, 'request_id');
   const P = groupBy(p.error ? [] : p.data, 'request_id');
   const D = new Map((d.error ? [] : d.data || []).map(x => [x.request_id, x]));
-  const guidelines = g.error ? [] : (g.data || []);
-  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, D.get(r.id) || null, guidelines)).join('');
-  if (g.error) setStatus(st, 'info', 'Your requests are shown, but the published university guideline list is temporarily unavailable.');
+  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, D.get(r.id) || null)).join('');
 }
 
-function studentRequestCard(r, updates, messages, payments, canMessage, details = null, guidelines = []) {
+function studentRequestCard(r, updates, messages, payments, canMessage, details = null) {
   const id = esc(r.id);
   const latest = updates[0];
   const q = r.quotation != null ? Number(r.quotation) : null;
@@ -4520,16 +4516,6 @@ function studentRequestCard(r, updates, messages, payments, canMessage, details 
     ${details.synopsis ? `<p class="pre">${esc(details.synopsis)}</p>` : ''}
     ${details.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(details.university_guidelines)}</p>` : ''}
     ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details>
-    <div class="guideline-project-link panel" style="margin-top:12px">
-      <h4 class="subhead">University guideline for this thesis</h4>
-      <p class="muted">Select the official published format that applies to this project. You can change it later if your university issues a new version.</p>
-      <div class="field"><label for="project-guideline-${id}">Published guideline</label><select id="project-guideline-${id}" data-project-guideline-select="${id}">
-        <option value="">No guideline selected</option>
-        ${guidelines.map(g => `<option value="${esc(g.id)}" ${details.selected_guideline_id === g.id ? 'selected' : ''}>${esc(g.university_name)} · ${esc(g.title)} · ${esc(g.version_label)}</option>`).join('')}
-      </select></div>
-      <button type="button" class="btn small" data-project-guideline-save="${id}" ${guidelines.length ? '' : 'disabled'}>Save guideline for this thesis</button>
-      <div class="status-msg" data-project-guideline-status="${id}" role="status"></div>
-    </div>` : ''}
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
       <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
     <div>
@@ -4551,25 +4537,6 @@ function studentRequestCard(r, updates, messages, payments, canMessage, details 
       </form></div>` : ''}
   </article>`;
 }
-
-byId('myRequests').addEventListener('click', async e => {
-  const button = e.target.closest('[data-project-guideline-save]');
-  if (!button) return;
-  const requestId = button.dataset.projectGuidelineSave;
-  const select = byId('project-guideline-' + requestId);
-  const status = byId('myRequests').querySelector('[data-project-guideline-status="' + requestId + '"]');
-  if (!currentUser || !select) return setStatus(status, 'error', 'Please log in again.');
-  await withBusy(button, 'Saving…', async () => {
-    const { data: owned, error: ownError } = await client.from('thesis_requests')
-      .select('id').eq('id', requestId).eq('student_id', currentUser.id).maybeSingle();
-    if (ownError || !owned) throw ownError || new Error('This thesis request is not available in your account.');
-    const { error } = await client.from('thesis_request_details')
-      .update({ selected_guideline_id: select.value || null, updated_at: new Date().toISOString() })
-      .eq('request_id', requestId).eq('student_id', currentUser.id);
-    if (error) throw error;
-    setStatus(status, 'success', select.value ? 'Guideline linked to this thesis.' : 'Guideline selection cleared.');
-  }).catch(err => setStatus(status, 'error', 'Could not save guideline: ' + friendlyError(err)));
-});
 
 byId('myRequests').addEventListener('submit', async e => {
   const form = e.target.closest('.student-message-form');
