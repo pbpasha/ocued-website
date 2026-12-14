@@ -48,8 +48,8 @@ function seed() {
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
     orie_conference_sources: [
-      { id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, robots_allows: null, terms_allow: null, consecutive_failures: 0 },
-      { id: U(92), short_code: 'RECENT', name: 'Recently scanned society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, robots_allows: true, terms_allow: true, scan_interval: '7 days', last_scan_at: new Date().toISOString(), consecutive_failures: 0 }
+      { id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, official_verified_at: null, official_verified_by: null, robots_allows: null, terms_allow: null, policy_reviewed_at: null, policy_reviewed_by: null, consecutive_failures: 0 },
+      { id: U(92), short_code: 'RECENT', name: 'Reviewed society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, official_verified_at: '2026-11-01T00:00:00Z', official_verified_by: U(8), robots_allows: true, terms_allow: true, policy_reviewed_at: '2026-11-01T00:00:00Z', policy_reviewed_by: U(8), scan_interval: '7 days', last_scan_at: new Date(Date.now() - 8 * 86400000).toISOString(), consecutive_failures: 0 }
     ],
     orie_conferences: [{ id: U(101), name: 'Fictional Congress ' + EVIL, status: 'verification', origin: 'discovered', start_date: '2027-02-01', end_date: '2027-02-03', city: 'Pune', country: 'India', official_website: 'https://conf.example.org/2027', field_provenance: { start_date: { by: 'scanner', discovery_id: U(111) } }, official_source_verified: false, dates_verified: false, possible_calendar_duplicate: null, duplicate_of: null }],
     orie_conference_discoveries: [{ id: U(111), conference_id: U(101), source_id: U(91), name: 'Fictional Congress', match_status: 'matched', source_url: 'https://conf.example.org/2027', fetched_at: '2026-12-01', extraction_method: 'jsonld', extractor_version: 'orie-conf-1.0', evidence: { start_date: { snippet: '"startDate": "2027-02-01" ' + EVIL } }, dropped_fields: ['venue:no_evidence'], validation_issues: [], created_at: '2026-12-01' }],
@@ -347,18 +347,22 @@ function setup(clientOpts) {
     const t = setup({ fn: { 'orie-conference-scan': { scan_id: 'x', status: 'succeeded', urls_fetched: 1, items_found: 2, errors: [] } } });
     t.ctl.state.convTab = 'sources';
     await t.ctl.show('conferences'); await settle();
-    check(t.btn('Scan now').disabled && t.btn('No enabled sources due').disabled && /Not attested/.test(t.body().textContent) && /Policy not reviewed/.test(t.body().textContent), 'a new source is disabled, not attested and not reviewed; it cannot be scanned or batch-scanned');
+    check(t.btn('Enable').disabled && t.btn('Scan now').disabled && /Not attested/.test(t.body().textContent) && /Policy not reviewed/.test(t.body().textContent),
+      'an unreviewed candidate cannot be enabled, scanned or batch-scanned from the UI');
     t.btn('Enable').click(); await settle();
-    check(t.client.calls.update.some(u => u.table === 'orie_conference_sources' && u.values.enabled === true), 'enable asks the database (which refuses unattested sources)');
-    await settle();
-    t.btn('Scan now').click(); await settle();
+    check(!t.client.calls.update.some(u => u.table === 'orie_conference_sources' && u.values.enabled === true),
+      'the UI refuses enable attempts until official attestation and both policy reviews exist');
+    const readyScanButton = t.$$('#orieBody button').find(b => b.textContent === 'Scan now' && !b.disabled);
+    check(!!readyScanButton, 'a fully attested and policy-reviewed source exposes the scan action');
+    readyScanButton.click(); await settle();
     const scan = t.client.calls.fn.find(c => c.name === 'orie-conference-scan');
-    check(scan && scan.body.action === 'scan' && scan.body.source_id === U(91) && /Nothing was published/.test(t.notice().textContent) && t.notice().classList.contains('is-success'), 'scan calls the Edge Function and says nothing was published');
+    check(scan && scan.body.action === 'scan' && scan.body.source_id === U(92) && /Nothing was published/.test(t.notice().textContent) && t.notice().classList.contains('is-success'),
+      'scan calls the Edge Function only for a fully reviewed source and says nothing was published');
     const batch = t.btn('Scan all due sources (1)');
-    check(!!batch && !batch.disabled, 'enabled sources whose interval is due are available to the sequential batch scanner');
+    check(!!batch && !batch.disabled, 'only enabled, fully reviewed sources whose interval elapsed are available to the sequential batch scanner');
     batch.click(); await settle();
     check(t.client.calls.fn.filter(c => c.name === 'orie-conference-scan').length === 2 && /Batch complete/.test(t.notice().textContent) && /No conference was published/.test(t.notice().textContent),
-      'batch scanner runs each due source sequentially and never publishes automatically');
+      'batch scanner runs each eligible source sequentially and never publishes automatically');
     t.ctl.state.convTab = 'records';
     await t.ctl.show('conferences'); await settle();
     check(!!t.btn('Needs review (1)') && !!t.btn('Approved (0)') && !!t.btn('Rejected (0)') && /Source evidence available/.test(t.body().textContent), 'conference records use simple status filters and clear source-evidence labels');

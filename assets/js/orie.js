@@ -955,7 +955,9 @@
         return 7 * 86400000;
       };
       const now = Date.now();
-      const dueSources = sources.filter(s => s.enabled && s.access_method !== 'manual' &&
+      const sourceReady = s => Boolean(s.is_official && s.official_verified_at && s.official_verified_by &&
+        s.robots_allows === true && s.terms_allow === true && s.policy_reviewed_at && s.policy_reviewed_by);
+      const dueSources = sources.filter(s => s.enabled && sourceReady(s) && s.access_method !== 'manual' &&
         (!s.last_scan_at || now - Date.parse(s.last_scan_at) >= intervalMs(s.scan_interval)));
       const batch = h('button', { type: 'button', class: 'btn small', disabled: dueSources.length === 0 },
         dueSources.length ? `Scan all due sources (${dueSources.length})` : 'No enabled sources due');
@@ -985,47 +987,74 @@
           field('Official website (https)', h('input', { name: 'base_url', type: 'url', maxlength: 500 })),
           field('Allowed hosts (comma-separated, exact)', h('input', { name: 'hosts', maxlength: 500 })),
           field('Access method', select('access', ['jsonld', 'ical', 'rss', 'atom', 'json_api', 'html', 'manual'], 'jsonld')),
+          field('Scan interval', select('scan_interval', [['1 day', 'Every day'], ['3 days', 'Every 3 days'], ['7 days', 'Every week'], ['14 days', 'Every 2 weeks'], ['30 days', 'Every month']], '7 days')),
           field('Feed address (optional, https)', h('input', { name: 'feed_url', type: 'url', maxlength: 500 }))),
         field('Pages to scan (one https address per line)', h('textarea', { name: 'scan_urls', rows: 2, maxlength: 4000 })),
         h('p', { class: 'hint' }, 'New sources are disabled. Attest the official source and review robots.txt and the terms of use before enabling.'),
         h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit' }, 'Add source')));
       add.addEventListener('submit', action(add.querySelector('button'), msg, async () => {
         const f = add.elements;
+        const baseUrl = f.base_url.value.trim();
+        const hosts = [...new Set(f.hosts.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean))];
+        const scanUrls = f.scan_urls.value.split(/\s+/).filter(Boolean);
+        const urls = [baseUrl, f.feed_url.value.trim(), ...scanUrls].filter(Boolean);
+        if (!f.short_code.value.trim() || !f.name.value.trim() || !baseUrl) throw new Error('Enter a short code, source name and official HTTPS website.');
+        if (!hosts.length) throw new Error('Add at least one exact allowed hostname.');
+        for (const value of urls) {
+          let u;
+          try { u = new URL(value); } catch (_) { throw new Error('One of the source addresses is not a valid URL.'); }
+          if (u.protocol !== 'https:' || u.username || u.password || !hosts.includes(u.hostname.toLowerCase())) {
+            throw new Error('Every source address must use HTTPS and match an exact allowed hostname.');
+          }
+        }
         await q(client.from('orie_conference_sources').insert({
           short_code: f.short_code.value.trim().toUpperCase(), name: f.name.value.trim(), organisation: f.organisation.value.trim(), scope: f.scope.value,
-          base_url: f.base_url.value.trim(), allowed_hosts: f.hosts.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
-          access_method: f.access.value, feed_url: f.feed_url.value.trim() || null, scan_urls: f.scan_urls.value.split(/\s+/).filter(Boolean)
+          base_url: baseUrl, allowed_hosts: hosts, access_method: f.access.value, scan_interval: f.scan_interval.value,
+          feed_url: f.feed_url.value.trim() || null, scan_urls: scanUrls
         }));
         return 'Source added (disabled).';
       }, reload));
       const cards = sources.map(s => {
         const smsg = status();
-        const attest = h('form', { class: 'orie-inline', novalidate: true }, h('input', { name: 'evidence', maxlength: 1000, placeholder: 'How you confirmed this is the official source', 'aria-label': 'Attestation evidence' }),
+        const attest = h('form', { class: 'orie-inline', novalidate: true }, h('input', { name: 'evidence', maxlength: 1000, minlength: 10, required: true, placeholder: 'How you confirmed this is the official source (min. 10 characters)', 'aria-label': 'Attestation evidence' }),
           h('button', { class: 'btn small ghost', type: 'submit' }, 'Attest official source'));
         attest.addEventListener('submit', action(attest.querySelector('button'), smsg, async () => { await rpc('orie_attest_source', { p_source_id: s.id, p_evidence: attest.elements.evidence.value }); return 'Attested.'; }, reload));
         const review = h('form', { class: 'orie-inline', novalidate: true },
           h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'robots', checked: s.robots_allows === true }), ' robots.txt allows the pages'),
-          h('input', { name: 'robots_notes', maxlength: 1000, value: s.robots_notes || '', placeholder: 'robots.txt review notes', 'aria-label': 'robots.txt notes' }),
+          h('input', { name: 'robots_notes', maxlength: 1000, minlength: 10, required: true, value: s.robots_notes || '', placeholder: 'robots.txt review notes (min. 10 characters)', 'aria-label': 'robots.txt notes' }),
           h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'terms', checked: s.terms_allow === true }), ' terms of use allow automated reading'),
-          h('input', { name: 'terms_notes', maxlength: 1000, value: s.terms_notes || '', placeholder: 'terms of use review notes', 'aria-label': 'Terms notes' }),
+          h('input', { name: 'terms_notes', maxlength: 1000, minlength: 10, required: true, value: s.terms_notes || '', placeholder: 'terms of use review notes (min. 10 characters)', 'aria-label': 'Terms notes' }),
           h('button', { class: 'btn small ghost', type: 'submit' }, 'Record policy review'));
         review.addEventListener('submit', action(review.querySelector('button'), smsg, async () => {
           const f = review.elements;
           await rpc('orie_review_source_policy', { p_source_id: s.id, p_robots_allows: f.robots.checked, p_robots_notes: f.robots_notes.value, p_terms_allow: f.terms.checked, p_terms_notes: f.terms_notes.value });
           return 'Review recorded.';
         }, reload));
-        const toggle = h('button', { type: 'button', class: 'btn small ' + (s.enabled ? 'danger-outline' : '') }, s.enabled ? 'Disable' : 'Enable');
-        toggle.addEventListener('click', action(toggle, smsg, async () => { await q(client.from('orie_conference_sources').update({ enabled: !s.enabled }).eq('id', s.id)); return s.enabled ? 'Disabled.' : 'Enabled.'; }, reload));
-        const scan = h('button', { type: 'button', class: 'btn small', disabled: !s.enabled || s.access_method === 'manual' }, 'Scan now');
+        const ready = sourceReady(s);
+        const toggle = h('button', { type: 'button', disabled: !s.enabled && !ready,
+          title: !s.enabled && !ready ? 'Complete official-source attestation and both policy reviews first.' : '',
+          class: 'btn small ' + (s.enabled ? 'danger-outline' : '') }, s.enabled ? 'Disable' : 'Enable');
+        toggle.addEventListener('click', action(toggle, smsg, async () => {
+          if (!s.enabled && !sourceReady(s)) throw new Error('Complete official-source attestation and both policy reviews before enabling.');
+          if (!s.enabled && !confirmFn('Enable this reviewed official source for controlled scanning?')) return false;
+          await q(client.from('orie_conference_sources').update({ enabled: !s.enabled }).eq('id', s.id));
+          return s.enabled ? 'Source disabled.' : 'Source enabled for controlled scanning.';
+        }, reload));
+        const scan = h('button', { type: 'button', class: 'btn small', disabled: !s.enabled || !ready || s.access_method === 'manual' }, 'Scan now');
         scan.addEventListener('click', action(scan, smsg, async () => {
           const r = await fn('orie-conference-scan', { action: 'scan', source_id: s.id });
           return `Scan ${r.status}: ${r.urls_fetched} page(s), ${r.items_found} item(s)${r.unchanged_since_last_scan ? ', unchanged since the last scan' : ''}${(r.errors || []).length ? ', ' + r.errors.length + ' problem(s): ' + r.errors.map(e => e.code).join(', ') : ''}. Nothing was published.`;
         }, reload));
+        const readiness = [];
+        if (!s.is_official || !s.official_verified_at || !s.official_verified_by) readiness.push('official-source attestation');
+        if (s.robots_allows !== true || !s.policy_reviewed_at || !s.policy_reviewed_by) readiness.push('robots.txt review');
+        if (s.terms_allow !== true || !s.policy_reviewed_at || !s.policy_reviewed_by) readiness.push('terms-of-use review');
         return h('article', { class: 'orie-card' }, h('h4', null, `${s.name} (${s.short_code})`),
           h('p', null, s.enabled ? badge('Enabled', 'ok') : badge('Disabled', 'none'), ' ', s.is_official ? badge('Official source attested', 'ok') : badge('Not attested', 'warn'), ' ',
             s.robots_allows === null || s.terms_allow === null ? badge('Policy not reviewed', 'warn') : s.robots_allows && s.terms_allow ? badge('robots / terms allow', 'ok') : badge('robots / terms do not allow', 'bad'),
             s.consecutive_failures ? [' ', badge(s.consecutive_failures + ' failed scans in a row', 'bad')] : null),
-          h('p', { class: 'muted' }, `${s.organisation} · ${s.scope} · ${s.access_method} · hosts: ${(s.allowed_hosts || []).join(', ')} · last scan ${fmt(s.last_scan_at)}`),
+          h('p', { class: 'muted' }, `${s.organisation} · ${s.scope} · ${s.access_method} · hosts: ${(s.allowed_hosts || []).join(', ')} · interval ${s.scan_interval || '7 days'} · last scan ${fmt(s.last_scan_at)}`),
+          readiness.length ? h('p', { class: 'hint' }, 'Still required: ' + [...new Set(readiness)].join('; ') + '.') : h('p', { class: 'hint' }, 'Source onboarding complete; eligible for controlled scanning.'),
           h('p', null, link(s.base_url)),
           h('details', null, h('summary', null, 'Attest and review'), attest, review),
           h('div', { class: 'row-actions' }, toggle, scan), smsg);
