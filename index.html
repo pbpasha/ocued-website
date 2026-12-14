@@ -810,6 +810,8 @@ input,select,textarea{
 <div class="selection-case-head"><div><h3 id="selectionRequestTitle" class="subhead">Select a request</h3><p id="selectionRequestMeta" class="muted"></p></div><span class="tag">Internal assessment</span></div>
 <form id="selectionForm" class="stack">
 <div class="field"><label>Refined research question</label><textarea name="research_question" maxlength="5000" placeholder="Write a focused, answerable research question"></textarea></div>
+<div class="field"><label>Proposed thesis title(s) (one per line)</label><textarea name="proposed_titles" maxlength="5000" placeholder="Primary title and alternative title(s)"></textarea></div>
+<div class="form-grid"><div class="field"><label>Literature gap</label><textarea name="literature_gap" maxlength="8000" placeholder="Summarise the evidence gap; cite records in ORIE before relying on claims."></textarea></div><div class="field"><label>Novelty assessment</label><textarea name="novelty_assessment" maxlength="5000" placeholder="Explain what is new and how it differs from existing work."></textarea></div></div>
 <h3 class="subhead">PICO framework</h3>
 <div class="form-grid">
 <div class="field"><label>Population / Problem</label><textarea name="pico_population" maxlength="3000"></textarea></div><div class="field"><label>Intervention / Exposure</label><textarea name="pico_intervention" maxlength="3000"></textarea></div>
@@ -824,6 +826,8 @@ input,select,textarea{
 <div class="field full"><label>Ethics and consent considerations</label><textarea name="feas_ethics" maxlength="2500"></textarea></div>
 </div>
 <div class="field"><label>Sample-size / statistical planning notes</label><textarea name="sample_size_notes" maxlength="5000" placeholder="Record required inputs and statistician review; do not invent assumptions."></textarea></div>
+<div class="form-grid"><div class="field"><label>Inclusion criteria</label><textarea name="inclusion_criteria" maxlength="5000"></textarea></div><div class="field"><label>Exclusion criteria</label><textarea name="exclusion_criteria" maxlength="5000"></textarea></div></div>
+<div class="field"><label>Statistical analysis plan</label><textarea name="statistical_analysis_plan" maxlength="8000" placeholder="Specify variables, outcomes, tests/models and assumptions for statistician review."></textarea></div>
 <div class="field"><label>Recommendation and next steps</label><textarea name="recommendation" maxlength="10000" placeholder="Document rationale, suggested refinements and what the student / supervisor should clarify."></textarea></div>
 <div class="field"><label>Assessment status</label><select name="decision"><option value="draft">Draft</option><option value="needs_revision">Needs revision</option><option value="recommended">Recommended for supervisor review</option><option value="deferred">Deferred</option></select></div>
 <div class="row-actions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" id="selectionPublish" type="button" disabled>Publish recommendation to student</button></div><p class="hint">Only the recommendation and next steps are shared. Internal feasibility notes and administrator comments remain private.</p>

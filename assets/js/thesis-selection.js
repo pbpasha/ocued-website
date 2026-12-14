@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const emptyPico = () => ({population:'',intervention:'',comparison:'',outcome:''});
+  const emptyTitles = () => [];
   const emptyFeasibility = () => ({clinical:'',sample_access:'',time:'',resources:'',ethics:''});
   let requests = [], cases = [], activeRequest = '';
   const status = (kind, message) => {
@@ -32,6 +33,12 @@
     $('selectionRequestMeta').textContent=r?'Request received '+(r.created_at?new Date(r.created_at).toLocaleDateString('en-IN'):''):'';
     const v=c||{};
     form.elements.research_question.value=v.research_question||'';
+    form.elements.proposed_titles.value=Array.isArray(v.proposed_titles)?v.proposed_titles.join('\\n'):'';
+    form.elements.literature_gap.value=v.literature_gap||'';
+    form.elements.novelty_assessment.value=v.novelty_assessment||'';
+    form.elements.inclusion_criteria.value=v.inclusion_criteria||'';
+    form.elements.exclusion_criteria.value=v.exclusion_criteria||'';
+    form.elements.statistical_analysis_plan.value=v.statistical_analysis_plan||'';
     const pico={...emptyPico(),...(v.pico||{})};
     Object.keys(pico).forEach(k=>{if(form.elements['pico_'+k])form.elements['pico_'+k].value=pico[k]||'';});
     const feas={...emptyFeasibility(),...(v.feasibility||{})};
@@ -75,7 +82,11 @@
     const labels={draft:'Assessment update',needs_revision:'Revision requested',recommended:'Recommended for supervisor review',deferred:'Deferred'};
     const decision=labels[saved.decision]||'Assessment update';
     const parts=[
+      'Proposed title(s): '+((saved.proposed_titles||[]).join('; ')||'To be finalised'),
       'Research question: '+(saved.research_question||'Not specified'),
+      'Literature gap and novelty: '+[saved.literature_gap,saved.novelty_assessment].filter(Boolean).join(' / '),
+      'Proposed eligibility criteria: '+['Inclusion: '+(saved.inclusion_criteria||'To be defined'),'Exclusion: '+(saved.exclusion_criteria||'To be defined')].join('; '),
+      'Statistical analysis planning: '+(saved.statistical_analysis_plan||'To be finalised with a statistician'),
       'Suggested study design: '+(saved.suggested_design||'To be discussed'),
       'Recommendation and next steps: '+(saved.recommendation||'Please contact OcuEd for the next steps.'),
       'This is an academic recommendation for discussion with your guide/supervisor. Final approval, feasibility, sample-size planning and ethics clearance remain subject to the appropriate institutional review.'
@@ -86,7 +97,7 @@
       const {error}=await client.from('thesis_updates').insert({
         request_id:activeRequest,stage:'intake',progress:0,
         title:'Thesis topic selection: '+decision,
-        body:parts.join('\\n\\n'),visible_to_student:true
+        body:parts.join('\n\n'),visible_to_student:true
       });
       if(error)throw error;
       status('success','Recommendation published to the student. It is now visible under Thesis Update.');
@@ -104,6 +115,12 @@
     const payload={
       request_id:activeRequest,
       research_question:f.elements.research_question.value.trim(),
+      proposed_titles:f.elements.proposed_titles.value.split('\\n').map(x=>x.trim()).filter(Boolean),
+      literature_gap:f.elements.literature_gap.value.trim(),
+      novelty_assessment:f.elements.novelty_assessment.value.trim(),
+      inclusion_criteria:f.elements.inclusion_criteria.value.trim(),
+      exclusion_criteria:f.elements.exclusion_criteria.value.trim(),
+      statistical_analysis_plan:f.elements.statistical_analysis_plan.value.trim(),
       pico,
       objectives:f.elements.objectives.value.split('\n').map(x=>x.trim()).filter(Boolean),
       suggested_design:f.elements.suggested_design.value.trim(),
