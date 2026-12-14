@@ -60,6 +60,11 @@ select tests.check(
                       and pico ->> 'P' = 'adults'
                       and statistics_plan like '%Bland%'
                       and gaps like '%Local evidence%'$q$) = 1,
+  and tests.count($q$select 1 from public.ocued_audit_log
+                    where table_name = 'orie_research_projects'
+                      and action = 'thesis_selection_import'
+                      and new_row ->> 'source_selection_case_id' = tests.id('e1')::text
+                      and new_row ->> 'source_request_id' = tests.id('c1')::text$q$) = 1,
   'The import maps the approved selection into ORIE and stores the assessment snapshot.'
 );
 
