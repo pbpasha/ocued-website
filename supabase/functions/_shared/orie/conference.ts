@@ -39,7 +39,16 @@ export function extractJsonLd(html: string, pageUrl: string): ExtractedItem[] {
     let data: unknown;
     try { data = JSON.parse(m[1].trim()); } catch { continue; }      // malformed block: skipped
     const nodes: any[] = [];
-    const walk = (x: any) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } nodes.push(x); if (Array.isArray(x['@graph'])) x['@graph'].forEach(walk); };
+    const seen = new Set<object>();
+    const walk = (x: any, depth = 0) => {
+      if (!x || typeof x !== 'object' || depth > 20 || seen.has(x) || nodes.length >= 1000) return;
+      seen.add(x);
+      if (Array.isArray(x)) { x.forEach(v => walk(v, depth + 1)); return; }
+      nodes.push(x);
+      // JSON-LD commonly nests events in @graph, @included, itemListElement and subEvent.
+      // Walking all object-valued properties also handles these containers without guessing field values.
+      Object.values(x).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
+    };
     walk(data);
     nodes.forEach((node, k) => {
       const types = ([] as unknown[]).concat(node['@type'] ?? []).map(String);
