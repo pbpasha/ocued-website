@@ -445,8 +445,8 @@
         assumptions:['Independent groups.','Ordinal or continuous outcome.','Similar distribution shapes are needed to interpret this as a median comparison.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='wilcoxon_signed_rank'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
-      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null&&x!==y)diff.push(x-y);}
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];let zeroPairs=0,missingPairs=0;
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x===null||y===null)missingPairs++;else if(x===y)zeroPairs++;else diff.push(x-y);}
       if(diff.length<2)throw new Error('At least two non-zero complete paired differences are required.');
       const ranked=rankValues(diff.map(Math.abs));let wPositive=0,wNegative=0;
       ranked.ranks.forEach((rank,i)=>{if(diff[i]>0)wPositive+=rank;else wNegative+=rank;});
@@ -454,7 +454,7 @@
       const variance=n*(n+1)*(2*n+1)/24-tieSum/48;
       if(variance<=0)throw new Error('Wilcoxon variance is zero; no rank information is available.');
       const delta=wPositive-mu,z=(delta-Math.sign(delta)*0.5)/Math.sqrt(variance);
-      return {results:{n_nonzero_pairs:n,n_zero_differences:a.length-diff.length,w_positive:wPositive,w_negative:wNegative,w:Math.min(wPositive,wNegative),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
+      return {results:{n_nonzero_pairs:n,n_zero_differences:zeroPairs,n_missing_pairs:missingPairs,w_positive:wPositive,w_negative:wNegative,w:Math.min(wPositive,wNegative),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
         warnings:[n<20?'Small sample: p-value uses a normal approximation, not an exact distribution.':'P-value uses a tie-corrected normal approximation.'],
         assumptions:['Paired observations are correctly matched by row.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b]};
     }
