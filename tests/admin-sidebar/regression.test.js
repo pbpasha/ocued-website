@@ -159,7 +159,7 @@ async function load(role, hash = '') {
     check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
     check('Images and Illustrations opens an admin-only asset register', !!p.d.querySelector('#adminNav a[data-page="admin-visual-assets"]') && !!p.d.getElementById('admin-visual-assets') && !!p.d.getElementById('visualAssetForm') && !!p.d.getElementById('visualAssetList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 5 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 9 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
@@ -173,7 +173,7 @@ async function load(role, hash = '') {
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-selection', 'admin-verified-publications', 'admin-visual-assets', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
-      JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
+      JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio', 'Images and Illustrations']), mods.join(' | '));
     check('no production module is "Coming soon" any more (Publication Studio is live)', ![...p.d.querySelectorAll('#admin-production .module-card')].some(c => /coming soon/i.test(c.textContent)));
     check('Knowledge Base and Publication Studio are separate pages, not Thesis Production tabs', !p.d.querySelector('[data-prod-tab="refs"]') && !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page'));
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
