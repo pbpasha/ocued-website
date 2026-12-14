@@ -139,20 +139,22 @@ create trigger production_dataset_audit after update on public.production_datase
   for each row execute function public.prod_dataset_audit();
 
 create or replace function public.prod_dataset_variable_prepare()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
   new.created_by := auth.uid(); new.updated_by := auth.uid();
+  update public.production_datasets set status='uploaded',archived_at=null where id=new.dataset_id and status='validated';
   return new;
-end $$;
+end $;
 revoke all on function public.prod_dataset_variable_prepare() from public,anon,authenticated;
 drop trigger if exists production_dataset_variable_prepare on public.production_dataset_variables;
 create trigger production_dataset_variable_prepare before insert on public.production_dataset_variables
   for each row execute function public.prod_dataset_variable_prepare();
 
 create or replace function public.prod_dataset_variable_guard()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
   if (new.dataset_id,new.variable_name,new.created_by,new.created_at)
      is distinct from (old.dataset_id,old.variable_name,old.created_by,old.created_at) then
     raise exception 'Dataset and source variable names are immutable' using errcode='42501';
