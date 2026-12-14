@@ -12,10 +12,22 @@ with checks(ord, status, item, detail) as (
     'ORIE already present', case when to_regclass('public.orie_providers') is null then 'no: the deploy installs ORIE'
                                  else 'yes: the deploy is a safe re-run (idempotent)' end
   union all select 3,
-    case when exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                       where n.nspname = 'public' and c.relname like 'orie\_%' and c.relkind in ('v', 'm', 'S'))
-         then 'STOP' else 'OK' end,
-    'no foreign views or sequences use the orie_ prefix', 'the orie_ prefix is reserved for ORIE'
+    case when exists (
+         select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'public' and c.relname like 'orie\_%' and c.relkind in ('v', 'm')
+         union all
+         select 1 from pg_class s join pg_namespace sn on sn.oid = s.relnamespace
+          where sn.nspname = 'public' and s.relname like 'orie\_%' and s.relkind = 'S'
+            and not exists (
+              select 1 from pg_depend d
+              join pg_class owner_table on owner_table.oid = d.refobjid
+              join pg_namespace owner_schema on owner_schema.oid = owner_table.relnamespace
+              where d.classid = 'pg_class'::regclass and d.objid = s.oid
+                and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i')
+                and owner_schema.nspname = 'public' and owner_table.relname like 'orie\_%'
+            )
+       ) then 'STOP' else 'OK' end,
+    'no foreign views or sequences use the orie_ prefix', 'ORIE-owned sequences are allowed; foreign or orphaned objects are not'
   union all select 4,
     case when exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
                        where c.relname in ('production_publications', 'conferences') and t.tgname like 'orie\_%'
