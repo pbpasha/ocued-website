@@ -2908,4 +2908,5 @@ comment on column public.thesis_selection_cases.exclusion_criteria is 'Proposed 
 comment on column public.thesis_selection_cases.statistical_analysis_plan is 'Proposed statistical analysis plan, subject to statistician review.';
 
 commit;
-\ncommit;
+
+commit;
