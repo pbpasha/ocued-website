@@ -289,9 +289,20 @@ returns boolean language plpgsql stable security definer set search_path = '' as
 declare v_ok boolean;
 begin
   if to_regclass('storage.buckets') is null then return true; end if;
+  if to_regclass('storage.objects') is null or not exists (
+    select 1 from pg_class where oid=to_regclass('storage.objects') and relrowsecurity
+  ) then return false; end if;
   execute $q$select exists(select 1 from storage.buckets where id='ocued-thesis-figures'
     and public=false and file_size_limit=20971520
     and allowed_mime_types @> array['image/png','image/jpeg','image/webp'])$q$ into v_ok;
+  if not coalesce(v_ok,false) then return false; end if;
+  select count(*)=2 into v_ok from pg_policies
+   where schemaname='storage' and tablename='objects'
+     and policyname in ('ocued admins read thesis figures','ocued admins upload thesis figures')
+     and roles = array['authenticated']::name[]
+     and cmd in ('SELECT','INSERT')
+     and coalesce(qual,with_check) ~ 'is_ocued_admin'
+     and coalesce(with_check,qual) ~ 'is_ocued_admin';
   return coalesce(v_ok,false);
 end $$;
 revoke all on function public.prod_illustration_storage_ready() from public,anon,authenticated;
