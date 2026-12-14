@@ -1,0 +1,1 @@
+Validation snapshot for regenerated ORIE deploy bundle and 22-check verification script.
