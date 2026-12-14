@@ -30,6 +30,8 @@ jobs:
         run: node --check assets/js/thesis-illustrations.js
       - name: Check Thesis Tables and Statistics JavaScript syntax
         run: node --check assets/js/thesis-statistics.js
+      - name: Test statistics calculations and result rendering
+        run: node tests/production/thesis_statistics_ui.test.mjs
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
       - uses: denoland/setup-deno@v2
