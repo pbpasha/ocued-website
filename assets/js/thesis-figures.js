@@ -6,7 +6,7 @@
   const BUCKET = 'orie-thesis-figures';
   const TYPES = {clinical_photo:'Clinical photograph',fundus:'Fundus image',oct:'OCT image',slit_lamp:'Slit-lamp image',visual_field:'Visual field',chart:'Chart / graph',diagram:'Diagram',illustration:'Illustration',other:'Other'};
   const ORIGINS = {original:'Original work / project data',adapted:'Adapted from another source',reproduced:'Reproduced with permission',ai_generated:'AI-generated'};
-  let projects = [], figures = [], projectId = '', busy = false, token = 0, signed = new Map();
+  let projects = [], stages = [], figures = [], projectId = '', busy = false, token = 0, signed = new Map();
   const status = (kind,msg) => { const el=$('figureNotice'); if(el){el.className='status-msg'+(kind?' is-'+kind:'');el.textContent=msg||'';} };
   const formStatus = (kind,msg) => { const el=$('figureFormStatus'); if(el){el.className='status-msg'+(kind?' is-'+kind:'');el.textContent=msg||'';} };
   const fmt = v => { if(!v)return '—'; const d=new Date(v); return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-IN',{dateStyle:'medium'}); };
@@ -28,7 +28,7 @@
     status('info','Loading thesis projects…');
     const {data,error}=await client.from('production_projects').select('id,title,created_at').order('created_at',{ascending:false});
     if(error) throw error;
-    projects=data||[]; renderProjects();
+    projects=data||[];\n    const stageResult=await client.from('production_stages').select('id,project_id,stage_key,position').order('position',{ascending:true});\n    if(stageResult.error) throw stageResult.error; stages=stageResult.data||[]; renderProjects();\n    $('figureStage').innerHTML='<option value="">Not linked to a chapter stage</option>'+stages.filter(s=>s.project_id===projectId).map(s=>'<option value="'+esc(s.id)+'">'+esc((s.position+'. '+s.stage_key.replaceAll('_',' ')))+'</option>').join('');
     if(!projects.length){$('figureList').innerHTML='<div class="empty">Start a thesis project in Thesis Production first. Figures are stored inside that project.</div>';status(null);return;}
     if(projectId && projects.some(p=>p.id===projectId)) await loadFigures(); else {projectId=projects[0].id;renderProjects();await loadFigures();}
     status(null);
@@ -56,12 +56,12 @@
   }
   function resetForm(){ $('figureForm').reset(); $('figureId').value=''; $('figureConsent').checked=false; $('figureDeidentified').checked=false; $('figureAiDisclosure').value=''; $('figureSourceUrl').value=''; $('figureSourceCitation').value=''; $('figureLicense').value=''; $('figureFile').value=''; $('figureStage').value=''; $('figureStage').innerHTML='<option value="">Not linked to a chapter stage</option>'+[...document.querySelectorAll('#figureStage option[data-stage]')].map(o=>o.outerHTML).join(''); }
   function updateConditional(){
-    const clinical=$('figureType').value==='clinical_photo';
+    const clinical=['clinical_photo','fundus','oct','slit_lamp','visual_field'].includes($('figureType').value);
     $('figureClinicalChecks').hidden=!clinical;
     const origin=$('figureOrigin').value;
     $('figureRightsField').hidden=origin==='original';
     $('figureAiField').hidden=origin!=='ai_generated';
-    $('figureSourceField').hidden=origin==='original';
+    $('figureSourceField').hidden=origin==='original';\n    $('figureCitationField').hidden=origin==='original';
   }
   async function saveFigure(){
     if(busy)return; busy=true; const btn=$('figureSave');btn.disabled=true;
@@ -71,9 +71,9 @@
       if(!file)throw new Error('Choose an image file.');
       if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use a JPG, PNG or WebP image.');
       if(file.size>15*1024*1024)throw new Error('Image must be 15 MB or smaller.');
-      if($('figureType').value==='clinical_photo' && (!$('figureConsent').checked || !$('figureDeidentified').checked))throw new Error('Clinical photos require both consent and de-identification confirmation.');
+      if(['clinical_photo','fundus','oct','slit_lamp','visual_field'].includes($('figureType').value) && (!$('figureConsent').checked || !$('figureDeidentified').checked))throw new Error('Clinical photos require both consent and de-identification confirmation.');
       const origin=$('figureOrigin').value;
-      if(origin!=='original' && !$('figureLicense').value.trim())throw new Error('Enter the licence or written permission details.');
+      if(origin!=='original' && !$('figureLicense').value.trim())throw new Error('Enter the licence or written permission details.');\n      if(['adapted','reproduced'].includes(origin) && !$('figureSourceCitation').value.trim())throw new Error('Enter the original source citation.');
       if(origin==='ai_generated' && !$('figureAiDisclosure').value.trim())throw new Error('Disclose the AI tool and its role.');
       const id=crypto.randomUUID(), ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp', path=projectId+'/'+id+'.'+ext;
       formStatus('info','Uploading privately…');
@@ -117,5 +117,5 @@
     updateConditional();loadProjects().catch(e=>status('error',e.message||'Unable to load figures.'));
   }
   window.initThesisFigures=init;
-  window.resetThesisFigures=()=>{token++;projects=[];figures=[];projectId='';signed.clear();if($('figureList'))$('figureList').innerHTML='';if($('figureForm'))$('figureForm').reset();status(null);formStatus(null);};
+  window.resetThesisFigures=()=>{token++;projects=[];stages=[];figures=[];projectId='';signed.clear();if($('figureList'))$('figureList').innerHTML='';if($('figureForm'))$('figureForm').reset();status(null);formStatus(null);};
 })();
