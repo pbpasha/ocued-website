@@ -166,8 +166,8 @@ async function load(role, hash = '') {
     check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval,Knowledge Base,Publication Studio');
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
-    check('Thesis Production has the eight approved modules',
-      JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
+    check('Thesis Production shows all nine admin-only work areas',
+      JSON.stringify(mods) === JSON.stringify(['Project Management', 'Literature Intelligence', 'Research Protocol', 'Research Toolbox', 'Data Management', 'Statistical Analysis', 'Figures & Tables', 'Thesis Writing Studio', 'Final Delivery']), mods.join(' | '));
     check('no production module is "Coming soon" any more (Publication Studio is live)', ![...p.d.querySelectorAll('#admin-production .module-card')].some(c => /coming soon/i.test(c.textContent)));
     check('Knowledge Base and Publication Studio are separate pages, not Thesis Production tabs', !p.d.querySelector('[data-prod-tab="refs"]') && !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page'));
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
