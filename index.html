@@ -3143,21 +3143,43 @@ const prodHandlers = {
             .select('doi,pmid,title,first_author,journal,year').eq('id', pubId).maybeSingle();
           if (error || !p) throw error || new Error('Publication record not found.');
           const citation = [p.first_author,p.title,p.journal,p.year].filter(Boolean).join('. ');
-          if (!citation || (!p.doi && !p.pmid)) throw new Error('This record lacks enough bibliographic information to save safely.');
-          const url = p.doi ? 'https://doi.org/'+encodeURIComponent(p.doi) : 'https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(p.pmid)+'/';
-          const { data: existing, error: checkError } = await client.from('production_references')
-            .select('id').eq('project_id', prodState.projectId).or('doi.eq.'+(p.doi || 'NO_DOI')+',pmid.eq.'+(p.pmid || 'NO_PMID')).limit(1);
-          if (checkError) throw checkError;
-          if (existing?.length) { button.textContent = 'Already in thesis library'; return; }
-          const { error: insertError } = await client.from('production_references').insert({
+          if (citation.length < 5) throw new Error('This record lacks enough bibliographic information to save safely.');
+          const url = p.doi ? 'https://doi.org/'+encodeURI(p.doi) : p.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(p.pmid)+'/' : null;
+          let duplicate = null;
+          if (p.doi) {
+            const check = await client.from('production_references').select('id').eq('project_id', prodState.projectId).eq('doi', p.doi).limit(1);
+            if (check.error) throw check.error;
+            duplicate = check.data?.[0] || null;
+          }
+          if (!duplicate && p.pmid) {
+            const check = await client.from('production_references').select('id').eq('project_id', prodState.projectId).eq('pmid', p.pmid).limit(1);
+            if (check.error) throw check.error;
+            duplicate = check.data?.[0] || null;
+          }
+          if (duplicate) { button.textContent = 'Already in thesis library'; return; }
+          const { data: inserted, error: insertError } = await client.from('production_references').insert({
             project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
             verification_status: 'unverified', created_by: currentUser.id
-          });
+          }).select('id').single();
           if (insertError) throw insertError;
+          let queueMessage = 'Saved to the thesis library as UNVERIFIED.';
+          try {
+            const parsed = {};
+            for (const k of ['title','doi','pmid','journal','year']) if (p[k] != null) parsed[k] = String(p[k]);
+            if (p.first_author) parsed.first_author = p.first_author;
+            const referenceId = await client.rpc('orie_submit_reference', { p_citation: citation, p_origin: 'search', p_parsed: parsed });
+            if (referenceId.error) throw referenceId.error;
+            const { error: linkError } = await client.from('orie_project_references').insert({
+              project_reference_id: inserted.id, reference_id: referenceId.data, linked_by: currentUser.id
+            });
+            if (linkError) throw linkError;
+            queueMessage += ' Also added to the ORIE-RVP-001 verification queue.';
+          } catch (queueError) {
+            queueMessage += ' ORIE queue linking did not complete: ' + friendlyError(queueError) + ' Add it to the verification queue manually.';
+          }
           button.textContent = 'Saved — unverified'; button.disabled = true;
-          prodNotice('success', 'Reference saved to this thesis as UNVERIFIED. Complete ORIE-RVP-001 checks before using it.');
-          const count = prodState.refs.length + 1;
-          prodState.refs.push({ citation, doi:p.doi, pmid:p.pmid, url, verification_status:'unverified' });
+          prodNotice('success', queueMessage + ' Do not cite it as verified.');
+          prodState.refs.push({ id:inserted.id, citation, doi:p.doi, pmid:p.pmid, url, verification_status:'unverified' });
           const meta = byId('prodTitleShow')?.parentElement?.querySelector('.muted');
           if (meta) meta.textContent = meta.textContent.replace(/\d+ verified reference\(s\)/, prodState.refs.filter(x=>x.verification_status==='verified').length+' verified reference(s)');
         } catch (err) {
