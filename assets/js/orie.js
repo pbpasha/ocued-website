@@ -1039,19 +1039,41 @@
     async function confRecords() {
       const msg = status();
       const recs = await q(client.from('orie_conferences').select('*').order('start_date', { ascending: true, nullsFirst: false }).limit(500));
-      const filterSel = select('status', [['open', 'Needs review'], ['', 'All']].concat(CONF_STATUS.map(s => [s, words(s)])), state.confFilter || 'open');
-      filterSel.addEventListener('change', () => { state.confFilter = filterSel.value; reload(); });
-      const f = state.confFilter || 'open';
-      const shown = recs.filter(r => f === '' || (f === 'open' ? ['discovered', 'verification', 'pending_approval'].includes(r.status) : r.status === f));
-      const rows = shown.map(r => {
-        const b = h('button', { type: 'button', class: 'btn small' + (state.confId === r.id ? '' : ' ghost') }, 'Open');
-        b.addEventListener('click', () => { state.confId = r.id; reload(); });
-        return h('tr', null, h('td', null, r.name), h('td', null, `${fmtDay(r.start_date)} – ${fmtDay(r.end_date)}`), h('td', null, [r.city, r.country].filter(Boolean).join(', ') || '—'),
-          h('td', null, badge(words(r.status)), r.possible_calendar_duplicate || r.duplicate_of ? [' ', badge('possible duplicate', 'warn')] : null, r.sync_required ? [' ', badge('calendar out of date', 'warn')] : null),
-          h('td', null, words(r.origin)), h('td', null, b));
+      const groups = [
+        ['open', 'Needs review', r => ['discovered', 'verification', 'pending_approval'].includes(r.status)],
+        ['approved', 'Approved', r => ['approved', 'published'].includes(r.status)],
+        ['rejected', 'Rejected', r => r.status === 'rejected'],
+        ['', 'All records', () => true]
+      ];
+      const active = state.confFilter || 'open';
+      const selected = groups.find(g => g[0] === active) || groups[0];
+      const filters = h('nav', { class: 'orie-conf-filters', 'aria-label': 'Filter conferences' },
+        groups.map(([key, label, test]) => {
+          const count = recs.filter(test).length;
+          const b = h('button', { type: 'button', class: 'btn small' + (active === key ? '' : ' ghost'), 'aria-pressed': active === key ? 'true' : 'false' }, `${label} (${count})`);
+          b.addEventListener('click', () => { state.confFilter = key; state.confId = null; reload(); });
+          return b;
+        }));
+      const shown = recs.filter(selected[2]);
+      const cards = shown.map(r => {
+        const opened = state.confId === r.id;
+        const b = h('button', { type: 'button', class: 'btn small' + (opened ? ' ghost' : '') }, opened ? 'Viewing details' : 'Review details');
+        b.addEventListener('click', () => { state.confId = opened ? null : r.id; reload(); });
+        const hasEvidence = r.origin === 'discovered' || r.field_provenance && Object.keys(r.field_provenance).length > 0;
+        return h('article', { class: 'orie-conf-card' },
+          h('div', { class: 'orie-conf-card-head' }, h('h4', null, r.name || 'Unnamed conference'),
+            badge(words(r.status), r.status === 'approved' || r.status === 'published' ? 'ok' : r.status === 'rejected' ? 'bad' : 'warn')),
+          h('p', { class: 'orie-conf-meta' }, h('strong', null, `${fmtDay(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + fmtDay(r.end_date) : ''}`),
+            ' · ', [r.city, r.country].filter(Boolean).join(', ') || 'Place not available'),
+          h('p', { class: 'orie-conf-meta' }, hasEvidence ? 'Source evidence available' : 'Manually added record',
+            r.possible_calendar_duplicate || r.duplicate_of ? ' · Possible duplicate' : ''),
+          h('div', { class: 'row-actions' }, b));
       });
       const cur = recs.find(r => r.id === state.confId);
-      return h('div', null, panel('Conference records', field('Show', filterSel), table(['Name', 'Dates', 'Place', 'Status', 'Origin', ''], rows), msg),
+      return h('div', null,
+        panel('Conference review', h('p', { class: 'muted' }, 'Check the details and source before making a decision. Nothing is published automatically.'),
+          filters,
+          cards.length ? h('div', { class: 'orie-conf-grid' }, cards) : h('div', { class: 'empty' }, 'No conferences in this section yet.'), msg),
         cur ? await confDetail(cur, recs) : null);
     }
 
@@ -1067,9 +1089,8 @@
         const ev = latestEvidence(k);
         const v = r[k];
         return h('tr', null, h('th', { scope: 'row' }, label),
-          h('td', null, v == null || v === '' ? h('span', { class: 'muted' }, 'Unknown') : /url|website/.test(k) ? link(v) : /date|deadline/.test(k) ? fmtDay(v) : String(v)),
-          h('td', null, prov[k] ? `${prov[k].by}${prov[k].discovery_id ? ' (scan)' : ''}` : '—'),
-          h('td', { class: 'orie-evidence' }, ev ? [h('q', null, String(ev.e.snippet || '').slice(0, 300)), ' ', link(ev.d.source_url, 'source')] : '—'));
+          h('td', null, v == null || v === '' ? h('span', { class: 'muted' }, 'Not available yet') : /url|website/.test(k) ? link(v) : /date|deadline/.test(k) ? fmtDay(v) : String(v)),
+          h('td', { class: 'orie-evidence' }, ev ? [h('q', null, String(ev.e.snippet || '').slice(0, 300)), ' ', link(ev.d.source_url, 'View source')] : 'No source evidence'));
       });
       const ver = h('form', { class: 'orie-inline', novalidate: true },
         h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'official', checked: r.official_source_verified }), ' Checked on the official source'),
@@ -1112,8 +1133,8 @@
       return panel(r.name,
         h('p', null, badge(words(r.status)), ' ', r.official_source_verified ? badge('official source checked', 'ok') : badge('official source not checked', 'warn'), ' ',
           r.dates_verified ? badge('dates checked', 'ok') : badge('dates not checked', 'warn'), r.conference_id ? [' ', badge('linked to the calendar', 'ok')] : null),
-        table(['Field', 'Current value', 'Set by', 'Evidence at the source'], factRows),
-        h('h5', null, 'Verification'), ver,
+        table(['What', 'Conference details', 'Where this came from'], factRows),
+        h('h5', null, 'Confirm the details'), h('p', { class: 'muted' }, 'Open the official source, check the dates, then record your verification.'), ver,
         dup,
         h('h5', null, 'Workflow'), h('div', { class: 'row-actions' }, note, moves, publish), msg,
         h('details', null, h('summary', null, `History (${changes.length}) — append-only`), table(['When', 'Change', 'Field', 'Old', 'New', 'By', 'Review', 'Note'], changes.map(c => h('tr', null,
