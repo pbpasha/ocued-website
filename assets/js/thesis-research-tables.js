@@ -93,7 +93,7 @@
     const editBtn=e.target.closest('[data-ts-table-edit]');if(editBtn){edit(editBtn.dataset.tsTableEdit);return;}
     const reviewBtn=e.target.closest('[data-ts-table-review]');if(reviewBtn)review(reviewBtn.dataset.tsTableId,reviewBtn.dataset.tsTableReview);
     if(e.target.closest('#tsTableClear'))clear();
-    if(e.target.closest('#tsTableRefresh'))load();
+    if(e.target.closest('#tsTableRefresh')||e.target.closest('#statsRefresh'))load();
   });
   window.initThesisResearchTables=load;
   window.resetThesisResearchTables=()=>{tables=[];busy=false;clear();if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('tsTableStatus'))status(null,'');};
