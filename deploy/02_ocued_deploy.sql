@@ -268,6 +268,7 @@ grant select, insert, update, delete on public.thesis_updates, public.thesis_mes
 grant select on public.conferences, public.quiz_questions, public.digest_posts to anon;
 
 
+
 -- ======================================================================
 -- 20261213_002_security_hardening.sql
 -- ======================================================================
@@ -675,6 +676,7 @@ grant execute on function public.ocued_is_api_call() to authenticated;
 grant execute on function public.ocued_today() to anon, authenticated;
 
 
+
 -- ======================================================================
 -- 20261213_003_thesis_production.sql
 -- ======================================================================
@@ -1051,6 +1053,7 @@ revoke all on function public.prod_stage_keys() from public, anon;
 grant execute on function public.prod_stage_keys() to authenticated;
 
 
+
 -- ======================================================================
 -- 20261214_004_live_core_privileges.sql
 -- ======================================================================
@@ -1199,6 +1202,7 @@ begin
     raise warning 'OcuEd 004: profiles or thesis_requests has FORCE ROW LEVEL SECURITY; respond_to_quotation and prod_create_project may fail. See docs/MIGRATIONS.md.';
   end if;
 end $$;
+
 
 
 -- ======================================================================
@@ -1526,6 +1530,7 @@ grant execute on function public.prod_pub_set_status(uuid, text, text, boolean) 
 grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 
 
+
 -- ======================================================================
 -- 20261216_006_publication_approval_rules.sql
 -- ======================================================================
@@ -1744,6 +1749,7 @@ grant execute on function public.prod_pub_rules(uuid, text, text, jsonb, jsonb) 
 grant execute on function public.prod_pub_rules_message(jsonb) to authenticated;
 
 
+
 -- ======================================================================
 -- 20261221_011_thesis_selection_workspace.sql
 -- ======================================================================
@@ -1810,6 +1816,7 @@ drop trigger if exists thesis_selection_touch on public.thesis_selection_cases;
 create trigger thesis_selection_touch before insert or update
   on public.thesis_selection_cases for each row
   execute function public.ocued_selection_touch();
+
 
 
 -- ======================================================================
@@ -2145,6 +2152,7 @@ begin
       for insert to authenticated with check (bucket_id='ocued-thesis-figures' and public.is_ocued_admin())$q$;
   end if;
 end $$;
+
 
 
 -- ======================================================================
@@ -2504,6 +2512,7 @@ begin
 end $$;
 
 
+
 -- ======================================================================
 -- 20261221_014_thesis_research_tables.sql
 -- ======================================================================
@@ -2532,6 +2541,7 @@ create table if not exists public.production_research_tables (
     check (case when jsonb_typeof(rows_data)='array' then jsonb_array_length(rows_data) between 1 and 1000 and pg_column_size(rows_data)<=200000 else false end),
   footnotes text not null default '' check (char_length(footnotes)<=5000),
   source_note text not null default '' check (char_length(source_note)<=2000),
+  aggregate_attested boolean not null default false,
   status text not null default 'draft' check (status in ('draft','pending_review','approved','changes_requested','rejected')),
   reviewed_by uuid,
   reviewed_at timestamptz,
@@ -2568,8 +2578,8 @@ begin
      is distinct from (old.project_id,old.table_no,old.created_by,old.created_at) then
     raise exception 'Project, table number and creator are immutable' using errcode='42501';
   end if;
-  if (new.title,new.purpose,new.columns_data,new.rows_data,new.footnotes,new.source_note)
-     is distinct from (old.title,old.purpose,old.columns_data,old.rows_data,old.footnotes,old.source_note) then
+  if (new.title,new.purpose,new.columns_data,new.rows_data,new.footnotes,new.source_note,new.aggregate_attested)
+     is distinct from (old.title,old.purpose,old.columns_data,old.rows_data,old.footnotes,old.source_note,old.aggregate_attested) then
     new.status:='draft';new.reviewed_by:=null;new.reviewed_at:=null;new.review_notes:=null;
   end if;
   return new;
@@ -2610,6 +2620,7 @@ begin
     if jsonb_array_length(v.columns_data)<2 or jsonb_array_length(v.rows_data)<1 then
       raise exception 'Add at least two columns and one data row' using errcode='22023';
     end if;
+    if not v.aggregate_attested then raise exception 'Confirm that the table contains aggregate or derived results only' using errcode='22023'; end if;
     update public.production_research_tables set status='pending_review',reviewed_by=null,reviewed_at=null,review_notes=null where id=p_id;
   elsif p_status='approved' then
     if v.status<>'pending_review' or not coalesce(p_attest,false) or n is null or char_length(n)<10 then
@@ -2644,10 +2655,11 @@ create policy "ocued admins edit research tables" on public.production_research_
 
 revoke all on public.production_research_tables from public,anon,authenticated;
 grant select on public.production_research_tables to authenticated;
-grant insert (id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note)
+grant insert (id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
   on public.production_research_tables to authenticated;
-grant update (title,purpose,columns_data,rows_data,footnotes,source_note)
+grant update (title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
   on public.production_research_tables to authenticated;
+
 
 
 commit;
