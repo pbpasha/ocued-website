@@ -8,7 +8,7 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const missing=v=>['','na','n/a','null','none','.','nan'].includes(String(v??'').trim().toLowerCase());
   const safeNumber=v=>{if(missing(v))return null;const n=Number(String(v).trim());return Number.isFinite(n)?n:null;};
-  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false;
+  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false,researchTables=[],editingResearchTableId='';
   const status=(kind,msg)=>{const e=$('statsStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}};
   const runStatus={draft:'Draft',pending_review:'Pending review',approved:'Approved',changes_requested:'Changes requested',rejected:'Rejected'};
   const methods={
@@ -103,7 +103,7 @@
       const sel=$('statsProject'),prev=sel.value;
       sel.innerHTML='<option value="">Select a production project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title||'Untitled project')+'</option>').join('');
       sel.value=projects.some(p=>p.id===prev)?prev:(projects[0]?.id||'');
-      if(sel.value)await loadDatasets();else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
+      if(sel.value){await loadDatasets();await loadResearchTables();}else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';$('tsTablesList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
     }catch(e){console.error(e);status('error','Could not load statistics workspace: '+(e.message||'Check migration 013 and administrator access.'));}
   }
   async function loadDatasets(){
@@ -227,6 +227,91 @@
     if(hash!==selectedDataset.sha256)throw new Error('CSV SHA-256 does not match the validated dataset. Do not analyse this file.');
     if(parsed.rows.length!==selectedDataset.row_count||parsed.headers.length!==selectedDataset.column_count)throw new Error('CSV row/column counts differ from the validated source metadata.');
     parsedCache=parsed;return parsed;
+  }
+  function tableStatus(kind,msg){const e=$('tsTableStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}}
+  function clearResearchTableForm(){
+    const f=$('tsTableForm');if(!f)return;f.reset();f.elements.table_id.value='';
+    editingResearchTableId='';$('tsTableFormTitle').textContent='Create a thesis table';$('tsTableSave').textContent='Save table';$('tsTableClear').textContent='Clear form';
+  }
+  function parsePastedTable(text){
+    const lines=String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>line.trim()!=='');
+    if(lines.length<2)throw new Error('Paste a header row and at least one aggregate data row.');
+    const headers=lines[0].split('\t').map(x=>x.trim());
+    if(headers.length<2||headers.length>30)throw new Error('A thesis table needs between 2 and 30 columns.');
+    if(headers.some(x=>!x))throw new Error('Every table column needs a heading.');
+    if(new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw new Error('Duplicate table column headings are not allowed.');
+    const rows=lines.slice(1).map((line,i)=>{
+      const cells=line.split('\t').map(x=>x.trim());
+      if(cells.length!==headers.length)throw new Error('Table row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');
+      if(cells.some(x=>x.length>2000))throw new Error('A table cell exceeds the 2,000-character limit.');
+      return cells;
+    });
+    if(rows.length>1000)throw new Error('A thesis table cannot exceed 1,000 data rows.');
+    return {columns:headers.map((label,i)=>({key:'c'+(i+1),label})),rows};
+  }
+  function researchTablePreview(t){
+    const cols=Array.isArray(t.columns_data)?t.columns_data:[],rows=Array.isArray(t.rows_data)?t.rows_data:[];
+    return '<div class="ts-table-preview"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c.label||c.key||'')+'</th>').join('')+'</tr></thead><tbody>'+
+      rows.slice(0,12).map(r=>'<tr>'+cols.map((_,i)=>'<td>'+esc(r[i]??'')+'</td>').join('')+'</tr>').join('')+
+      '</tbody></table></div>'+(rows.length>12?'<p class="hint">Previewing 12 of '+rows.length+' rows.</p>':'');
+  }
+  async function loadResearchTables(){
+    const projectId=$('statsProject').value;if(!projectId){researchTables=[];$('tsTablesList').innerHTML='<div class="empty">Select a production project to view thesis tables.</div>';return;}
+    const {data,error}=await client.from('production_research_tables').select('*').eq('project_id',projectId).order('table_no',{ascending:true});
+    if(error)throw error;researchTables=data||[];renderResearchTables();
+  }
+  function renderResearchTables(){
+    const root=$('tsTablesList');if(!root)return;
+    if(!researchTables.length){root.innerHTML='<div class="empty">No thesis tables have been created for this project.</div>';return;}
+    root.innerHTML=researchTables.map(t=>{
+      let actions='';
+      if(['draft','changes_requested'].includes(t.status))actions='<button class="btn small" type="button" data-ts-table-review="pending_review" data-ts-table-id="'+esc(t.id)+'">Submit for review</button>';
+      else if(t.status==='pending_review')actions='<button class="btn small" type="button" data-ts-table-review="approved" data-ts-table-id="'+esc(t.id)+'">Approve</button><button class="btn small ghost" type="button" data-ts-table-review="changes_requested" data-ts-table-id="'+esc(t.id)+'">Request changes</button><button class="btn small ghost" type="button" data-ts-table-review="rejected" data-ts-table-id="'+esc(t.id)+'">Reject</button>';
+      actions+='<button class="btn small ghost" type="button" data-ts-table-edit="'+esc(t.id)+'">Edit</button>';
+      return '<article class="ts-table-card"><div class="ts-table-card-head"><div><strong>Table '+esc(t.table_no)+'. '+esc(t.title)+'</strong><p class="muted">'+esc(t.purpose||'')+'</p></div><span class="tag">'+esc(t.status.replace('_',' '))+'</span></div>'+
+        researchTablePreview(t)+(t.footnotes?'<p class="hint"><strong>Footnotes:</strong> '+esc(t.footnotes)+'</p>':'')+(t.source_note?'<p class="hint"><strong>Source:</strong> '+esc(t.source_note)+'</p>':'')+
+        (t.review_notes?'<p class="hint"><strong>Review note:</strong> '+esc(t.review_notes)+'</p>':'')+
+        '<div class="row-actions">'+actions+'</div></article>';
+    }).join('');
+  }
+  async function saveResearchTable(e){
+    e.preventDefault();const f=e.currentTarget,projectId=$('statsProject').value;
+    if(!window.__OcuEdTablesAdmin)return tableStatus('error','Administrator access required.');
+    if(!projectId)return tableStatus('error','Select a production project first.');
+    if(!f.elements.aggregate_attest.checked)return tableStatus('error','Confirm that the table contains aggregate results only.');
+    let parsed;try{parsed=parsePastedTable(f.elements.pasted_table.value);}catch(err){return tableStatus('error',err.message);}
+    const title=f.elements.title.value.trim();if(title.length<3)return tableStatus('error','Enter a clear table title.');
+    const payload={title,purpose:f.elements.purpose.value.trim(),columns_data:parsed.columns,rows_data:parsed.rows,
+      footnotes:f.elements.footnotes.value.trim(),source_note:f.elements.source_note.value.trim()};
+    const id=f.elements.table_id.value;
+    const result=id
+      ?await client.from('production_research_tables').update(payload).eq('id',id)
+      :await client.from('production_research_tables').insert({id:uuid(),project_id:projectId,...payload});
+    if(result.error)throw result.error;
+    clearResearchTableForm();await loadResearchTables();
+    tableStatus('success',id?'Table updated. Previous approval was reset; submit it for review again.':'Table saved. Its number was assigned automatically.');
+  }
+  function editResearchTable(id){
+    const t=researchTables.find(x=>x.id===id);if(!t)return;
+    const f=$('tsTableForm');f.elements.table_id.value=t.id;f.elements.title.value=t.title;
+    f.elements.purpose.value=t.purpose||'';f.elements.pasted_table.value=[(t.columns_data||[]).map(c=>c.label).join('\t'),...(t.rows_data||[]).map(r=>r.join('\t'))].join('\n');
+    f.elements.footnotes.value=t.footnotes||'';f.elements.source_note.value=t.source_note||'';f.elements.aggregate_attest.checked=false;
+    editingResearchTableId=t.id;$('tsTableFormTitle').textContent='Edit Table '+t.table_no;$('tsTableSave').textContent='Save changes';
+    $('tsTableClear').textContent='Cancel edit';$('tsTableFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+    tableStatus('info','Editing this table will return it to draft when saved.');
+  }
+  async function reviewResearchTable(id,next){
+    let notes='';
+    if(next==='approved'){
+      notes=prompt('Review notes: verify headings, units, denominators, calculations, footnotes and source (minimum 10 characters).','');
+      if(notes===null)return;if(notes.trim().length<10)return tableStatus('error','Approval notes must contain at least 10 characters.');
+      if(!confirm('Approve this table for possible final thesis assembly?'))return;
+    }else if(next==='changes_requested'||next==='rejected'){
+      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');
+      if(notes===null)return;if(notes.trim().length<10)return tableStatus('error','Review notes must contain at least 10 characters.');
+    }else if(!confirm('Submit this aggregate table for human review?'))return;
+    const {error}=await client.rpc('prod_research_table_set_status',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
+    if(error)throw error;await loadResearchTables();tableStatus('success','Table status updated: '+next.replace('_',' ')+'.');
   }
   function variablesOf(type){
     return dictionary.filter(v=>(!type||(type==='categorical'?['categorical','boolean'].includes(v.data_type):v.data_type===type))&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded'&&(type!=='categorical'||v.unique_count<=50));
