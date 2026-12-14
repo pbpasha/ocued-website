@@ -23,7 +23,7 @@ create or replace function public.orie_scheduled_due_sources(p_limit int default
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Scheduler identity required' using errcode = '42501';
   end if;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.last_scan_at nulls first, x.name), '[]'::jsonb)
@@ -53,11 +53,11 @@ begin
     select p.oid::regprocedure as signature
       from pg_proc p
       join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname like 'orie\\_%' escape '\\'
+     where n.nspname = 'public' and left(p.proname, 5) = 'orie_'
   loop
     execute format('revoke all on function %s from service_role', r.signature);
   end loop;
-end $;
+end $scheduler$;
 
 revoke all on function public.orie_scheduled_due_sources(int) from public, anon, authenticated, service_role;
 grant execute on function public.orie_scheduled_due_sources(int) to service_role;
