@@ -28,6 +28,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tests/admin-sidebar/package-lock.json
+      - name: Run dependency-free student access checks
+        run: node tests/orie/student_access_static.test.mjs
       - name: Install browser-DOM test dependency
         run: npm ci
         working-directory: tests/admin-sidebar
