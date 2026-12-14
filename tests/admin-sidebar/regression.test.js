@@ -223,7 +223,15 @@ async function load(role, hash = '') {
       check(`student link → #${id}`, p.active() === id && highlighted && p.w.location.hash === '#' + id, p.active());
     }
     p.go('updates');
-    check('student cannot browse the internal University Guidelines Library', !p.d.getElementById('studentGuidelinesList') && !p.d.getElementById('studentGuidelinesRefresh'));
+    check('student cannot browse or select an internal University Guidelines pack',
+      !p.d.getElementById('studentGuidelinesList') && !p.d.getElementById('studentGuidelinesRefresh')
+      && !p.d.querySelector('#myRequests [data-project-guideline-select]')
+      && !p.d.querySelector('#myRequests [data-project-guideline-save]'));
+    check('student request loader never queries the internal guideline library',
+      !p.w.__calls.some(c => c.table === 'university_guidelines'));
+    const detailsQuery = p.w.__calls.find(c => c.table === 'thesis_request_details');
+    check('student request details exclude the internal selected_guideline_id',
+      detailsQuery && !detailsQuery.ops.some(o => o[0] === 'select' && /selected_guideline_id/.test(o[1])));
     check('student intake still accepts university guideline notes and their own document', !!p.d.querySelector('#requestForm [name="university_guidelines"]') && !!p.d.querySelector('#requestForm [name="attachment"]'));
     check('Thesis tab stays highlighted on Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').classList.contains('active')
       && p.d.querySelector('#updates .subtabs a[data-page="updates"]').classList.contains('active'));
