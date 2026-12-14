@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B2D4D"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><title>OcuEd | Ocular Education & Research</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B2D4D"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co https://wkmzwmhwmbzmztktnuhq.supabase.co wss://wkmzwmhwmbzmztktnuhq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><title>OcuEd | Ocular Education & Research</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -439,7 +439,54 @@ body.role-admin .main{margin-left:248px}
   #admin-production .overview-grid{grid-template-columns:1fr}
   .review-actions .btn{flex:1 1 100%}
 }
-</style></head><body>
+
+/* Approved OcuEd Admin Command Centre navigation */
+.admin-command-menu .admin-nav-group{gap:5px}
+.admin-command-menu .nav-sub{display:flex;flex-direction:column;gap:2px}
+.admin-command-menu .nav-parent{min-height:42px}
+.admin-command-menu .nav-children{margin-left:17px;padding-left:9px;gap:2px}
+.admin-command-menu .nav-children a{min-height:36px}
+.admin-command-menu .nav-placeholder{display:flex;align-items:center;gap:9px;min-height:36px;padding:8px 10px;border-radius:8px;color:#9fb2bd;font-size:12px;line-height:1.3;cursor:not-allowed}
+.admin-command-menu .nav-placeholder .nav-text{flex:1;min-width:0}
+.admin-command-menu .nav-placeholder .soon-tag{font-size:9px;padding:2px 6px;background:#ffffff12;color:#9fb2bd}
+.admin-command-menu .nav-top-placeholder{min-height:42px;padding:10px 12px;font-size:13px}
+.admin-command-menu .nav-top-placeholder .i{width:20px;height:20px;flex:none}
+.admin-command-menu .nav-parent .nav-text{white-space:normal;flex:1}
+@media(max-width:650px){.admin-command-menu .nav-children{margin-left:15px}}
+
+/* University Guidelines admin workspace */
+.guideline-item .guideline-link-slot{display:inline-flex;align-items:center;font-size:12px}
+.guideline-item .guideline-link-slot a{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
+</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden],#selectionEditorEmpty[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}</style><style>.verified-pub-controls{margin-bottom:16px}.verified-pub-list{display:grid;gap:12px}.verified-pub-card h3{font-size:16px;margin:0 0 5px;color:var(--navy)}.verified-pub-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.verified-pub-head .muted{margin:0 0 5px}.verified-ids{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.verified-outcome{display:inline-flex;align-items:center;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}.verified-outcome.ok{background:#e5f5ef;color:#176747}.verified-outcome.warn{background:#fff3df;color:#865600}.verified-ref{border-top:1px solid var(--line);padding:10px 0}.verified-ref p{margin:6px 0;white-space:pre-wrap}.verified-ref small{color:var(--muted)}.verified-pub-card details{margin-top:10px}.verified-pub-card ul{padding-left:20px}.verified-pub-card li{margin:5px 0}.verified-pub-card .notice{margin-top:10px}@media(max-width:650px){.verified-pub-head{display:block}.verified-pub-head>.verified-outcome{margin-top:8px}}</style><style>.ill-project-picker{margin-bottom:14px}.ill-editor{margin-bottom:18px}.ill-editor-head,.ill-card-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.ill-editor-head h3{margin:0;color:var(--navy)}.ill-card-head h3{font-size:16px;margin:4px 0;color:var(--navy)}.ill-card-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.ill-list{display:grid;gap:12px}.ill-card{display:grid;gap:9px}.ill-card p{margin:0;overflow-wrap:anywhere}.ill-preview{display:block;max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#f7f9fb}.ill-no-preview{padding:24px;border:1px dashed var(--line);border-radius:8px;color:var(--muted)}.ill-status{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#edf0f3;color:#45515d}.ill-status.approved{background:#e5f5ef;color:#176747}.ill-status.review{background:#fff3df;color:#865600}.ill-status.draft{background:#edf0f3;color:#45515d}@media(max-width:650px){.ill-editor-head,.ill-card-head{align-items:flex-start;flex-direction:column}.ill-card-actions{justify-content:flex-start}}</style><style>.ts-project-picker,.ts-editor,.ts-calculator{margin-bottom:14px}.ts-tabs{display:flex;gap:8px;margin:12px 0 16px;border-bottom:1px solid var(--line)}.ts-tabs button{border:0;background:transparent;padding:10px 14px;color:var(--muted);font-weight:700;border-bottom:3px solid transparent}.ts-tabs button.active{color:var(--navy);border-color:var(--teal)}.ts-editor h3,.ts-calculator h3{margin:0 0 10px;color:var(--navy)}.ts-list{display:grid;gap:12px}.ts-card{display:grid;gap:9px}.ts-card p{margin:0;overflow-wrap:anywhere}.ts-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.ts-card-head h3{font-size:16px;margin:4px 0;color:var(--navy)}.ts-status{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#edf0f3;color:#45515d}.ts-status.approved{background:#e5f5ef;color:#176747}.ts-status.review{background:#fff3df;color:#865600}.ts-table-wrap{overflow:auto;max-width:100%}.ts-preview{border-collapse:collapse;width:100%;min-width:420px;font-size:13px}.ts-preview th,.ts-preview td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.ts-preview th{background:#f2f6f8;color:var(--navy)}.ts-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ts-summary{background:#f3f7f8;border-radius:8px;padding:10px;font-weight:600;overflow-wrap:anywhere}@media(max-width:700px){.ts-card-head{flex-direction:column}.ts-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>.stats-project{margin-bottom:14px}.stats-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:14px;align-items:start}.stats-section{margin-bottom:14px}.stats-section h3{margin:0 0 10px;color:var(--navy)}.stats-dataset-list{display:grid;gap:6px;margin:10px 0}.stats-dataset{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px;cursor:pointer;color:var(--ink)}.stats-dataset.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.stats-dataset small{color:var(--muted)}.stats-dataset-meta{display:grid;gap:4px;margin:10px 0;overflow-wrap:anywhere}.stats-dataset-meta code{font-size:10px;word-break:break-all}.stats-table-wrap{overflow:auto;max-width:100%}.stats-table{border-collapse:collapse;width:100%;min-width:1050px;font-size:12px}.stats-table th,.stats-table td{border-bottom:1px solid var(--line);padding:7px;vertical-align:top;text-align:left}.stats-table th{background:#f6f8fa;color:var(--navy)}.stats-table input,.stats-table select{max-width:150px;min-width:95px;padding:6px}.stats-table code{white-space:nowrap}.range-inputs{display:flex;gap:4px}.range-inputs input{width:70px;min-width:65px}.stats-output{margin-top:12px;overflow-wrap:anywhere}.stats-output pre{background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;overflow:auto;font-size:12px}.stats-result-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.stats-bars{display:grid;gap:6px;margin:12px 0}.stats-bar-row{display:grid;grid-template-columns:minmax(80px,180px) 1fr 40px;gap:8px;align-items:center;font-size:12px}.stats-bar-track{height:10px;background:#edf1f4;border-radius:8px;overflow:hidden}.stats-bar-track i{display:block;height:100%;background:var(--teal);border-radius:8px}.stats-sample-result{display:grid;gap:7px;padding:12px;background:#f7f9fb;border-radius:8px}.stats-sample-result strong{font-size:20px;color:var(--navy)}.stats-sample-result code{white-space:pre-wrap;overflow-wrap:anywhere}.stats-history-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.stats-history-item strong,.stats-history-item small{display:block}.stats-history-item small{color:var(--muted);margin-top:4px}.stats-history-item .muted{font-size:11px;overflow-wrap:anywhere}.stats-history-item>div:last-child{display:flex;gap:6px;flex-wrap:wrap}@media(max-width:900px){.stats-grid{grid-template-columns:1fr}}@media(max-width:600px){.stats-history-item{align-items:flex-start;flex-direction:column}.stats-bar-row{grid-template-columns:90px 1fr 32px}}</style><style id="ocued-form-layout-fix">
+/* Keep editable text horizontal and prevent grid/flex children from collapsing to character-width columns. */
+.form-grid,.admin-form,.stats-grid,.field{min-width:0}
+.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field,.admin-form label{min-width:0;max-width:100%}
+input,select,textarea{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  writing-mode:horizontal-tb;
+  text-orientation:mixed;
+  word-break:normal;
+  overflow-wrap:normal;
+  letter-spacing:normal;
+}
+.admin-form{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+.admin-form input,.admin-form select,.admin-form textarea{width:100%;min-width:0}
+.stats-table input,.stats-table select{min-width:120px;max-width:100%}
+@media(max-width:900px){
+  .admin-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-form .btn{grid-column:1/-1}
+}
+@media(max-width:650px){
+  .form-grid,.admin-form{grid-template-columns:minmax(0,1fr)}
+  .field.full{grid-column:auto}
+  .admin-form .btn{grid-column:auto}
+}
+</style>
+</head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
 (function () {
@@ -546,27 +593,53 @@ body.role-admin .main{margin-left:248px}
 <aside class="sidebar" id="sidebar" aria-label="Administration">
   <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button>
   <a class="brand" href="#admin" data-page="admin" data-admin-tab="overview"><img class="brand-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a>
-  <nav class="menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
-    <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Admin Home</span></a>
-    <a href="#admin" data-page="admin" data-admin-tab="requests"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Requests</span></a>
-    <div class="nav-sub" id="prodNavGroup">
-      <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Thesis Production</span><span class="soon-tag beta-tag">Beta</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="prodNavChildren">
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard"><span class="nav-text">Production Dashboard</span></a>
+  <nav class="menu admin-command-menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
+    <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Dashboard</span></a>
+
+    <div class="nav-sub" id="thesisManagementNav">
+      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="thesisManagementChildren"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Management</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="thesisManagementChildren">
+        <a href="#admin" data-page="admin" data-admin-tab="requests"><span class="nav-text">Thesis Requests</span></a>
+        <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Help in Thesis Selection</span></a>
+        <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Update Thesis</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Thesis Projects</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">AI Production Studio</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="manual"><span class="nav-text">Manual Production</span></a>
-        <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Student Messages</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Review &amp; Approval</span></a>
-        <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Knowledge Base</span></a>
-        <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
       </div>
     </div>
-    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
-    <a href="#admin-quiz" data-page="admin-quiz"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span class="nav-text">Daily Quiz</span></a>
-    <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Daily Digest</span></a>
-    <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="nav-text">Conferences</span></a>
-    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Students</span></a>
+
+    <div class="nav-sub" id="orieNavGroup">
+      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="orieNavChildren"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">ORIE – Research &amp; Thesis</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="orieNavChildren">
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace"><span class="nav-text">Project Management</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Literature Intelligence</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace"><span class="nav-text">Protocol Development</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Research Toolbox</span></a>
+        <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Data Management</span></a>
+        <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Statistical Analysis</span></a>
+        <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images &amp; Illustrations</span></a>
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Writing</span></a>
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Final Delivery</span></a>
+      </div>
+    </div>
+
+    <div class="nav-sub" id="prodNavGroup">
+      <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Thesis Production Studio</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="prodNavChildren">
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Content</span></a>
+        <a href="#admin-verified-publications" data-page="admin-verified-publications"><span class="nav-text">Verified Publications</span></a>
+        <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images and Illustrations</span></a>
+        <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Tables and Statistics</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">References</span></a>
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Final Thesis</span></a>
+      </div>
+    </div>
+
+    <a href="#admin-orie" data-page="admin-orie" data-orie-tab="conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="nav-text">Conference Automater</span></a>
+    <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Ophthalmology Knowledge Base</span></a>
+    <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg><span class="nav-text">Publication Studio</span></a>
+    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments &amp; Finance</span></a>
+    <a href="#admin-guidelines" data-page="admin-guidelines"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">University Guidelines</span></a>
+    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Users &amp; Access</span></a>
+    <!-- Settings is intentionally omitted until a real settings workspace exists. -->
   </div></nav>
 </aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
@@ -633,7 +706,7 @@ body.role-admin .main{margin-left:248px}
   </section>
 <div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / documents</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><span class="hint">Secure file upload will be enabled with backend setup.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
-<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
+<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>No verified conferences are published right now.</strong><br>Events approved through OcuEd's admin-only Conference Automater will appear here with dates, registration deadlines, fees (when available) and official links.</div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Sample question</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel" id="quizDemo"><div class="eyebrow" style="color:var(--teal)">Cornea · Demonstration</div><h3 style="color:var(--navy);margin:8px 0">Which layer of the cornea is primarily responsible for maintaining corneal deturgescence?</h3><form id="quizForm"><div style="display:grid;gap:10px;margin:16px 0"><label><input type="radio" name="answer" value="A" required style="width:auto"> A. Epithelium</label><label><input type="radio" name="answer" value="B" style="width:auto"> B. Bowman layer</label><label><input type="radio" name="answer" value="C" style="width:auto"> C. Endothelium</label><label><input type="radio" name="answer" value="D" style="width:auto"> D. Descemet membrane</label></div><button class="btn" type="submit">Check answer</button></form><div class="success" id="quizResult"></div><p class="hint" style="margin-top:12px">This is a demonstration question. Published quizzes will include references and explanations.</p></div></section>
 <section class="page" id="telegram"><div class="section-head"><div><h2>Telegram Community</h2><p>PG announcements, learning resources and community updates.</p></div></div><div class="panel"><div class="ico">✈️</div><h3 style="color:var(--navy)">Ophthalmology PG Telegram Channel</h3><p class="muted">A place for thesis notices, conference updates, academic discussions and links to legally accessible learning resources.</p><div class="notice">We can share textbooks and study materials only where distribution is authorised, such as open-access books, publisher-approved resources and public-domain materials. We cannot host or link to unauthorised copyrighted textbook PDFs.</div><a class="btn" href="#" aria-disabled="true">Telegram invite link to be added</a><p class="hint">Add your official Telegram invite link before launch.</p></div></section>
@@ -673,6 +746,7 @@ body.role-admin .main{margin-left:248px}
           <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Update Digest</a>
           <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>New Conference</a>
           <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Thesis Production</a>
+          <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Research Intelligence (ORIE)</a>
         </div>
       </section>
     </div>
@@ -699,6 +773,7 @@ body.role-admin .main{margin-left:248px}
       <a class="card content-card" href="#admin-quiz" data-page="admin-quiz"><svg class="i gold" aria-hidden="true"><use href="#i-trophy"/></svg><h3>Daily Quiz</h3><p>Write, schedule and publish quiz questions.</p></a>
       <a class="card content-card" href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><h3>Daily Digest</h3><p>Clinical pearls, cases and announcements.</p></a>
       <a class="card content-card" href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><h3>Conferences</h3><p>Maintain the conference calendar.</p></a>
+      <a class="card content-card" href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><h3>Research Intelligence (ORIE)</h3><p>Literature search, reference verification (ORIE-RVP-001), evidence library and conference intelligence.</p></a>
     </div>
   </div>
 </section>
@@ -725,6 +800,36 @@ body.role-admin .main{margin-left:248px}
   </div>
 </section>
 
+<section class="page" id="admin-selection">
+<div class="page-head"><div><h2>Help in Thesis Selection</h2><p>Admin-only workspace to assess submitted ophthalmology thesis topics, refine the research question and document feasibility before accepting a direction.</p></div><button class="btn ghost small" id="selectionRefresh" type="button">Refresh</button></div>
+<div class="notice">This workspace supports academic review; it does not automatically approve a topic or replace supervisor, ethics committee or statistician review. All assessments remain internal to OcuEd administrators.</div>
+<div id="selectionStatus" class="status-msg" role="status"></div>
+<div class="selection-layout">
+<aside class="panel"><h3 class="subhead">Thesis request queue</h3><p class="muted">Select a submitted request to create or continue its assessment.</p><div id="selectionQueue" class="selection-queue"><div class="empty">Loading requests…</div></div></aside>
+<section class="panel" id="selectionEditor" hidden>
+<div class="selection-case-head"><div><h3 id="selectionRequestTitle" class="subhead">Select a request</h3><p id="selectionRequestMeta" class="muted"></p></div><span class="tag">Internal assessment</span></div>
+<form id="selectionForm" class="stack">
+<div class="field"><label>Refined research question</label><textarea name="research_question" maxlength="5000" placeholder="Write a focused, answerable research question"></textarea></div>
+<h3 class="subhead">PICO framework</h3>
+<div class="form-grid">
+<div class="field"><label>Population / Problem</label><textarea name="pico_population" maxlength="3000"></textarea></div><div class="field"><label>Intervention / Exposure</label><textarea name="pico_intervention" maxlength="3000"></textarea></div>
+<div class="field"><label>Comparison</label><textarea name="pico_comparison" maxlength="3000"></textarea></div><div class="field"><label>Outcome</label><textarea name="pico_outcome" maxlength="3000"></textarea></div>
+</div>
+<div class="field"><label>Primary and secondary objectives (one per line)</label><textarea name="objectives" maxlength="5000" placeholder="Primary objective&#10;Secondary objective"></textarea></div>
+<div class="form-grid"><div class="field"><label>Suggested study design</label><textarea name="suggested_design" maxlength="2000" placeholder="e.g. Hospital-based cross-sectional study"></textarea></div><div class="field"><label>Study population and setting</label><textarea name="study_population" maxlength="3000"></textarea></div></div>
+<h3 class="subhead">Feasibility review</h3>
+<div class="form-grid">
+<div class="field"><label>Clinical relevance</label><textarea name="feas_clinical" maxlength="2500"></textarea></div><div class="field"><label>Patient / data access</label><textarea name="feas_sample_access" maxlength="2500"></textarea></div>
+<div class="field"><label>Time feasibility</label><textarea name="feas_time" maxlength="2500"></textarea></div><div class="field"><label>Resources and equipment</label><textarea name="feas_resources" maxlength="2500"></textarea></div>
+<div class="field full"><label>Ethics and consent considerations</label><textarea name="feas_ethics" maxlength="2500"></textarea></div>
+</div>
+<div class="field"><label>Sample-size / statistical planning notes</label><textarea name="sample_size_notes" maxlength="5000" placeholder="Record required inputs and statistician review; do not invent assumptions."></textarea></div>
+<div class="field"><label>Recommendation and next steps</label><textarea name="recommendation" maxlength="10000" placeholder="Document rationale, suggested refinements and what the student / supervisor should clarify."></textarea></div>
+<div class="field"><label>Assessment status</label><select name="decision"><option value="draft">Draft</option><option value="needs_revision">Needs revision</option><option value="recommended">Recommended for supervisor review</option><option value="deferred">Deferred</option></select></div>
+<div class="row-actions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" id="selectionPublish" type="button" disabled>Publish recommendation to student</button></div><p class="hint">Only the recommendation and next steps are shared. Internal feasibility notes and administrator comments remain private.</p>
+</form></section>
+<section class="panel" id="selectionEditorEmpty"><div class="empty">Choose a thesis request from the queue to begin its assessment.</div></section>
+</div></section>
 <section class="page" id="admin-thesis">
   <div class="page-head">
     <div><h2>Student Messages</h2><p>Message history with each student, student-visible progress updates and internal notes. Students never see internal notes.</p></div>
@@ -774,7 +879,7 @@ body.role-admin .main{margin-left:248px}
 
 <section class="page" id="admin-production" data-prod-tab="dashboard">
   <div class="page-head">
-    <div><h2>Thesis Production</h2><p>Supervised AI and manual thesis production with review and approval. Admin-only: nothing here is shown to students.</p></div>
+    <div><h2>Thesis Production Studio</h2><p>Supervised thesis content development, verified sources, review and final production. Admin-only: nothing here is shown to students.</p></div>
     <span class="tag">Beta</span>
   </div>
   <nav class="tabbar" aria-label="Thesis Production sections">
@@ -783,8 +888,6 @@ body.role-admin .main{margin-left:248px}
     <a href="#admin-production" data-page="admin-production" data-prod-tab="ai">AI Production</a>
     <a href="#admin-production" data-page="admin-production" data-prod-tab="manual">Manual Production</a>
     <a href="#admin-production" data-page="admin-production" data-prod-tab="review">Review &amp; Approval</a>
-    <a href="#admin-knowledge" data-page="admin-knowledge">Knowledge Base</a>
-    <a href="#admin-publication" data-page="admin-publication">Publication Studio</a>
   </nav>
   <div id="prodNotice" class="status-msg" role="status"></div>
   <div class="prod-dash">
@@ -807,6 +910,7 @@ body.role-admin .main{margin-left:248px}
           <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>Review &amp; Approval</a>
           <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Knowledge Base</a>
           <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg>Publication Studio</a>
+          <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Verify references (ORIE)</a>
         </div>
       </section>
     </div>
@@ -815,7 +919,7 @@ body.role-admin .main{margin-left:248px}
       <div class="module-grid">
       <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Every production project with its approved-stage progress.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">One project per accepted request, with eight supervised stages from protocol to final compilation.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Needs the thesis-ai-draft function and an AI key.</p><span class="tag">Available — needs setup</span></article>
+      <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">Optional AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Off by default: works only if an administrator enables an AI provider for the thesis-ai-draft function.</p><span class="tag">Optional — off by default</span></article>
       <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write or edit any stage by hand. Every save is a new, immutable version.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Message history, unread markers, student-visible updates and internal notes.</p><span class="tag">Available</span></article>
       <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Approve or request changes, with attestation and notes. Placeholders block approval.</p><span class="tag">Available</span></article>
@@ -887,6 +991,157 @@ body.role-admin .main{margin-left:248px}
     </form>
     <div id="kbEntryStatus" class="status-msg" role="status"></div>
   </div>
+</section>
+
+<section class="page" id="admin-tables-statistics">
+  <div class="page-head">
+    <div><h2>Tables and Statistics</h2><p>Manage a private master dataset, review its data dictionary, run supported statistical analyses and prepare thesis-ready tables.</p></div>
+    <button class="btn ghost small" id="statsRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">Administrator-only workspace. Upload only de-identified CSV files and confirm that direct identifiers have been removed. Raw observations remain in private file storage; only dataset metadata and aggregate statistical outputs are stored in database tables. Statistical tests are selected by the administrator and require human review before thesis use.</div>
+  <div id="statsStatus" class="status-msg" role="status"></div>
+  <div class="panel stats-project-picker"><div class="field"><label for="statsProject">Production project</label><select id="statsProject"><option value="">Select a production project</option></select></div></div>
+  <div class="ts-tabs" role="tablist" aria-label="Tables and Statistics sections">
+    <button type="button" class="active" data-ts-section="engine" role="tab" aria-selected="true">Dataset &amp; Statistical Analysis</button>
+    <button type="button" data-ts-section="tables" role="tab" aria-selected="false">Thesis Tables</button>
+  </div>
+  <div id="statsEnginePanel">
+    <div class="stats-layout">
+      <div class="stats-section panel">
+        <h3>1. Upload master chart (CSV)</h3>
+        <p class="hint">Maximum 20 MB, 100,000 rows and 250 variables. The CSV is stored in a private bucket. OcuEd records its SHA-256 hash to detect file changes.</p>
+        <form id="statsUploadForm" class="stack">
+          <div class="field"><label>Dataset name</label><input name="display_name" maxlength="200" required placeholder="e.g. Final de-identified master chart"></div>
+          <div class="field"><label>CSV file *</label><input name="file" type="file" accept=".csv,text/csv" required></div>
+          <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this CSV is de-identified and contains no direct patient identifiers.</label>
+          <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
+        </form>
+        <h3 class="stats-subhead">Project datasets</h3>
+        <div id="statsDatasetList" class="stats-dataset-list"><div class="empty">Select a project to view datasets.</div></div>
+      </div>
+      <div class="stats-section panel">
+        <h3>2. Dataset integrity and data dictionary</h3>
+        <div id="statsDatasetMeta" class="stats-dataset-meta"><p class="muted">Select a dataset to inspect its file hash and metadata.</p></div>
+        <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download private CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
+        <form id="statsDictionaryForm" class="stack">
+          <div id="statsDictionary"><div class="empty">The data dictionary will appear after you select a dataset.</div></div>
+          <button class="btn ghost" type="submit">Save data dictionary</button>
+        </form>
+      </div>
+    </div>
+    <div class="stats-section panel">
+      <h3>3. Statistical analysis</h3>
+      <p class="hint">Analyses run in the browser against the private CSV after its hash and row/column counts are rechecked. Raw patient observations are not sent to the database.</p>
+      <form id="statsAnalysisForm" class="stack">
+        <div class="field"><label for="statsAnalysisType">Select statistical method</label><select id="statsAnalysisType" name="run_type">
+          <option value="descriptive_numeric">Descriptive statistics (numeric)</option><option value="frequency">Frequency table (categorical)</option><option value="welch_t">Welch independent-samples t-test</option><option value="paired_t">Paired t-test</option><option value="pearson_correlation">Pearson correlation</option><option value="chi_square">Pearson chi-square</option><option value="fisher_exact">Fisher exact (2×2)</option><option value="mann_whitney_u">Mann–Whitney U (independent groups)</option><option value="wilcoxon_signed_rank">Wilcoxon signed-rank (paired data)</option>
+        </select></div>
+        <div id="statsAnalysisFields" class="form-grid"><p class="hint">Validate a dataset to choose the analysis variables.</p></div>
+        <div class="field"><label for="statsInterpretation">Administrator interpretation / context</label><textarea id="statsInterpretation" rows="3" maxlength="3000" placeholder="Record the clinical or research interpretation. Avoid causal claims not supported by the study design."></textarea></div>
+        <div class="row-actions"><button class="btn" type="submit">Run analysis</button><button class="btn ghost" id="statsSaveRun" type="button" disabled>Save aggregate result</button></div>
+      </form>
+      <div id="statsAnalysisOutput" class="stats-output"></div>
+    </div>
+    <div class="stats-section panel">
+      <h3>4. Sample-size calculator</h3>
+      <p class="hint">Sample-size calculations use explicit administrator-supplied assumptions. They are stored separately and are not linked to a patient dataset.</p>
+      <form id="statsSampleForm" class="stack">
+        <div class="field"><label for="statsSampleMethod">Calculation method</label><select id="statsSampleMethod" name="method">
+          <option value="sample_size_proportion">Single population proportion</option><option value="sample_size_mean">Single population mean</option><option value="sample_size_two_proportions">Two independent proportions</option><option value="sample_size_two_means">Two independent means</option><option value="sample_size_paired_mean">Paired mean difference</option><option value="sample_size_correlation">Correlation</option>
+        </select></div>
+        <div id="statsSampleFields" class="form-grid"></div>
+        <div class="row-actions"><button class="btn" type="submit">Calculate sample size</button><button class="btn ghost" id="statsSaveSample" type="button" disabled>Save calculation</button></div>
+      </form>
+      <div id="statsSampleOutput" class="stats-output"></div>
+    </div>
+    <div class="stats-section panel">
+      <h3>5. Statistical outputs and review</h3>
+      <div id="statsHistory"><div class="empty">Saved aggregate analyses will appear here.</div></div>
+    </div>
+  </div>
+  <div id="researchTablesPanel" hidden>
+    <div class="notice">Build thesis tables from approved aggregate results or other authorised summary data. Do not paste patient-level rows. Verify every denominator, unit, percentage and total before submitting a table for review.</div>
+    <div id="tsTableStatus" class="status-msg" role="status"></div>
+    <div class="panel ts-editor">
+      <h3 id="tsTableFormTitle">Create a thesis table</h3>
+      <p class="muted">Copy a summary table from Excel and paste it below. The first row becomes the column headings; each following row becomes a table row.</p>
+      <form id="tsTableForm" class="stack">
+        <input type="hidden" name="table_id">
+        <div class="field"><label>Table title *</label><input name="title" maxlength="300" required placeholder="e.g. Baseline demographic characteristics"></div>
+        <div class="field"><label>Purpose / what this table shows</label><textarea name="purpose" maxlength="2000" placeholder="Briefly describe the table's purpose"></textarea></div>
+        <div class="field"><label>Paste table from Excel *</label><textarea name="pasted_table" rows="8" required placeholder="Variable&#9;Group A&#9;Group B&#10;Age (years)&#9;45.2 ± 8.1&#9;46.1 ± 7.9&#10;Female, n (%)&#9;24 (48%)&#9;26 (52%)"></textarea><p class="hint">Use tab-separated columns. Maximum 30 columns and 1,000 rows.</p></div>
+        <div class="field"><label>Footnotes / abbreviations</label><textarea name="footnotes" maxlength="5000" placeholder="Define abbreviations, statistical notation and units"></textarea></div>
+        <div class="field"><label>Source / table note</label><textarea name="source_note" maxlength="2000" placeholder="Name the approved analysis or authorised aggregate source"></textarea></div>
+        <label class="check"><input type="checkbox" name="aggregate_attest" required> I confirm this table contains aggregate or derived results only, with no patient-level rows or direct identifiers.</label>
+        <div class="row-actions"><button class="btn" id="tsTableSave" type="submit">Save table</button><button class="btn ghost" id="tsTableClear" type="button">Clear form</button><button class="btn ghost small" id="tsTableRefresh" type="button">Refresh tables</button></div>
+      </form>
+    </div>
+    <div class="section-head"><div><h3>Project thesis tables</h3><p class="muted">Table numbers are assigned automatically. Editing a reviewed table resets its approval.</p></div></div>
+    <div id="tsTablesList" class="ts-list"><div class="empty">Select a project to view thesis tables.</div></div>
+  </div>
+</section>
+
+<section class="page" id="admin-illustrations">
+  <div class="page-head">
+    <div><h2>Images and Illustrations</h2><p>Manage project figures, clinical images, diagrams, charts and table images. Every upload is private, versioned and subject to human review before final thesis assembly.</p></div>
+    <button class="btn ghost small" id="illRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">Admin-only workspace. Do not upload identifiable patient images. Clinical patient images must be de-identified with documented consent. Record the original source, licence or permission. OcuEd does not invent clinical findings, research data or citations, and it does not silently alter clinical content.</div>
+  <div id="illStatus" class="status-msg" role="status"></div>
+  <div class="panel ill-project-picker">
+    <div class="field"><label for="illProject">Production project</label><select id="illProject"><option value="">Select a production project</option></select></div>
+  </div>
+  <div class="panel ill-editor">
+    <div class="ill-editor-head"><h3 id="illFormTitle">Add a figure or table</h3><span class="tag">Private · Admin only</span></div>
+    <form id="illForm" class="stack">
+      <input type="hidden" name="asset_id">
+      <div class="form-grid">
+        <div class="field"><label>Item type</label><select name="item_type"><option value="figure">Figure</option><option value="table">Table</option></select></div>
+        <div class="field"><label>Asset type</label><select name="asset_kind"><option value="clinical_image">Clinical image</option><option value="diagram">Diagram</option><option value="illustration">Illustration</option><option value="graph">Graph</option><option value="bar_chart">Bar chart</option><option value="pie_chart">Pie chart</option><option value="flowchart">Flowchart</option><option value="table_image">Table image</option><option value="other">Other</option></select></div>
+        <div class="field full"><label>Title *</label><input name="title" maxlength="300" required placeholder="Short descriptive title"></div>
+        <div class="field full"><label>Caption *</label><textarea name="caption" maxlength="3000" required placeholder="Caption placed below the figure or table"></textarea></div>
+        <div class="field full"><label>Legend / explanatory notes</label><textarea name="legend" maxlength="5000" placeholder="Define abbreviations, symbols, scale bars and relevant details"></textarea></div>
+        <div class="field full"><label>Accessibility description (alt text) *</label><textarea name="alt_text" maxlength="1000" required placeholder="Describe what the figure communicates without adding unsupported findings"></textarea></div>
+      </div>
+      <h4 class="subhead">Source and usage rights</h4>
+      <div class="form-grid">
+        <div class="field"><label>Source type</label><select name="source_type"><option value="original">Original OcuEd / author-created</option><option value="licensed">Licensed / publisher source</option><option value="public_domain">Public domain</option><option value="ai_generated">AI-generated illustration</option><option value="patient_image">Patient clinical image</option></select></div>
+        <div class="field"><label>Rights status</label><select name="rights_status"><option value="unknown">Not established</option><option value="original_work">Original work</option><option value="public_domain">Public domain</option><option value="cc_by">Creative Commons BY</option><option value="cc_by_sa">Creative Commons BY-SA</option><option value="cc_by_nc">Creative Commons BY-NC</option><option value="permission_granted">Permission granted</option><option value="ai_generated">AI-generated</option></select></div>
+        <div class="field"><label>Source URL (https)</label><input name="source_url" type="url" maxlength="1000" placeholder="https://…"></div>
+        <div class="field"><label>Rights / licence evidence URL</label><input name="rights_evidence_url" type="url" maxlength="1000" placeholder="https://…"></div>
+        <div class="field full"><label>Source citation / attribution</label><textarea name="source_citation" maxlength="2000" placeholder="Author, publication, year, figure number or attribution"></textarea></div>
+        <div class="field full"><label>Rights notes * (minimum 10 characters)</label><textarea name="rights_notes" maxlength="3000" required placeholder="Explain who created it and why OcuEd has the right to use it"></textarea></div>
+      </div>
+      <h4 class="subhead">Patient privacy and consent</h4>
+      <div class="form-grid">
+        <div class="field"><label>Consent status</label><select name="consent_status"><option value="not_applicable">Not applicable</option><option value="documented">Documented</option><option value="pending">Pending</option><option value="not_obtained">Not obtained</option></select></div>
+        <div class="field"><label class="check"><input type="checkbox" name="deidentified"> Patient image is de-identified</label></div>
+        <div class="field full"><label>Consent / de-identification notes</label><textarea name="consent_notes" maxlength="2000" placeholder="Record consent evidence or why consent is not applicable"></textarea></div>
+      </div>
+      <div class="field"><label>Image file (PNG, JPEG or WebP; maximum 20 MB)</label><input name="file" type="file" accept="image/png,image/jpeg,image/webp"><p id="illFileHint" class="hint">A file is required for a new asset. Replacements create a new immutable version and reset approval.</p></div>
+      <div class="field"><label>Version change note</label><input name="change_note" maxlength="1000" placeholder="e.g. Replaced with de-identified, higher-resolution image"></div>
+      <div class="row-actions"><button class="btn" id="illSave" type="submit">Save asset</button><button class="btn ghost" id="illClear" type="button">Clear form</button></div>
+    </form>
+  </div>
+  <div class="section-head"><div><h3>Project figure and table library</h3><p class="muted">Figure / table numbers are assigned by the database. Replacing a file creates a new version and removes the previous approval.</p></div></div>
+  <div id="illList" class="ill-list"><div class="empty">Select a production project to view its figures and tables.</div></div>
+</section>
+
+<section class="page" id="admin-verified-publications">
+  <div class="page-head">
+    <div><h2>Verified Publications</h2><p>A read-only library of publications with ORIE-RVP-001 verification decisions. Eligibility is rechecked against current evidence, publisher checks, protocol freshness and integrity notices.</p></div>
+    <div class="row-actions"><a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue" class="btn ghost small">Open verification queue</a><button class="btn ghost small" id="verifiedPubRefresh" type="button">Refresh</button></div>
+  </div>
+  <div class="notice">A search result or a citation labelled VERIFIED in an old record is not automatically eligible. Only references that pass the live ORIE eligibility check are marked “Eligible now”. This library does not make editorial quality judgements or replace reading the original paper.</div>
+  <div id="verifiedPubStatus" class="status-msg" role="status"></div>
+  <div class="panel verified-pub-controls">
+    <div class="form-grid">
+      <div class="field"><label for="verifiedPubSearch">Search title, author, journal, DOI, PMID or citation</label><input id="verifiedPubSearch" type="search" placeholder="Search verified publications"></div>
+      <div class="field"><label for="verifiedPubFilter">Show</label><select id="verifiedPubFilter"><option value="all">All checked records</option><option value="eligible">Eligible now</option><option value="recheck">Needs recheck</option></select></div>
+    </div>
+    <p class="muted" id="verifiedPubCount"></p>
+  </div>
+  <div id="verifiedPubList" class="verified-pub-list"><div class="empty">Loading verified publication records…</div></div>
 </section>
 
 <section class="page" id="admin-publication" data-pub-step="manuscript">
@@ -967,6 +1222,25 @@ body.role-admin .main{margin-left:248px}
   </div>
 </section>
 
+<section class="page" id="admin-orie" data-orie-tab="overview">
+  <div class="page-head">
+    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace and conference intelligence. Admin-only; no AI and no paid services.</p></div>
+    <span class="tag">ORIE-RVP-001 v1.0</span>
+  </div>
+  <nav class="tabbar" aria-label="ORIE sections">
+    <a href="#admin-orie" data-orie-tab="overview">Overview</a>
+    <a href="#admin-orie" data-orie-tab="literature">Literature Search</a>
+    <a href="#admin-orie" data-orie-tab="queue">Reference Verification Queue</a>
+    <a href="#admin-orie" data-orie-tab="evidence">Evidence Library</a>
+    <a href="#admin-orie" data-orie-tab="workspace">Research Workspace</a>
+    <a href="#admin-orie" data-orie-tab="conferences">Conference Intelligence</a>
+    <a href="#admin-orie" data-orie-tab="sources">Source / API Status</a>
+    <a href="#admin-orie" data-orie-tab="audit">Verification Audit History</a>
+  </nav>
+  <div id="orieNotice" class="status-msg" role="status"></div>
+  <div id="orieBody"></div>
+</section>
+
 <section class="page" id="admin-payments">
   <div class="section-head">
     <div><h2>Payments</h2><p>Record payments against thesis requests and track balances. Students see the payments recorded for their own requests.</p></div>
@@ -997,6 +1271,38 @@ body.role-admin .main{margin-left:248px}
   <div class="section"><div class="section-head"><div><h2>Payment history</h2></div></div><div id="payList" class="item-list"></div></div>
 </section>
 
+<section class="page" id="admin-guidelines">
+  <div class="page-head">
+    <div><h2>University Guidelines Library</h2><p>Admin-managed, versioned university and specialty requirements. Each revision is a new record; published documents are served through short-lived private links.</p></div>
+    <button class="btn ghost small" id="guidelinesRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">Guidelines are stored in the private university-guidelines bucket. Do not upload identifiable patient data here. Use the thesis intake or production dataset workflows for project-specific materials.</div>
+  <div class="panel">
+    <h3 class="subhead">Add a guideline version</h3>
+    <form id="guidelineForm" novalidate>
+      <div class="form-grid">
+        <div class="field"><label for="guidelineUniversity">University / examining body *</label><input id="guidelineUniversity" name="university_name" maxlength="200" required placeholder="e.g. RGUHS"></div>
+        <div class="field"><label for="guidelineCourse">Course</label><input id="guidelineCourse" name="course" maxlength="120" placeholder="e.g. MS Ophthalmology"></div>
+        <div class="field"><label for="guidelineSpecialty">Specialty *</label><input id="guidelineSpecialty" name="specialty" maxlength="120" required value="Ophthalmology"></div>
+        <div class="field"><label for="guidelineTitle">Guideline title *</label><input id="guidelineTitle" name="title" maxlength="240" required placeholder="Thesis / dissertation formatting guidelines"></div>
+        <div class="field"><label for="guidelineVersion">Version / circular number *</label><input id="guidelineVersion" name="version_label" maxlength="80" required placeholder="2026 revision / Circular no."></div>
+        <div class="field"><label for="guidelineStatus">Initial status</label><select id="guidelineStatus" name="status"><option value="draft">Draft (not available for use)</option><option value="published">Published</option></select></div>
+        <div class="field"><label for="guidelineFrom">Effective from</label><input id="guidelineFrom" name="effective_from" type="date"></div>
+        <div class="field"><label for="guidelineTo">Effective to</label><input id="guidelineTo" name="effective_to" type="date"></div>
+        <div class="field full"><label for="guidelineSource">Official source URL</label><input id="guidelineSource" name="source_url" type="url" maxlength="2000" placeholder="https://..."></div>
+        <div class="field full"><label for="guidelineSummary">Admin summary / important requirements</label><textarea id="guidelineSummary" name="summary" maxlength="10000" rows="4"></textarea></div>
+        <div class="field full"><label for="guidelineFile">Guideline document (PDF, DOC or DOCX; maximum 20 MB)</label><input id="guidelineFile" name="document" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span class="hint">Optional. Uploaded files remain private; opening a document requires a short-lived signed URL.</span></div>
+      </div>
+      <div class="row-actions" style="margin-top:14px"><button class="btn" id="guidelineSave" type="submit">Save guideline version</button></div>
+    </form>
+    <div id="guidelineStatus" class="status-msg" role="status"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div><h2>Guideline records</h2><p>Preserve earlier versions; archive superseded documents instead of deleting them.</p></div></div>
+    <div id="guidelinesList" class="item-list"><div class="empty">Loading guideline records…</div></div>
+  </div>
+</section>
+
 <section class="page" id="admin-conferences">
   <div class="section-head">
     <div><h2>Update Conferences</h2><p>Add and maintain the conference calendar. Only published, upcoming conferences appear on the student Conferences page.</p></div>
@@ -1012,10 +1318,17 @@ body.role-admin .main{margin-left:248px}
 </div>
 <!-- supabase-js pinned to an exact version with Subresource Integrity (see docs/SECURITY.md, F12). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="assets/js/orie.js"></script>
 
 <script>
-const SUPABASE_URL = "https://lnmkirecnigsybzbcqeg.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eiZmqNcB0rQ-lFw_YWH9KA_U6Sqw0mM";
+// Cloudflare staging previews must use the isolated staging project, never production.
+const IS_STAGING_PREVIEW = /ocued-staging/i.test(window.location.hostname);
+const SUPABASE_URL = IS_STAGING_PREVIEW
+  ? "https://wkmzwmhwmbzmztktnuhq.supabase.co"
+  : "https://lnmkirecnigsybzbcqeg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = IS_STAGING_PREVIEW
+  ? "sb_publishable_eoJ-Xu1u7-hI3NRM-jcErg_2oBxBdZv"
+  : "sb_publishable_eiZmqNcB0rQ-lFw_YWH9KA_U6Sqw0mM";
 
 /* ---------- Phase 1 shared helpers ---------- */
 
@@ -1290,16 +1603,22 @@ const labels = {
   admin:'Administration / Command Centre',
   'admin-quiz':'Administration / Add Daily Quiz',
   'admin-digest':'Administration / Daily Digest',
+  'admin-selection':'Administration / Help in Thesis Selection',
+  'admin-verified-publications':'Administration / Thesis Production / Verified Publications',
+  'admin-illustrations':'Administration / Thesis Production / Images and Illustrations',
+  'admin-tables-statistics':'Administration / Thesis Production / Tables and Statistics',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
-  'admin-payments':'Administration / Payments',
+  'admin-orie':'Administration / Research Intelligence (ORIE)',
+  'admin-payments':'Administration / Payments & Finance',
+  'admin-guidelines':'Administration / University Guidelines',
   'admin-conferences':'Administration / Update Conferences'
 };
 
-const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
+const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
+  'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -1345,10 +1664,16 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     let on = a.dataset.page === id || (a.dataset.also || '').split(' ').includes(id);
     if (on && a.dataset.adminTab) on = a.dataset.adminTab === adminTab;
     if (on && a.dataset.prodTab) on = a.dataset.prodTab === prodTab;
+    if (on && a.dataset.orieTab) on = a.dataset.orieTab === (pendingOrieTab || (orieCtl && orieCtl.state.tab));
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (['admin-production', 'admin-thesis', 'admin-knowledge', 'admin-publication'].includes(id)) setProdNavOpen(true);
+  const activeAdminLink = document.querySelector('#adminNav a.active');
+  document.querySelectorAll('#adminNav .nav-sub').forEach(group => {
+    const activeHere = !!activeAdminLink && group.contains(activeAdminLink);
+    const productionPage = group.id === 'prodNavGroup' && id === 'admin-production';
+    setNavGroupOpen(group, activeHere || productionPage);
+  });
   // Horizontal tab rails: keep the active tab in view and show which edges can scroll.
   document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
     const on = rail.querySelector('.active');
@@ -1359,13 +1684,19 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     updateRail(rail);
   });
 }
-function setProdNavOpen(open) {
-  const g = byId('prodNavGroup');
-  if (!g) return;
-  g.classList.toggle('open', open);
-  byId('prodNavToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+function setNavGroupOpen(group, open) {
+  if (!group) return;
+  group.classList.toggle('open', open);
+  const button = group.querySelector(':scope > .nav-parent');
+  if (button) button.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
-byId('prodNavToggle').addEventListener('click', () => setProdNavOpen(!byId('prodNavGroup').classList.contains('open')));
+function setProdNavOpen(open) { setNavGroupOpen(byId('prodNavGroup'), open); }
+document.querySelectorAll('#adminNav .nav-sub > .nav-parent').forEach(button => {
+  button.addEventListener('click', () => {
+    const group = button.parentElement;
+    setNavGroupOpen(group, !group.classList.contains('open'));
+  });
+});
 
 // Every dashboard link (sidebar, tabs, tiles, quick actions, rows added later) goes through here.
 document.addEventListener('click', e => {
@@ -1374,6 +1705,7 @@ document.addEventListener('click', e => {
   const id = a.dataset.page;
   if (!id) return;
   e.preventDefault();
+  if (a.dataset.orieTab && window.OcuOrie && window.OcuOrie.TABS.includes(a.dataset.orieTab)) pendingOrieTab = a.dataset.orieTab;
   const tabChanged = (ADMIN_TABS.includes(a.dataset.adminTab) && a.dataset.adminTab !== adminTab)
     || (PROD_TABS.includes(a.dataset.prodTab) && a.dataset.prodTab !== prodTab);
   if (ADMIN_TABS.includes(a.dataset.adminTab)) adminTab = a.dataset.adminTab;
@@ -1935,6 +2267,18 @@ function renderThread(messages, { markUnread = false } = {}) {
   }).join('');
 }
 
+// ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.
+let orieCtl = null;
+let pendingOrieTab = 'overview';
+function loadOrie() {
+  if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
+  if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
+  const tab = pendingOrieTab || orieCtl.state.tab;
+  const task = orieCtl.show(tab);
+  pendingOrieTab = null;
+  return task;
+}
+
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
@@ -1943,11 +2287,17 @@ function onPageShown(id) {
   if (id === 'quiz') return run(loadPublicQuiz);
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
+  if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
+  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
+  if (id === 'admin-illustrations') { window.__OcuEdIllustrationReady = !!currentUser; window.__OcuEdIllustrationAdmin = !!isOcuEdAdmin; return run(() => window.initThesisIllustrations && window.initThesisIllustrations()); }
+  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(() => window.initThesisTablesStatistics && window.initThesisTablesStatistics()); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
+  if (id === 'admin-guidelines') return run(loadGuidelines);
   if (id === 'admin-production') return run(loadProduction);
   if (id === 'admin-knowledge') return run(loadKnowledge);
   if (id === 'admin-publication') return run(loadPublication);
+  if (id === 'admin-orie') return run(loadOrie);
   const table = Object.keys(CM).find(k => CM[k].page === id);
   if (table) return run(() => cmLoad(table));
 }
@@ -1955,6 +2305,11 @@ function onPageShown(id) {
 // Clears every piece of personal or admin data left in the page, so the next person
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
+  if (window.resetThesisSelection) window.resetThesisSelection();
+  if (window.resetVerifiedPublications) window.resetVerifiedPublications();
+  if (window.resetThesisIllustrations) window.resetThesisIllustrations();
+  if (window.resetThesisTablesStatistics) window.resetThesisTablesStatistics();
+  if (window.resetThesisResearchTables) window.resetThesisResearchTables();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -1966,7 +2321,7 @@ function resetSessionData() {
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
   for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdatesVisible', 'atUpdatesInternal', 'atInbox', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace',
-    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
+    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions', 'guidelinesList']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
@@ -1974,11 +2329,14 @@ function resetSessionData() {
     'payQuoted', 'payReceived', 'payOutstanding']) { const el = byId(id); if (el) el.textContent = '—'; }
   for (const id of ['adminRecentRequests', 'prodDashList']) { const el = byId(id); if (el) el.innerHTML = ''; }
   // Production, Knowledge Base and Publication Studio state (drafts included) never outlives the session.
-  Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual' });
+  Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual' });
   byId('admin-production').classList.remove('project-open');
   Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
-  for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm']) { const f = byId(id); if (f) f.reset(); }
+  orieCtl = null;
+  { const el = byId('orieBody'); if (el) el.replaceChildren(); setStatus(byId('orieNotice'), null); }
+  for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm', 'guidelineForm']) { const f = byId(id); if (f) f.reset(); }
+  setStatus(byId('guidelineStatus'), null);
   for (const id of ['pubManuscript', 'pubLetter', 'pubTitle', 'pubJournal']) { const el = byId(id); if (el) el.value = ''; }
   byId('pubWorkspace').style.display = 'none';
   byId('pubProject').innerHTML = '<option value="">Select a project</option>';
@@ -2280,7 +2638,7 @@ const PROD_STAGES = [
 const PROD_STAGE_TITLE = new Map(PROD_STAGES);
 const PROD_STATUS = { not_started:'Not started', drafting:'Drafting', in_review:'In review', changes_requested:'Changes requested', approved:'Approved' };
 const PROD_ELIGIBLE = ['accepted', 'in_progress', 'completed'];
-const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual', token: 0, busy: false };
+const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual', token: 0, busy: false };
 
 function prodStatusChip(status) {
   return `<span class="st st-${esc(status)}">${esc(PROD_STATUS[status] || status)}</span>`;
@@ -2520,6 +2878,17 @@ async function openProdStage(stageId) {
   if (token !== prodState.token) return;
   if (st.error || vs.error || rv.error || !st.data) { panel.innerHTML = `<div class="status-msg is-error">${esc(errText(st.error || vs.error || rv.error || { message: 'Stage not found' }))}</div>`; return; }
   const s = st.data, versions = vs.data || [], reviews = rv.data || [];
+  let researchOutputError = '';
+  prodState.researchOutputs = { tables: [], statistics: [] };
+  if (s.stage_key === 'final_compilation') {
+    const [tables, statistics] = await Promise.all([
+      client.from('production_research_tables').select('id,table_no,title,purpose,columns_data,rows_data,footnotes,source_note').eq('project_id', s.project_id).eq('status', 'approved').order('table_no', { ascending: true }),
+      client.from('production_statistics_runs').select('id,run_type,title,results,warnings,dataset_sha256').eq('project_id', s.project_id).eq('review_status', 'approved').order('created_at', { ascending: true })
+    ]);
+    if (token !== prodState.token) return;
+    if (tables.error || statistics.error) researchOutputError = errText(tables.error || statistics.error);
+    else prodState.researchOutputs = { tables: tables.data || [], statistics: statistics.data || [] };
+  }
   const latest = versions[0];
   const draft = prodDraft(stageId);
   const savedBrief = typeof s.inputs?.brief === 'string' ? s.inputs.brief : '';
@@ -2558,6 +2927,7 @@ async function openProdStage(stageId) {
       </div>
     </div>
     <div class="mode-panel" data-mode-panel="manual">
+      ${s.stage_key === 'final_compilation' ? renderApprovedResearchHandoff(researchOutputError) : ''}
       <form id="prodManualForm" novalidate>
         <div class="field"><label for="prodManualContent">${latest ? `Edit version ${latest.version_no} (${sourceLabel(latest)}) and save it as a new version` : 'Write the first version by hand'}</label>
         <textarea id="prodManualContent" class="editor" maxlength="200000">${esc(manual)}</textarea>
@@ -2595,6 +2965,52 @@ async function openProdStage(stageId) {
     <div class="mode-panel" data-mode-panel="refs">${renderProdRefs(refs)}</div>`;
   syncProdMode();
 }
+
+function renderApprovedResearchHandoff(loadError = '') {
+  const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
+  if (loadError) return '<div class="notice"><strong>Approved research outputs could not be loaded.</strong> ' + esc(loadError) + '</div>';
+  const tableCards = outputs.tables.map(t => '<div class="item"><div><strong>Table ' + esc(t.table_no) + '. ' + esc(t.title) + '</strong><div class="muted">' + esc(t.purpose || 'Approved research table') + '</div></div><button class="btn small ghost" type="button" data-prod-insert-output="table" data-output-id="' + esc(t.id) + '">Insert into thesis</button></div>').join('');
+  const statCards = outputs.statistics.map(s => '<div class="item"><div><strong>' + esc(s.title) + '</strong><div class="muted">' + esc(String(s.run_type || '').replace(/_/g, ' ')) + ' · Approved statistical output</div></div><button class="btn small ghost" type="button" data-prod-insert-output="statistics" data-output-id="' + esc(s.id) + '">Insert into thesis</button></div>').join('');
+  return '<section class="panel" style="margin:12px 0;padding:14px"><h4 class="subhead">Approved research outputs</h4><p class="hint">Only human-approved aggregate tables and statistical outputs are available. Insert selected items into the compilation draft, review the wording and save a new version.</p>' +
+    (tableCards + statCards || '<div class="empty">No approved tables or statistical outputs are available for this project yet.</div>') +
+    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div></section>';
+}
+function insertApprovedResearchOutput(kind, id) {
+  const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
+  const item = (kind === 'table' ? outputs.tables : outputs.statistics).find(x => x.id === id);
+  const editor = byId('prodManualContent');
+  if (!item || !editor || !prodState.stageId) return;
+  const cell = value => String(value == null ? '' : value).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  let block = '';
+  if (kind === 'table') {
+    const columns = Array.isArray(item.columns_data) ? item.columns_data : [];
+    const rows = Array.isArray(item.rows_data) ? item.rows_data : [];
+    block = '\n\n### Table ' + item.table_no + '. ' + item.title + '\n\n' +
+      '| ' + columns.map(x => cell(x.label || x.key)).join(' | ') + ' |\n' +
+      '| ' + columns.map(() => '---').join(' | ') + ' |\n' +
+      rows.map(row => '| ' + columns.map((_, i) => cell(row[i])).join(' | ') + ' |').join('\n') +
+      (item.footnotes ? '\n\n*Footnotes:* ' + item.footnotes : '') +
+      (item.source_note ? '\n\n*Source:* ' + item.source_note : '');
+  } else {
+    const fence = String.fromCharCode(96,96,96);
+    block = '\n\n### ' + item.title + '\n\n**Analysis method:** ' + String(item.run_type || '').replace(/_/g, ' ') +
+      '\n\n**Approved aggregate results:**\n\n' + fence + 'json\n' + JSON.stringify(item.results || {}, null, 2) + '\n' + fence +
+      (item.dataset_sha256 ? '\n\n**Source dataset SHA-256:** ' + item.dataset_sha256 : '') +
+      (Array.isArray(item.warnings) && item.warnings.length ? '\n\n**Warnings:** ' + item.warnings.join('; ') : '');
+  }
+  if ((editor.value || '').includes(block.trim())) {
+    setStatus(byId('prodStageStatus'), 'info', 'This approved output is already in the compilation draft.');
+    return;
+  }
+  editor.value = (editor.value || '').trimEnd() + block + '\n';
+  editor.dispatchEvent(new Event('input', { bubbles: true }));
+  setStatus(byId('prodStageStatus'), 'success', 'Approved output inserted into the draft. Review it and save as a new manual version.');
+  editor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-prod-insert-output]');
+  if (button) insertApprovedResearchOutput(button.dataset.prodInsertOutput, button.dataset.outputId);
+});
 
 function prodBusy(fn) {
   return async (...args) => {
@@ -2680,10 +3096,10 @@ const prodHandlers = {
       if (!confirm('This stage is approved. A new draft will reopen it for review. Continue?')) return;
       reopen = true;
     }
-    if (!confirm('Generate an AI draft for this stage? This uses the paid AI service. No student name, email or phone is sent, and only verified references are included.')) return;
+    if (!confirm('Generate an AI draft for this stage? AI drafting is optional and off unless an administrator enabled a provider for the thesis-ai-draft function. Continuing sends the stage brief to that external provider, which may charge for use. No student name, email or phone is sent, and only ORIE-verified references are included.')) return;
     setStatus(byId('prodStageStatus'), 'info', 'Generating a draft. This can take a few minutes…');
     const { data, error } = await client.functions.invoke('thesis-ai-draft', {
-      body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen }
+      body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen, ai_opt_in: true }
     });
     if (error) { setStatus(byId('prodStageStatus'), 'error', await prodFunctionError(error)); return; }
     delete prodDraft(prodState.stageId).ai;
@@ -3691,6 +4107,165 @@ byId('atMessageForm').addEventListener('submit', async e => {
   setStatus(st, 'success', 'Message sent to the student.');
 });
 
+/* ---------- admin: University Guidelines Library ---------- */
+const GUIDELINE_BUCKET = 'university-guidelines';
+const GUIDELINE_MIME = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+]);
+let guidelineRows = [];
+let guidelineBusy = false;
+
+async function loadGuidelines() {
+  const status = byId('guidelineStatus');
+  const list = byId('guidelinesList');
+  if (!isOcuEdAdmin || !client) {
+    setStatus(status, 'error', 'Administrator access required.');
+    list.innerHTML = '<div class="empty">Administrator access required.</div>';
+    return;
+  }
+  setStatus(status, null);
+  list.innerHTML = '<div class="empty">Loading guideline records…</div>';
+  const { data, error } = await client.from('university_guidelines')
+    .select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,source_url,document_path,summary,status,created_at,updated_at')
+    .order('created_at', { ascending: false });
+  if (error) {
+    guidelineRows = [];
+    list.innerHTML = '<div class="empty">Guidelines could not be loaded.</div>';
+    return setStatus(status, 'error', 'Unable to load university guidelines: ' + errText(error));
+  }
+  guidelineRows = data || [];
+  renderGuidelines();
+}
+
+function renderGuidelines() {
+  const list = byId('guidelinesList');
+  if (!guidelineRows.length) {
+    list.innerHTML = '<div class="empty">No guideline versions have been added yet.</div>';
+    return;
+  }
+  list.innerHTML = guidelineRows.map(g => {
+    const state = g.status === 'published' ? 'Published' : g.status === 'archived' ? 'Archived' : 'Draft';
+    const next = g.status === 'published' ? 'archived' : g.status === 'draft' ? 'published' : '';
+    return `<article class="item guideline-item" data-guideline-id="${esc(g.id)}">
+      <div class="item-head"><h3>${esc(g.university_name)} — ${esc(g.title)}</h3><span class="admin-badge ${g.status === 'published' ? '' : 'draft'}">${state}</span></div>
+      <div class="meta">${esc(g.course || 'Course not specified')} · ${esc(g.specialty)} · Version ${esc(g.version_label)}</div>
+      <div class="meta">Effective: ${esc(g.effective_from ? fmtDate(g.effective_from) : 'Not specified')} — ${esc(g.effective_to ? fmtDate(g.effective_to) : 'No end date')} · Added ${esc(fmtDateTime(g.created_at))}</div>
+      ${g.summary ? `<p class="pre">${esc(g.summary)}</p>` : ''}
+      ${g.source_url ? `<p class="meta">Official source: <a href="${esc(safeUrl(g.source_url) || '#')}" target="_blank" rel="noopener noreferrer">${esc(g.source_url)}</a></p>` : ''}
+      <div class="row-actions">
+        ${g.document_path ? '<button class="btn ghost small" type="button" data-guideline-link>Prepare private document link</button>' : '<span class="hint">No document attached</span>'}
+        ${next ? `<button class="btn ghost small" type="button" data-guideline-status="${next}">${next === 'published' ? 'Publish version' : 'Archive version'}</button>` : ''}
+        <span class="guideline-link-slot" aria-live="polite"></span>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function guidelineUuid() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (!window.crypto || !window.crypto.getRandomValues) throw new Error('Secure ID generation is unavailable in this browser.');
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const h = [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+
+byId('guidelineForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.currentTarget, button = byId('guidelineSave'), status = byId('guidelineStatus');
+  if (!isOcuEdAdmin || !client) return setStatus(status, 'error', 'Administrator access required.');
+  if (guidelineBusy) return;
+  const values = Object.fromEntries(new FormData(form).entries());
+  const university = String(values.university_name || '').trim();
+  const specialty = String(values.specialty || '').trim();
+  const title = String(values.title || '').trim();
+  const version = String(values.version_label || '').trim();
+  const sourceUrl = String(values.source_url || '').trim();
+  const file = form.elements.document.files && form.elements.document.files[0];
+  if (university.length < 2 || university.length > 200 || specialty.length < 1 || title.length < 3 || title.length > 240 || !version || version.length > 80) {
+    return setStatus(status, 'error', 'Complete the required university, specialty, title and version fields.');
+  }
+  if (sourceUrl && !safeUrl(sourceUrl)) return setStatus(status, 'error', 'The source URL must be a valid HTTP or HTTPS link.');
+  if (values.effective_from && values.effective_to && values.effective_to < values.effective_from) {
+    return setStatus(status, 'error', 'Effective-to date cannot be earlier than effective-from date.');
+  }
+  if (file && (file.size < 1 || file.size > 20 * 1024 * 1024 || !GUIDELINE_MIME.has(file.type))) {
+    return setStatus(status, 'error', 'Choose a PDF, DOC or DOCX file no larger than 20 MB.');
+  }
+  guidelineBusy = true;
+  try {
+    await withBusy(button, 'Saving guideline…', async () => {
+      const id = guidelineUuid();
+      let documentPath = null;
+      if (file) {
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-160) || 'guideline';
+        documentPath = id + '/' + Date.now() + '_' + cleanName;
+        const upload = await client.storage.from(GUIDELINE_BUCKET).upload(documentPath, file, { upsert: false, contentType: file.type });
+        if (upload.error) throw upload.error;
+      }
+      const row = {
+        id, university_name: university, course: textOrNull(values.course), specialty,
+        title, version_label: version, effective_from: textOrNull(values.effective_from),
+        effective_to: textOrNull(values.effective_to), source_url: sourceUrl || null,
+        document_path: documentPath, summary: textOrNull(values.summary),
+        status: values.status === 'published' ? 'published' : 'draft'
+      };
+      const saved = await client.from('university_guidelines').insert(row).select('id').single();
+      if (saved.error) {
+        if (documentPath) await client.storage.from(GUIDELINE_BUCKET).remove([documentPath]).catch(() => {});
+        throw saved.error;
+      }
+      form.reset();
+      byId('guidelineSpecialty').value = 'Ophthalmology';
+      setStatus(status, 'success', 'Guideline version saved. Earlier versions have been preserved.');
+      await loadGuidelines();
+    });
+  } catch (error) {
+    setStatus(status, 'error', 'Guideline was not saved: ' + errText(error));
+  } finally {
+    guidelineBusy = false;
+  }
+});
+
+byId('guidelinesRefresh').addEventListener('click', loadGuidelines);
+byId('guidelinesList').addEventListener('click', async e => {
+  const card = e.target.closest('[data-guideline-id]');
+  if (!card || !isOcuEdAdmin) return;
+  const id = card.dataset.guidelineId;
+  const record = guidelineRows.find(x => x.id === id);
+  if (!record) return;
+  const statusButton = e.target.closest('[data-guideline-status]');
+  if (statusButton) {
+    const next = statusButton.dataset.guidelineStatus;
+    if (!['published','archived'].includes(next) || !confirm(next === 'published' ? 'Publish this guideline version for use by the OcuEd workflow?' : 'Archive this guideline version? The document record will be retained.')) return;
+    statusButton.disabled = true;
+    const { error } = await client.from('university_guidelines').update({ status: next }).eq('id', id);
+    if (error) setStatus(byId('guidelineStatus'), 'error', 'Status was not changed: ' + errText(error));
+    else setStatus(byId('guidelineStatus'), 'success', next === 'published' ? 'Guideline published.' : 'Guideline archived; its record remains preserved.');
+    return loadGuidelines();
+  }
+  if (e.target.closest('[data-guideline-link]')) {
+    const button = e.target.closest('[data-guideline-link]');
+    button.disabled = true;
+    button.textContent = 'Preparing…';
+    const { data, error } = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(record.document_path, 300);
+    const slot = card.querySelector('.guideline-link-slot');
+    if (error || !data?.signedUrl) {
+      setStatus(byId('guidelineStatus'), 'error', 'Private document link could not be created: ' + errText(error || new Error('Missing signed URL')));
+      button.disabled = false; button.textContent = 'Prepare private document link';
+    } else {
+      slot.innerHTML = '<a target="_blank" rel="noopener noreferrer"></a>';
+      const link = slot.querySelector('a');
+      link.href = data.signedUrl;
+      link.textContent = 'Open document (link expires in 5 minutes)';
+      button.remove();
+    }
+  }
+});
+
 /* ---------- admin: Payments ---------- */
 
 async function loadPayments() {
@@ -4217,4 +4792,10 @@ if (AUTH_REDIRECT.error) {
   document.documentElement.dataset.authReady = '1';
 });
 </script>
+<script src="assets/js/thesis-selection.js" defer></script>
+<script src="assets/js/verified-publications.js" defer></script>
+<script src="assets/js/thesis-illustrations.js" defer></script>
+<script src="assets/js/thesis-statistics.js" defer></script>
+<!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
+
 </body></html>

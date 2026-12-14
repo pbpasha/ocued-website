@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (25) should say PASS. Rows 21-23 check migration 005, rows 24-25 migration 006.
+-- Reads the system catalogue only. Every row (34) should say PASS. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -8,8 +8,8 @@ pub_fn as (
 checks(ord, ok, check_name) as (
   select 1, (select count(*) from unnest(array['thesis_updates','thesis_messages','payments','conferences','quiz_questions','digest_posts',
              'ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references',
-             'production_knowledge','production_publications']) t
-             where to_regclass('public.' || t) is not null) = 14, 'all 14 OcuEd tables exist'
+             'production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions','production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables']) t
+             where to_regclass('public.' || t) is not null) = 21, 'all 21 OcuEd tables exist'
   union all select 2, to_regprocedure('public.respond_to_quotation(uuid,boolean,text,numeric)') is not null
              and to_regprocedure('public.respond_to_quotation(uuid,boolean,text)') is null, 'quotation function v2 only'
   union all select 3, to_regprocedure('public.ocued_released_quiz(integer)') is not null and to_regprocedure('public.ocued_check_quiz_answer(uuid,text)') is not null,
@@ -34,7 +34,7 @@ checks(ord, ok, check_name) as (
   union all select 14, not exists (select 1 from pub_fn where (proname like 'prod_%' or proname = 'respond_to_quotation' or proname = 'ocued_void_payment')
              and has_function_privilege('anon', oid, 'execute')), 'visitors cannot call production / payment / quotation functions'
   union all select 15, not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relforcerowsecurity
-             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications')),
+             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions','production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables')),
              'OcuEd tables do not FORCE RLS'
   union all select 16, exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and not tgisinternal), 'sign-up trigger still present'
   union all select 17, (select confdeltype from pg_constraint where conrelid = 'public.payments'::regclass and contype = 'f'
@@ -79,5 +79,62 @@ checks(ord, ok, check_name) as (
              and not has_function_privilege('authenticated', 'public.prod_pub_approval_rules()', 'EXECUTE')
              and not has_function_privilege('authenticated', 'public.prod_reference_note_rule()', 'EXECUTE') end,
              '006: rule functions not callable by visitors; trigger functions not callable from the app'
+  union all select 26, (select count(*) from pg_policies where schemaname='public'
+             and tablename in ('production_illustrations','production_illustration_versions'))=5
+             and not exists (select 1 from pg_policies where schemaname='public'
+               and tablename in ('production_illustrations','production_illustration_versions')
+               and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
+                    or coalesce(qual,with_check) !~ 'is_ocued_admin\(\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\(\)')),
+             '012: illustration metadata and versions have admin-only RLS policies'
+  union all select 27, not has_table_privilege('anon','public.production_illustrations','SELECT')
+             and not has_table_privilege('authenticated','public.production_illustration_versions','UPDATE')
+             and not has_table_privilege('authenticated','public.production_illustration_versions','DELETE')
+             and not has_column_privilege('authenticated','public.production_illustrations','status','UPDATE')
+             and not has_column_privilege('authenticated','public.production_illustrations','current_version_no','UPDATE'),
+             '012: no visitor access, version edits or direct status / version-number changes'
+  union all select 28, to_regprocedure('public.prod_illustration_set_status(uuid,text,text,boolean)') is not null
+             and (select count(*) from pg_trigger where not tgisinternal and tgenabled<>'D'
+               and tgname in ('production_illustration_prepare','production_illustration_guard','production_illustration_touch',
+                 'production_illustration_audit','production_illustration_version_prepare','production_illustration_version_immutable'))=6
+             and not has_function_privilege('anon','public.prod_illustration_set_status(uuid,text,text,boolean)','EXECUTE'),
+             '012: immutable versioning, audit triggers and admin-only human approval function exist'
+  union all select 29, to_regprocedure('public.prod_illustration_storage_ready()') is not null
+             and public.prod_illustration_storage_ready(),
+             '012: thesis figures bucket is private and restricted to approved raster image types'
+  union all select 30, (select count(*) from pg_policies where schemaname='public'
+             and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables'))>=11
+             and not exists (select 1 from pg_policies where schemaname='public'
+               and tablename in ('production_datasets','production_dataset_variables','production_statistics_runs','production_research_tables')
+               and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
+                    or coalesce(qual,with_check) !~ 'is_ocued_admin\(\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\(\)')),
+             '013-014: dataset, analysis and research-table policies are administrator-only'
+  union all select 31, not has_table_privilege('anon','public.production_datasets','SELECT')
+             and not has_table_privilege('anon','public.production_dataset_variables','SELECT')
+             and not has_table_privilege('anon','public.production_statistics_runs','SELECT')
+             and not has_table_privilege('anon','public.production_research_tables','SELECT')
+             and not has_table_privilege('authenticated','public.production_statistics_runs','UPDATE')
+             and not has_table_privilege('authenticated','public.production_statistics_runs','DELETE')
+             and not has_table_privilege('authenticated','public.production_research_tables','DELETE')
+             and not has_column_privilege('authenticated','public.production_datasets','status','UPDATE')
+             and not has_column_privilege('authenticated','public.production_statistics_runs','review_status','UPDATE')
+             and not has_column_privilege('authenticated','public.production_research_tables','status','UPDATE')
+             and exists (select 1 from information_schema.columns where table_schema='public' and table_name='production_research_tables' and column_name='aggregate_attested'),
+             '013-014: no visitor access, raw output mutation or direct approval-status changes'
+  union all select 32, to_regprocedure('public.prod_dataset_set_status(uuid,text)') is not null
+             and to_regprocedure('public.prod_statistics_review(uuid,text,text,boolean)') is not null
+             and to_regprocedure('public.prod_research_table_set_status(uuid,text,text,boolean)') is not null
+             and not has_function_privilege('anon','public.prod_dataset_set_status(uuid,text)','EXECUTE')
+             and not has_function_privilege('anon','public.prod_statistics_review(uuid,text,text,boolean)','EXECUTE')
+             and not has_function_privilege('anon','public.prod_research_table_set_status(uuid,text,text,boolean)','EXECUTE'),
+             '013-014: dataset validation and human approval functions are admin-checked'
+  union all select 33, (select count(*) from pg_trigger where not tgisinternal and tgenabled<>'D'
+               and tgname in ('production_dataset_prepare','production_dataset_guard','production_dataset_touch','production_dataset_audit',
+                 'production_dataset_variable_prepare','production_dataset_variable_guard','production_dataset_variable_audit',
+                 'production_statistics_run_prepare','production_research_table_prepare','production_research_table_guard',
+                 'production_research_table_touch','production_research_table_audit'))=12,
+             '013-014: dataset provenance, dictionary invalidation, table numbering and audit triggers are enabled'
+  union all select 34, to_regprocedure('public.prod_statistics_storage_ready()') is not null
+             and public.prod_statistics_storage_ready(),
+             '013: master-chart bucket is private and restricted to CSV-compatible file types'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;

@@ -1,0 +1,52 @@
+/* OcuEd ORIE admin workspace (assets/js/orie.js). Uses the site's variables and components. */
+#admin-orie .orie-panel{margin-top:14px}
+#admin-orie .orie-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#admin-orie .orie-stat .btn{margin-top:8px}
+#admin-orie .orie-form{display:grid;gap:10px}
+#admin-orie .orie-form fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 16px}
+#admin-orie .orie-form legend{font-size:12px;font-weight:700;color:#405462;padding:0 4px}
+#admin-orie label.check{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+#admin-orie label.check input{width:auto}
+#admin-orie .orie-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#admin-orie .orie-inline input:not([type=checkbox]),#admin-orie .orie-inline select,#admin-orie .orie-inline textarea{flex:1 1 220px;width:auto;min-width:0}
+#admin-orie .orie-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+#admin-orie .orie-card h4{margin:0 0 4px;color:var(--navy);font-size:15px;overflow-wrap:anywhere}
+#admin-orie .orie-card h5,#admin-orie .orie-panel h5{margin:12px 0 6px;font-size:13px;color:var(--navy)}
+#admin-orie .orie-ids{font-size:13px;margin:6px 0}
+#admin-orie .orie-ext{color:#0a6f8f;text-decoration:underline;overflow-wrap:anywhere}
+#admin-orie .orie-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;background:#edf4f6;color:#46616e;margin:2px 2px 2px 0}
+#admin-orie .orie-badge.is-ok{background:#e3f5ec;color:#176044}
+#admin-orie .orie-badge.is-warn{background:#fff4dc;color:#7a5a12}
+#admin-orie .orie-badge.is-bad{background:#fde8e8;color:#8b2525}
+#admin-orie .orie-conflicts{background:#fff8e8;border:1px solid #f0dfb6;border-radius:9px;padding:8px 10px;font-size:13px;margin:8px 0}
+#admin-orie .orie-conflicts ul,#admin-orie .orie-list{margin:6px 0;padding-left:20px}
+#admin-orie .orie-table td,#admin-orie .orie-table th{vertical-align:top;overflow-wrap:anywhere}
+#admin-orie .orie-table select,#admin-orie .orie-table input{min-width:120px}
+#admin-orie .orie-cite{max-width:420px;overflow-wrap:anywhere}
+#admin-orie .orie-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:4px 12px;margin:8px 0;font-size:13px}
+#admin-orie .orie-dl dt{font-weight:700;color:#405462}
+#admin-orie .orie-dl dd{margin:0;overflow-wrap:anywhere}
+#admin-orie .orie-evgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+#admin-orie .orie-evgrid>div{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+#admin-orie .orie-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+#admin-orie .orie-attempt{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#admin-orie .orie-attempt h4{font-size:13px}
+#admin-orie .orie-evidence q{font-size:12px;color:#405462}
+#admin-orie .orie-raw pre,#admin-orie details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#fbfdfe;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:320px;overflow:auto}
+#admin-orie .orie-pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#admin-orie .orie-subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#admin-orie .orie-provstatus{margin:4px 0 8px}
+#admin-orie details>summary{cursor:pointer;margin:8px 0;font-weight:600}
+#admin-orie tr.chosen{background:#f3fbfa}
+@media(max-width:900px){#admin-orie .orie-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-orie .orie-evgrid{grid-template-columns:1fr}}
+@media(max-width:560px){#admin-orie .orie-stats{grid-template-columns:1fr}#admin-orie .orie-dl{grid-template-columns:1fr}#admin-orie .orie-cite{max-width:none}}
+
+/* Simple conference review cards */
+#admin-orie .orie-conf-filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#admin-orie .orie-conf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;margin-top:10px}
+#admin-orie .orie-conf-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+#admin-orie .orie-conf-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#admin-orie .orie-conf-card h4{margin:0;color:var(--navy);font-size:14px;overflow-wrap:anywhere}
+#admin-orie .orie-conf-meta{font-size:13px;color:#526875;margin:7px 0;overflow-wrap:anywhere}
+#admin-orie .orie-conf-card .row-actions{margin-top:10px}
+@media(max-width:560px){#admin-orie .orie-conf-grid{grid-template-columns:1fr}}

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const pageSource = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.match(pageSource, /id="ocued-form-layout-fix"/, 'responsive form layout safeguards are present');
+assert.match(pageSource, /writing-mode:\s*horizontal-tb/, 'form controls retain horizontal text direction');
+assert.match(pageSource, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'form grids use shrink-safe columns');
+assert.match(pageSource, /\.field,\.admin-form label\{min-width:0;max-width:100%\}/, 'form fields can shrink without collapsing text controls');
+const source = readFileSync(new URL('../../assets/js/thesis-statistics.js', import.meta.url), 'utf8');
+const elements = new Map();
+const element = id => {
+  if (!elements.has(id)) elements.set(id, { id, innerHTML: '', disabled: false, className: '', textContent: '' });
+  return elements.get(id);
+};
+const document = {
+  getElementById: element,
+  addEventListener() {},
+  querySelectorAll() { return []; }
+};
+const window = { __OcuEdStatsTest: true };
+vm.runInNewContext(source, { window, document, console, crypto: { subtle: {} } });
+const api = window.__OcuEdStatsTestApi;
+assert.ok(api, 'test-only statistics API is available when explicitly enabled');
+
+const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number','patientid','recordid','subjectId','hospitalid','patientNumber','ABHAID'];
+assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
+assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
+console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
+
+
+const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
+const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
+assert.equal(mw.results.groups[0].median, 2);
+assert.equal(mw.results.groups[1].median, 5);
+assert.equal(mw.results.u, 0);
+assert.ok(mw.results.p_value > 0 && mw.results.p_value < 1);
+
+const paired = api.parseCsv('before,after\n5,4\n7,5\n9,8\n12,8\n');
+const wx = api.analyse(paired, 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after' });
+assert.equal(wx.results.n_nonzero_pairs, 4);
+assert.equal(wx.results.n_zero_differences, 0);
+assert.equal(wx.results.w, 0);
+assert.ok(wx.results.p_value > 0 && wx.results.p_value < 1);
+
+api.renderResult({
+  run_type: 'mann_whitney_u',
+  title: 'Mann–Whitney U (independent groups)',
+  results: mw.results,
+  warnings: mw.warnings,
+  assumptions: mw.assumptions
+});
+const html = element('statsAnalysisOutput').innerHTML;
+assert.match(html, /<th>Median<\/th>/);
+assert.doesNotMatch(html, /<th>Mean<\/th>|<th>SD<\/th>/);
+assert.match(html, /2\.0000/);
+assert.match(html, /5\.0000/);
+assert.equal(element('statsSaveRun').disabled, false);
+
+console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
+console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
+
+const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.match(page, /function renderApprovedResearchHandoff/);
+assert.ok(page.includes(".from('production_research_tables')") && page.includes(".eq('status', 'approved')"));
+assert.ok(page.includes(".from('production_statistics_runs')") && page.includes(".eq('review_status', 'approved')"));
+assert.match(page, /data-prod-insert-output/);
+assert.match(page, /insertApprovedResearchOutput/);
+console.log('PASS thesis handoff: final compilation imports only human-approved aggregate tables and statistical outputs');
+
+assert.equal((page.match(/assets\/js\/thesis-statistics\.js/g) || []).length, 1,
+  'the statistics workspace must load exactly once');
+assert.doesNotMatch(page, /<script[^>]+assets\/js\/thesis-research-tables\.js/,
+  'the legacy duplicate table module must not be loaded alongside the statistics workspace');
+console.log('PASS statistics integration: only one thesis table event-handler module is loaded');
+assert.doesNotMatch(page, /initThesisResearchTables/,
+  'the admin route must not initialize the removed duplicate table module');

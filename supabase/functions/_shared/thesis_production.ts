@@ -47,7 +47,7 @@ export interface DraftRequest {
 }
 export interface DraftResult {
   text: string;
-  provider: string;        // e.g. "anthropic"
+  provider: string;        // the registered provider name
   model: string;           // the model that actually served the request
   stopReason: string | null;
   usage?: { inputTokens?: number; outputTokens?: number };
@@ -57,7 +57,7 @@ export interface AIProvider {
   readonly model: string;
   generate(req: DraftRequest): Promise<DraftResult>;
 }
-export type ProviderErrorKind = 'refused' | 'truncated' | 'empty' | 'config' | 'upstream';
+export type ProviderErrorKind = 'refused' | 'truncated' | 'empty' | 'config' | 'upstream' | 'disabled';
 export class ProviderError extends Error {
   kind: ProviderErrorKind;
   constructor(message: string, kind: ProviderErrorKind) {

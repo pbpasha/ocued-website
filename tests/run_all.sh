@@ -17,6 +17,11 @@ run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html 
 run node tests/production/production_core.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
-if [ -z "${SKIP_BROWSER:-}" ] && node -e "require('playwright')" 2>/dev/null; then run tests/browser/run_browser_tests.sh; else echo 'SKIP browser test (Playwright not installed or SKIP_BROWSER set)'; fi
+# ORIE (migrations 007 + 008, its Edge Functions, page and deploy module)
+run tests/orie/run_orie_tests.sh
+run tests/orie/orie_deploy_test.sh
+run node --no-warnings tests/orie/orie_lib.test.mjs
+run node tests/orie/orie_ui.test.js
+if [ -z "${SKIP_BROWSER:-}" ] && node -e "require('playwright')" 2>/dev/null; then run tests/browser/run_browser_tests.sh; run tests/orie/run_orie_e2e.sh; else echo 'SKIP browser tests (Playwright not installed or SKIP_BROWSER set)'; fi
 echo "RLS evidence (001 alone, failures expected):"; tests/rls/run_rls_tests.sh --only-001 2>&1 | grep '^RESULT'
 exit $status

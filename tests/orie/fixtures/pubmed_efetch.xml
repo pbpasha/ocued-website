@@ -1,0 +1,45 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PubmedArticleSet PUBLIC "-//NLM//DTD PubMedArticle, 1st January 2025//EN" "https://dtd.nlm.nih.gov/ncbi/pubmed/out/pubmed_250101.dtd">
+<!-- FICTIONAL test data shaped like PubMed efetch output. Not a real publication. -->
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">12345678</PMID>
+    <Article PubModel="Print-Electronic">
+      <Journal>
+        <JournalIssue CitedMedium="Internet"><Volume>127</Volume><Issue>5</Issue><PubDate><Year>2020</Year><Month>May</Month></PubDate></JournalIssue>
+        <Title>Ophthalmology</Title><ISOAbbreviation>Ophthalmology</ISOAbbreviation>
+      </Journal>
+      <ArticleTitle>Glaucoma trial of a new drop.</ArticleTitle>
+      <Pagination><MedlinePgn>601-609</MedlinePgn></Pagination>
+      <ELocationID EIdType="doi" ValidYN="Y">10.1016/j.ophtha.2020.01.001</ELocationID>
+      <Abstract><AbstractText Label="BACKGROUND">A <i>fictional</i> background.</AbstractText><AbstractText Label="RESULTS">Fictional results.</AbstractText></Abstract>
+      <AuthorList CompleteYN="Y">
+        <Author ValidYN="Y"><LastName>Example</LastName><ForeName>Alpha</ForeName></Author>
+        <Author ValidYN="Y"><LastName>Second</LastName><ForeName>Beta</ForeName></Author>
+      </AuthorList>
+      <PublicationTypeList><PublicationType UI="D016449">Randomized Controlled Trial</PublicationType></PublicationTypeList>
+      <ArticleDate DateType="Electronic"><Year>2019</Year><Month>12</Month><Day>20</Day></ArticleDate>
+    </Article>
+  </MedlineCitation>
+  <PubmedData>
+    <ArticleIdList><ArticleId IdType="pubmed">12345678</ArticleId><ArticleId IdType="doi">10.1016/j.ophtha.2020.01.001</ArticleId><ArticleId IdType="pmc">PMC7654321</ArticleId></ArticleIdList>
+  </PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">22222222</PMID>
+    <CommentsCorrectionsList>
+      <CommentsCorrections RefType="RetractionIn"><RefSource>J Cataract Test. 2021;5:1</RefSource><PMID Version="1">33333333</PMID></CommentsCorrections>
+      <CommentsCorrections RefType="Cites"><RefSource>Other</RefSource></CommentsCorrections>
+    </CommentsCorrectionsList>
+    <Article PubModel="Print">
+      <Journal><JournalIssue><Volume>4</Volume><PubDate><MedlineDate>2017 Jan-Feb</MedlineDate></PubDate></JournalIssue><Title>Journal of Cataract Test</Title></Journal>
+      <ArticleTitle>Cataract &amp; &lt;surgery&gt; outcomes</ArticleTitle>
+      <AuthorList><Author><CollectiveName>Fictional Study Group</CollectiveName></Author></AuthorList>
+      <PublicationTypeList><PublicationType UI="D016441">Retracted Publication</PublicationType></PublicationTypeList>
+    </Article>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="pubmed">22222222</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+</PubmedArticleSet>

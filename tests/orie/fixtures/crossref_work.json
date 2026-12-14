@@ -1,0 +1,7 @@
+{"status":"ok","message-type":"work","message":{
+ "DOI":"10.1016/J.OPHTHA.2020.01.001","type":"journal-article","title":["Glaucoma trial of a new drop"],
+ "author":[{"given":"Alpha","family":"Example","sequence":"first"},{"given":"Beta","family":"Second","sequence":"additional"}],
+ "container-title":["Ophthalmology"],"volume":"127","issue":"5","page":"601-609",
+ "published-print":{"date-parts":[[2020,5]]},"published-online":{"date-parts":[[2019,12,20]]},"issued":{"date-parts":[[2019,12,20]]},
+ "abstract":"<jats:p>Purpose: testing.</jats:p>",
+ "_note":"FICTIONAL test data shaped like a Crossref /works/{doi} response. Not a real publication."}}

@@ -1,5 +1,13 @@
 # OcuEd — Thesis Production AI engine
 
+> **AI is optional and OFF by default.** Unless an administrator deliberately sets `OCUED_AI_PROVIDER` to a
+> configured provider, the function refuses with 503 `disabled` before reading any data or contacting any provider,
+> and no API key is needed. Each request must also carry an explicit `ai_opt_in: true` from an admin action. The rest
+> of OcuEd — including ORIE literature search, reference verification and conference intelligence — does not use AI
+> and works fully with Thesis AI disabled. The engine is provider-independent (`AIProvider` interface) and **no
+> provider is installed**: no AI SDK, adapter or API key is part of OcuEd (zero-cost policy). A future provider must
+> be approved first (see "Adding a provider").
+
 The AI engine helps **OcuEd administrators** draft thesis stages. It never talks to students, never
 approves anything and never publishes anything. Every output is an unapproved version that a qualified
 person must check and approve in the admin workspace.
@@ -9,21 +17,26 @@ person must check and approve in the admin workspace.
 | Path | Role |
 |---|---|
 | `supabase/functions/_shared/thesis_production.ts` | Provider-neutral core: the 8-stage catalogue, `AIProvider` interface, system prompt (integrity rules), prompt builder, automated draft checks. |
-| `supabase/functions/_shared/providers/anthropic.ts` | Claude adapter (official `@anthropic-ai/sdk` 1.20.0). |
-| `supabase/functions/_shared/providers/index.ts` | Provider registry, selected by `OCUED_AI_PROVIDER`. |
+| `supabase/functions/_shared/providers/index.ts` | Provider registry, selected by `OCUED_AI_PROVIDER`; no default provider (unset, `disabled`, `none`, `off` = disabled). |
 | `supabase/functions/thesis-ai-draft/handler.ts` | Request handler: auth, admin check, context loading, provider call, saving the version. |
 | `supabase/functions/thesis-ai-draft/index.ts` | Deno entry point (`Deno.serve`). |
-| `supabase/functions/thesis-ai-draft/deno.json` | Import map pinning the SDK versions. |
+| `supabase/functions/thesis-ai-draft/deno.json` | Import map pinning the Supabase SDK version (no AI SDK). |
 
 ## Request flow
 
-1. Admin clicks **Generate AI draft** (after a cost confirmation). The browser calls
-   `client.functions.invoke('thesis-ai-draft', { body: { stage_id, instructions, reopen } })` with the admin's session.
+1. Admin clicks **Generate AI draft** (after a confirmation that AI is optional and may cost money). The browser calls
+   `client.functions.invoke('thesis-ai-draft', { body: { stage_id, instructions, reopen, ai_opt_in: true } })` with the
+   admin's session.
 2. The function rejects anything that is not `POST`, not from an allowed origin, or has no Bearer token.
 3. It creates a Supabase client **with the caller's JWT** (anon key + user token, no service-role key) and calls
    `is_ocued_admin()`. Non-admins get 403 **before any AI call** (no cost).
+   If AI is not enabled (`OCUED_AI_PROVIDER` unset or `disabled`/`none`/`off`), it returns 503 `kind: 'disabled'`
+   here, before reading any data. A body without `ai_opt_in: true` gets 400 `kind: 'opt_in'`.
 4. It loads, under RLS: the stage (409 if approved, unless `reopen: true`), the project, the request's service type and
-   requirements, approved earlier stages, and **verified** references only.
+   requirements, approved earlier stages, and **only the references that are ORIE-eligible now**
+   (`orie_eligible_project_references`: linked to an ORIE reference VERIFIED under ORIE-RVP-001, current, no
+   retraction or correction; see `docs/orie/ORIE-RVP-001.md`). If ORIE is unavailable the function returns 503
+   (`kind: 'orie'`) and generates nothing; the legacy note-based `verification_status` is not used.
 5. It builds the prompt. **No student name, email, phone or institution is sent.** The request's free-text
    requirements are sent, so admins should keep personal details out of that field and out of stage briefs.
 6. It calls the provider; then runs `validateDraft()` and inserts a new `production_versions` row with `source = 'ai'`.
@@ -52,11 +65,7 @@ person must check and approve in the admin workspace.
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | Yes | — | Dashboard → Edge Functions → Secrets (or `supabase secrets set`). Never commit it. |
-| `OCUED_AI_PROVIDER` | No | `anthropic` | Only `anthropic` exists today. |
-| `OCUED_AI_MODEL` | No | `claude-opus-5-5` | Any Claude model ID available to the account. |
-| `OCUED_AI_EFFORT` | No | `medium` | `low`, `medium`, `high`, `xhigh`, `max`. Higher is deeper but slower and costlier; `high` may exceed the free plan's time limit. |
-| `OCUED_AI_TIMEOUT_MS` | No | `140000` | The function gives up on the AI call after this long; values above `145000` are capped, because Supabase ends a request that sends nothing for 150 s on **every** plan (the 400 s paid-plan limit is the worker wall clock, not the request). No automatic retries. |
+| `OCUED_AI_PROVIDER` | No | *(unset = AI disabled)* | Leave unset. No provider is installed, so any other value is refused (503 `config`, after the admin check, nothing sent). `disabled`, `none`, `off` or empty keep AI off. |
 | `OCUED_ALLOWED_ORIGINS` | Yes for browsers | — | Comma-separated, e.g. `https://ocued.example`. Requests from other origins are refused. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEYS` | Provided by Supabase | — | Injected automatically. If neither key is present, set `OCUED_SUPABASE_PUBLISHABLE_KEY` to the project's `sb_publishable_…` key (the same public key as in `index.html`). The service-role / secret key is never used. |
 
@@ -66,30 +75,21 @@ Keep **Verify JWT** on (Supabase's default): it validates both the legacy and th
 It is not the only check: the function also verifies the caller's login and admin rights itself. A 401 in the page
 means the login expired: log out and in again.
 
-The Claude request uses streaming (`finalMessage()`), adaptive thinking, the configured effort, `max_tokens` 64,000,
-and server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). Refusals and
-output-limit cut-offs are reported to the admin and nothing is saved.
+## Cost
 
-## Cost (requires approval before enabling)
+None. No AI provider is installed, so Thesis AI makes no external AI call and needs no paid account or key.
 
-The AI engine uses a **paid** API, billed per token to whoever owns the API key. At list price for Claude Opus 5.5
-($4 per million input tokens, $20 per million output tokens, as of the date of this document — check the current
-Anthropic pricing page) an estimated draft with ~15,000 input tokens and 5,000–20,000 output tokens (including
-thinking) costs roughly **US$0.16–0.46**; the worst case at the 64,000-token output limit is about US$1.35.
-These are estimates, not measurements. Set a monthly spend limit in the Anthropic Console before enabling the key.
-
-## Adding another provider
+## Adding a provider (future, needs approval)
 
 Implement `AIProvider` (`name`, `model`, `generate(req) → { text, provider, model, stopReason, usage }`) in a new
 file in `_shared/providers/`, map its errors to `ProviderError` kinds (`config`, `upstream`, `refused`, `truncated`,
-`empty`), and add it to `REGISTRY` in `providers/index.ts`. Nothing else changes. **Only the Claude adapter is
-implemented and type-checked; no other provider has been written or tested.**
+`empty`; `disabled` is used by the registry), and add it to `REGISTRY` in `providers/index.ts`. Nothing else changes.
+Before adding one, get approval for its cost (OcuEd's policy is zero cost: no paid API) and for what data it
+receives. Provider-specific settings (model, timeouts, keys) belong in its own file and its own secrets.
 
 ## Known limitations
 
-- **Not yet run against the live API**: the real entry point runs in Deno with the real SDKs against local mock
-  Supabase and Claude servers (`tests/production/edge_function_e2e.mjs`, 23/23), which checks the exact requests
-  sent; no real Claude call has been made.
-- **Edge Function time limit**: the call is stopped at `OCUED_AI_TIMEOUT_MS` and reported as "took too long"; tokens
-  already generated may still be billed. Lower the effort or narrow the brief; a background job is on the roadmap.
+- No AI provider is installed: **Generate AI draft** always answers that AI drafting is disabled. The prompt
+  builder, draft checks and saving path are tested with a fake provider (`tests/production/production_core.test.mjs`);
+  the real Deno entry point is tested up to the provider step (`tests/production/edge_function_e2e.mjs`).
 - Manual versions get the server's placeholder count but not the DOI/PMID checks (those run in the Edge Function).

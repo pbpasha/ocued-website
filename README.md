@@ -8,6 +8,11 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Homepage, student/admin sign-in, **Supabase Auth settings to check** |
 | [docs/BRAND.md](docs/BRAND.md) | Brand colours, accessibility rules, logo asset pipeline |
 | [docs/RESEARCH_ENGINE.md](docs/RESEARCH_ENGINE.md) | Future Thesis Intelligence engine: what exists, rules, off by default |
+| [docs/orie/ARCHITECTURE.md](docs/orie/ARCHITECTURE.md) | ORIE (Research Intelligence Engine): literature search, reference verification, evidence library, research workspace, conference intelligence; decisions and limits |
+| [docs/orie/CONFERENCE_SOURCE_REGISTRY.md](docs/orie/CONFERENCE_SOURCE_REGISTRY.md) | Official conference-source candidates, source-review checklist and onboarding safeguards |
+| [docs/orie/ORIE-RVP-001.md](docs/orie/ORIE-RVP-001.md) | ORIE-RVP-001 v1.0, the reference verification protocol used by Thesis AI and Publication Studio |
+| [docs/orie/DEPLOY_ORIE.md](docs/orie/DEPLOY_ORIE.md) | Deploying and rolling back ORIE (separate from the core deploy; not yet applied) |
+| [docs/ORIE_CONFERENCE_INTELLIGENCE.md](docs/ORIE_CONFERENCE_INTELLIGENCE.md) | ORIE Conference Intelligence: Phase 1 design (now implemented as migration 008) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, database schema, RPCs, student and admin workflows |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security review (F1–F14), RLS model, open items needing the live database |
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | How to apply the SQL migrations safely |

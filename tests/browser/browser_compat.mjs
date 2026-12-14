@@ -19,7 +19,7 @@ const SUPA = 'https://lnmkirecnigsybzbcqeg.supabase.co';
 const SITE = 'https://ocued.test';
 // Static files of the site (logos, icons, manifest) are served from the repository root.
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const MIME = { '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.js': 'text/javascript', '.css': 'text/css' };
 const PAGES = { old: readFileSync(`${WORK}/old_live.html`, 'utf8'), new: readFileSync(`${WORK}/new.html`, 'utf8') };
 const USERS_FILE = `${WORK}/auth_users.json`;
 const users = existsSync(USERS_FILE) ? JSON.parse(readFileSync(USERS_FILE, 'utf8')) : {};
@@ -199,6 +199,19 @@ async function nav(page, id) {
     `#studentNav a[data-page="${id}"]`,
     `.page.active .subtabs a[data-page="${id}"]`,
   ];
+  // Admin links live in collapsible sidebar groups. Expand the containing group
+  // before deciding that a valid navigation target is missing.
+  for (const sel of candidates) {
+    const target = page.locator(sel).first();
+    if (await target.count() && !(await target.isVisible().catch(() => false))) {
+      const parent = target.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " nav-sub ")]').first();
+      const toggle = parent.locator('button.nav-parent').first();
+      if (await toggle.count() && await toggle.isVisible().catch(() => false)) {
+        await toggle.click();
+        await page.waitForTimeout(80);
+      }
+    }
+  }
   if (await page.locator('#prodNavToggle').isVisible().catch(() => false) && await page.locator(`#prodNavChildren a[data-page="${id}"]`).count()
     && !(await page.locator('#prodNavChildren').isVisible())) await page.click('#prodNavToggle');
   for (const sel of candidates) {
@@ -245,7 +258,17 @@ async function submitRequest(page, r) {
 }
 async function adminSave(page, topic, status, quotation) {
   await nav(page, 'admin');
-  const form = page.locator('article', { hasText: topic }).locator('form.adminRequestForm');
+  // The current admin sidebar nests Thesis Requests under a collapsed group.
+  // The legacy live page keeps requests directly on its dashboard.
+  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  if (await requestNav.count()) {
+    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    await requestNav.click();
+  } else {
+    const requestTab = page.locator('#admin .tabbar a[data-admin-tab="requests"]');
+    if (await requestTab.count()) await requestTab.click();
+  }
+  const form = page.locator('#adminRequestsList article', { hasText: topic }).locator('form.adminRequestForm');
   await form.waitFor({ timeout: 15000 });
   await form.locator('select[name=status]').selectOption(status);
   await form.locator('input[name=quotation]').fill(String(quotation));
@@ -429,12 +452,25 @@ async function adminDecisionChecks(studentEmail) {
   const page = await newPage('new');
   await login(page, 'admin@ocued.test', PW, { admin: true });
   await adminCounts(page);
+  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  if (await requestNav.count()) {
+    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    await requestNav.click();
+  }
+  // Wait for the asynchronous request refresh before asserting the status-specific actions.
+  await page.waitForFunction(() => document.querySelectorAll('#adminRequestsList article.admin-request [data-req-action]').length >= 6,
+    null, { timeout: 15000 });
   const card = (topic) => page.locator('article.admin-request', { hasText: topic });
   async function decide(action, topic, expect, answer) {
     page.promptAnswer = answer;
+    const previousStatus = (await page.textContent('#adminSaveStatus') || '').trim();
     await card(topic).locator(`[data-req-action="${action}"]`).click();
     for (let i = 0; i < 75 && status(topic) !== expect; i++) await page.waitForTimeout(200);
-    const t = await waitText(page, '#adminSaveStatus', ['Saving']);
+    await page.waitForFunction(([sel, previous]) => {
+      const current = document.querySelector(sel)?.textContent.trim() || '';
+      return current && current !== previous && !current.startsWith('Saving');
+    }, ['#adminSaveStatus', previousStatus], { timeout: 15000 });
+    const t = (await page.textContent('#adminSaveStatus')).trim();
     page.promptAnswer = undefined;
     return { row: status(topic), text: t };
   }
@@ -604,7 +640,7 @@ async function layoutChecks(studentEmail) {
     // Knowledge Base page (the reported navigation bug) against the real database.
     await nav(page, 'admin-knowledge');
     check(await page.evaluate(() => document.querySelector('.page.active').id === 'admin-knowledge' && !document.getElementById('admin-production').getClientRects().length
-      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
+      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Ophthalmology Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
     await page.waitForFunction(() => /Trabeculectomy outcomes/.test(document.getElementById('kbResults').textContent), null, { timeout: 15000 });
     check(true, 'knowledge base: the verified project reference is searchable');
     await page.click('#admin-knowledge .tabbar [data-kb-tab=add]');

@@ -1,12 +1,15 @@
 // End-to-end test of the REAL thesis-ai-draft Edge Function entry point (index.ts) running in Deno,
-// with the real supabase-js and the real Anthropic SDK, against LOCAL MOCK servers for Supabase
-// (PostgREST) and the Claude API. No network access to Supabase or Anthropic; nothing is billed.
+// with the real supabase-js, against a LOCAL MOCK Supabase (PostgREST). No AI provider is installed
+// (zero-cost policy), so these tests cover everything up to the provider call: CORS, login, admin check,
+// AI disabled by default, explicit opt-in, ORIE-only references (fail closed) and the refusal of a
+// provider name that is not installed. Generation itself is tested with a fake provider in
+// production_core.test.mjs. No network access outside 127.0.0.1; nothing is billed.
 //
 // Usage: DENO=/path/to/deno node tests/production/edge_function_e2e.mjs            (source files)
 //        DENO=/path/to/deno E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs (dashboard single file)
 // (Deno 2.x; first run downloads the pinned npm packages from registry.npmjs.org.)
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,7 +44,14 @@ const sbServer = http.createServer(async (req, res) => {
   if (p === '/rest/v1/production_projects') return send([{ id: 'p1', title: 'Outcomes of SICS', request_id: 'r1' }]);
   if (p === '/rest/v1/thesis_requests') return send([{ service_type: 'Full Thesis Support', thesis_topic: 'SICS', requirements: 'Vancouver style' }]);
   if (p === '/rest/v1/production_versions' && req.method === 'GET') return send([{ id: 'v1', content: 'Approved protocol text' }]);
-  if (p === '/rest/v1/production_references') return send([{ citation: 'Verified Ref. Ophthalmology. 2020.', doi: '10.1016/j.ophtha.2020.01.001', pmid: null, url: null }]);
+  // ORIE is the only reference source (ORIE-RVP-001). The legacy table answers with a note-only
+  // "verified" row that must never be requested or reach the AI.
+  if (p === '/rest/v1/rpc/orie_eligible_project_references') {
+    if (sb.orieDown) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"code":"PGRST202","message":"Could not find the function"}'); }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify([{ project_reference_id: 'pr1', citation: 'Verified Ref. Ophthalmology. 2020.', doi: '10.1016/j.ophtha.2020.01.001', pmid: null, url: null, orie_reference_id: 'or1', decided_at: '2026-12-01T00:00:00Z' }]));
+  }
+  if (p === '/rest/v1/production_references') return send([{ citation: 'Legacy Note Ref. 2019.', doi: '10.1000/legacy.1', pmid: null, url: null }]);
   if (p === '/rest/v1/production_versions' && req.method === 'POST') {
     const row = JSON.parse(body); sb.inserted.push(row);
     res.writeHead(201, { 'content-type': 'application/json' });
@@ -50,28 +60,8 @@ const sbServer = http.createServer(async (req, res) => {
   res.writeHead(404, { 'content-type': 'application/json' }); res.end('{"message":"not mocked"}');
 });
 
-// ---------- mock Claude API ----------
-const ai = { requests: [], mode: 'ok' };
-const sse = (res, events) => { res.writeHead(200, { 'content-type': 'text/event-stream' }); for (const [e, d] of events) res.write(`event: ${e}\ndata: ${JSON.stringify(d)}\n\n`); res.end(); };
-const aiServer = http.createServer(async (req, res) => {
-  const body = await readBody(req);
-  ai.requests.push({ path: req.url, headers: req.headers, body: JSON.parse(body || '{}') });
-  if (ai.mode === 'auth') { res.writeHead(401, { 'content-type': 'application/json' }); return res.end('{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'); }
-  if (ai.mode === 'slow') { setTimeout(() => { try { res.end(); } catch {} }, 5000); return; }
-  const stop = ai.mode === 'refusal' ? 'refusal' : ai.mode === 'max_tokens' ? 'max_tokens' : 'end_turn';
-  const text = ai.mode === 'refusal' ? '' : 'Methodology draft [citation needed]. See 10.9999/invented.123.\n## For the reviewer\n- check all';
-  sse(res, [
-    ['message_start', { type: 'message_start', message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1200, output_tokens: 1 } } }],
-    ['content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }],
-    ['content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }],
-    ['content_block_stop', { type: 'content_block_stop', index: 0 }],
-    ['message_delta', { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 345 } }],
-    ['message_stop', { type: 'message_stop' }],
-  ]);
-});
-
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(s.address().port)));
-const sbPort = await listen(sbServer), aiPort = await listen(aiServer);
+const sbPort = await listen(sbServer);
 const FN_PORT = 18000 + Math.floor(Math.random() * 1000);
 
 async function startFunction(extraEnv = {}) {
@@ -79,7 +69,9 @@ async function startFunction(extraEnv = {}) {
     ...process.env, DENO_DIR: process.env.DENO_DIR, NO_COLOR: '1', DENO_NO_UPDATE_CHECK: '1',
     DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${FN_PORT}`,
     SUPABASE_URL: `http://127.0.0.1:${sbPort}`, SUPABASE_ANON_KEY: 'test-anon-key',
-    ANTHROPIC_API_KEY: 'test-key-not-real', ANTHROPIC_BASE_URL: `http://127.0.0.1:${aiPort}`,
+    // AI is off by default. These tests name a provider explicitly, as an administrator would, to reach the
+    // provider step; no provider is installed, so the function must refuse it after the ORIE checks.
+    OCUED_AI_PROVIDER: 'future-provider',
     OCUED_ALLOWED_ORIGINS: ORIGIN, ...extraEnv,
   };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
@@ -95,7 +87,7 @@ async function startFunction(extraEnv = {}) {
   throw new Error('function did not start:\n' + log);
 }
 const stop = f => new Promise(r => { f.child.on('exit', r); f.child.kill('SIGTERM'); });
-async function call({ auth = 'Bearer admin-jwt', origin = ORIGIN, method = 'POST', body = { stage_id: STAGE, instructions: 'Use STROBE headings' } } = {}) {
+async function call({ auth = 'Bearer admin-jwt', origin = ORIGIN, method = 'POST', body = { stage_id: STAGE, instructions: 'Use STROBE headings', ai_opt_in: true } } = {}) {
   const headers = { 'content-type': 'application/json' };
   if (auth) headers.authorization = auth;
   if (origin) headers.origin = origin;
@@ -115,74 +107,74 @@ try {
   r = await call({ auth: null });
   check('no login -> 401', r.res.status === 401);
 
-  ai.requests.length = 0; sb.inserted.length = 0;
+  sb.inserted.length = 0;
   r = await call({ auth: 'Bearer student-jwt' });
-  check('student -> 403, AI never called, nothing saved', r.res.status === 403 && ai.requests.length === 0 && sb.inserted.length === 0);
+  check('student -> 403, nothing saved', r.res.status === 403 && sb.inserted.length === 0);
 
   sb.requests.length = 0;
   r = await call();
-  check('admin -> 200 with unapproved version', r.res.status === 200 && r.json.version_id === 'new-version' && /unapproved/i.test(r.json.note), JSON.stringify(r.json));
+  check('admin, provider named but not installed -> 503 config "No AI provider is installed", nothing saved',
+    r.res.status === 503 && r.json.kind === 'config' && /No AI provider is installed/.test(r.json.error) && sb.inserted.length === 0, JSON.stringify(r.json));
   check('every Supabase call uses the caller JWT and the publishable key (no service key)',
     sb.requests.length > 0 && sb.requests.every(q => q.auth === 'Bearer admin-jwt' && q.apikey === 'test-anon-key'));
-  const a = ai.requests[0];
-  check('Claude request: model claude-opus-5-5, streaming, adaptive thinking, effort medium',
-    a && a.body.model === 'claude-opus-5-5' && a.body.stream === true && a.body.thinking?.type === 'adaptive' && a.body.output_config?.effort === 'medium', JSON.stringify(a && a.body).slice(0, 300));
-  check('Claude request: server-side fallbacks enabled (beta header + fallbacks:"default")',
-    a && String(a.headers['anthropic-beta'] || '').includes('server-side-fallback-2026-07-01') && a.body.fallbacks === 'default');
-  check('Claude request: API key sent only to the AI host, in a header (never in the body or to Supabase)',
-    a && (a.headers['x-api-key'] === 'test-key-not-real' || a.headers.authorization === 'Bearer test-key-not-real')
-    && !JSON.stringify(a.body).includes('test-key-not-real') && sb.requests.every(q => !JSON.stringify(q).includes('test-key-not-real')));
-  check('Claude request: max_tokens 64000', a && a.body.max_tokens === 64000);
-  const prompt = JSON.stringify(a && a.body.messages);
-  check('prompt contains brief, instructions, approved stage and verified reference', /tertiary eye centre/.test(prompt) && /STROBE/.test(prompt) && /Approved protocol text/.test(prompt) && /10\.1016\/j\.ophtha/.test(prompt));
-  check('system prompt carries the integrity rules', /citation needed/.test(JSON.stringify(a && a.body.system)));
-  const ins = sb.inserted[0];
-  check('saved as source ai with provider and served model', ins && ins.source === 'ai' && ins.ai_provider === 'anthropic' && ins.ai_model === 'claude-opus-5-5' && ins.stage_id === STAGE);
-  check('saved validation flags the invented DOI as blocking, validated=false',
-    ins && ins.validation.checks_blocking === true && ins.validation.unlisted_dois.includes('10.9999/invented.123') && ins.validation.validated === false && ins.validation.usage?.outputTokens === 345);
-  check('insert sends no approval or created_by fields', ins && !('status' in ins) && !('created_by' in ins) && !('approved_version_id' in ins));
+  check('ORIE: references are requested from orie_eligible_project_references with the project id (caller JWT)',
+    sb.requests.some(q => q.path === '/rest/v1/rpc/orie_eligible_project_references' && q.method === 'POST' && JSON.parse(q.body || '{}').p_project_id === 'p1' && q.auth === 'Bearer admin-jwt'));
+  check('ORIE: the legacy production_references table is never queried',
+    !sb.requests.some(q => q.path === '/rest/v1/production_references'));
 
   sb.stageStatus = 'approved';
   r = await call();
-  check('approved stage without reopen -> 409, AI not called again', r.res.status === 409 && ai.requests.length === 1);
+  check('approved stage without reopen -> 409', r.res.status === 409);
   sb.stageStatus = 'drafting';
 
-  ai.mode = 'refusal'; sb.inserted.length = 0;
+  sb.orieDown = true; sb.inserted.length = 0; sb.requests.length = 0;
   r = await call();
-  check('model refusal -> 422, nothing saved', r.res.status === 422 && r.json.kind === 'refused' && sb.inserted.length === 0);
-  ai.mode = 'max_tokens';
-  r = await call();
-  check('cut off at output limit -> 422 truncated, nothing saved', r.res.status === 422 && r.json.kind === 'truncated' && sb.inserted.length === 0);
-  ai.mode = 'auth';
-  r = await call();
-  check('rejected API key -> 503 config, key not echoed', r.res.status === 503 && r.json.kind === 'config' && !JSON.stringify(r.json).includes('test-key'));
-  ai.mode = 'ok';
+  check('ORIE unavailable -> 503 kind orie, nothing saved, no legacy fallback',
+    r.res.status === 503 && r.json.kind === 'orie' && sb.inserted.length === 0 && !sb.requests.some(q => q.path === '/rest/v1/production_references'), JSON.stringify(r.json));
+  sb.orieDown = false;
   await stop(fn);
 
-  fn = await startFunction({ ANTHROPIC_API_KEY: undefined });
+  // Default deployment: no OCUED_AI_PROVIDER and no API key. AI is disabled; no project data is read.
+  fn = await startFunction({ OCUED_AI_PROVIDER: undefined });
+  sb.inserted.length = 0; sb.requests.length = 0;
   r = await call();
-  check('no ANTHROPIC_API_KEY -> 503 config', r.res.status === 503 && r.json.kind === 'config');
+  check('default (no OCUED_AI_PROVIDER, no API key) -> 503 kind disabled, only the admin check read',
+    r.res.status === 503 && r.json.kind === 'disabled' && sb.inserted.length === 0
+    && sb.requests.every(q => q.path === '/rest/v1/rpc/is_ocued_admin'), JSON.stringify(r.json));
   r = await call({ auth: 'Bearer student-jwt' });
-  check('student still 403 when AI is not configured', r.res.status === 403);
+  check('default (AI disabled): a student still gets 403', r.res.status === 403);
+  await stop(fn);
+  fn = await startFunction({ OCUED_AI_PROVIDER: 'disabled' });
+  sb.requests.length = 0;
+  r = await call();
+  check('OCUED_AI_PROVIDER=disabled -> 503 disabled, only the admin check read', r.res.status === 503 && r.json.kind === 'disabled'
+    && sb.requests.every(q => q.path === '/rest/v1/rpc/is_ocued_admin'));
+  await stop(fn);
+  fn = await startFunction();
+  sb.inserted.length = 0;
+  r = await call({ body: { stage_id: STAGE, instructions: 'x' } });
+  check('provider named but the request has no explicit opt-in -> 400 opt_in, nothing saved',
+    r.res.status === 400 && r.json.kind === 'opt_in' && sb.inserted.length === 0);
   await stop(fn);
 
-  fn = await startFunction({ OCUED_AI_TIMEOUT_MS: '1500' });
-  ai.mode = 'slow'; sb.inserted.length = 0;
-  r = await call();
-  check('slow AI -> clean 502 "took too long" before the platform limit, nothing saved', r.res.status === 502 && /too long/.test(r.json.error) && sb.inserted.length === 0, JSON.stringify(r.json));
-  ai.mode = 'ok';
-  await stop(fn);
+  if (TARGET === 'source') {
+    // The provider registry itself has no default provider (run under Deno with the function's import map).
+    const code = "import { getProvider, configuredProvider } from '../_shared/providers/index.ts'; const kind = v => { try { getProvider({ get: () => v }); return 'constructed'; } catch (e) { return e.kind; } }; console.log(JSON.stringify({ k: kind(undefined), d: configuredProvider({ get: () => ' Disabled ' }), a: kind('anthropic'), o: kind('openai'), g: kind('gemini') }));";
+    const out = spawnSync(DENO, ['eval', '--no-lock', '--config', 'deno.json', code], { cwd: FN_DIR, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DENO_NO_UPDATE_CHECK: '1' } });
+    check('provider registry: no default provider (unset -> "disabled"); "disabled" means off; no provider installed (anthropic, openai, gemini -> "config")',
+      out.status === 0 && out.stdout.trim().split('\n').pop() === '{"k":"disabled","d":null,"a":"config","o":"config","g":"config"}', (out.stdout + out.stderr).slice(-300));
+  }
 
   fn = await startFunction({ SUPABASE_ANON_KEY: undefined, SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_test"}' });
   sb.requests.length = 0;
   r = await call();
-  check('works with new-style SUPABASE_PUBLISHABLE_KEYS', r.res.status === 200 && sb.requests.every(q => q.apikey === 'sb_publishable_test'));
+  check('works with new-style SUPABASE_PUBLISHABLE_KEYS', r.res.status === 503 && r.json.kind === 'config' && sb.requests.length > 1 && sb.requests.every(q => q.apikey === 'sb_publishable_test'));
   await stop(fn); fn = null;
 } catch (e) {
   fail++; console.log('FAIL e2e crashed', e && e.stack || e, fn ? fn.log() : '');
 } finally {
   if (fn) await stop(fn);
-  sbServer.close(); aiServer.close();
+  sbServer.close();
 }
 console.log(`RESULT edge_function_e2e (${TARGET}): ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

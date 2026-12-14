@@ -12,7 +12,7 @@ Supabase
    ├─ Auth (email + password)
    ├─ PostgreSQL + Row Level Security  ← all authorisation lives here
    │     tables, RPCs (SECURITY DEFINER), triggers
-   └─ Edge Function: thesis-ai-draft (Deno)  ── HTTPS ──▶  AI provider (Claude)
+   └─ Edge Function: thesis-ai-draft (Deno)  (no AI provider installed; AI drafting off)
 ```
 
 - There is no application server. Everything the browser can do is limited by RLS, column grants and RPC checks.

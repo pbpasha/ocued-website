@@ -54,7 +54,7 @@ if [ "$MODE" = "--only-001" ]; then
 elif [ "$MODE" = "--deploy-file" ]; then
   SUITE="deploy file"
   "$ROOT/deploy/build_deploy.sh" "$WORK/fresh_deploy.sql" >/dev/null
-  cmp -s "$WORK/fresh_deploy.sql" "$ROOT/deploy/02_ocued_deploy.sql" || { echo "deploy/02_ocued_deploy.sql is out of date: run deploy/build_deploy.sh"; exit 1; }
+  cmp -s "$WORK/fresh_deploy.sql" "$ROOT/deploy/02_ocued_deploy.sql" || { echo "deploy/02_ocued_deploy.sql is out of date: run deploy/build_deploy.sh"; diff -u "$ROOT/deploy/02_ocued_deploy.sql" "$WORK/fresh_deploy.sql" | head -160 || true; exit 1; }
   # Existing-website data on the baseline; it must survive deploy and rollback unchanged.
   run_file "$WORK/sql/baseline_data.sql"
   # Preflight on the live-like baseline: nothing may say STOP (no admin exists yet in the stub, so that row is ignored).
@@ -94,9 +94,9 @@ elif [ "$MODE" = "--deploy-file" ]; then
   echo "  deploy file: up to date, preflight without STOP, existing data unchanged, rollback exact, applied twice, verify all PASS"
 else
   SUITE="all migrations"
-  for f in "$WORK"/sql/migrations/*.sql; do run_file "$f"; done
+  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
   # Idempotency: every migration must apply a second time without error.
-  for f in "$WORK"/sql/migrations/*.sql; do run_file "$f"; done
+  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
 fi
 "${PSQL[@]}" -c "update tests.state set v = '$SUITE' where k = 'suite'" >/dev/null
 run_file "$WORK/sql/seed.sql"

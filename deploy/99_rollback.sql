@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-006) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (migrations 001-006, 011-014) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
@@ -26,16 +26,27 @@ declare
   r record;
   v_rows bigint;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
-  v_new_tables text[] := array['production_publications', 'production_knowledge', 'production_references', 'production_reviews', 'production_versions',
+  v_new_tables text[] := array['production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts'];
 begin
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
   end if;
+  if to_regclass('public.orie_providers') is not null or to_regclass('public.orie_conference_sources') is not null then
+    raise exception 'OcuEd emergency rollback: ORIE is installed and depends on this. Run deploy/orie/97_orie_rollback.sql first. Nothing was changed.';
+  end if;
   if to_regclass('ocued_backup.table_grants') is null or to_regclass('ocued_backup.column_grants') is null
      or to_regclass('ocued_backup.table_settings') is null or to_regclass('ocued_backup.columns') is null then
     raise exception 'OcuEd rollback: no snapshot in schema ocued_backup. Nothing was changed. Restore from a backup instead (docs/INDEPENDENT_SETUP.md).';
+  end if;
+
+  -- The private figures bucket must also be empty before rollback.
+  if to_regclass('storage.objects') is not null then
+    execute 'select count(*) from storage.objects where bucket_id in (''ocued-thesis-figures'',''ocued-thesis-datasets'')' into v_rows;
+    if v_rows > 0 then
+      raise exception 'OcuEd rollback: private thesis figures / datasets buckets contain % object(s). Export and empty them first. Nothing was changed.', v_rows;
+    end if;
   end if;
 
   -- 1. Refuse if a new OcuEd table holds data.
@@ -70,6 +81,17 @@ begin
              and not exists (select 1 from ocued_backup.triggers b where b.trigger_name = t.tgname and b.table_name = t.tgrelid::regclass::text) loop
     execute format('drop trigger %I on %s', r.tgname, r.rel);
   end loop;
+
+  -- Remove only the empty private image bucket and its policies.
+  if to_regclass('storage.objects') is not null then
+    execute 'drop policy if exists "ocued admins read thesis figures" on storage.objects';
+    execute 'drop policy if exists "ocued admins upload thesis figures" on storage.objects';
+    execute 'drop policy if exists "ocued admins read thesis datasets" on storage.objects';
+    execute 'drop policy if exists "ocued admins upload thesis datasets" on storage.objects';
+  end if;
+  if to_regclass('storage.buckets') is not null then
+    execute 'delete from storage.buckets where id in (''ocued-thesis-figures'',''ocued-thesis-datasets'')';
+  end if;
 
   -- 4. The new tables (empty, checked above) and the audit log.
   if to_regclass('public.production_stages') is not null then

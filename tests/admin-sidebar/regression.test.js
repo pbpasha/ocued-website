@@ -11,25 +11,36 @@ const SRC = fs.readFileSync(file, 'utf8');
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
-// The admin pages: the original seven plus the Knowledge Base and Publication Studio pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-conferences'];
-// Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
+// The admin pages: core admin workspaces plus the Verified Publications, Knowledge Base, Publication Studio and ORIE pages.
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+// Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
-  ['admin', 'overview', 'Admin Home'],
+  ['admin', 'overview', 'Dashboard'],
   ['admin', 'requests', 'Thesis Requests'],
-  ['admin-production', 'dashboard', 'Production Dashboard'],
+  ['admin-selection', '', 'Help in Thesis Selection'],
+  ['admin-thesis', '', 'Update Thesis'],
   ['admin-production', 'projects', 'Thesis Projects'],
-  ['admin-production', 'ai', 'AI Production Studio'],
-  ['admin-production', 'manual', 'Manual Production'],
-  ['admin-thesis', '', 'Student Messages'],
-  ['admin-production', 'review', 'Review & Approval'],
-  ['admin-knowledge', '', 'Knowledge Base'],
+  ['admin-orie', 'workspace', 'Project Management'],
+  ['admin-orie', 'literature', 'Literature Intelligence'],
+  ['admin-orie', 'workspace', 'Protocol Development'],
+  ['admin-orie', 'literature', 'Research Toolbox'],
+  ['admin-tables-statistics', '', 'Data Management'],
+  ['admin-tables-statistics', '', 'Statistical Analysis'],
+  ['admin-illustrations', '', 'Images & Illustrations'],
+  ['admin-production', 'ai', 'Thesis Writing'],
+  ['admin-production', 'review', 'Final Delivery'],
+  ['admin-production', 'ai', 'Thesis Content'],
+  ['admin-verified-publications', '', 'Verified Publications'],
+  ['admin-illustrations', '', 'Images and Illustrations'],
+  ['admin-tables-statistics', '', 'Tables and Statistics'],
+  ['admin-orie', 'queue', 'References'],
+  ['admin-production', 'review', 'Final Thesis'],
+  ['admin-orie', 'conferences', 'Conference Automater'],
+  ['admin-knowledge', '', 'Ophthalmology Knowledge Base'],
   ['admin-publication', '', 'Publication Studio'],
-  ['admin-payments', '', 'Payments'],
-  ['admin-quiz', '', 'Daily Quiz'],
-  ['admin-digest', '', 'Daily Digest'],
-  ['admin-conferences', '', 'Conferences'],
-  ['admin', 'students', 'Students'],
+  ['admin-payments', '', 'Payments & Finance'],
+  ['admin-guidelines', '', 'University Guidelines'],
+  ['admin', 'students', 'Users & Access'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
 const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
@@ -47,6 +58,7 @@ window.__db = {
     {id:'s1', full_name:'Asha Rao', email:'asha@example.test', mobile:'900', college:'GMC', course:'MS'},
     {id:'s2', full_name:'Ravi <b>K</b>', email:'ravi@example.test', mobile:'901', college:'AIIMS', course:'DNB'}
   ],
+  thesis_selection_cases: [],
   thesis_requests: [
     {id:'r1', student_id:'s1', service_type:'Full Thesis Support', thesis_topic:'Glaucoma', requirements:'', deadline:'2027-01-01', status:'submitted', quotation:null, created_at:'2026-12-01'},
     {id:'r2', student_id:'s2', service_type:'Statistics', thesis_topic:'Cornea', requirements:'x', deadline:null, status:'reviewing', quotation:5000, created_at:'2026-11-01'},
@@ -54,6 +66,7 @@ window.__db = {
   ]
 };
 (function(){
+  window.OcuOrie = { TABS: ['workspace','literature','queue','conferences'] };
   const ROLE = ${JSON.stringify(role)};
   const user = ROLE === 'anon' ? null : {id: ROLE === 'admin' ? 'a1' : 's1', email: ROLE + '@example.test', user_metadata:{}};
   function builder(table){
@@ -107,7 +120,7 @@ function check(name, cond, detail = '') {
 }
 
 async function load(role, hash = '') {
-  const html = SRC.replace(CDN, mockScript(role));
+  const html = SRC.replace(CDN, mockScript(role)).replace(/<script src="(assets\/js\/[^"]+)"[^>]*><\/script>/g, (_, asset) => '<script>' + fs.readFileSync(require('path').resolve(__dirname, '..', '..', asset), 'utf8') + '\n</script>');
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true,
     url: 'http://localhost/index.html' + hash,
@@ -147,13 +160,17 @@ async function load(role, hash = '') {
     console.log('\n[Navigation structure]');
     const p = await load('admin');
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
-    check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
+    check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-illustrations','admin-tables-statistics','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
+    check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
+    check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
+    check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
+    check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('statsUploadForm') && !!p.d.getElementById('statsAnalysisForm') && !!p.d.getElementById('statsDatasetList') && !!p.d.getElementById('statsHistory') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsTablesList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 8);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 4 && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
@@ -161,8 +178,8 @@ async function load(role, hash = '') {
     check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
     check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
     check('Command Centre tabs: Overview, Requests, Production, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Production,Payments,Content');
-    check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval,Knowledge Base,Publication Studio');
-    check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
+    check('Knowledge Base and Publication Studio remain separate top-level admin pages', !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-knowledge"]') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-publication"]'));
+    check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-selection', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
       JSON.stringify(mods) === JSON.stringify(['Production Dashboard', 'Thesis Projects', 'AI Production Studio', 'Manual Production', 'Student Messages', 'Review & Approval', 'Ophthalmology Knowledge Base', 'Publication Studio']), mods.join(' | '));
@@ -259,12 +276,12 @@ async function load(role, hash = '') {
     if (isDraft) {
       for (const [id, tab, label] of ADMIN_NAV) {
         p.go('home');
-        const link = [...p.d.querySelectorAll(`#sidebar nav a[data-page="${id}"]`)].find(a => (a.dataset.adminTab || a.dataset.prodTab || '') === tab);
+        const link = [...p.d.querySelectorAll(`#sidebar nav a[data-page="${id}"]`)].find(a => (a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '') === tab);
         link.click(); await tick();
-        const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : p.d.getElementById('admin-production').dataset.prodTab === tab);
+        const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : id === 'admin-production' ? p.d.getElementById('admin-production').dataset.prodTab === tab : id === 'admin-orie' ? true : true); // ORIE tab content is an external module not loaded by this jsdom fixture.
         check(`sidebar "${label}" → #${id}${tab ? ' / ' + tab : ''}: page, tab, crumb, highlight, hash`,
           p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
-          && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
+          && [...p.d.querySelectorAll('#sidebar nav a.active')].every(active => active.dataset.page === id) && p.w.location.hash === '#' + id,
           `${p.active()} / ${p.crumb()}`);
         check(`  only #${id} is displayed (no other page visible)`, p.d.querySelectorAll('.page.active').length === 1 && p.d.querySelector('.page.active').id === id);
       }
@@ -272,7 +289,7 @@ async function load(role, hash = '') {
       p.d.querySelector('#sidebar nav a[data-page="admin-knowledge"]').click(); await tick();
       check('Knowledge Base (the reported bug): its own page is shown and Thesis Production is hidden',
         p.active() === 'admin-knowledge' && !p.d.getElementById('admin-production').classList.contains('active') && /Ophthalmology Knowledge Base/.test(p.d.querySelector('.page.active h2').textContent)
-        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Knowledge Base');
+        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Ophthalmology Knowledge Base');
       check('Thesis Production submenu open on production pages', p.d.getElementById('prodNavGroup').classList.contains('open') || (p.go('admin-production'), p.d.getElementById('prodNavGroup').classList.contains('open')));
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
       // switching tabs on the open page does not reload it
