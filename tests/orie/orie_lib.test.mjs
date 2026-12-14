@@ -349,6 +349,50 @@ const CIT = parseCitation('Example A, et al. Glaucoma trial of a new drop. Ophth
   check('extract: impossible dates and non-https URLs are left out, not guessed', bad[0].fields.start_date === undefined && bad[0].fields.official_website === undefined);
 }
 {
+  const nested = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[{"item":{"@type":"Event","name":"Nested Congress 2028","startDate":"2028-02-10"}}],"@included":[{"@type":"Event","name":"Included Retina Summit 2028","startDate":"2028-03-12"}]}</script>';
+  const found = extractJsonLd(nested, 'https://events.example.org/calendar');
+  check('extract: nested JSON-LD itemListElement and @included events are discovered without flattening unrelated page dates',
+    found.length === 2 && found.some(x => x.fields.name === 'Nested Congress 2028' && x.fields.start_date === '2028-02-10')
+    && found.some(x => x.fields.name === 'Included Retina Summit 2028' && x.fields.start_date === '2028-03-12'), JSON.stringify(found));
+}
+{
+  const micro = `<div itemscope itemtype="https://schema.org/Event">
+    <h2 itemprop="name">Karnataka Retina Forum 2028</h2>
+    <time itemprop="startDate" datetime="2028-05-04">4 May 2028</time>
+    <time itemprop="endDate" datetime="2028-05-05">5 May 2028</time>
+    <div itemprop="organizer" itemscope itemtype="https://schema.org/Organization"><span itemprop="name">Karnataka Retina Society</span></div>
+    <div itemprop="location" itemscope itemtype="https://schema.org/Place"><span itemprop="name">Convention Hall</span>
+      <div itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">
+        <span itemprop="addressLocality">Hubli</span><span itemprop="addressRegion">Karnataka</span><meta itemprop="addressCountry" content="India">
+      </div>
+    </div>
+    <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+      <a itemprop="url" href="https://events.example.org/register">Register</a>
+      <meta itemprop="price" content="2500"><meta itemprop="priceCurrency" content="INR">
+      <meta itemprop="validThrough" content="2028-04-20">
+    </div>
+  </div>`;
+  const [event] = extractMicrodata(micro, 'https://events.example.org/events');
+  check('extract: schema.org Event microdata reads explicit dates, organiser, venue, address and offer details with evidence',
+    event?.extraction_method === 'html_rules' && event.fields.name === 'Karnataka Retina Forum 2028'
+    && event.fields.start_date === '2028-05-04' && event.fields.end_date === '2028-05-05'
+    && event.fields.organiser === 'Karnataka Retina Society' && event.fields.venue === 'Convention Hall'
+    && event.fields.city === 'Hubli' && event.fields.state === 'Karnataka' && event.fields.country === 'India'
+    && event.fields.registration_url === 'https://events.example.org/register' && event.fields.fees_text === 'INR 2500'
+    && event.fields.registration_deadline === '2028-04-20'
+    && Object.keys(event.fields).every(k => event.evidence[k]?.snippet && event.evidence[k]?.locator), JSON.stringify(event));
+}
+{
+  const mixed = `<script type="application/ld+json">{"@type":"Event","name":"Shared Ophthalmology Congress 2028","startDate":"2028-06-10"}</script>
+  <div itemscope itemtype="https://schema.org/Event"><span itemprop="name">Shared Ophthalmology Congress 2028</span>
+  <time itemprop="startDate" datetime="2028-06-10">10 June</time><span itemprop="location" itemscope itemtype="https://schema.org/Place"><span itemprop="name">Main Auditorium</span></span></div>`;
+  const merged = extractAny(mixed, 'text/html', 'https://events.example.org/events');
+  check('extract: matching JSON-LD and microdata for the same named/date event are merged, preserving JSON-LD precedence and microdata evidence',
+    merged.length === 1 && merged[0].extraction_method === 'jsonld' && merged[0].fields.venue === 'Main Auditorium'
+    && merged[0].evidence.venue?.locator.startsWith('microdata'));
+}
+
+{
   const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Retina Update 2027\\, Testpur\r\nDTSTART;VALUE=DATE:20270410\r\nDTEND;VALUE=DATE:20270412\r\nLOCATION:Hall A\r\nURL:https://events.example.org/retina\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
   const [e] = extractIcs(ics, 'https://events.example.org/cal.ics');
   check('extract: iCalendar all-day event (exclusive DTEND -> last day), escapes decoded, raw line kept as evidence',
