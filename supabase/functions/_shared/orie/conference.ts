@@ -293,14 +293,14 @@ export function extractConfiguredHtml(html: string, pageUrl: string, rules: unkn
     const field = String(rule.field || '');
     const selector = String(rule.selector || '');
     const attribute = rule.attribute === undefined ? 'text' : String(rule.attribute);
-    if (!(field in CONFIG_FIELDS) || selector.length > 160 || attribute !== 'text' && !['content','datetime','href','src','value'].includes(attribute)) continue;
+    if (!Object.prototype.hasOwnProperty.call(CONFIG_FIELDS, field) || selector.length > 160 || attribute !== 'text' && !['content','datetime','href','src','value'].includes(attribute)) continue;
     if (!/^(?:[a-z][a-z0-9-]*|[.#][a-zA-Z_][\\w-]*|\\[[a-zA-Z_:][\\w:.-]*(?:=(?:"[^"]*"|'[^']*'))?\\]|[a-z][a-z0-9-]*[.#][a-zA-Z_][\\w-]*)$/i.test(selector)) continue;
     const node = nodes.find(n => selectorMatch(n, selector));
     if (!node) continue;
     let value = attribute === 'text' ? htmlText(node) : String(node.attrs?.[attribute] || '');
     value = decodeHtml(value).replace(/\\s+/g, ' ').trim();
     if (!value) continue;
-    if (field in {start_date:1,end_date:1,registration_deadline:1,abstract_deadline:1}) {
+    if (['start_date','end_date','registration_deadline','abstract_deadline'].includes(field)) {
       const date = isoDate(value); if (!date) continue; value = date;
     } else if (field === 'edition_year') {
       if (!/^20[0-9]{2}$/.test(value)) continue;
