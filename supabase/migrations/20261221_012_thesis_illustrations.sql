@@ -124,6 +124,18 @@ drop trigger if exists production_illustration_touch on public.production_illust
 create trigger production_illustration_touch before update on public.production_illustrations
   for each row execute function public.prod_illustration_touch();
 
+create or replace function public.prod_illustration_audit()
+returns trigger language plpgsql security definer set search_path = '' as $
+begin
+  perform public.ocued_audit_write('production_illustrations',new.id,'illustration_metadata_updated',
+    to_jsonb(old),to_jsonb(new));
+  return new;
+end $;
+revoke all on function public.prod_illustration_audit() from public,anon,authenticated;
+drop trigger if exists production_illustration_audit on public.production_illustrations;
+create trigger production_illustration_audit after update on public.production_illustrations
+  for each row execute function public.prod_illustration_audit();
+
 create or replace function public.prod_illustration_version_prepare()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_next int;
