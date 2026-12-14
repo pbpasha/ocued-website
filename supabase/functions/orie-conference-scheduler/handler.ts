@@ -1,5 +1,5 @@
-// ORIE scheduled conference scanner. Cron signs a short-lived tick with HMAC-SHA256;
-// the raw secret is never placed in pg_net request headers. The tick ID is claimed once in Postgres.
+// ORIE scheduled conference scanner. Cron signs a short-lived tick with HMAC-SHA256.
+// PostgreSQL Vault is the sole signing-secret authority; the database verifies the HMAC and claims each tick once.
 import { readJson, publishableKey, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
@@ -20,22 +20,11 @@ export interface SchedulerDeps extends Omit<EdgeDeps, 'createUserClient'> {
   createPublicClient(url: string, publishableKey: string): DbClient;
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-async function validHmac(secret: string, timestamp: string, tickId: string, signature: string): Promise<boolean> {
-  if (!secret || !/^\d{10}$/.test(timestamp) || !UUID_RE.test(tickId) || !HEX_256_RE.test(signature)) return false;
+function validTickEnvelope(timestamp: string, tickId: string, signature: string): boolean {
+  if (!/^\d{10}$/.test(timestamp) || !UUID_RE.test(tickId) || !HEX_256_RE.test(signature)) return false;
   const seconds = Number(timestamp);
-  const now = Math.floor((Date.now()) / 1000);
-  if (!Number.isSafeInteger(seconds) || seconds < now - 300 || seconds > now + 60) return false;
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const signed = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(timestamp + '.' + tickId)));
-  const expected = [...signed].map(x => x.toString(16).padStart(2, '0')).join('');
-  return constantTimeEqual(expected, signature.toLowerCase());
+  const now = Math.floor(Date.now() / 1000);
+  return Number.isSafeInteger(seconds) && seconds >= now - 300 && seconds <= now + 60;
 }
 
 export async function handleConferenceScheduler(req: Request, deps: SchedulerDeps): Promise<Response> {
@@ -43,13 +32,12 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
   });
   if (req.method !== 'POST') return reply(405, { error: 'POST required' });
-  const secret = deps.env.get('ORIE_SCHEDULER_HMAC_SECRET') || '';
   const timestamp = req.headers.get('x-orie-timestamp') || '';
   const signature = req.headers.get('x-orie-signature') || '';
   const body = await readJson(req, 2000);
   const tickId = String(body?.tick_id ?? '');
-  if (!body || Object.keys(body).length !== 1 || !await validHmac(secret, timestamp, tickId, signature)) {
-    return reply(401, { error: 'Scheduler signature invalid or expired' });
+  if (!body || Object.keys(body).length !== 1 || !validTickEnvelope(timestamp, tickId, signature)) {
+    return reply(401, { error: 'Scheduler tick envelope invalid or expired' });
   }
   const url = deps.env.get('SUPABASE_URL') || '';
   const key = publishableKey(deps.env);
