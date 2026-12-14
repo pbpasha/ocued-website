@@ -2648,6 +2648,19 @@ async function openProdProject(projectId, stageId) {
   const req = adminData.requests.find(r => r.id === project.request_id);
   const done = stages.filter(s => s.status === 'approved').length;
   const intake = intakeResult.data || null;
+  let selectedGuideline = null, selectedGuidelineLink = '';
+  if (intake?.selected_guideline_id) {
+    const selected = await client.from('university_guidelines')
+      .select('id,university_name,title,version_label,status,document_path')
+      .eq('id', intake.selected_guideline_id).maybeSingle();
+    if (!selected.error && selected.data) {
+      selectedGuideline = selected.data;
+      if (selectedGuideline.document_path) {
+        const gl = await client.storage.from('university-guidelines').createSignedUrl(selectedGuideline.document_path, 300);
+        if (!gl.error && gl.data?.signedUrl) selectedGuidelineLink = `<a href="${esc(gl.data.signedUrl)}" target="_blank" rel="noopener noreferrer">Open selected university format ↗</a>`;
+      }
+    }
+  }
   let intakeFileLink = '';
   if (intake && intake.document_path) {
     const signed = await client.storage.from('thesis-intake').createSignedUrl(intake.document_path, 300);
@@ -2680,7 +2693,8 @@ async function openProdProject(projectId, stageId) {
         <div><dt>Current progress</dt><dd>${esc(intake.current_progress || 'Not started')}</dd></div>
       </dl>
       ${intake.synopsis ? `<p class="pre">${esc(intake.synopsis)}</p>` : ''}
-      ${intake.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(intake.university_guidelines)}</p>` : ''}
+      ${intake.university_guidelines ? `<p class="pre"><strong>Student notes on university guidelines:</strong> ${esc(intake.university_guidelines)}</p>` : ''}
+      ${selectedGuideline ? `<div class="notice"><strong>Selected university guideline:</strong> ${esc(selectedGuideline.university_name)} · ${esc(selectedGuideline.title)} · ${esc(selectedGuideline.version_label)} (${esc(selectedGuideline.status)})${selectedGuidelineLink ? `<p>${selectedGuidelineLink}</p>` : ''}</div>` : '<p class="muted">No published university guideline has been selected for this project.</p>'}
       ${intakeFileLink ? `<p>${intakeFileLink}</p>` : (intake.document_path ? '<p class="muted">Document link unavailable.</p>' : '<p class="muted">No document attached.</p>')}
     </div>` : ''}
     <div class="panel" id="prodStagePanel"></div>`;
