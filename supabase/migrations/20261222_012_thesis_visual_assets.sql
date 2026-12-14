@@ -75,10 +75,12 @@ begin
   end if;
   new.updated_by := auth.uid();
   new.updated_at := now();
-  if new.status = 'approved' and (tg_op = 'INSERT' or old.status is distinct from 'approved') then
-    new.approved_by := auth.uid();
-    new.approved_at := now();
-  elsif new.status <> 'approved' then
+  if new.status = 'approved' then
+    if tg_op = 'INSERT' or old.status is distinct from 'approved' then
+      new.approved_by := auth.uid();
+      new.approved_at := now();
+    end if;
+  else
     new.approved_by := null;
     new.approved_at := null;
   end if;
