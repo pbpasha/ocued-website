@@ -179,6 +179,19 @@ begin
     auth.uid()
   ) returning id into v_project_id;
 
+  perform public.ocued_audit_write(
+    'orie_research_projects',
+    v_project_id,
+    'thesis_selection_import',
+    null,
+    jsonb_build_object(
+      'source_selection_case_id', v_case.id,
+      'source_request_id', v_case.request_id,
+      'source_assessment_imported_at', now(),
+      'production_project_id', v_production_project_id
+    )
+  );
+
   return v_project_id;
 end;
 $$;
