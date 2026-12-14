@@ -8,7 +8,6 @@ alter table public.production_projects
 
 alter table public.production_projects
   add column project_origin text not null default 'student_thesis',
-  add column specialty text not null default 'Ophthalmology',
   add column research_question text;
 
 alter table public.production_projects
