@@ -199,6 +199,19 @@ async function nav(page, id) {
     `#studentNav a[data-page="${id}"]`,
     `.page.active .subtabs a[data-page="${id}"]`,
   ];
+  // Admin links live in collapsible sidebar groups. Expand the containing group
+  // before deciding that a valid navigation target is missing.
+  for (const sel of candidates) {
+    const target = page.locator(sel).first();
+    if (await target.count() && !(await target.isVisible().catch(() => false))) {
+      const parent = target.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " nav-sub ")]').first();
+      const toggle = parent.locator('button.nav-parent').first();
+      if (await toggle.count() && await toggle.isVisible().catch(() => false)) {
+        await toggle.click();
+        await page.waitForTimeout(80);
+      }
+    }
+  }
   if (await page.locator('#prodNavToggle').isVisible().catch(() => false) && await page.locator(`#prodNavChildren a[data-page="${id}"]`).count()
     && !(await page.locator('#prodNavChildren').isVisible())) await page.click('#prodNavToggle');
   for (const sel of candidates) {
