@@ -26,7 +26,6 @@ begin;
 --
 -- Depends on: public.is_ocued_admin() (already exists), public.thesis_requests.
 
-
 -- ---------- helper: updated_at ----------
 create or replace function public.ocued_touch_updated_at()
 returns trigger language plpgsql as $$
@@ -267,8 +266,6 @@ grant select, insert, update, delete on public.thesis_updates, public.thesis_mes
   public.payments, public.conferences, public.quiz_questions, public.digest_posts to authenticated;
 grant select on public.conferences, public.quiz_questions, public.digest_posts to anon;
 
-
-
 -- ======================================================================
 -- 20261213_002_security_hardening.sql
 -- ======================================================================
@@ -312,7 +309,6 @@ grant select on public.conferences, public.quiz_questions, public.digest_posts t
 -- Not changed: profiles, is_ocued_admin(), authentication settings and the
 -- existing baseline policies on profiles / thesis_requests (unknown from the
 -- repository; inspect them with docs/sql/inspect_live_schema.sql).
-
 
 -- ---------- 0. preflight ----------
 do $$
@@ -675,8 +671,6 @@ revoke all on function public.ocued_is_api_call() from public, anon;
 grant execute on function public.ocued_is_api_call() to authenticated;
 grant execute on function public.ocued_today() to anon, authenticated;
 
-
-
 -- ======================================================================
 -- 20261213_003_thesis_production.sql
 -- ======================================================================
@@ -698,7 +692,6 @@ grant execute on function public.ocued_today() to anon, authenticated;
 --     verified except an admin action (prod_verify_reference()).
 --   * Nothing here is shown to students. Progress is published to students only
 --     through thesis_updates, by an admin.
-
 
 do $$
 begin
@@ -1052,8 +1045,6 @@ grant execute on function public.prod_placeholder_count(text) to authenticated;
 revoke all on function public.prod_stage_keys() from public, anon;
 grant execute on function public.prod_stage_keys() to authenticated;
 
-
-
 -- ======================================================================
 -- 20261214_004_live_core_privileges.sql
 -- ======================================================================
@@ -1082,7 +1073,6 @@ grant execute on function public.prod_stage_keys() to authenticated;
 --                    insert (id + the same columns) for the fallback when no row exists
 --   thesis_requests: select; insert (student_id, service_type, thesis_topic, requirements, deadline);
 --                    update (status, quotation) - admin rows only, by the live admin policy
-
 
 -- ---------- 0. preflight ----------
 do $$
@@ -1202,8 +1192,6 @@ begin
     raise warning 'OcuEd 004: profiles or thesis_requests has FORCE ROW LEVEL SECURITY; respond_to_quotation and prod_create_project may fail. See docs/MIGRATIONS.md.';
   end if;
 end $$;
-
-
 
 -- ======================================================================
 -- 20261214_091500_dataset_statistics_schema_reconciliation.sql
@@ -1328,8 +1316,6 @@ begin
 end
 $migration$;
 
-
-
 -- ======================================================================
 -- 20261214_091700_staging_api_privilege_cleanup.sql
 -- ======================================================================
@@ -1346,7 +1332,6 @@ begin
   end if;
 end
 $cleanup$;
-
 
 -- ======================================================================
 -- 20261215_005_knowledge_publication.sql
@@ -1370,7 +1355,6 @@ $cleanup$;
 --     submitted it to the journal outside OcuEd). OcuEd never submits anything itself.
 --     Editing an approved package returns it to draft; a submitted package is frozen.
 --   * No delete for either table.
-
 
 do $$
 begin
@@ -1672,8 +1656,6 @@ grant execute on function public.prod_kb_verify(uuid, text, text, text) to authe
 grant execute on function public.prod_pub_set_status(uuid, text, text, boolean) to authenticated;
 grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 
-
-
 -- ======================================================================
 -- 20261216_006_publication_approval_rules.sql
 -- ======================================================================
@@ -1700,7 +1682,6 @@ grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 --   7. A project reference could be marked verified or rejected without any note (the
 --      Knowledge Base already required one). Now a note of at least 3 characters is required.
 -- Students and visitors still have no access to any of this (RLS and grants from 003 / 005).
-
 
 do $$
 begin
@@ -1891,8 +1872,6 @@ grant execute on function public.prod_pub_reference_check(uuid, text) to authent
 grant execute on function public.prod_pub_rules(uuid, text, text, jsonb, jsonb) to authenticated;
 grant execute on function public.prod_pub_rules_message(jsonb) to authenticated;
 
-
-
 -- ======================================================================
 -- 20261221_011_thesis_selection_workspace.sql
 -- ======================================================================
@@ -1960,8 +1939,6 @@ create trigger thesis_selection_touch before insert or update
   on public.thesis_selection_cases for each row
   execute function public.ocued_selection_touch();
 
-
-
 -- ======================================================================
 -- 20261221_012_thesis_illustrations.sql
 -- ======================================================================
@@ -1970,7 +1947,6 @@ create trigger thesis_selection_touch before insert or update
 -- Adds a private image bucket, illustration metadata, immutable asset versions,
 -- rights / consent checks and a human approval workflow. Students have no access.
 -- Safe to re-run; does not change or delete existing production data.
-
 
 do $$
 begin
@@ -2296,8 +2272,6 @@ begin
   end if;
 end $$;
 
-
-
 -- ======================================================================
 -- 20261221_013_thesis_statistics.sql
 -- ======================================================================
@@ -2306,7 +2280,6 @@ end $$;
 -- Stores private de-identified CSV masters, a metadata-only data dictionary,
 -- aggregate statistical outputs and human review decisions. Raw observations
 -- are never copied into public database tables.
-
 
 do $$
 begin
@@ -2656,14 +2629,11 @@ begin
   end if;
 end $$;
 
-
-
 -- ======================================================================
 -- 20261221_014_thesis_research_tables.sql
 -- ======================================================================
 -- OcuEd migration 014: admin-only thesis research tables.
 -- Table cells should contain approved aggregate or derived results, not patient-level records.
-
 
 do $$
 begin
@@ -2804,7 +2774,5 @@ grant insert (id,project_id,title,purpose,columns_data,rows_data,footnotes,sourc
   on public.production_research_tables to authenticated;
 grant update (title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
   on public.production_research_tables to authenticated;
-
-
 
 commit;
