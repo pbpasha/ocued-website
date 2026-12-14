@@ -52,3 +52,5 @@ jobs:
         run: bash tests/orie/run_orie_tests.sh
       - name: Run ORIE deploy, verify, idempotency and rollback tests
         run: bash tests/orie/orie_deploy_test.sh
+      - name: Run core deploy bundle, preflight, verification and rollback regression
+        run: bash tests/rls/run_rls_tests.sh --deploy-file
