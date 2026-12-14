@@ -2250,7 +2250,7 @@ values
    'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
 on conflict (short_code) do nothing;
 
--- ===-- ======================================================================
+-- ======================================================================
 -- 20261219_009_orie_scheduled_scanning.sql
 -- ======================================================================
 -- OcuEd migration 009: narrowly scoped scheduled ORIE conference scans.
