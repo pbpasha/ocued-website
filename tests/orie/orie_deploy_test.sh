@@ -129,7 +129,7 @@ expect $? "scheduler verifies HMAC and never receives the raw secret in a header
 grep -q 'orie-conference-scheduler' "$ROOT/deploy/orie/build_orie_edge_functions.sh"
 expect $? "Edge Function bundle builder includes the scheduled scanner"
 SCHED_SETUP="$ROOT/deploy/orie/04_orie_scheduler_setup.sql"
-[ "$(grep -Fc 'do $preflight
+[ "$(grep -Fc 'do $preflight$' "$SCHED_SETUP")" = 1 ] && [ "$(grep -c '^begin;$' "$SCHED_SETUP")" = 1 ] && [ "$(grep -c '^commit;$' "$SCHED_SETUP")" = 1 ] && [ "$(grep -Fc 'cron.schedule(' "$SCHED_SETUP")" = 1 ] && grep -Fq "to_regnamespace('net')" "$SCHED_SETUP" && grep -Fq "coalesce(v_url, '') !~ '^https://[a-z0-9]{20}\\.supabase\\.co$'" "$SCHED_SETUP"
 ! grep -v '^ *--' "$ROOT/deploy/orie/97_orie_rollback.sql" | grep -qi 'cascade'
 expect $? "the ORIE rollback never uses CASCADE"
 RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -2); echo "    rollback: $RB"
@@ -180,7 +180,6 @@ expect $? "after removal, the manual conference workflow works as before"
 
 echo "RESULT orie_deploy (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version')): $PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
- "$SCHED_SETUP")" = 1 ] && [ "$(grep -c '^begin;
 ! grep -v '^ *--' "$ROOT/deploy/orie/97_orie_rollback.sql" | grep -qi 'cascade'
 expect $? "the ORIE rollback never uses CASCADE"
 RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -2); echo "    rollback: $RB"
