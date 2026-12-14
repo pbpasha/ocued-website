@@ -2699,6 +2699,18 @@ async function openProdProject(projectId, stageId) {
       <div class="item-list" style="margin-top:10px">${stages.map(x => `<div class="queue-row"><span>${x.position}. ${esc(PROD_STAGE_TITLE.get(x.stage_key) || x.stage_key)}</span>${prodStatusChip(x.status)}</div>`).join('')}</div>
       <p class="hint">Approvals are human decisions. The progress bar reflects approved production stages only.</p>
     </section>
+    <section class="panel thesis-literature" style="margin-top:12px">
+      <h3 class="subhead">Literature search</h3>
+      <p class="muted">Search PubMed, Crossref and Europe PMC, then save relevant records to this thesis. Search results are discovery records—not verified references.</p>
+      <form id="prodLiteratureForm" class="form-grid" novalidate>
+        <div class="field full"><label for="prodLitQuery">Topic, title, author, DOI or PMID</label><input id="prodLitQuery" name="q" type="search" maxlength="300" required placeholder="e.g. optical coherence tomography in diabetic retinopathy"></div>
+        <div class="field"><label for="prodLitFrom">From year</label><input id="prodLitFrom" name="from" type="number" min="1800" max="2200" inputmode="numeric"></div>
+        <div class="field"><label for="prodLitTo">To year</label><input id="prodLitTo" name="to" type="number" min="1800" max="2200" inputmode="numeric"></div>
+        <div class="field"><label for="prodLitLimit">Results per source</label><select id="prodLitLimit" name="limit"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option></select></div>
+        <div class="field full"><button class="btn" type="submit">Search literature</button><div id="prodLitStatus" class="status-msg" role="status"></div></div>
+      </form>
+      <div id="prodLitResults" class="item-list" aria-live="polite"><div class="empty">Enter a topic or identifier to search the literature.</div></div>
+    </section>
     <section class="panel protocol-panel" style="margin-top:12px">
       <h3 class="subhead">Research protocol</h3>
       <p class="muted">Capture the approved research plan. Save the information supplied by the student or confirmed by the supervisor; do not invent missing details.</p>
@@ -2951,6 +2963,50 @@ const prodHandlers = {
     prodNotice('success', 'Production project started with eight stages.');
     await loadProduction();
   }),
+  literature: prodBusy(async form => {
+    const status = byId('prodLitStatus'), results = byId('prodLitResults');
+    const term = form.elements.q.value.trim();
+    if (term.length < 2) { setStatus(status, 'error', 'Enter at least two characters.'); return; }
+    const query = { kind: /^(10\.|doi:)/i.test(term) ? 'doi' : /^pmid:/i.test(term) ? 'pmid' : 'topic', q: term.replace(/^pmid:/i, '').replace(/^doi:/i, '') };
+    if (form.elements.from.value) query.from = form.elements.from.value;
+    if (form.elements.to.value) query.to = form.elements.to.value;
+    query.limit = Number(form.elements.limit.value || 20);
+    setStatus(status, 'info', 'Searching literature sources…');
+    results.innerHTML = '<div class="empty">Searching PubMed, Crossref and Europe PMC…</div>';
+    const data = await client.functions.invoke('orie-literature', { body: { action: 'search', query, providers: ['pubmed','crossref','europepmc'] } });
+    if (data.error) throw new Error(await prodFunctionError(data.error));
+    const payload = data.data || {};
+    const ids = [...new Set((payload.groups || []).flatMap(g => g.publication_ids || []))].slice(0, 150);
+    if (!ids.length) {
+      results.innerHTML = '<div class="empty">No matching records found. Try broader terms or remove date limits.</div>';
+      setStatus(status, payload.status === 'failed' ? 'error' : 'info', payload.status === 'failed' ? 'All literature sources failed. Check ORIE Source / API Status.' : 'Search complete; no records returned.');
+      return;
+    }
+    const { data: pubs, error } = await client.from('orie_publications')
+      .select('id,doi,pmid,pmcid,title,first_author,journal,year,conflicts')
+      .in('id', ids);
+    if (error) throw error;
+    const ordered = new Map(ids.map((id, i) => [id, i]));
+    const sorted = (pubs || []).sort((a,b) => ordered.get(a.id)-ordered.get(b.id));
+    const { data: saved, error: savedError } = await client.from('production_references')
+      .select('doi,pmid').eq('project_id', prodState.projectId);
+    if (savedError) throw savedError;
+    const savedKeys = new Set((saved || []).flatMap(x => [x.doi ? 'doi:'+x.doi.toLowerCase() : null, x.pmid ? 'pmid:'+x.pmid : null].filter(Boolean)));
+    const providerSummary = Object.entries(payload.providers || {}).map(([name, x]) => name + ': ' + x.status + (x.count != null ? ' ('+x.count+')' : '')).join(' · ');
+    const cards = sorted.map(pub => {
+      const keys = [pub.doi ? 'doi:'+pub.doi.toLowerCase() : null, pub.pmid ? 'pmid:'+pub.pmid : null].filter(Boolean);
+      const already = keys.some(k => savedKeys.has(k));
+      const citation = [pub.first_author, pub.title, pub.journal, pub.year].filter(Boolean).join('. ');
+      const url = pub.doi ? 'https://doi.org/'+encodeURIComponent(pub.doi) : pub.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(pub.pmid)+'/' : null;
+      return '<article class="item" data-prod-lit-card="'+esc(pub.id)+'"><strong>'+esc(pub.title || 'Title unavailable')+'</strong>'+
+        '<div class="muted">'+esc([pub.first_author,pub.journal,pub.year].filter(Boolean).join(' · ') || 'Bibliographic metadata incomplete')+'</div>'+
+        (pub.doi ? '<div class="muted">DOI: '+esc(pub.doi)+'</div>' : '')+(pub.pmid ? '<div class="muted">PMID: '+esc(pub.pmid)+'</div>' : '')+
+        (url ? '<p><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open publication record ↗</a></p>' : '')+
+        '<div class="row-actions"><button class="btn small" type="button" data-prod-lit-save="'+esc(pub.id)+'" '+(already ? 'disabled' : '')+'>'+(already ? 'Already in thesis library' : 'Save to this thesis')+'</button><span class="muted">Not verified</span></div></article>';
+    });
+    results.innerHTML = '<p class="hint">'+esc(providerSummary || 'Provider status unavailable')+'</p>'+cards.join('');
+    setStatus(status, payload.status === 'partial' ? 'info' : 'success', payload.status === 'partial' ? 'Partial results: one or more sources failed.' : 'Search complete. Check each paper before citing it.');
+  }),
   protocol: prodBusy(async form => {
     const status = byId('prodProtocolStatus');
     const stage = prodState.stages.find(x => x.project_id === prodState.projectId && x.stage_key === 'setup_protocol');
@@ -3048,7 +3104,7 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
-    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol' };
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
   });
@@ -3075,6 +3131,40 @@ const prodHandlers = {
       byId('prodRenameForm').style.display = open ? '' : 'none';
       byId('prodTitleShow').style.display = open ? 'none' : '';
       if (open) { const i = byId('prodRenameTitle'); i.focus(); i.select(); }
+    }
+    else if (t.dataset.prodLitSave) {
+      const pubId = t.dataset.prodLitSave;
+      const card = t.closest('[data-prod-lit-card]');
+      const button = t;
+      (async () => {
+        button.disabled = true;
+        try {
+          const { data: p, error } = await client.from('orie_publications')
+            .select('doi,pmid,title,first_author,journal,year').eq('id', pubId).maybeSingle();
+          if (error || !p) throw error || new Error('Publication record not found.');
+          const citation = [p.first_author,p.title,p.journal,p.year].filter(Boolean).join('. ');
+          if (!citation || (!p.doi && !p.pmid)) throw new Error('This record lacks enough bibliographic information to save safely.');
+          const url = p.doi ? 'https://doi.org/'+encodeURIComponent(p.doi) : 'https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(p.pmid)+'/';
+          const { data: existing, error: checkError } = await client.from('production_references')
+            .select('id').eq('project_id', prodState.projectId).or('doi.eq.'+(p.doi || 'NO_DOI')+',pmid.eq.'+(p.pmid || 'NO_PMID')).limit(1);
+          if (checkError) throw checkError;
+          if (existing?.length) { button.textContent = 'Already in thesis library'; return; }
+          const { error: insertError } = await client.from('production_references').insert({
+            project_id: prodState.projectId, citation, doi: p.doi, pmid: p.pmid, url,
+            verification_status: 'unverified', created_by: currentUser.id
+          });
+          if (insertError) throw insertError;
+          button.textContent = 'Saved — unverified'; button.disabled = true;
+          prodNotice('success', 'Reference saved to this thesis as UNVERIFIED. Complete ORIE-RVP-001 checks before using it.');
+          const count = prodState.refs.length + 1;
+          prodState.refs.push({ citation, doi:p.doi, pmid:p.pmid, url, verification_status:'unverified' });
+          const meta = byId('prodTitleShow')?.parentElement?.querySelector('.muted');
+          if (meta) meta.textContent = meta.textContent.replace(/\d+ verified reference\(s\)/, prodState.refs.filter(x=>x.verification_status==='verified').length+' verified reference(s)');
+        } catch (err) {
+          button.disabled = false;
+          setStatus(byId('prodLitStatus'), 'error', 'Could not save reference: '+friendlyError(err));
+        }
+      })();
     }
     else if (t.dataset.prodStage) openProdStage(t.dataset.prodStage).catch(err => prodNotice('error', friendlyError(err)));
     else if (t.dataset.prodMode) setProdMode(t.dataset.prodMode);
