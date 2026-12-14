@@ -209,7 +209,7 @@
       const {error:upError}=await client.storage.from(BUCKET).upload(path,file,{contentType:'text/csv',upsert:false,cacheControl:'3600'});
       if(upError)throw upError;
       const {error:dbError}=await client.from('production_datasets').insert({
-        id:datasetId,project_id:projectId,display_name:displayName||file.name.replace(/\.csv$/i,''),
+        id:datasetId,project_id:projectId,display_name:displayName,
         storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
       });
       if(dbError)throw dbError;
