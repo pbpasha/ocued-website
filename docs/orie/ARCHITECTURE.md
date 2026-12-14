@@ -92,7 +92,7 @@ Unchanged in substance from the reviewed design in `docs/ORIE_CONFERENCE_INTELLI
   terms-of-use review (database constraint). Changing a source's URLs or hosts clears the attestation, the reviews
   and the enabled flag.
 - Hosts must be DNS names (no IP literals, no local names); every URL must be https on an allowed host.
-- Scans: one at a time per source, at most one every 10 minutes, at most 10 URLs and 200 items; robots.txt is read
+- Scans: an admin can scan one source or run the new **Scan all due sources** action. Batch scans run sequentially, only include enabled non-manual sources whose configured interval has elapsed, and report per-source outcomes; the database independently enforces scan eligibility and rate limits. Per source: at most one scan per configured interval (minimum 1 day in the schema), at most 10 URLs and 200 items; robots.txt is read
   for each host and honoured; one request per second; abandoned scans are closed; 5 consecutive failures disable the
   source automatically.
 - A value is stored only with its evidence (the exact snippet and where it was found); values without evidence,
