@@ -43,8 +43,11 @@ const noSleep = async () => {};
 // =====================================================================
 check('net: IPv4, IPv6, decimal, hex and octal literals are IP literals', ['127.0.0.1', '[::1]', '::1', '2130706433', '0x7f000001', '0177.0.0.1', '10.1'].every(isIpLiteral) && !isIpLiteral('pubmed.ncbi.nlm.nih.gov'));
 check('net: private / loopback / link-local / CGNAT / ULA / mapped addresses are private',
-  ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.5.4', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:7f00:1'].every(isPrivateAddress)
-  && !isPrivateAddress('130.14.29.110') && !isPrivateAddress('2607:f220:41e:4290::110'));
+  ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.5.4', '192.168.1.1', '100.64.0.1', '0.0.0.0',
+   '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:7f00:1', '2001:0::1', '2001:db8::1',
+   '2002:0a00:0001::1', '3fff::1'].every(isPrivateAddress)
+  && !isPrivateAddress('130.14.29.110') && !isPrivateAddress('2607:f220:41e:4290::110')
+  && !isPrivateAddress('2001:4860:4860::8888'));
 for (const [u, code] of [['http://api.crossref.org/works', 'not_https'], ['https://user:pw@api.crossref.org/', 'credentials_in_url'],
   ['https://api.crossref.org:8443/', 'port_not_allowed'], ['https://127.0.0.1/', 'ip_literal'], ['https://[::1]/', 'ip_literal'],
   ['https://evil.example.com/', 'host_not_allowed'], ['https://api.crossref.org.evil.example.com/', 'host_not_allowed'], ['not a url', 'invalid_url']]) {
