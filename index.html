@@ -1784,26 +1784,20 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     const profileError = await saveOwnProfile(profile);
     if (profileError) throw profileError;
 
-    const { data: savedRequest, error } = await client
-      .from('thesis_requests')
-      .insert(request)
-      .select('id')
-      .single();
-
+    const { data: requestId, error } = await client.rpc('submit_thesis_intake', {
+      p_service_type: d.service,
+      p_thesis_topic: d.topic.trim(),
+      p_requirements: d.message.trim() || null,
+      p_deadline: d.deadline || null,
+      p_academic_year: d.academic_year.trim() || null,
+      p_specialty: d.specialty.trim() || 'Ophthalmology',
+      p_study_design: d.study_design || null,
+      p_current_progress: d.current_progress || null,
+      p_synopsis: d.synopsis.trim() || null,
+      p_university_guidelines: d.university_guidelines.trim() || null
+    });
     if (error) throw error;
-
-    const detail = {
-      request_id: savedRequest.id,
-      student_id: currentUser.id,
-      academic_year: d.academic_year.trim() || null,
-      specialty: d.specialty.trim() || 'Ophthalmology',
-      study_design: d.study_design || null,
-      current_progress: d.current_progress || null,
-      synopsis: d.synopsis.trim() || null,
-      university_guidelines: d.university_guidelines.trim() || null
-    };
-    const { error: detailError } = await client.from('thesis_request_details').insert(detail);
-    if (detailError) throw new Error('Your request was created, but its research details could not be saved: ' + friendlyError(detailError));
+    const savedRequest = { id: requestId };
 
     let uploadNote = '';
     if (attachment) {
