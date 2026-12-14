@@ -121,7 +121,7 @@ grep -q 'orie-conference-scheduler' "$ROOT/deploy/orie/build_orie_edge_functions
 expect $? "Edge Function bundle builder includes the scheduled scanner"
 ! grep -v '^ *--' "$ROOT/deploy/orie/97_orie_rollback.sql" | grep -qi 'cascade'
 expect $? "the ORIE rollback never uses CASCADE"
-RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -1); echo "    rollback: $RB"
+RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -2); echo "    rollback: $RB"
 fp t.txt; cmp -s "$WORK/before.txt" "$WORK/t.txt"; expect $? "ORIE rollback restores the pre-ORIE state exactly (catalogue and every row)" "$(diff "$WORK/before.txt" "$WORK/t.txt" | head -5)"
 if "${PSQL[@]}" -f "$WORK/rb.sql" >/dev/null 2>&1; then bad "ORIE rollback refuses when ORIE is not installed"
 else fp t2.txt; cmp -s "$WORK/t.txt" "$WORK/t2.txt"; expect $? "ORIE rollback refuses when ORIE is not installed, and changes nothing"; fi
