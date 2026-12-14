@@ -33,6 +33,15 @@ values ('00000000-0000-0000-0000-000000000701','00000000-0000-0000-0000-00000000
 
 select tests.check('statistics: aggregate run is linked to exact validated dataset hash',
   tests.val($q$select dataset_sha256 from public.production_statistics_runs where id='00000000-0000-0000-0000-000000000701'$q$)=repeat('a',64));
+
+insert into public.production_statistics_runs(id,project_id,dataset_id,run_type,title,variables,parameters,results,warnings,assumptions,dataset_sha256)
+values
+ ('00000000-0000-0000-0000-000000000703','00000000-0000-0000-0000-000000000103','00000000-0000-0000-0000-000000000401',
+  'mann_whitney_u','Mann–Whitney U test','["age","group"]'::jsonb,'{}'::jsonb,'{"u":12,"p_value":0.04}'::jsonb,'[]'::jsonb,'["Independent groups","Normal approximation"]'::jsonb,repeat('a',64)),
+ ('00000000-0000-0000-0000-000000000704','00000000-0000-0000-0000-000000000103','00000000-0000-0000-0000-000000000401',
+  'wilcoxon_signed_rank','Wilcoxon signed-rank test','["before","after"]'::jsonb,'{}'::jsonb,'{"w":8,"p_value":0.03}'::jsonb,'[]'::jsonb,'["Paired observations","Normal approximation"]'::jsonb,repeat('a',64));
+select tests.check('statistics: non-parametric tests are accepted as distinct analysis types',
+  tests.count($q$select 1 from public.production_statistics_runs where run_type in ('mann_whitney_u','wilcoxon_signed_rank') and review_status='draft'$q$)=2);
 select tests.check('statistics: human review submission and approval require attestation',
   tests.try($q$select public.prod_statistics_review('00000000-0000-0000-0000-000000000701','pending_review',null,false)$q$)='OK'
   and tests.try($q$select public.prod_statistics_review('00000000-0000-0000-0000-000000000701','approved','Reviewed dataset hash, assumptions, exclusions and aggregate output.',true)$q$)='OK'
