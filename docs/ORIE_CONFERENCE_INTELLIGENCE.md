@@ -159,7 +159,7 @@ are entered with **Manual Entry** (origin `manual`) and still go through verific
 | 2 | iCal (`.ics`) | `SUMMARY`, `DTSTART`, `DTEND`, `LOCATION`, `URL` |
 | 3 | RSS / Atom | item title + link → candidate; same-source allowlisted HTTPS links are followed with independent robots / safe-fetch checks |
 | 4 | Public JSON API | only where the society publishes one |
-| 5 | Per-source HTML rules | Not implemented yet. Current HTML support is limited to schema.org Event JSON-LD and microdata; no configurable CSS selectors or generic labelled-field patterns |
+| 5 | Per-source HTML rules | Admin-configured selectors are supported through migration 009. Up to 20 rules per source; approved fields only; selectors limited to tag, class, id, attribute and tag.class/tag#id. Values retain exact evidence snippets and selector locators; no arbitrary CSS, scripts, regexes or AI |
 | 6 | Optional AI assist (off) | Gets only the page text. Each suggested value must appear in that text (normalised substring match) or it is dropped. Method recorded as `ai_assisted`, lower confidence. |
 
 Fields: name, organiser, edition year, start / end date, venue, city, state, country, registration deadline,
