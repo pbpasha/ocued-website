@@ -2250,7 +2250,7 @@ values
    'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
 on conflict (short_code) do nothing;
 
--- ======================================================================
+-- ===-- ======================================================================
 -- 20261219_009_orie_scheduled_scanning.sql
 -- ======================================================================
 -- OcuEd migration 009: narrowly scoped scheduled ORIE conference scans.
@@ -2283,7 +2283,7 @@ alter table public.orie_scheduler_ticks enable row level security;
 revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
 
 create or replace function public.orie_claim_scheduler_tick(p_tick_id uuid, p_timestamp bigint)
-returns boolean language plpgsql security definer set search_path = '' as $
+returns boolean language plpgsql security definer set search_path = '' as $claim$
 begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Scheduler identity required' using errcode = '42501';
@@ -2298,7 +2298,7 @@ begin
   values (p_tick_id, to_timestamp(p_timestamp))
   on conflict (tick_id) do nothing;
   return found;
-end $;
+end $claim$;
 
 -- Return only due, already-attested and policy-reviewed sources. The Edge Function imposes
 -- a small per-invocation limit; orie_start_scan independently re-checks all eligibility and rate limits.
