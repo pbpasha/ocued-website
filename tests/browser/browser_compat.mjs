@@ -245,6 +245,7 @@ async function submitRequest(page, r) {
 }
 async function adminSave(page, topic, status, quotation) {
   await nav(page, 'admin');
+  await page.locator('[data-admin-tab="requests"]').first().click();
   const form = page.locator('#adminRequestsList article', { hasText: topic }).locator('form.adminRequestForm');
   await form.waitFor({ timeout: 15000 });
   await form.locator('select[name=status]').selectOption(status);
