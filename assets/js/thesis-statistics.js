@@ -284,7 +284,7 @@
     if(method==='descriptive_numeric'){
       const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null);if(!nums.length)throw new Error('No numeric observations remain after missing-value exclusions.');
       const hist=[];if(nums.length){const min=Math.min(...nums),max=Math.max(...nums),bins=10,width=(max-min||1)/bins;for(let i=0;i<bins;i++)hist.push({label:(min+i*width).toFixed(2),count:0});nums.forEach(x=>{const k=Math.min(bins-1,Math.floor((x-min)/width));hist[k].count++;});}
-      return {results:{n:nums.length,missing:raw.length-nums.length,mean:m,sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:nums.reduce((a,b)=>Math.min(a,b),Infinity),max:nums.reduce((a,b)=>Math.max(a,b),-Infinity),histogram:hist},
+      return {results:{n:nums.length,missing:raw.length-nums.length,mean:mean(nums),sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:nums.reduce((a,b)=>Math.min(a,b),Infinity),max:nums.reduce((a,b)=>Math.max(a,b),-Infinity),histogram:hist},
         warnings:nums.length<30?['Small sample: inspect distribution and assumptions.']:[],assumptions:['Complete-case analysis for the selected variable.','Observations are assumed to be independent.'],variables:[vars.variable]};
     }
     if(method==='frequency'){
