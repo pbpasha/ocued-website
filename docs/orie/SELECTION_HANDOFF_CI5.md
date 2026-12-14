@@ -1,0 +1,1 @@
+Final validation snapshot for ORIE Thesis Selection handoff; tests the existing statistics fixture without changing it.
