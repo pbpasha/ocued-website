@@ -439,6 +439,11 @@ async function adminDecisionChecks(studentEmail) {
   const page = await newPage('new');
   await login(page, 'admin@ocued.test', PW, { admin: true });
   await adminCounts(page);
+  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  if (await requestNav.count()) {
+    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    await requestNav.click();
+  }
   const card = (topic) => page.locator('article.admin-request', { hasText: topic });
   async function decide(action, topic, expect, answer) {
     page.promptAnswer = answer;
