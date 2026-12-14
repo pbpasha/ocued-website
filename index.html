@@ -453,6 +453,10 @@ body.role-admin .main{margin-left:248px}
 .admin-command-menu .nav-top-placeholder .i{width:20px;height:20px;flex:none}
 .admin-command-menu .nav-parent .nav-text{white-space:normal;flex:1}
 @media(max-width:650px){.admin-command-menu .nav-children{margin-left:15px}}
+
+/* University Guidelines admin workspace */
+.guideline-item .guideline-link-slot{display:inline-flex;align-items:center;font-size:12px}
+.guideline-item .guideline-link-slot a{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
 </style><link rel="stylesheet" href="assets/css/orie.css"></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
@@ -604,7 +608,7 @@ body.role-admin .main{margin-left:248px}
     <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Ophthalmology Knowledge Base</span></a>
     <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg><span class="nav-text">Publication Studio</span></a>
     <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments &amp; Finance</span></a>
-    <div class="nav-placeholder nav-top-placeholder" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">University Guidelines</span><span class="soon-tag">In progress</span></div>
+    <a href="#admin-guidelines" data-page="admin-guidelines"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">University Guidelines</span></a>
     <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Users &amp; Access</span></a>
     <div class="nav-placeholder nav-top-placeholder" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span class="nav-text">Settings</span><span class="soon-tag">In progress</span></div>
   </div></nav>
@@ -1057,6 +1061,38 @@ body.role-admin .main{margin-left:248px}
   <div class="section"><div class="section-head"><div><h2>Payment history</h2></div></div><div id="payList" class="item-list"></div></div>
 </section>
 
+<section class="page" id="admin-guidelines">
+  <div class="page-head">
+    <div><h2>University Guidelines Library</h2><p>Admin-managed, versioned university and specialty requirements. Each revision is a new record; published documents are served through short-lived private links.</p></div>
+    <button class="btn ghost small" id="guidelinesRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">Guidelines are stored in the private university-guidelines bucket. Do not upload identifiable patient data here. Use the thesis intake or production dataset workflows for project-specific materials.</div>
+  <div class="panel">
+    <h3 class="subhead">Add a guideline version</h3>
+    <form id="guidelineForm" novalidate>
+      <div class="form-grid">
+        <div class="field"><label for="guidelineUniversity">University / examining body *</label><input id="guidelineUniversity" name="university_name" maxlength="200" required placeholder="e.g. RGUHS"></div>
+        <div class="field"><label for="guidelineCourse">Course</label><input id="guidelineCourse" name="course" maxlength="120" placeholder="e.g. MS Ophthalmology"></div>
+        <div class="field"><label for="guidelineSpecialty">Specialty *</label><input id="guidelineSpecialty" name="specialty" maxlength="120" required value="Ophthalmology"></div>
+        <div class="field"><label for="guidelineTitle">Guideline title *</label><input id="guidelineTitle" name="title" maxlength="240" required placeholder="Thesis / dissertation formatting guidelines"></div>
+        <div class="field"><label for="guidelineVersion">Version / circular number *</label><input id="guidelineVersion" name="version_label" maxlength="80" required placeholder="2026 revision / Circular no."></div>
+        <div class="field"><label for="guidelineStatus">Initial status</label><select id="guidelineStatus" name="status"><option value="draft">Draft (not available for use)</option><option value="published">Published</option></select></div>
+        <div class="field"><label for="guidelineFrom">Effective from</label><input id="guidelineFrom" name="effective_from" type="date"></div>
+        <div class="field"><label for="guidelineTo">Effective to</label><input id="guidelineTo" name="effective_to" type="date"></div>
+        <div class="field full"><label for="guidelineSource">Official source URL</label><input id="guidelineSource" name="source_url" type="url" maxlength="2000" placeholder="https://..."></div>
+        <div class="field full"><label for="guidelineSummary">Admin summary / important requirements</label><textarea id="guidelineSummary" name="summary" maxlength="10000" rows="4"></textarea></div>
+        <div class="field full"><label for="guidelineFile">Guideline document (PDF, DOC or DOCX; maximum 20 MB)</label><input id="guidelineFile" name="document" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span class="hint">Optional. Uploaded files remain private; opening a document requires a short-lived signed URL.</span></div>
+      </div>
+      <div class="row-actions" style="margin-top:14px"><button class="btn" id="guidelineSave" type="submit">Save guideline version</button></div>
+    </form>
+    <div id="guidelineStatus" class="status-msg" role="status"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div><h2>Guideline records</h2><p>Preserve earlier versions; archive superseded documents instead of deleting them.</p></div></div>
+    <div id="guidelinesList" class="item-list"><div class="empty">Loading guideline records…</div></div>
+  </div>
+</section>
+
 <section class="page" id="admin-conferences">
   <div class="section-head">
     <div><h2>Update Conferences</h2><p>Add and maintain the conference calendar. Only published, upcoming conferences appear on the student Conferences page.</p></div>
@@ -1362,12 +1398,13 @@ const labels = {
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
   'admin-orie':'Administration / Research Intelligence (ORIE)',
-  'admin-payments':'Administration / Payments',
+  'admin-payments':'Administration / Payments & Finance',
+  'admin-guidelines':'Administration / University Guidelines',
   'admin-conferences':'Administration / Update Conferences'
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
+  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2034,6 +2071,7 @@ function onPageShown(id) {
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
+  if (id === 'admin-guidelines') return run(loadGuidelines);
   if (id === 'admin-production') return run(loadProduction);
   if (id === 'admin-knowledge') return run(loadKnowledge);
   if (id === 'admin-publication') return run(loadPublication);
@@ -2056,7 +2094,7 @@ function resetSessionData() {
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
   for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdatesVisible', 'atUpdatesInternal', 'atInbox', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace',
-    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
+    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions', 'guidelinesList']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
@@ -2070,7 +2108,8 @@ function resetSessionData() {
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
   orieCtl = null;
   { const el = byId('orieBody'); if (el) el.replaceChildren(); setStatus(byId('orieNotice'), null); }
-  for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm']) { const f = byId(id); if (f) f.reset(); }
+  for (const id of ['kbEntryForm', 'kbSearchForm', 'pubApprovalForm', 'guidelineForm']) { const f = byId(id); if (f) f.reset(); }
+  setStatus(byId('guidelineStatus'), null);
   for (const id of ['pubManuscript', 'pubLetter', 'pubTitle', 'pubJournal']) { const el = byId(id); if (el) el.value = ''; }
   byId('pubWorkspace').style.display = 'none';
   byId('pubProject').innerHTML = '<option value="">Select a project</option>';
@@ -3781,6 +3820,165 @@ byId('atMessageForm').addEventListener('submit', async e => {
   form.reset();
   await loadThesisWorkspace(id);
   setStatus(st, 'success', 'Message sent to the student.');
+});
+
+/* ---------- admin: University Guidelines Library ---------- */
+const GUIDELINE_BUCKET = 'university-guidelines';
+const GUIDELINE_MIME = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+]);
+let guidelineRows = [];
+let guidelineBusy = false;
+
+async function loadGuidelines() {
+  const status = byId('guidelineStatus');
+  const list = byId('guidelinesList');
+  if (!isOcuEdAdmin || !client) {
+    setStatus(status, 'error', 'Administrator access required.');
+    list.innerHTML = '<div class="empty">Administrator access required.</div>';
+    return;
+  }
+  setStatus(status, null);
+  list.innerHTML = '<div class="empty">Loading guideline records…</div>';
+  const { data, error } = await client.from('university_guidelines')
+    .select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,source_url,document_path,summary,status,created_at,updated_at')
+    .order('created_at', { ascending: false });
+  if (error) {
+    guidelineRows = [];
+    list.innerHTML = '<div class="empty">Guidelines could not be loaded.</div>';
+    return setStatus(status, 'error', 'Unable to load university guidelines: ' + errText(error));
+  }
+  guidelineRows = data || [];
+  renderGuidelines();
+}
+
+function renderGuidelines() {
+  const list = byId('guidelinesList');
+  if (!guidelineRows.length) {
+    list.innerHTML = '<div class="empty">No guideline versions have been added yet.</div>';
+    return;
+  }
+  list.innerHTML = guidelineRows.map(g => {
+    const state = g.status === 'published' ? 'Published' : g.status === 'archived' ? 'Archived' : 'Draft';
+    const next = g.status === 'published' ? 'archived' : g.status === 'draft' ? 'published' : '';
+    return `<article class="item guideline-item" data-guideline-id="${esc(g.id)}">
+      <div class="item-head"><h3>${esc(g.university_name)} — ${esc(g.title)}</h3><span class="admin-badge ${g.status === 'published' ? '' : 'draft'}">${state}</span></div>
+      <div class="meta">${esc(g.course || 'Course not specified')} · ${esc(g.specialty)} · Version ${esc(g.version_label)}</div>
+      <div class="meta">Effective: ${esc(g.effective_from ? fmtDate(g.effective_from) : 'Not specified')} — ${esc(g.effective_to ? fmtDate(g.effective_to) : 'No end date')} · Added ${esc(fmtDateTime(g.created_at))}</div>
+      ${g.summary ? `<p class="pre">${esc(g.summary)}</p>` : ''}
+      ${g.source_url ? `<p class="meta">Official source: <a href="${esc(safeUrl(g.source_url) || '#')}" target="_blank" rel="noopener noreferrer">${esc(g.source_url)}</a></p>` : ''}
+      <div class="row-actions">
+        ${g.document_path ? '<button class="btn ghost small" type="button" data-guideline-link>Prepare private document link</button>' : '<span class="hint">No document attached</span>'}
+        ${next ? `<button class="btn ghost small" type="button" data-guideline-status="${next}">${next === 'published' ? 'Publish version' : 'Archive version'}</button>` : ''}
+        <span class="guideline-link-slot" aria-live="polite"></span>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function guidelineUuid() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (!window.crypto || !window.crypto.getRandomValues) throw new Error('Secure ID generation is unavailable in this browser.');
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const h = [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+
+byId('guidelineForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.currentTarget, button = byId('guidelineSave'), status = byId('guidelineStatus');
+  if (!isOcuEdAdmin || !client) return setStatus(status, 'error', 'Administrator access required.');
+  if (guidelineBusy) return;
+  const values = Object.fromEntries(new FormData(form).entries());
+  const university = String(values.university_name || '').trim();
+  const specialty = String(values.specialty || '').trim();
+  const title = String(values.title || '').trim();
+  const version = String(values.version_label || '').trim();
+  const sourceUrl = String(values.source_url || '').trim();
+  const file = form.elements.document.files && form.elements.document.files[0];
+  if (university.length < 2 || university.length > 200 || specialty.length < 1 || title.length < 3 || title.length > 240 || !version || version.length > 80) {
+    return setStatus(status, 'error', 'Complete the required university, specialty, title and version fields.');
+  }
+  if (sourceUrl && !safeUrl(sourceUrl)) return setStatus(status, 'error', 'The source URL must be a valid HTTP or HTTPS link.');
+  if (values.effective_from && values.effective_to && values.effective_to < values.effective_from) {
+    return setStatus(status, 'error', 'Effective-to date cannot be earlier than effective-from date.');
+  }
+  if (file && (file.size < 1 || file.size > 20 * 1024 * 1024 || !GUIDELINE_MIME.has(file.type))) {
+    return setStatus(status, 'error', 'Choose a PDF, DOC or DOCX file no larger than 20 MB.');
+  }
+  guidelineBusy = true;
+  try {
+    await withBusy(button, 'Saving guideline…', async () => {
+      const id = guidelineUuid();
+      let documentPath = null;
+      if (file) {
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-160) || 'guideline';
+        documentPath = id + '/' + Date.now() + '_' + cleanName;
+        const upload = await client.storage.from(GUIDELINE_BUCKET).upload(documentPath, file, { upsert: false, contentType: file.type });
+        if (upload.error) throw upload.error;
+      }
+      const row = {
+        id, university_name: university, course: textOrNull(values.course), specialty,
+        title, version_label: version, effective_from: textOrNull(values.effective_from),
+        effective_to: textOrNull(values.effective_to), source_url: sourceUrl || null,
+        document_path: documentPath, summary: textOrNull(values.summary),
+        status: values.status === 'published' ? 'published' : 'draft'
+      };
+      const saved = await client.from('university_guidelines').insert(row).select('id').single();
+      if (saved.error) {
+        if (documentPath) await client.storage.from(GUIDELINE_BUCKET).remove([documentPath]).catch(() => {});
+        throw saved.error;
+      }
+      form.reset();
+      byId('guidelineSpecialty').value = 'Ophthalmology';
+      setStatus(status, 'success', 'Guideline version saved. Earlier versions have been preserved.');
+      await loadGuidelines();
+    });
+  } catch (error) {
+    setStatus(status, 'error', 'Guideline was not saved: ' + errText(error));
+  } finally {
+    guidelineBusy = false;
+  }
+});
+
+byId('guidelinesRefresh').addEventListener('click', loadGuidelines);
+byId('guidelinesList').addEventListener('click', async e => {
+  const card = e.target.closest('[data-guideline-id]');
+  if (!card || !isOcuEdAdmin) return;
+  const id = card.dataset.guidelineId;
+  const record = guidelineRows.find(x => x.id === id);
+  if (!record) return;
+  const statusButton = e.target.closest('[data-guideline-status]');
+  if (statusButton) {
+    const next = statusButton.dataset.guidelineStatus;
+    if (!['published','archived'].includes(next) || !confirm(next === 'published' ? 'Publish this guideline version for use by the OcuEd workflow?' : 'Archive this guideline version? The document record will be retained.')) return;
+    statusButton.disabled = true;
+    const { error } = await client.from('university_guidelines').update({ status: next }).eq('id', id);
+    if (error) setStatus(byId('guidelineStatus'), 'error', 'Status was not changed: ' + errText(error));
+    else setStatus(byId('guidelineStatus'), 'success', next === 'published' ? 'Guideline published.' : 'Guideline archived; its record remains preserved.');
+    return loadGuidelines();
+  }
+  if (e.target.closest('[data-guideline-link]')) {
+    const button = e.target.closest('[data-guideline-link]');
+    button.disabled = true;
+    button.textContent = 'Preparing…';
+    const { data, error } = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(record.document_path, 300);
+    const slot = card.querySelector('.guideline-link-slot');
+    if (error || !data?.signedUrl) {
+      setStatus(byId('guidelineStatus'), 'error', 'Private document link could not be created: ' + errText(error || new Error('Missing signed URL')));
+      button.disabled = false; button.textContent = 'Prepare private document link';
+    } else {
+      slot.innerHTML = '<a target="_blank" rel="noopener noreferrer"></a>';
+      const link = slot.querySelector('a');
+      link.href = data.signedUrl;
+      link.textContent = 'Open document (link expires in 5 minutes)';
+      button.remove();
+    }
+  }
 });
 
 /* ---------- admin: Payments ---------- */
