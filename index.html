@@ -2296,7 +2296,7 @@ function resetSessionData() {
     'payQuoted', 'payReceived', 'payOutstanding']) { const el = byId(id); if (el) el.textContent = '—'; }
   for (const id of ['adminRecentRequests', 'prodDashList']) { const el = byId(id); if (el) el.innerHTML = ''; }
   // Production, Knowledge Base and Publication Studio state (drafts included) never outlives the session.
-  Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual' });
+  Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual' });
   byId('admin-production').classList.remove('project-open');
   Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
