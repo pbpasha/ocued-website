@@ -82,7 +82,7 @@ select tests.check('student: cannot insert a record',
 select tests.check('student: cannot change a record',
   tests.affected($q$update public.orie_conferences set name = 'x'$q$) <= 0);
 select tests.check('student: cannot change admin-only HTML extraction rules',
-  tests.try($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"name","selector":".event-title"}]'::jsonb where id = tests.id('a5')$q$) = '42501');
+  tests.affected($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"name","selector":".event-title"}]'::jsonb where id = tests.id('a5')$q$) = 0);
 
 select tests.check('student: cannot add a source',
   tests.try($q$insert into public.orie_conference_sources(short_code, name, organisation, scope, base_url, allowed_hosts, access_method) values ('EVIL','e','e','national','https://evil.example','{evil.example}','html')$q$) <> 'OK');
