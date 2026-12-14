@@ -1,8 +1,6 @@
 # OcuEd — Database migrations
 
-Migrations live in `supabase/migrations/` and must be applied **in filename order**. None has been applied to the
-live project from this branch. **Use the deploy files** (`deploy/`), which apply all six in one transaction;
-step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
+Migrations live in `supabase/migrations/` and must be applied **in filename order**. Production remains untouched by this staging work. The core deploy (`deploy/02_ocued_deploy.sql`) covers 001–006; ORIE has its separate deploy pack for 007–008. Thesis intake and workbench migrations 009–016 are applied separately in order. Do not assume the 001–006 or 007–008 deploy bundles include 009–016.
 
 | File | Purpose | Requires |
 |---|---|---|
@@ -14,8 +12,19 @@ step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 | `20261216_006_publication_approval_rules.sql` | Server-side approval rules for publication packages: every stage the article type is built from approved, a reference list whose entries all match verified project references, all 12 checklist items saved, journal requirements confirmed by an admin with the author-instructions address; re-checked on submission; a checklist change returns an approved package to draft. Verifying or rejecting a project reference needs a note. Adds 7 functions and 2 triggers only. Details: `docs/MIGRATION_006.md`. | 005 |
 | `20261217_007_orie_research_core.sql` | **ORIE** (separate module, own deploy files in `deploy/orie/`): literature records with provenance, reference verification under ORIE-RVP-001, eligibility, evidence library, research workspace, and the Publication Studio gate trigger. Not in `deploy/02_ocued_deploy.sql`. Details: `docs/orie/ARCHITECTURE.md`. | 006 |
 | `20261218_008_orie_conference_intelligence.sql` | **ORIE** conference intelligence: attested sources, scans, evidence, change detection, human approval and publication to `public.conferences` (no new core columns). Not in `deploy/02_ocued_deploy.sql`. | 007 |
+| `20261219_009_thesis_intake.sql` | Student thesis intake details and private document submission support; no student-facing production workspace. | 008 |
+| `20261219_010_thesis_document_path_guard.sql` | Validates student document paths against the authenticated owner and request. | 009 |
+| `20261219_011_atomic_thesis_intake.sql` | Creates thesis request and detail records atomically through the intake RPC. | 010 |
+| `20261219_012_university_guidelines_library.sql` | Versioned university guideline library and private document bucket; administrator management with published student read access in the original migration. | 011 |
+| `20261219_013_project_guideline_link.sql` | Pins a university guideline version to a thesis request; trigger enforces allowed selection. | 012 |
+| `20261219_014_production_orie_reference_link.sql` | Links production references to ORIE verification records. | 013 |
+| `20261219_015_attach_thesis_orie_reference.sql` | Audited administrator RPC for attaching verified ORIE records to project references. | 014 |
+| `20261220_016_admin_only_thesis_workbench.sql` | Removes student read access to the internal guideline library and its Storage documents; only admins can assign/change a pinned guideline version. Student intake and own-document upload remain available. Applied to **OcuEd-Staging only**. | 015 |
 
 ## Deploy files
+
+Migrations 009–016 are not part of the core 001–006 deploy bundle or the ORIE 007–008 bundle. Apply them in filename order through the Supabase migration workflow after the corresponding prerequisites are present. Migration 016 is currently staged only; production must not receive it until the full release is approved.
+
 
 | File | Changes the database? | Purpose |
 |---|---|---|
