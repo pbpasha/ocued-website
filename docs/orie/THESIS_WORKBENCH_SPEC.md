@@ -24,7 +24,7 @@ The administrator-only project workspace has persistent tabs:
 - **Thesis editor:** chapter tree and section editor; draft, edit, save version, compare versions, comment and submit for review.
 - **Publications:** literature search, saved article library, paper comparison and source links. Each record displays bibliographic metadata and its verification state.
 - **Protocol:** research question, objectives, hypothesis, design, setting, participants, eligibility criteria, outcomes, methodology and ethics checklist.
-- **Research tools:** sample-size calculator and epidemiology utilities. Every calculation shows inputs, assumptions, formula/method and limitations.
+- **Research tools (admin-only):** six transparent preliminary calculators: single proportion, single mean, two independent proportions, two independent means, paired mean difference and correlation. Each result records inputs, confidence/power where applicable, formula, design effect, non-response allowance, assumptions and limitations; calculations are saved to the project's sample-size/statistics stage.
 - **Data:** controlled upload of CSV/XLSX, data dictionary, validation, missingness and outlier review, immutable source-file retention and analysis-ready dataset export.
 - **Statistics:** descriptive and inferential analysis selected according to design, variable type, distribution and assumptions. Report test, assumptions, denominator, missing data, effect estimate, confidence interval and p-value where appropriate.
 - **Figures & tables:** generated tables, charts, flow diagrams and illustrations in a replaceable figure library. Each figure has a caption, number, source/provenance and usage-rights status.
@@ -84,7 +84,7 @@ The existing database currently has an eight-stage catalogue. Before changing it
 Student intake metadata and private uploads; admin-only university guideline library/versioning; admin-only project overview, stage mapping, file storage and audit trail.
 
 ### Phase 2 — Research workspace
-Literature search and saved publications, protocol builder, sample-size/epidemiology tools, data dictionary and validated dataset import.
+Literature search and project reference saving, structured protocol builder and six-method sample-size toolbox are now integrated in the admin project workspace. Remaining: paper comparison, data dictionary and validated dataset import.
 
 ### Phase 3 — Analysis and visuals
 Reproducible statistical analysis, tables, charts, flow diagrams, figure library, replacement and captions.
@@ -99,4 +99,4 @@ Admin review, grammar/consistency checks, clinical flags, university formatting,
 
 The staging branch already contains an admin-only production foundation: accepted-request project creation, eight stages, immutable manual/AI-version records, human review/approval, project references and a reference verification workflow. ORIE literature search and reference verification exist separately. Knowledge Base and Publication Studio are separate admin modules.
 
-The following are not yet delivered by this specification alone: complete admin project overview, integrated chapter editor, dataset/statistics engine, figure library, citation-manager renumbering and DOCX/PDF assembly. The student-facing request form and admin university guideline library exist; students do not access the internal library. AI drafting is currently disabled because no provider is installed. These must be implemented and tested in the phases above; do not label them available until they work end to end.
+The following are not yet delivered by this specification alone: complete admin project timeline/activity overview, integrated chapter editor, dataset/statistics engine, figure library, citation-manager renumbering and DOCX/PDF assembly. The six-method sample-size toolbox is implemented and saved per project; it is a preliminary calculator, not a replacement for design-specific statistical review. The student-facing request form and admin university guideline library exist; students do not access the internal library. AI drafting is currently disabled because no provider is installed. These must be implemented and tested in the phases above; do not label them available until they work end to end.
