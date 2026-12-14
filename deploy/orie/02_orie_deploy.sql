@@ -2592,7 +2592,7 @@ create or replace function public.orie_selection_handoff_guard()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $function$
 begin
   if (new.source_selection_case_id, new.source_request_id, new.source_assessment_snapshot,
       new.source_assessment_imported_at, new.source_assessment_imported_by)
@@ -2603,7 +2603,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 revoke all on function public.orie_selection_handoff_guard() from public, anon, authenticated, service_role;
 drop trigger if exists orie_selection_handoff_immutable on public.orie_research_projects;
@@ -2739,6 +2739,19 @@ begin
     now(),
     auth.uid()
   ) returning id into v_project_id;
+
+  perform public.ocued_audit_write(
+    'orie_research_projects',
+    v_project_id,
+    'thesis_selection_import',
+    null,
+    jsonb_build_object(
+      'source_selection_case_id', v_case.id,
+      'source_request_id', v_case.request_id,
+      'source_assessment_imported_at', now(),
+      'production_project_id', v_production_project_id
+    )
+  );
 
   return v_project_id;
 end;
