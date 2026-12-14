@@ -61,7 +61,7 @@ checks(ord, status, check_name, detail) as (
            case when to_regclass('public.production_datasets') is not null then '013' end,
            case when to_regclass('public.production_research_tables') is not null then '014' end,
            case when to_regprocedure('public.prod_create_research_project(text,text,text)') is not null then '015' end,
-           case when exists (select 1 from pg_constraint where conname='production_projects_specialty_check' and conrelid='public.production_projects'::regclass and pg_get_constraintdef(oid) like '%char_length%') then '016' end,
+           case when exists (select 1 from pg_constraint where conname='production_projects_specialty_check' and conrelid=to_regclass('public.production_projects') and pg_get_constraintdef(oid) like '%char_length%') then '016' end,
            case when to_regclass('public.thesis_messages') is null then 'none (fresh install)' end)
   union all
   select 12, case when not exists (select 1 from public.thesis_requests
