@@ -1,5 +1,5 @@
 -- OcuEd ORIE migration 018: administrator-only handoff from approved Thesis Selection.
--- Additive only. Captures a source snapshot and links an eligible Thesis Production project.
+-- Additive only. Captures a source snapshot and links Thesis Production only after acceptance.
 begin;
 
 alter table public.orie_research_projects
@@ -41,6 +41,8 @@ declare
   v_project_id uuid;
   v_title text;
   v_methodology text;
+  v_statistics text;
+  v_gaps text;
   v_snapshot jsonb;
 begin
   if auth.uid() is null or not public.is_ocued_admin() then
@@ -73,6 +75,7 @@ begin
   end if;
 
   v_title := left(coalesce(
+    nullif(btrim(v_case.proposed_titles ->> 0), ''),
     nullif(btrim(v_request.thesis_topic), ''),
     'Thesis research project'
   ), 300);
@@ -84,11 +87,19 @@ begin
     ), ''), 'Objectives: '),
     nullif('Study population: ' || coalesce(v_case.study_population, ''), 'Study population: '),
     nullif('Feasibility: ' || coalesce(v_case.feasibility::text, ''), 'Feasibility: '),
+    nullif('Inclusion criteria: ' || coalesce(v_case.inclusion_criteria, ''), 'Inclusion criteria: '),
+    nullif('Exclusion criteria: ' || coalesce(v_case.exclusion_criteria, ''), 'Exclusion criteria: '),
     nullif('Recommendation: ' || coalesce(v_case.recommendation, ''), 'Recommendation: ')
   ), 8000);
 
+  v_statistics := nullif(left(coalesce(v_case.statistical_analysis_plan, ''), 8000), '');
+  v_gaps := left(concat_ws(E'\n\n',
+    nullif('Literature gap: ' || coalesce(v_case.literature_gap, ''), 'Literature gap: '),
+    nullif('Novelty assessment: ' || coalesce(v_case.novelty_assessment, ''), 'Novelty assessment: ')
+  ), 8000);
+
   -- prod_create_project itself enforces student acceptance and creates the eight stages.
-  -- A recommended assessment is still importable before quotation acceptance; production stays unlinked.
+  -- A recommended assessment remains importable before quotation acceptance; production stays unlinked.
   if v_request.status in ('accepted', 'in_progress', 'completed') then
     v_production_project_id := public.prod_create_project(v_request.id);
   end if;
@@ -97,12 +108,18 @@ begin
     'selection_case_id', v_case.id,
     'request_id', v_case.request_id,
     'decision', v_case.decision,
+    'proposed_titles', v_case.proposed_titles,
     'research_question', v_case.research_question,
     'pico', v_case.pico,
     'objectives', v_case.objectives,
     'suggested_design', v_case.suggested_design,
     'study_population', v_case.study_population,
     'feasibility', v_case.feasibility,
+    'statistical_analysis_plan', v_case.statistical_analysis_plan,
+    'literature_gap', v_case.literature_gap,
+    'novelty_assessment', v_case.novelty_assessment,
+    'inclusion_criteria', v_case.inclusion_criteria,
+    'exclusion_criteria', v_case.exclusion_criteria,
     'recommendation', v_case.recommendation,
     'created_by', v_case.created_by,
     'updated_by', v_case.updated_by,
@@ -114,8 +131,9 @@ begin
 
   insert into public.orie_research_projects(
     title, question, question_type, pico, design_plan, methodology_notes,
-    production_project_id, source_selection_case_id, source_request_id,
-    source_assessment_snapshot, source_assessment_imported_at, source_assessment_imported_by
+    statistics_plan, gaps, production_project_id,
+    source_selection_case_id, source_request_id, source_assessment_snapshot,
+    source_assessment_imported_at, source_assessment_imported_by
   ) values (
     v_title,
     nullif(left(btrim(v_case.research_question), 2000), ''),
@@ -128,6 +146,8 @@ begin
     )),
     nullif(left(v_case.suggested_design, 8000), ''),
     nullif(v_methodology, ''),
+    v_statistics,
+    nullif(v_gaps, ''),
     v_production_project_id,
     v_case.id,
     v_case.request_id,
