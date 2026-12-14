@@ -12,7 +12,7 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: the original seven plus the Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-guidelines', 'admin-payments', 'admin-conferences'];
 // Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Admin Home'],
@@ -24,6 +24,7 @@ const ADMIN_NAV = [
   ['admin-thesis', '', 'Student Messages'],
   ['admin-production', 'review', 'Review & Approval'],
   ['admin-knowledge', '', 'Knowledge Base'],
+  ['admin-guidelines', '', 'University Guidelines'],
   ['admin-publication', '', 'Publication Studio'],
   ['admin-orie', '', 'Research Intelligence'],
   ['admin-payments', '', 'Payments'],
@@ -152,7 +153,7 @@ async function load(role, hash = '') {
       links.map(a => a.textContent.trim()).join(' | '));
     check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 8);
+    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 9);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
@@ -222,6 +223,8 @@ async function load(role, hash = '') {
       check(`student link → #${id}`, p.active() === id && highlighted && p.w.location.hash === '#' + id, p.active());
     }
     p.go('updates');
+    check('student cannot browse the internal University Guidelines Library', !p.d.getElementById('studentGuidelinesList') && !p.d.getElementById('studentGuidelinesRefresh'));
+    check('student intake still accepts university guideline notes and their own document', !!p.d.querySelector('#requestForm [name="university_guidelines"]') && !!p.d.querySelector('#requestForm [name="attachment"]'));
     check('Thesis tab stays highlighted on Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').classList.contains('active')
       && p.d.querySelector('#updates .subtabs a[data-page="updates"]').classList.contains('active'));
     for (const id of STUDENT_PAGES) {
