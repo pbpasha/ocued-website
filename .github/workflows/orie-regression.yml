@@ -26,6 +26,8 @@ jobs:
         run: node tests/admin-sidebar/regression.test.js index.html draft
       - name: Check Verified Publications JavaScript syntax
         run: node --check assets/js/verified-publications.js
+      - name: Check Images and Illustrations JavaScript syntax
+        run: node --check assets/js/visual-assets.js
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
       - uses: denoland/setup-deno@v2
