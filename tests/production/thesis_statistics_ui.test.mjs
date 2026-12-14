@@ -18,6 +18,12 @@ vm.runInNewContext(source, { window, document, console, crypto: { subtle: {} } }
 const api = window.__OcuEdStatsTestApi;
 assert.ok(api, 'test-only statistics API is available when explicitly enabled');
 
+const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number'];
+assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
+assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
+console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
+
+
 const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
 const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
 assert.equal(mw.results.groups[0].median, 2);
