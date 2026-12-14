@@ -153,7 +153,7 @@ SCHEMA=$("${PSQL[@]}" -A -t -c "select nspname from pg_namespace where nspname l
 [ -n "$SCHEMA" ]; expect $? "archive mode: ORIE data copied into schema $SCHEMA"
 ARCH_COUNTS=$("${PSQL[@]}" -A -t -c "select string_agg(relname || '=' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', '$SCHEMA', relname), false, true, '')))[1]::text, ',' order by relname)
                                      from pg_class where relnamespace = '$SCHEMA'::regnamespace and relkind = 'r'")
-[ "$ORIE_COUNTS" = "$ARCH_COUNTS" ]; expect $? "archive mode: every ORIE table and row is kept (23 tables, row counts identical)" "$ORIE_COUNTS vs $ARCH_COUNTS"
+[ "$ORIE_COUNTS" = "$ARCH_COUNTS" ]; expect $? "archive mode: every ORIE table and row is kept (24 tables, row counts identical)" "$ORIE_COUNTS vs $ARCH_COUNTS"
 [ -n "$CR0" ] && [ "$(CORE_ROWS)" = "$CR0" ]; expect $? "archive mode: calendar, project references and publication packages unchanged (ORIE-published conferences stay on the calendar)"
 [ "$("${PSQL[@]}" -A -t -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\_%'")" = 0 ] \
   && [ "$("${PSQL[@]}" -A -t -c "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname like 'orie\_%'")" = 0 ]
