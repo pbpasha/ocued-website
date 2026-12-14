@@ -1,6 +1,6 @@
 // ORIE scheduled conference scanner. Cron signs a short-lived tick with HMAC-SHA256;
 // the raw secret is never placed in pg_net request headers. The tick ID is claimed once in Postgres.
-import { readJson, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
+import { readJson, publishableKey, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
 
@@ -17,8 +17,8 @@ const MAX_SOURCES = 3;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX_256_RE = /^[0-9a-f]{64}$/i;
 
-export interface SchedulerDeps extends EdgeDeps {
-  createServiceClient(url: string, serviceRoleKey: string): DbClient;
+export interface SchedulerDeps extends Omit<EdgeDeps, 'createUserClient'> {
+  createPublicClient(url: string, publishableKey: string): DbClient;
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -53,15 +53,15 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     return reply(401, { error: 'Scheduler signature invalid or expired' });
   }
   const url = deps.env.get('SUPABASE_URL') || '';
-  const key = deps.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-  if (!url || !key) return reply(503, { error: 'Server-side Supabase configuration is missing' });
+  const key = publishableKey(deps.env);
+  if (!url || !key) return reply(503, { error: 'Supabase publishable-key configuration is missing' });
 
-  const db = deps.createServiceClient(url, key);
-  const claim = await db.rpc('orie_claim_scheduler_tick', { p_tick_id: tickId, p_timestamp: Number(timestamp) });
+  const db = deps.createPublicClient(url, key);
+  const claim = await db.rpc('orie_claim_scheduler_tick', { p_tick_id: tickId, p_timestamp: Number(timestamp), p_signature: signature });
   if (claim.error) return reply(401, { error: 'Scheduler tick could not be claimed' });
   if (claim.data !== true) return reply(409, { error: 'Scheduler tick has already been used' });
 
-  const due = await db.rpc('orie_scheduled_due_sources', { p_limit: MAX_SOURCES });
+  const due = await db.rpc('orie_scheduled_due_sources', { p_tick_id: tickId });
   if (due.error || !Array.isArray(due.data)) {
     deps.log?.('scheduled source selection failed', due.error);
     return reply(503, { error: 'Could not select due sources' });
@@ -76,7 +76,7 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     const errors: { url: string; code: string; message: string }[] = [];
     const hashes: string[] = [];
     try {
-      const started = await db.rpc('orie_start_scan', { p_source_id: source.id, p_trigger_kind: 'scheduled' });
+      const started = await db.rpc('orie_start_scheduled_scan', { p_tick_id: tickId, p_source_id: source.id });
       if (started.error) {
         outcomes.push({ source: source.name, status: 'skipped', reason: started.error.message.slice(0, 160) });
         continue;
@@ -100,7 +100,7 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
           const found = extractAny(page.text, page.contentType, page.url).slice(0, 100);
           items += found.length;
           for (const it of found) {
-            const ingested = await db.rpc('orie_ingest_discovery', { p_scan_id: cfg.scan_id, p_item: {
+            const ingested = await db.rpc('orie_ingest_scheduled_discovery', { p_tick_id: tickId, p_scan_id: cfg.scan_id, p_item: {
               source_url: it.source_url, fetched_at: (deps.now?.() ?? new Date()).toISOString(), extraction_method: it.extraction_method,
               extractor_version: EXTRACTOR_VERSION, content_hash: page.sha256, fields: it.fields, evidence: it.evidence,
             } });
@@ -113,7 +113,7 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
       }
       const status = fetched === 0 ? 'failed' : errors.length ? 'partial' : 'succeeded';
       const contentHash = hashes.length ? await sha256Text(hashes.join('|')) : null;
-      const fin = await db.rpc('orie_finish_scan', { p_scan_id: cfg.scan_id, p_status: status,
+      const fin = await db.rpc('orie_finish_scheduled_scan', { p_tick_id: tickId, p_scan_id: cfg.scan_id, p_status: status,
         p_stats: { urls_fetched: fetched, bytes_fetched: bytes, items_found: items, content_hash: contentHash, extractor_version: EXTRACTOR_VERSION },
         p_errors: errors });
       finished = !fin.error;
@@ -124,13 +124,13 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     } finally {
       if (cfg && !finished) {
         try {
-          await db.rpc('orie_finish_scan', { p_scan_id: cfg.scan_id, p_status: 'failed',
+          await db.rpc('orie_finish_scheduled_scan', { p_tick_id: tickId, p_scan_id: cfg.scan_id, p_status: 'failed',
             p_stats: { urls_fetched: fetched, bytes_fetched: bytes, items_found: items },
             p_errors: [...errors, { url: '', code: 'aborted', message: 'The scheduled scan did not finish normally' }] });
         } catch (error) { deps.log?.('scheduled finish scan failed', error); }
       }
     }
   }
-  return reply(200, { tick_id: tickId, due_sources: due.data.length, processed: outcomes.length, outcomes,
+  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes,
     note: 'Scheduled scans create discoveries only. Human verification, approval and publication remain administrator actions.' });
 }
