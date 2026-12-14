@@ -24,6 +24,8 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
       - name: Run admin navigation and Thesis Selection regression tests
         run: node tests/admin-sidebar/regression.test.js index.html draft
+      - name: Check Verified Publications JavaScript syntax
+        run: node --check assets/js/verified-publications.js
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
       - uses: denoland/setup-deno@v2
