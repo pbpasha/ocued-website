@@ -7,6 +7,7 @@ const { JSDOM } = require('jsdom');
 const [file, mode] = process.argv.slice(2);
 const isDraft = mode === 'draft';
 const SRC = fs.readFileSync(file, 'utf8');
+const SELECTION_SRC = fs.readFileSync(require('path').join(__dirname, '../../assets/js/thesis-selection.js'), 'utf8');
 // The Supabase CDN <script> (pinned version + SRI) is replaced by the fake client.
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
@@ -163,6 +164,7 @@ async function load(role, hash = '') {
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
     check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-illustrations','admin-tables-statistics','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
+    check('published Thesis Selection recommendations use real paragraph breaks', /parts\.join\('\\n\\n'\)/.test(SELECTION_SRC));
     check('Thesis Selection captures title, literature gap, novelty, eligibility and statistical plan', ['proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan'].every(n => !!p.d.querySelector('#selectionForm [name="'+n+'"]')));
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
     check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
