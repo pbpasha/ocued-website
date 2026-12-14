@@ -99,9 +99,9 @@ checks(ord, status, check_name, detail) as (
                     then '001-006 and 011-012 already applied: running it again changes nothing'
                     else 'adds any missing migrations 011-012; no existing rows are changed' end
               when to_regclass('public.production_publications') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
-                then 'adds migration 006 only (approval rules for publication packages, notes for reference verification); no table, row or existing function is changed'
+                then 'adds migration 006 and any missing migrations 011-012; no existing row is changed'
               when to_regprocedure('public.ocued_guard_profile()') is not null and to_regclass('public.production_projects') is not null
-                then 'adds migrations 005 and 006 (Knowledge Base, Publication Studio and its approval rules); 001-004 and their data stay as they are'
+                then 'adds migrations 005-006 and any missing migrations 011-012; existing data stays as it is'
               else 'completes a partial install: adds whatever of 001-006 and 011-012 is missing' end
 )
 select status, check_name, coalesce(detail, '') as detail from checks order by ord;
