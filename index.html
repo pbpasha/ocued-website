@@ -2649,7 +2649,7 @@ function renderProdQueue() {
 }
 
 function closeProdProject() {
-  prodState.projectId = null; prodState.stageId = null; prodState.refs = [];
+  prodState.projectId = null; prodState.stageId = null; prodState.refs = []; prodState.datasets = []; prodState.toolboxResult = null;
   byId('admin-production').classList.remove('project-open');
   byId('prodWorkspace').innerHTML = '';
   renderProdProjects();
@@ -3096,6 +3096,46 @@ const prodHandlers = {
       setStatus(status, 'error', error.message || 'Check the calculation inputs.');
     }
   },
+  datasetUpload: prodBusy(async form => {
+    const status = byId('prodDatasetStatus');
+    try {
+      if (!isOcuEdAdmin || !currentUser || !prodState.projectId) throw new Error('Open an administrator production project before uploading a dataset.');
+      const file = form.elements.file.files && form.elements.file.files[0];
+      const description = String(form.elements.description.value || '').trim();
+      if (!file || !/\.csv$/i.test(file.name)) throw new Error('Choose a CSV file. Excel workbooks are not supported by this first version.');
+      if (file.size < 1 || file.size > 20 * 1024 * 1024) throw new Error('The CSV must be between 1 byte and 20 MB.');
+      if (description.length < 3) throw new Error('Enter a clear dataset label of at least 3 characters.');
+      if (!form.elements.deidentified.checked) throw new Error('Confirm that direct patient identifiers have been removed before upload.');
+      if (!window.OcuDataManagement) throw new Error('The Data Management module did not load. Reload the page and try again.');
+      setStatus(status, 'info', 'Checking CSV structure and missingness in this browser…');
+      const summary = window.OcuDataManagement.summarizeCsv(await file.text());
+      const digest = await window.OcuDataManagement.sha256(file);
+      if (!window.crypto || !window.crypto.randomUUID) throw new Error('Secure dataset IDs are unavailable in this browser session.');
+      const datasetId = window.crypto.randomUUID();
+      const path = prodState.projectId + '/' + datasetId + '/dataset.csv';
+      const storage = client.storage.from('production-data');
+      const uploaded = await storage.upload(path, file, { contentType: 'text/csv', upsert: false });
+      if (uploaded.error) throw uploaded.error;
+      const record = {
+        id: datasetId, project_id: prodState.projectId, original_file_name: 'dataset.csv',
+        storage_path: path, mime_type: 'text/csv', file_size: file.size, sha256: digest,
+        description, row_count: summary.row_count, column_count: summary.column_count,
+        data_dictionary: summary.data_dictionary, validation_report: summary.validation_report,
+        status: 'structurally_checked', created_by: currentUser.id
+      };
+      const saved = await client.from('production_datasets').insert(record).select('id,project_id,original_file_name,storage_path,mime_type,file_size,sha256,description,row_count,column_count,data_dictionary,validation_report,status,created_at').single();
+      if (saved.error || !saved.data) {
+        await storage.remove([path]);
+        throw saved.error || new Error('Dataset metadata could not be saved.');
+      }
+      prodState.datasets.unshift(saved.data);
+      byId('prodDatasetList').innerHTML = renderProductionDatasetList(prodState.datasets);
+      form.reset();
+      setStatus(status, 'success', 'CSV stored privately. ' + summary.row_count.toLocaleString('en-IN') + ' rows and ' + summary.column_count + ' variables checked. Metadata contains summaries only, not cell values. Complete manual de-identification and clinical review before analysis.');
+    } catch (error) {
+      setStatus(status, 'error', friendlyError(error, error.message || 'Dataset upload failed.'));
+    }
+  }),
   protocol: prodBusy(async form => {
     const status = byId('prodProtocolStatus');
     const stage = prodState.stages.find(x => x.project_id === prodState.projectId && x.stage_key === 'setup_protocol');
@@ -3193,7 +3233,7 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
-    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature', prodSampleSizeForm: 'sampleSize' };
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol', prodLiteratureForm: 'literature', prodSampleSizeForm: 'sampleSize', prodDatasetForm: 'datasetUpload' };
     if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
   });
@@ -3254,6 +3294,17 @@ const prodHandlers = {
       byId('prodRenameForm').style.display = open ? '' : 'none';
       byId('prodTitleShow').style.display = open ? 'none' : '';
       if (open) { const i = byId('prodRenameTitle'); i.focus(); i.select(); }
+    }
+    else if (t.dataset.prodDatasetDownload) {
+      const dataset = prodState.datasets.find(x => x.id === t.dataset.prodDatasetDownload);
+      if (!dataset) return prodNotice('error', 'Dataset not found in this project. Refresh and try again.');
+      t.disabled = true;
+      client.storage.from('production-data').createSignedUrl(dataset.storage_path, 60).then(({ data, error }) => {
+        if (error || !data?.signedUrl) throw error || new Error('A temporary download link could not be created.');
+        const opened = window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+        if (!opened) prodNotice('info', 'The download was prepared. Allow pop-ups for OcuEd if your browser blocked it.');
+      }).catch(error => prodNotice('error', friendlyError(error, 'Could not create a secure dataset download.')))
+        .finally(() => { t.disabled = false; });
     }
     else if (t.dataset.prodLitSave) {
       const pubId = t.dataset.prodLitSave;
