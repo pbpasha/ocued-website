@@ -1,0 +1,42 @@
+name: ORIE regression tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/orie-engine]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orie-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scheduler-handler:
+    name: Scheduler handler (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run HMAC, freshness, replay and RPC orchestration tests
+        run: bash tests/orie/run_orie_scheduler_tests.sh
+
+  postgres-regression:
+    name: PostgreSQL security and deployment regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated PostgreSQL server
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql postgresql-contrib
+      - name: Run full core + ORIE PostgreSQL and RLS suites
+        run: bash tests/orie/run_orie_tests.sh
+      - name: Run ORIE deploy, verify, idempotency and rollback tests
+        run: bash tests/orie/orie_deploy_test.sh
