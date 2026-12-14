@@ -1,5 +1,6 @@
 -- OcuEd ORIE migration 018: administrator-only handoff from approved Thesis Selection.
 -- Additive only. Captures a source snapshot and links Thesis Production only after acceptance.
+-- CI mirror branch: this comment is non-functional and exists only to trigger isolated regression workflows.
 begin;
 
 alter table public.orie_research_projects
