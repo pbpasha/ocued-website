@@ -3,23 +3,31 @@
 begin;
 alter table public.orie_conference_sources
   add column if not exists html_extraction_rules jsonb not null default '[]'::jsonb;
+create or replace function public.orie_html_rules_valid(p_rules jsonb)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare r jsonb; sel text;
+begin
+  if jsonb_typeof(p_rules) <> 'array' or jsonb_array_length(p_rules) > 20 then return false; end if;
+  for r in select value from jsonb_array_elements(p_rules) loop
+    if jsonb_typeof(r) <> 'object'
+      or not (r ? 'field' and r ? 'selector')
+      or r->>'field' not in ('name','organiser','edition_year','start_date','end_date','venue','city','state','country',
+        'registration_deadline','abstract_deadline','fees_text','official_website','registration_url')
+      or length(r->>'selector') not between 1 and 160
+      or coalesce(r->>'attribute','text') not in ('text','content','datetime','href','src','value')
+      or (r - 'field' - 'selector' - 'attribute') <> '{}'::jsonb then return false;
+    end if;
+    sel := r->>'selector';
+    if sel !~ '^([a-z][a-z0-9-]*|[.#][A-Za-z_][A-Za-z0-9_-]*|\\[[A-Za-z_:][A-Za-z0-9_:.-]*(="[^"]*"|''[^'']*'')?\\]|[a-z][a-z0-9-]*[.#][A-Za-z_][A-Za-z0-9_-]*)$' then return false; end if;
+  end loop;
+  return true;
+end $$;
+
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'orie_source_html_rules_shape') then
-    alter table public.orie_conference_sources add constraint orie_source_html_rules_shape check (
-      jsonb_typeof(html_extraction_rules) = 'array'
-      and jsonb_array_length(html_extraction_rules) <= 20
-      and not exists (
-        select 1 from jsonb_array_elements(html_extraction_rules) r
-        where jsonb_typeof(r) <> 'object'
-          or not (r ? 'field' and r ? 'selector')
-          or r->>'field' not in ('name','organiser','edition_year','start_date','end_date','venue','city','state','country',
-            'registration_deadline','abstract_deadline','fees_text','official_website','registration_url')
-          or length(r->>'selector') not between 1 and 160
-          or coalesce(r->>'attribute','text') not in ('text','content','datetime','href','src','value')
-          or (r - 'field' - 'selector' - 'attribute') <> '{}'::jsonb
-      )
-    );
+    alter table public.orie_conference_sources add constraint orie_source_html_rules_shape
+      check (public.orie_html_rules_valid(html_extraction_rules));
   end if;
 end $$;
 grant update (html_extraction_rules) on public.orie_conference_sources to authenticated;
