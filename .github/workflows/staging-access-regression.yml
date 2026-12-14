@@ -1,0 +1,36 @@
+name: Staging access regression
+
+on:
+  push:
+    branches:
+      - staging/orie
+    paths:
+      - index.html
+      - tests/admin-sidebar/**
+      - .github/workflows/staging-access-regression.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  student-admin-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging/orie
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/admin-sidebar/package-lock.json
+      - name: Install browser-DOM test dependency
+        run: npm ci
+        working-directory: tests/admin-sidebar
+      - name: Run student/admin navigation and route-guard regression
+        run: node regression.test.js ../../index.html draft
+        working-directory: tests/admin-sidebar
