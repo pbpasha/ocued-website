@@ -34,7 +34,7 @@ checks(ord, ok, check_name) as (
   union all select 14, not exists (select 1 from pub_fn where (proname like 'prod_%' or proname = 'respond_to_quotation' or proname = 'ocued_void_payment')
              and has_function_privilege('anon', oid, 'execute')), 'visitors cannot call production / payment / quotation functions'
   union all select 15, not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relforcerowsecurity
-             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications')),
+             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions')),
              'OcuEd tables do not FORCE RLS'
   union all select 16, exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and not tgisinternal), 'sign-up trigger still present'
   union all select 17, (select confdeltype from pg_constraint where conrelid = 'public.payments'::regclass and contype = 'f'
