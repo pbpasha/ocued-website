@@ -8,12 +8,11 @@ async function signature(timestamp: string, tickId = TICK): Promise<string> {
   return [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null, claimResult = true) {
+function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null, claimResult = true, claimError: { message: string; code?: string } | null = null) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   let publicClients = 0;
   const deps: SchedulerDeps = {
     env: { get: (name: string) => ({
-      ORIE_SCHEDULER_HMAC_SECRET: SECRET,
       SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'test-publishable-key',
     } as Record<string, string>)[name] },
@@ -21,7 +20,7 @@ function fixture(due: unknown[] = [], startError: { message: string; code?: stri
       publicClients++;
       return { rpc: (name, args = {}) => {
         calls.push({ name, args });
-        if (name === 'orie_claim_scheduler_tick') return Promise.resolve({ data: claimResult, error: null });
+        if (name === 'orie_claim_scheduler_tick') return Promise.resolve({ data: claimResult, error: claimError });
         if (name === 'orie_scheduled_due_sources') return Promise.resolve({ data: due, error: null });
         if (name === 'orie_start_scheduled_scan' && startError) return Promise.resolve({ data: null, error: startError });
         throw new Error('unexpected RPC: ' + name);
@@ -33,13 +32,13 @@ function fixture(due: unknown[] = [], startError: { message: string; code?: stri
   return { deps, calls, clients: () => publicClients };
 }
 
-Deno.test('scheduler rejects an invalid HMAC before creating a database client', async () => {
-  const f = fixture();
+Deno.test('scheduler delegates HMAC verification to Vault-backed database claim', async () => {
+  const f = fixture([], null, false, { code: '42501', message: 'Scheduler signature is invalid' });
   const response = await handleConferenceScheduler(new Request('https://local.test', {
     method: 'POST', headers: { 'x-orie-timestamp': String(Math.floor(Date.now() / 1000)), 'x-orie-signature': '0'.repeat(64) },
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
-  if (response.status !== 401 || f.clients() !== 0) throw new Error('invalid HMAC was not rejected before DB access');
+  if (response.status !== 401 || f.clients() !== 1 || f.calls.length !== 1 || f.calls[0].name !== 'orie_claim_scheduler_tick') throw new Error('invalid HMAC was not rejected by the Vault-backed database claim');
 });
 
 Deno.test('scheduler rejects stale timestamps before database access', async () => {
