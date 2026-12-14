@@ -15,7 +15,10 @@ checks(ord, ok, check_name) as (
              and (qual is null or qual not like '%is_ocued_admin()%') and (with_check is null or with_check not like '%is_ocued_admin()%')),
              'every ORIE policy requires an administrator'
   union all select 6, not exists (select 1 from f where not coalesce(proconfig @> array['search_path=""'], false)), 'every ORIE function has an empty search_path'
-  union all select 7, not exists (select 1 from f where has_function_privilege('anon', oid, 'execute')), 'visitors cannot call any ORIE function'
+  union all select 7, not exists (select 1 from f where has_function_privilege('anon', oid, 'execute')
+             and proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
+                                 'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan')),
+             'anonymous callers can execute only the five HMAC tick-bound scheduler RPCs'
   union all select 8, not has_function_privilege('authenticated', 'public.orie_ref_eligible_internal(uuid)', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_pub_reference_gate()', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_guard_calendar()', 'execute'), 'internal and trigger functions are not callable from the app'
@@ -44,16 +47,14 @@ checks(ord, ok, check_name) as (
   union all select 19, (select count(*) from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')
                          and not enabled and not is_official and robots_allows is null and terms_allow is null) = 5,
              'curated starter sources are present but disabled, unattested and policy-unreviewed'
-  union all select 20, to_regprocedure('public.orie_scheduled_due_sources(integer)') is not null
-             and has_function_privilege('service_role', 'public.orie_scheduled_due_sources(integer)', 'execute')
-             and not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'execute')
-             and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'execute')
-             and has_function_privilege('service_role', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'execute')
-             and not has_function_privilege('anon', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'execute')
-             and has_function_privilege('service_role', 'public.orie_start_scan(uuid,text)', 'execute')
-             and has_function_privilege('service_role', 'public.orie_ingest_discovery(uuid,jsonb)', 'execute')
-             and has_function_privilege('service_role', 'public.orie_finish_scan(uuid,text,jsonb,jsonb)', 'execute')
-             and not has_function_privilege('service_role', 'public.orie_publish_conference(uuid)', 'execute'),
-             'scheduled scanner uses HMAC tick claims and service_role-only scan RPC grants'
+  union all select 20, to_regprocedure('public.orie_claim_scheduler_tick(uuid,bigint,text)') is not null
+             and has_function_privilege('anon', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'execute')
+             and has_function_privilege('anon', 'public.orie_scheduled_due_sources(uuid)', 'execute')
+             and has_function_privilege('anon', 'public.orie_start_scheduled_scan(uuid,uuid)', 'execute')
+             and has_function_privilege('anon', 'public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb)', 'execute')
+             and has_function_privilege('anon', 'public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb)', 'execute')
+             and not exists (select 1 from f where has_function_privilege('service_role', oid, 'execute'))
+             and not has_function_privilege('authenticated', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'execute'),
+             'scheduler uses HMAC-verified anon RPCs; service_role has no ORIE function grants'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
