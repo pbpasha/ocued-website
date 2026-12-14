@@ -98,9 +98,8 @@ checks(ord, ok, check_name) as (
                  'production_illustration_audit','production_illustration_version_prepare','production_illustration_version_immutable'))=6
              and not has_function_privilege('anon','public.prod_illustration_set_status(uuid,text,text,boolean)','EXECUTE'),
              '012: immutable versioning, audit triggers and admin-only human approval function exist'
-  union all select 29, case when to_regclass('storage.buckets') is null then true else
-             exists(select 1 from storage.buckets where id='ocued-thesis-figures' and public=false
-               and file_size_limit=20971520 and allowed_mime_types @> array['image/png','image/jpeg','image/webp']) end,
+  union all select 29, to_regprocedure('public.prod_illustration_storage_ready()') is not null
+             and public.prod_illustration_storage_ready(),
              '012: thesis figures bucket is private and restricted to approved raster image types'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
