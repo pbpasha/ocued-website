@@ -223,7 +223,7 @@
     parsedCache=parsed;return parsed;
   }
   function variablesOf(type){
-    return dictionary.filter(v=>(!type||v.data_type===type)&&!['identifier','ignore'].includes(v.role));
+    return dictionary.filter(v=>(!type||v.data_type===type)&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded');
   }
   async function renderAnalysisFields(){
     const root=$('statsAnalysisFields');if(!root)return;
@@ -281,9 +281,9 @@
   function analyse(parsed,method,vars){
     const headers=parsed.headers,index=n=>headers.indexOf(n),col=n=>parsed.rows.map(r=>r[index(n)]);
     if(method==='descriptive_numeric'){
-      const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null);if(!nums.length)throw new Error('No numeric observations remain after missing-value exclusions.');const m=mean(nums);
+      const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null);if(!nums.length)throw new Error('No numeric observations remain after missing-value exclusions.');
       const hist=[];if(nums.length){const min=Math.min(...nums),max=Math.max(...nums),bins=10,width=(max-min||1)/bins;for(let i=0;i<bins;i++)hist.push({label:(min+i*width).toFixed(2),count:0});nums.forEach(x=>{const k=Math.min(bins-1,Math.floor((x-min)/width));hist[k].count++;});}
-      return {results:{n:nums.length,missing:raw.length-nums.length,mean:m,sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:Math.min(...nums),max:Math.max(...nums),histogram:hist},
+      return {results:{n:nums.length,missing:raw.length-nums.length,mean:m,sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:nums.reduce((a,b)=>Math.min(a,b),Infinity),max:nums.reduce((a,b)=>Math.max(a,b),-Infinity),histogram:hist},
         warnings:nums.length<30?['Small sample: inspect distribution and assumptions.']:[],assumptions:['Complete-case analysis for the selected variable.','Observations are assumed to be independent.'],variables:[vars.variable]};
     }
     if(method==='frequency'){
@@ -297,7 +297,7 @@
       if(levels.length!==2)throw new Error('Welch t-test requires exactly two observed groups; found '+levels.length+'.');
       const a=[],b=[];for(let i=0;i<y.length;i++){const n=safeNumber(y[i]);if(n===null||missing(g[i]))continue;if(String(g[i]).trim()===levels[0])a.push(n);else if(String(g[i]).trim()===levels[1])b.push(n);}
       if(a.length<2||b.length<2)throw new Error('Each group needs at least two complete observations.');
-      const va=variance(a),vb=variance(b),se=Math.sqrt(va/a.length+vb/b.length),t=(mean(a)-mean(b))/se;
+      const va=variance(a),vb=variance(b),se=Math.sqrt(va/a.length+vb/b.length);if(se===0)throw new Error('Welch t-test is undefined because both groups have zero variance.');const t=(mean(a)-mean(b))/se;
       const df=(va/a.length+vb/b.length)**2/((va/a.length)**2/(a.length-1)+(vb/b.length)**2/(b.length-1));
       return {results:{groups:[{label:levels[0],n:a.length,mean:mean(a),sd:Math.sqrt(va)},{label:levels[1],n:b.length,mean:mean(b),sd:Math.sqrt(vb)}],mean_difference:mean(a)-mean(b),t,df,p_value:tP(t,df)},
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
@@ -306,7 +306,7 @@
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
       for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)diff.push(x-y);}
       if(diff.length<2)throw new Error('At least two complete pairs are required.');
-      const sd=Math.sqrt(variance(diff)),t=mean(diff)/(sd/Math.sqrt(diff.length)),df=diff.length-1;
+      const sd=Math.sqrt(variance(diff)),df=diff.length-1,t=sd===0?(mean(diff)===0?0:Math.sign(mean(diff))*Infinity):mean(diff)/(sd/Math.sqrt(diff.length));
       return {results:{n_pairs:diff.length,mean_difference:mean(diff),sd_difference:sd,t,df,p_value:tP(t,df)},
         warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
@@ -331,6 +331,7 @@
       if(method==='fisher_exact'){const [x,y]=table;const f=fisher(x[0],x[1],y[0],y[1]);return {results:{n,rows:ra,columns:cb,...f},warnings:[],assumptions:['Two-sided Fisher exact test for a 2×2 table.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};}
       const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));let chi=0,low=0;
       for(let i=0;i<ra.length;i++)for(let j=0;j<cb.length;j++){const e=rt[i]*ct[j]/n;if(e<5)low++;chi+=(table[i][j]-e)**2/e;}
+      if(n===0||rt.some(x=>x===0)||ct.some(x=>x===0))throw new Error('No usable paired categories remain for a contingency table.');
       const df=(ra.length-1)*(cb.length-1),cramer=Math.sqrt(chi/(n*Math.min(ra.length-1,cb.length-1)));
       return {results:{n,rows:ra,columns:cb,table,chi_square:chi,df,p_value:chiP(chi,df),cramers_v:cramer,expected_cells_below_5:low},
         warnings:low?low+' expected cell(s) are below 5; consider Fisher exact for a 2×2 table or a justified alternative.':[],assumptions:['Independent observations.','Expected cell counts should be inspected.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};
