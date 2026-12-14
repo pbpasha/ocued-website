@@ -338,6 +338,7 @@ function setup(clientOpts) {
     const importForm = t.$('#orieBody form').find(f => f.elements.selection_case);
     check(!!importForm && importForm.elements.selection_case.options.length === 2,
       'only recommended Thesis Selection assessments are offered for import');
+    importForm.elements.selection_case.value = U(302);
     t.submit(importForm); await settle();
     const handoff = t.client.calls.rpc.find(c => c.name === 'orie_import_thesis_selection');
     check(handoff && handoff.args.p_selection_case_id === U(302) && /Thesis Selection handoff/.test(t.body().textContent),
