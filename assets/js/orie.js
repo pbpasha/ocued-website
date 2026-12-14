@@ -768,7 +768,7 @@
       const [projects, prodProjects, selectionCases] = await Promise.all([
         q(client.from('orie_research_projects').select('*').order('created_at', { ascending: false }).limit(200)),
         q(client.from('production_projects').select('id,title').order('created_at', { ascending: false }).limit(200)).catch(() => []),
-        q(client.from('thesis_selection_cases').select('id,request_id,proposed_titles,research_question,pico,objectives,suggested_design,study_population,feasibility,sample_size_notes,recommendation,decision,statistical_analysis_plan,literature_gap,novelty_assessment,updated_at').eq('decision', 'recommended').order('updated_at', { ascending: false }).limit(100)).catch(() => [])
+        q(client.from('thesis_selection_cases').select('id,request_id,proposed_titles,research_question,pico,objectives,suggested_design,study_population,feasibility,recommendation,decision,statistical_analysis_plan,literature_gap,novelty_assessment,inclusion_criteria,exclusion_criteria,updated_at').eq('decision', 'recommended').order('updated_at', { ascending: false }).limit(100)).catch(() => [])
       ]);
       const requestIds = [...new Set(selectionCases.map(c => c.request_id).filter(Boolean))];
       const requests = requestIds.length
