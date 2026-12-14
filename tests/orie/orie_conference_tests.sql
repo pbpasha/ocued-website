@@ -467,30 +467,48 @@ select tests.check('student calendar: visitors see only published calendar rows 
   and tests.count($q$select 1 from public.conferences where name like 'Glaucoma Society%'$q$) = 0);
 select tests.superuser();
 
--- Scheduled scanner boundary (migration 009): only service_role may select due sources or run scan RPCs.
+-- Scheduled scanner boundary (migration 009): only HMAC-verified, tick-bound anonymous RPCs are exposed.
 select tests.superuser();
-select tests.check('scheduler: due-source selector is executable only by service_role',
-  has_function_privilege('service_role', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
-select tests.check('scheduler: service_role receives only the scheduler tick and scan RPC grants',
-  has_function_privilege('service_role', 'public.orie_start_scan(uuid,text)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.orie_ingest_discovery(uuid,jsonb)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.orie_finish_scan(uuid,text,jsonb,jsonb)', 'EXECUTE')
-  and not has_function_privilege('service_role', 'public.orie_publish_conference(uuid)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'EXECUTE'));
-select tests.check('scheduler: user roles cannot execute the due-source selector',
-  not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
-
-select tests.superuser();
-select tests.check('scheduler: tick ledger is not directly readable by client roles',
+select tests.check('scheduler: only the five tick-bound RPCs are executable by anon',
+  has_function_privilege('anon', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.orie_scheduled_due_sources(uuid)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.orie_start_scheduled_scan(uuid,uuid)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb)', 'EXECUTE')
+  and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                   where n.nspname = 'public' and left(p.proname, 5) = 'orie_'
+                     and has_function_privilege('anon', p.oid, 'EXECUTE')
+                     and p.proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
+                                           'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan')));
+select tests.check('scheduler: authenticated and service_role cannot execute scheduler or other ORIE RPCs',
+  not has_function_privilege('authenticated', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.orie_start_scheduled_scan(uuid,uuid)', 'EXECUTE')
+  and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                   where n.nspname = 'public' and left(p.proname, 5) = 'orie_'
+                     and has_function_privilege('service_role', p.oid, 'EXECUTE')));
+select tests.check('scheduler: tick ledger is not directly readable by any client role',
   not has_table_privilege('anon', 'public.orie_scheduler_ticks', 'select')
   and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
   and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select'));
-select set_config('request.jwt.claim.role', 'service_role', true);
-select tests.check('scheduler: a signed tick UUID can be claimed once but not replayed',
-  public.orie_claim_scheduler_tick('00000000-0000-4000-8000-000000000099', floor(extract(epoch from now()))::bigint)
-  and not public.orie_claim_scheduler_tick('00000000-0000-4000-8000-000000000099', floor(extract(epoch from now()))::bigint));
+
+select set_config('request.jwt.claim.role', 'anon', true);
+select tests.check('scheduler: a valid HMAC tick can be claimed once but not replayed',
+  (with tick as (
+     select '00000000-0000-4000-8000-000000000099'::uuid as id,
+            floor(extract(epoch from now()))::bigint as ts,
+            'a-long-test-hmac-secret-value-with-more-than-32-bytes'::text as secret
+   )
+   select public.orie_claim_scheduler_tick(id, ts,
+            encode(extensions.hmac(convert_to(ts::text || '.' || id::text, 'UTF8'),
+                                   convert_to(secret, 'UTF8'), 'sha256'), 'hex'))
+      and not public.orie_claim_scheduler_tick(id, ts,
+            encode(extensions.hmac(convert_to(ts::text || '.' || id::text, 'UTF8'),
+                                   convert_to(secret, 'UTF8'), 'sha256'), 'hex'))
+     from tick));
+select tests.check('scheduler: anonymous due-source wrapper fails without a claimed tick',
+  tests.try($q$select public.orie_scheduled_due_sources('00000000-0000-4000-8000-000000000099')$q$) = '42501');
+select set_config('orie.scheduler_tick_id', '00000000-0000-4000-8000-000000000099', true);
+select tests.check('scheduler: claimed tick permits only bounded due-source selection',
+  jsonb_typeof(public.orie_scheduled_due_sources('00000000-0000-4000-8000-000000000099')) = 'array');
+select set_config('orie.scheduler_tick_id', '', true);
 select set_config('request.jwt.claim.role', '', true);
