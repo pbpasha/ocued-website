@@ -33,6 +33,9 @@ assert.equal(ageStats.q1, 56.25);
 assert.equal(ageStats.q3, 58.75);
 assert.equal(ageStats.minimum, 55);
 assert.equal(ageStats.maximum, 60);
+assert.equal(ageStats.tukey_iqr_flag_count, 0);
+assert.equal(ageStats.iqr_lower_fence, 52.5);
+assert.equal(ageStats.iqr_upper_fence, 62.5);
 assert.equal(summary.data_dictionary.find(x => x.name === 'study_id').analysis_type, 'identifier');
 assert.equal(summary.validation_report.numeric_descriptives.length, 2);
 assert.equal(summary.validation_report.cell_values_saved_to_metadata, false);
@@ -48,4 +51,9 @@ assert.throws(() => summarizeCsv('study_id,age\nS01,60,extra'), /expected 2/i);
 assert.throws(() => summarizeCsv('study_id,note\nS01,"unclosed'), /unclosed quoted field/i);
 assert.throws(() => summarizeCsv(''), /empty/i);
 
-console.log('RESULT data-management: 31 passed, 0 failed');
+console.log('RESULT data-management: 35 passed, 0 failed');
+
+const outlierSummary = summarizeCsv('study_code,value\nA,1\nB,2\nC,2\nD,3\nE,100');
+const outlierStats = outlierSummary.validation_report.numeric_descriptives.find(x => x.variable === 'value');
+assert.equal(outlierStats.tukey_iqr_flag_count, 1);
+assert.equal(outlierStats.maximum, 100);
