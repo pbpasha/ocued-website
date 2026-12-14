@@ -2866,7 +2866,10 @@ alter table public.production_projects
 comment on column public.production_projects.specialty is
   'Ophthalmology specialty or subspecialty, administrator-selected, 1–120 characters.';
 
--- ======================================================================\n-- 20261223_017_thesis_selection_workflow_fields.sql\n-- ======================================================================\n-- OcuEd migration 017: complete structured thesis selection assessment fields.
+-- ======================================================================
+-- 20261223_017_thesis_selection_workflow_fields.sql
+-- ======================================================================
+-- OcuEd migration 017: complete structured thesis selection assessment fields.
 -- Additive only: preserves every existing thesis_selection_cases row and admin-only RLS.
 begin;
 
