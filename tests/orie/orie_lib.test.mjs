@@ -616,6 +616,23 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
 }
 
 {
+  const ingested = [];
+  const page = '<script type="application/ld+json>{"@context":"https://schema.org","@type":"Event","name":"Different Event 2032","startDate":"2032-04-03"}</script><h1 class="event-heading">TNOA Cornea Update 2032</h1><time datetime="2032-04-03">3 Apr 2032</time>';
+  const db = fakeDb({ rpc: {
+    orie_start_scan: () => ({ data: scanCfg({ access_method: 'html', scan_urls: ['https://events.example.org/events'],
+      html_extraction_rules: [{ field: 'name', selector: '.event-heading' }, { field: 'start_date', selector: 'time', attribute: 'datetime' }] }), error: null }),
+    orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: String(ingested.length) }, error: null }; }
+  } });
+  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: page, type: 'text/html' })]]);
+  const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
+  check('scan: configured fields are not merged into a different structured event',
+    r.res.status === 200 && ingested.length === 2
+    && ingested.some(x => x.fields.name === 'Different Event 2032' && x.fields.start_date === '2032-04-03')
+    && ingested.some(x => x.fields.name === 'TNOA Cornea Update 2032' && x.fields.start_date === '2032-04-03'),
+    JSON.stringify(ingested));
+}
+
+{
   const db = fakeDb({ rpc: { orie_start_scan: () => ({ data: scanCfg({ scan_urls: ['https://events.example.org/events'] }), error: null }) } });
   const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ status: 302, body: '', headers: { location: 'https://evil.example.com/events' } })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
