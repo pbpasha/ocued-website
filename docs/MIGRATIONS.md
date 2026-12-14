@@ -20,6 +20,7 @@ Migrations live in `supabase/migrations/` and must be applied **in filename orde
 | `20261219_014_production_orie_reference_link.sql` | Links production references to ORIE verification records. | 013 |
 | `20261219_015_attach_thesis_orie_reference.sql` | Audited administrator RPC for attaching verified ORIE records to project references. | 014 |
 | `20261220_016_admin_only_thesis_workbench.sql` | Removes student read access to the internal guideline library and its Storage documents; only admins can assign/change a pinned guideline version. Student intake and own-document upload remain available. Applied to **OcuEd-Staging only**. | 015 |
+| `20261220_017_admin_dataset_management.sql` | Creates the admin-only `production_datasets` registry and private `production-data` CSV bucket, with RLS and administrator-only Storage access. Applied to **OcuEd-Staging only**. | 016 |
 
 ## Deploy files
 
