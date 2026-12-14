@@ -466,3 +466,17 @@ select tests.check('student calendar: visitors see only published calendar rows 
   tests.count($q$select 1 from public.conferences$q$) = 2
   and tests.count($q$select 1 from public.conferences where name like 'Glaucoma Society%'$q$) = 0);
 select tests.superuser();
+
+-- Scheduled scanner boundary (migration 009): only service_role may select due sources or run scan RPCs.
+select tests.superuser();
+select tests.check('scheduler: due-source selector is executable only by service_role',
+  has_function_privilege('service_role', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
+select tests.check('scheduler: service_role receives only the three scan RPC grants',
+  has_function_privilege('service_role', 'public.orie_start_scan(uuid,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.orie_ingest_discovery(uuid,jsonb)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.orie_finish_scan(uuid,text,jsonb,jsonb)', 'EXECUTE'));
+select tests.check('scheduler: user roles cannot execute the due-source selector',
+  not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
