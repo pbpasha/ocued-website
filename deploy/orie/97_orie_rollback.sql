@@ -13,7 +13,7 @@
 --   * the confirmation below is not changed to YES;
 --   * ORIE is not installed;
 --   * anything outside ORIE depends on an ORIE object (a view, a foreign key, a function...);
---   * any ORIE table holds data (other than the built-in provider rows and the five untouched starter
+--   * any ORIE table holds data (other than the built-in provider rows and the eight untouched starter
 --     sources), UNLESS you also set the archive line to YES: then every ORIE table is copied, row for row, into a new schema
 --     orie_archive_<timestamp> (kept; nothing is lost) and only then removed.
 --
@@ -80,7 +80,7 @@ begin
         execute 'select count(*) from public.orie_providers where code not in (''pubmed'',''crossref'',''europepmc'',''pmc'',''publisher'')
                    or last_success_at is not null or last_failure_at is not null' into v_rows;
       elsif t = 'orie_conference_sources' then
-        -- The five migration-seeded candidates are as much part of a fresh install as the
+        -- The eight migration-seeded candidates are as much part of a fresh install as the
         -- built-in provider rows. Ignore them only while every curated field and safety
         -- default is untouched. Any added or configured source is user data and blocks
         -- a non-archive rollback.
@@ -89,19 +89,28 @@ begin
             values
               ('AIOS', 'AIOS Meetings Calendar', 'All India Ophthalmological Society', 'national', 'India', null::text,
                'https://aios.org/aios-events1.php', array['aios.org']::text[], 'html',
-               'Curated candidate from the society meetings calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+               'Candidate official AIOS meetings calendar. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
               ('KOS', 'KOS Conferences', 'Karnataka Ophthalmic Society', 'state', 'India', 'Karnataka',
                'https://kosonline.org/conferences/', array['kosonline.org']::text[], 'html',
-               'Curated candidate from the society conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+               'Candidate official KOS conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+              ('TNOA', 'TNOA Upcoming Events', 'Tamil Nadu Ophthalmic Association', 'state', 'India', 'Tamil Nadu',
+               'https://tnoa.info/upcoming-events/', array['tnoa.info']::text[], 'html',
+               'Candidate official TNOA upcoming-events page. Its terms page states personal-use conditions; review whether automated retrieval is permitted before enabling.'),
+              ('VRSI', 'VRSI Conferences', 'Vitreo Retina Society - India', 'subspecialty', 'India', null::text,
+               'https://vrsi.in/', array['vrsi.in']::text[], 'html',
+               'Candidate official VRSI website; conference information is published by the society. Identify a stable public events URL and review robots.txt and terms before enabling.'),
+              ('YOSI', 'YOSI Events Calendar', 'Young Ophthalmologists Society of India', 'national', 'India', null::text,
+               'https://yosi.in/events.html', array['yosi.in']::text[], 'html',
+               'Candidate official YOSI events calendar. It also lists partner-society events; verify each event against its organiser before approval. Review robots.txt and terms before enabling.'),
               ('AAO', 'AAO Meetings', 'American Academy of Ophthalmology', 'international', 'United States', null::text,
                'https://www.aao.org/meetings', array['www.aao.org']::text[], 'html',
-               'Curated candidate from the academy meetings page. Confirm robots.txt, terms and extraction suitability before enabling.'),
+               'Candidate official AAO meetings page. Confirm robots.txt, terms and extraction suitability before enabling.'),
               ('APAO', 'APAO Meeting Calendar', 'Asia-Pacific Academy of Ophthalmology', 'international', null::text, null::text,
                'https://apaophth.org/congress/calendar/', array['apaophth.org']::text[], 'html',
-               'Curated candidate from the academy meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
+               'Candidate official APAO meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
               ('PAAO', 'PAAO Events Calendar', 'Pan-American Association of Ophthalmology', 'international', null::text, null::text,
                'https://paao.org/events-calendar/', array['paao.org']::text[], 'html',
-               'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
+               'Candidate official PAAO events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
           )
           select count(*) from public.orie_conference_sources s
            where not exists (
