@@ -3168,15 +3168,22 @@ const prodHandlers = {
   root.addEventListener('input', e => {
     if (e.target.closest('#prodSampleSizeForm')) {
       prodState.toolboxResult = null;
-      const save = byId('prodSampleSizeSave');
+      const save = byId('prodSampleSizeSave'), result = byId('prodSampleSizeResult');
       if (save) save.disabled = true;
+      if (result) result.innerHTML = '';
     }
     if (!prodState.stageId) return;
     const key = { prodManualContent: 'manual', prodBrief: 'brief', prodAiInstructions: 'ai' }[e.target.id];
     if (key) prodDraft(prodState.stageId)[key] = e.target.value;
   });
   root.addEventListener('change', e => {
-    if (e.target.id === 'prodSampleMethod') syncSampleSizeFields();
+    if (e.target.id === 'prodSampleMethod') {
+      syncSampleSizeFields();
+      prodState.toolboxResult = null;
+      const save = byId('prodSampleSizeSave'), result = byId('prodSampleSizeResult');
+      if (save) save.disabled = true;
+      if (result) result.innerHTML = '';
+    }
     if (e.target.id === 'prodProjectSwitch' && isOcuEdAdmin) {
       prodState.stageId = null;
       openProdProject(e.target.value).catch(err => prodNotice('error', friendlyError(err)));
