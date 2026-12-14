@@ -19,7 +19,7 @@ select tests.check('publication studio: existing student projects retain student
 
 select tests.anon();
 select tests.check('publication studio: anonymous users cannot list production projects',
-  tests.count($q$select 1 from public.production_projects$q$)=0);
+  tests.count($q$select 1 from public.production_projects$q$)<=0);
 select tests.check('publication studio: anonymous users cannot create independent projects',
   tests.try($q$select public.prod_create_research_project('Anonymous attempt','Ophthalmology',null)$q$)='42501');
 
