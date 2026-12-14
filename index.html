@@ -3072,11 +3072,11 @@ async function downloadApprovedThesisDraft() {
       sections.push((i + 1) + '. ' + ref.citation + (ids.length ? ' (' + ids.join('; ') + ')' : ''), '');
     });
   } else sections.push('## References', '', '[No project references are marked verified. Add and verify references before submission.]', '');
-  const blob = new Blob([sections.join('\\n')], { type: 'text/markdown;charset=utf-8' });
+  const blob = new Blob([sections.join('\n')], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = title.replace(/[^\\w-]+/g, '_').slice(0, 70) + '_approved_draft.md';
+  a.download = title.replace(/[^\w-]+/g, '_').slice(0, 70) + '_approved_draft.md';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   setStatus(status, 'success', 'Approved Markdown draft exported. It is not a DOCX/PDF and still requires final institutional formatting and human checks.');
