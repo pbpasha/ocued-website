@@ -118,6 +118,7 @@ checks(ord, ok, check_name) as (
              and not has_column_privilege('authenticated','public.production_datasets','status','UPDATE')
              and not has_column_privilege('authenticated','public.production_statistics_runs','review_status','UPDATE')
              and not has_column_privilege('authenticated','public.production_research_tables','status','UPDATE'),
+             and exists (select 1 from information_schema.columns where table_schema='public' and table_name='production_research_tables' and column_name='aggregate_attested'),
              '013-014: no visitor access, raw output mutation or direct approval-status changes'
   union all select 32, to_regprocedure('public.prod_dataset_set_status(uuid,text)') is not null
              and to_regprocedure('public.prod_statistics_review(uuid,text,text,boolean)') is not null
