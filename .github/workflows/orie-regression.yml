@@ -24,6 +24,10 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
       - name: Run admin navigation and Thesis Selection regression tests
         run: node tests/admin-sidebar/regression.test.js index.html draft
+      - name: Check Verified Publications JavaScript syntax
+        run: node --check assets/js/verified-publications.js
+      - name: Check Thesis Illustrations JavaScript syntax
+        run: node --check assets/js/thesis-illustrations.js
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
       - uses: denoland/setup-deno@v2
@@ -48,3 +52,5 @@ jobs:
         run: bash tests/orie/run_orie_tests.sh
       - name: Run ORIE deploy, verify, idempotency and rollback tests
         run: bash tests/orie/orie_deploy_test.sh
+      - name: Run core deploy bundle, preflight, verification and rollback regression
+        run: bash tests/rls/run_rls_tests.sh --deploy-file
