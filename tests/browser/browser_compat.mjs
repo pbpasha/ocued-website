@@ -457,6 +457,9 @@ async function adminDecisionChecks(studentEmail) {
     if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
     await requestNav.click();
   }
+  // Wait for the asynchronous request refresh before asserting the status-specific actions.
+  await page.waitForFunction(() => document.querySelectorAll('#adminRequestsList article.admin-request [data-req-action]').length >= 6,
+    null, { timeout: 15000 });
   const card = (topic) => page.locator('article.admin-request', { hasText: topic });
   async function decide(action, topic, expect, answer) {
     page.promptAnswer = answer;
@@ -632,7 +635,7 @@ async function layoutChecks(studentEmail) {
     // Knowledge Base page (the reported navigation bug) against the real database.
     await nav(page, 'admin-knowledge');
     check(await page.evaluate(() => document.querySelector('.page.active').id === 'admin-knowledge' && !document.getElementById('admin-production').getClientRects().length
-      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
+      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Ophthalmology Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
     await page.waitForFunction(() => /Trabeculectomy outcomes/.test(document.getElementById('kbResults').textContent), null, { timeout: 15000 });
     check(true, 'knowledge base: the verified project reference is searchable');
     await page.click('#admin-knowledge .tabbar [data-kb-tab=add]');
