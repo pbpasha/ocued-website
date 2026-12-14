@@ -9,6 +9,16 @@ begin
     raise notice 'No legacy production_datasets table; migration 013 will create the canonical Statistics schema';
     return;
   end if;
+  -- The test/fresh-install baseline may already have the canonical Statistics shape.
+  if exists (select 1 from information_schema.columns
+      where table_schema='public' and table_name='production_datasets' and column_name='display_name') then
+    raise notice 'production_datasets already has the Statistics display_name column; no legacy reconciliation needed';
+    return;
+  end if;
+  if not exists (select 1 from information_schema.columns
+      where table_schema='public' and table_name='production_datasets' and column_name='original_file_name') then
+    raise exception 'Dataset reconciliation: existing production_datasets schema is neither recognized legacy nor canonical shape';
+  end if;
   if to_regclass('public.production_projects') is null then
     raise exception 'Dataset reconciliation: production_projects is missing';
   end if;
