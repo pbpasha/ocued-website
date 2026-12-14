@@ -54,7 +54,9 @@ checks(ord, ok, check_name) as (
              and has_function_privilege('anon', 'public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb)', 'execute')
              and has_function_privilege('anon', 'public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb)', 'execute')
              and not exists (select 1 from f where has_function_privilege('service_role', oid, 'execute'))
-             and not has_function_privilege('authenticated', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'execute'),
+             and not has_function_privilege('authenticated', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'execute')
+             and exists (select 1 from information_schema.columns where table_schema = 'public'
+                           and table_name = 'orie_conference_scan_logs' and column_name = 'scheduler_tick_id'),
              'scheduler uses HMAC-verified anon RPCs; service_role has no ORIE function grants'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
