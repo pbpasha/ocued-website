@@ -328,13 +328,13 @@
     const nums=variablesOf('numeric'),cats=variablesOf('categorical');
     const options=arr=>arr.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('');
     const select=(name,label,arr)=>'<div class="field"><label>'+label+'</label><select name="'+name+'">'+options(arr)+'</select></div>';
-    if(method==='descriptive_numeric')root.innerHTML=select('variable','Numeric variable',nums);
-    else if(method==='frequency')root.innerHTML=select('variable','Categorical variable',cats);
-    else if(method==='welch_t')root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if(method==='paired_t')root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
-    else if(method==='pearson_correlation')root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
-    else if(method==='chi_square'||method==='fisher_exact')root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
-    else root.innerHTML='<p class="hint">Choose a supported test. Test selection is manual; the system will not choose a test automatically.</p>';
+    if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
+    else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
+    else if(method==='welch_t'&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
+    else if(method==='paired_t'&&nums.length>=2)root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
+    else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
+    else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
+    else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
   }
   function mean(a){return a.reduce((s,x)=>s+x,0)/a.length;}
   function variance(a){if(a.length<2)return 0;const m=mean(a);return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1);}
