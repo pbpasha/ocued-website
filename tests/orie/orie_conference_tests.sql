@@ -81,6 +81,9 @@ select tests.check('student: cannot insert a record',
   tests.try($q$insert into public.orie_conferences(name) values ('Spam conference')$q$) <> 'OK');
 select tests.check('student: cannot change a record',
   tests.affected($q$update public.orie_conferences set name = 'x'$q$) <= 0);
+select tests.check('student: cannot change admin-only HTML extraction rules',
+  tests.try($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"name","selector":".event-title"}]'::jsonb where id = tests.id('a5')$q$) = '42501');
+
 select tests.check('student: cannot add a source',
   tests.try($q$insert into public.orie_conference_sources(short_code, name, organisation, scope, base_url, allowed_hosts, access_method) values ('EVIL','e','e','national','https://evil.example','{evil.example}','html')$q$) <> 'OK');
 select tests.check('student: workflow RPCs refused (42501)',
@@ -107,6 +110,11 @@ select tests.check('admin: cannot write discoveries, scan logs or change logs di
   tests.try($q$insert into public.orie_conference_change_logs(conference_id, change_type, detected_by) values (tests.id('a6'), 'note', 'admin')$q$) = '42501'
   and tests.try($q$delete from public.orie_conference_discoveries$q$) = '42501'
   and tests.try($q$update public.orie_conference_scan_logs set status = 'failed'$q$) = '42501');
+select tests.check('admin: HTML extraction rules accept bounded allowed fields and reject unsafe selectors',
+  tests.try($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"name","selector":".event-title"},{"field":"start_date","selector":"time","attribute":"datetime"}]'::jsonb where id = tests.id('a5')$q$) = 'OK'
+  and tests.try($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"name","selector":"div > script"}]'::jsonb where id = tests.id('a5')$q$) = '23514'
+  and tests.try($q$update public.orie_conference_sources set html_extraction_rules = '[{"field":"secret","selector":".x"}]'::jsonb where id = tests.id('a5')$q$) = '23514');
+
 select tests.check('admin: cannot mark a source official without the attestation RPC',
   tests.try($q$update public.orie_conference_sources set is_official = true$q$) = '42501');
 select tests.check('admin: cannot enable an unattested source',
