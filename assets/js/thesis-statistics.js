@@ -224,7 +224,7 @@
     parsedCache=parsed;return parsed;
   }
   function variablesOf(type){
-    return dictionary.filter(v=>(!type||v.data_type===type)&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded');
+    return dictionary.filter(v=>(!type||(type==='categorical'?['categorical','boolean'].includes(v.data_type):v.data_type===type))&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded'&&(type!=='categorical'||v.unique_count<=50));
   }
   async function renderAnalysisFields(){
     const root=$('statsAnalysisFields');if(!root)return;
@@ -352,9 +352,17 @@
   function renderResult(result){
     currentResult=result;
     const root=$('statsAnalysisOutput');
+    let detailed='';
+    if(Array.isArray(result.results.table)&&result.results.table.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&'category'in x)){
+      detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Category</th><th>Count</th><th>Percent</th></tr></thead><tbody>'+result.results.table.map(x=>'<tr><td>'+esc(x.category)+'</td><td>'+esc(x.n)+'</td><td>'+esc(Number(x.percent.toFixed(2)))+'%</td></tr>').join('')+'</tbody></table></div>';
+    }else if(Array.isArray(result.results.table)&&result.results.table.every(Array.isArray)&&result.results.rows&&result.results.columns){
+      detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Category</th>'+result.results.columns.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+result.results.table.map((row,i)=>'<tr><th>'+esc(result.results.rows[i])+'</th>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    }else if(Array.isArray(result.results.groups)){
+      detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th></tr></thead><tbody>'+result.results.groups.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.mean.toFixed(4))+'</td><td>'+esc(x.sd.toFixed(4))+'</td></tr>').join('')+'</tbody></table></div>';
+    }
     const resultRows=Object.entries(result.results).filter(([k,v])=>!Array.isArray(v)&&!(v&&typeof v==='object')).map(([k,v])=>'<tr><th>'+esc(k.replaceAll('_',' '))+'</th><td>'+esc(typeof v==='number'?Number(v.toPrecision(6)):v)+'</td></tr>').join('');
     root.innerHTML='<div class="stats-result-head"><strong>'+esc(methods[result.run_type]||result.run_type)+'</strong><span>'+esc(result.title)+'</span></div>'+
-      (resultRows?'<div class="stats-table-wrap"><table class="stats-table"><tbody>'+resultRows+'</tbody></table></div>':'')+
+      (resultRows?'<div class="stats-table-wrap"><table class="stats-table"><tbody>'+resultRows+'</tbody></table></div>':'')+detailed+
       '<pre>'+esc(JSON.stringify(result.results,null,2))+'</pre>'+chartMarkup(result.results)+
       '<p class="hint">Warnings: '+esc((result.warnings||[]).join(' · ')||'None recorded')+'</p>'+
       '<p class="hint">Assumptions: '+esc((result.assumptions||[]).join(' · '))+'</p>';
@@ -457,7 +465,7 @@
       const review=r.review_status==='pending_review'
         ?'<button class="btn small" type="button" data-stat-review="approved" data-stat-id="'+esc(r.id)+'">Approve</button><button class="btn small ghost" type="button" data-stat-review="changes_requested" data-stat-id="'+esc(r.id)+'">Request changes</button>'
         :(['draft','changes_requested'].includes(r.review_status)?'<button class="btn small ghost" type="button" data-stat-review="pending_review" data-stat-id="'+esc(r.id)+'">Submit for review</button>':'');
-      return '<article class="stats-history-item"><div><strong>'+esc(r.title)+'</strong><small>'+esc(methods[r.run_type]||r.run_type)+' · '+esc(runStatus[r.review_status]||r.review_status)+' · '+esc(new Date(r.created_at).toLocaleString('en-IN'))+'</small><p class="muted">'+(r.dataset_sha256?'Dataset SHA-256: '+esc(r.dataset_sha256):'Sample-size calculation; no dataset attached')+'</p>'+(r.review_notes?'<p class="hint">Review note: '+esc(r.review_notes)+'</p>':'')+'</div><div>'+review+'</div></article>';
+      return '<article class="stats-history-item"><div><strong>'+esc(r.title)+'</strong><small>'+esc(methods[r.run_type]||r.run_type)+' · '+esc(runStatus[r.review_status]||r.review_status)+' · '+esc(new Date(r.created_at).toLocaleString('en-IN'))+'</small><p class="muted">'+(r.dataset_sha256?'Dataset SHA-256: '+esc(r.dataset_sha256):'Sample-size calculation; no dataset attached')+'</p><details><summary>View saved aggregate output</summary><pre>'+esc(JSON.stringify(r.results,null,2))+'</pre><p class="hint">Warnings: '+esc((r.warnings||[]).join(' · ')||'None')+'</p><p class="hint">Assumptions: '+esc((r.assumptions||[]).join(' · '))+'</p></details>'+(r.review_notes?'<p class="hint">Review note: '+esc(r.review_notes)+'</p>':'')+'</div><div>'+review+'</div></article>';
     }).join(''):'<div class="empty">No saved statistical outputs for this project yet.</div>';
   }
   async function reviewRun(id,next){
