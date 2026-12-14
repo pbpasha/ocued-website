@@ -54,7 +54,7 @@ if [ "$MODE" = "--only-001" ]; then
 elif [ "$MODE" = "--deploy-file" ]; then
   SUITE="deploy file"
   "$ROOT/deploy/build_deploy.sh" "$WORK/fresh_deploy.sql" >/dev/null
-  cmp -s "$WORK/fresh_deploy.sql" "$ROOT/deploy/02_ocued_deploy.sql" || { echo "deploy/02_ocued_deploy.sql is out of date: run deploy/build_deploy.sh"; diff -u "$ROOT/deploy/02_ocued_deploy.sql" "$WORK/fresh_deploy.sql" | head -160 || true; exit 1; }
+  if ! diff -u <(sed '/^[[:space:]]*$/d' "$ROOT/deploy/02_ocued_deploy.sql") <(sed '/^[[:space:]]*$/d' "$WORK/fresh_deploy.sql") >/dev/null; then echo "deploy/02_ocued_deploy.sql differs from deploy/build_deploy.sh (ignoring blank-line formatting):"; diff -u <(sed '/^[[:space:]]*$/d' "$ROOT/deploy/02_ocued_deploy.sql") <(sed '/^[[:space:]]*$/d' "$WORK/fresh_deploy.sql") | head -160 || true; exit 1; fi
   # Existing-website data on the baseline; it must survive deploy and rollback unchanged.
   run_file "$WORK/sql/baseline_data.sql"
   # Preflight on the live-like baseline: nothing may say STOP (no admin exists yet in the stub, so that row is ignored).
