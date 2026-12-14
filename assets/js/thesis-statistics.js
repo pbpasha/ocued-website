@@ -30,10 +30,14 @@
   };
   function directIdentifierHeaders(headers){
     const tokens=new Set(['id','patient','subject','record','case','mrn','uhid','name','phone','mobile','email','address','dob','passport','ssn','aadhaar','aadhar','abha','healthid','contact']);
-    const compound=/^(?:date_of_birth|birth_date|patient_number|subject_number|record_number|case_number|hospital_number|hospital_id)$/;
+    const compound=/^(?:dateofbirth|birthdate|patientnumber|subjectnumber|recordnumber|casenumber|hospitalnumber|hospitalid)$/;
     return headers.filter(header=>{
-      const normalized=String(header||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
-      return compound.test(normalized)||normalized.split('_').some(token=>tokens.has(token));
+      const raw=String(header||'').trim().replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
+      const normalized=raw.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+      const compact=normalized.replace(/_/g,'');
+      return compound.test(compact)||normalized.split('_').some(token=>tokens.has(token))
+        ||/(patient|subject|record|case|hospital)(?:id|number|no)$/.test(compact)
+        ||/(?:mrn|uhid|aadhaar|aadhar|abha|healthid)/.test(compact);
     });
   }
   function parseCsv(text){
