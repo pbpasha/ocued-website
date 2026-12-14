@@ -457,7 +457,7 @@ body.role-admin .main{margin-left:248px}
 /* University Guidelines admin workspace */
 .guideline-item .guideline-link-slot{display:inline-flex;align-items:center;font-size:12px}
 .guideline-item .guideline-link-slot a{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
-</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden],#selectionEditorEmpty[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}</style></head><body>
+</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden],#selectionEditorEmpty[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}</style><style>.verified-pub-controls{margin-bottom:16px}.verified-pub-list{display:grid;gap:12px}.verified-pub-card h3{font-size:16px;margin:0 0 5px;color:var(--navy)}.verified-pub-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.verified-pub-head .muted{margin:0 0 5px}.verified-ids{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.verified-outcome{display:inline-flex;align-items:center;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}.verified-outcome.ok{background:#e5f5ef;color:#176747}.verified-outcome.warn{background:#fff3df;color:#865600}.verified-ref{border-top:1px solid var(--line);padding:10px 0}.verified-ref p{margin:6px 0;white-space:pre-wrap}.verified-ref small{color:var(--muted)}.verified-pub-card details{margin-top:10px}.verified-pub-card ul{padding-left:20px}.verified-pub-card li{margin:5px 0}.verified-pub-card .notice{margin-top:10px}@media(max-width:650px){.verified-pub-head{display:block}.verified-pub-head>.verified-outcome{margin-top:8px}}</style></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
 (function () {
@@ -596,7 +596,7 @@ body.role-admin .main{margin-left:248px}
       <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Thesis Production Studio</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       <div class="nav-children" id="prodNavChildren">
         <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Content</span></a>
-        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Verified Publications</span><span class="soon-tag">In progress</span></div>
+        <a href="#admin-verified-publications" data-page="admin-verified-publications"><span class="nav-text">Verified Publications</span></a>
         <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Images and Illustrations</span><span class="soon-tag">In progress</span></div>
         <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Tables and Statistics</span><span class="soon-tag">In progress</span></div>
         <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">References</span></a>
@@ -962,6 +962,23 @@ body.role-admin .main{margin-left:248px}
     </form>
     <div id="kbEntryStatus" class="status-msg" role="status"></div>
   </div>
+</section>
+
+<section class="page" id="admin-verified-publications">
+  <div class="page-head">
+    <div><h2>Verified Publications</h2><p>A read-only library of publications with ORIE-RVP-001 verification decisions. Eligibility is rechecked against current evidence, publisher checks, protocol freshness and integrity notices.</p></div>
+    <button class="btn ghost small" id="verifiedPubRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">A search result or a citation labelled VERIFIED in an old record is not automatically eligible. Only references that pass the live ORIE eligibility check are marked “Eligible now”. This library does not make editorial quality judgements or replace reading the original paper.</div>
+  <div id="verifiedPubStatus" class="status-msg" role="status"></div>
+  <div class="panel verified-pub-controls">
+    <div class="form-grid">
+      <div class="field"><label for="verifiedPubSearch">Search title, author, journal, DOI, PMID or citation</label><input id="verifiedPubSearch" type="search" placeholder="Search verified publications"></div>
+      <div class="field"><label for="verifiedPubFilter">Show</label><select id="verifiedPubFilter"><option value="all">All checked records</option><option value="eligible">Eligible now</option><option value="recheck">Needs recheck</option></select></div>
+    </div>
+    <p class="muted" id="verifiedPubCount"></p>
+  </div>
+  <div id="verifiedPubList" class="verified-pub-list"><div class="empty">Loading verified publication records…</div></div>
 </section>
 
 <section class="page" id="admin-publication" data-pub-step="manuscript">
@@ -1424,6 +1441,7 @@ const labels = {
   'admin-quiz':'Administration / Add Daily Quiz',
   'admin-digest':'Administration / Daily Digest',
   'admin-selection':'Administration / Help in Thesis Selection',
+  'admin-verified-publications':'Administration / Thesis Production / Verified Publications',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
@@ -1435,7 +1453,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
-  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+  'admin-production', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2101,6 +2119,7 @@ function onPageShown(id) {
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
+  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
@@ -2116,6 +2135,7 @@ function onPageShown(id) {
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
   if (window.resetThesisSelection) window.resetThesisSelection();
+  if (window.resetVerifiedPublications) window.resetVerifiedPublications();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -4541,4 +4561,5 @@ if (AUTH_REDIRECT.error) {
 });
 </script>
 <script src="assets/js/thesis-selection.js" defer></script>
+<script src="assets/js/verified-publications.js" defer></script>
 </body></html>
