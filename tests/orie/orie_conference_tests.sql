@@ -59,6 +59,9 @@ select tests.check('anon: cannot read any orie table',
   and tests.count($q$select 1 from public.orie_conference_discoveries$q$) = -1
   and tests.count($q$select 1 from public.orie_conference_scan_logs$q$) = -1
   and tests.count($q$select 1 from public.orie_conference_change_logs$q$) = -1);
+select tests.check('anon: scheduler wrappers refuse an unclaimed tick',
+  tests.try($q$select public.orie_scheduled_due_sources(gen_random_uuid())$q$) = '42501'
+  and tests.try($q$select public.orie_start_scheduled_scan(gen_random_uuid(), tests.id('a5'))$q$) = '42501');
 select tests.check('anon: cannot call workflow RPCs',
   tests.try($q$select public.orie_publish_conference(tests.id('a6'))$q$) = '42501'
   and tests.try($q$select public.orie_set_conference_status(tests.id('a6'), 'verification')$q$) = '42501');
