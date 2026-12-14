@@ -2636,7 +2636,7 @@ async function openProdProject(projectId, stageId) {
   const project = prodState.projects.find(p => p.id === projectId);
   if (!project) { prodNotice('error', 'Project not found in the current list. Refresh projects and try again.'); return; }
   const [st, refs, intakeResult] = await Promise.all([
-    client.from('production_stages').select('id,project_id,stage_key,position,status,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
+    client.from('production_stages').select('id,project_id,stage_key,position,status,inputs,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
     client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at').eq('project_id', projectId).order('created_at', { ascending: true }),
     client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id').eq('request_id', project.request_id).maybeSingle()
   ]);
@@ -2647,6 +2647,8 @@ async function openProdProject(projectId, stageId) {
   prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
   const req = adminData.requests.find(r => r.id === project.request_id);
   const done = stages.filter(s => s.status === 'approved').length;
+  const setupStage = stages.find(s => s.stage_key === 'setup_protocol');
+  const protocol = setupStage?.inputs?.protocol || {};
   const intake = intakeResult.data || null;
   let selectedGuideline = null, selectedGuidelineLink = '';
   if (intake?.selected_guideline_id) {
@@ -2685,6 +2687,39 @@ async function openProdProject(projectId, stageId) {
       <div class="prod-stepper" role="group" aria-label="Thesis stages">${stages.map(s => `<button type="button" class="prod-step st-${esc(s.status)}${s.id === sid ? ' active' : ''}" data-prod-stage="${esc(s.id)}" title="${esc(PROD_STAGE_TITLE.get(s.stage_key) || s.stage_key)} — ${esc(PROD_STATUS[s.status] || s.status)}"${s.id === sid ? ' aria-current="step"' : ''}>
         <span class="n">${s.position}</span><span class="t">${esc(PROD_SHORT[s.stage_key] || s.stage_key)}</span><i class="dot" aria-hidden="true"></i><span class="sr-only">${esc(PROD_STATUS[s.status] || s.status)}</span></button>`).join('')}</div>
     </div>
+    <section class="panel project-overview" style="margin-top:12px" aria-labelledby="prodOverviewTitle">
+      <h3 class="subhead" id="prodOverviewTitle">Project overview</h3>
+      <div class="admin-meta">
+        <div><dt>Project status</dt><dd>${esc(project.status || 'active')}</dd></div>
+        <div><dt>Approved stages</dt><dd>${done} of ${stages.length}</dd></div>
+        <div><dt>References verified</dt><dd>${prodState.refs.filter(r => r.verification_status === 'verified').length} of ${prodState.refs.length}</dd></div>
+        <div><dt>Awaiting review</dt><dd>${stages.filter(x => x.status === 'in_review').length}</dd></div>
+      </div>
+      <div class="prod-progress" role="progressbar" aria-label="Project stage approval progress" aria-valuenow="${Math.round(done / Math.max(1, stages.length) * 100)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${Math.round(done / Math.max(1, stages.length) * 100)}%"></span></div>
+      <div class="item-list" style="margin-top:10px">${stages.map(x => `<div class="queue-row"><span>${x.position}. ${esc(PROD_STAGE_TITLE.get(x.stage_key) || x.stage_key)}</span>${prodStatusChip(x.status)}</div>`).join('')}</div>
+      <p class="hint">Approvals are human decisions. The progress bar reflects approved production stages only.</p>
+    </section>
+    <section class="panel protocol-panel" style="margin-top:12px">
+      <h3 class="subhead">Research protocol</h3>
+      <p class="muted">Capture the approved research plan. Save the information supplied by the student or confirmed by the supervisor; do not invent missing details.</p>
+      <form id="prodProtocolForm" class="form-grid" novalidate>
+        <div class="field full"><label for="protocolQuestion">Research question</label><textarea id="protocolQuestion" name="research_question" maxlength="5000">${esc(protocol.research_question || '')}</textarea></div>
+        <div class="field"><label for="protocolPrimary">Primary objective</label><textarea id="protocolPrimary" name="primary_objective" maxlength="3000">${esc(protocol.primary_objective || '')}</textarea></div>
+        <div class="field"><label for="protocolSecondary">Secondary objectives</label><textarea id="protocolSecondary" name="secondary_objectives" maxlength="5000">${esc(protocol.secondary_objectives || '')}</textarea></div>
+        <div class="field"><label for="protocolHypothesis">Hypothesis / research assumption</label><textarea id="protocolHypothesis" name="hypothesis" maxlength="3000">${esc(protocol.hypothesis || '')}</textarea></div>
+        <div class="field"><label for="protocolDesign">Study design</label><input id="protocolDesign" name="study_design" maxlength="200" value="${esc(protocol.study_design || intake?.study_design || '')}"></div>
+        <div class="field"><label for="protocolSetting">Study setting and duration</label><textarea id="protocolSetting" name="setting_duration" maxlength="3000">${esc(protocol.setting_duration || '')}</textarea></div>
+        <div class="field"><label for="protocolParticipants">Study population / participants</label><textarea id="protocolParticipants" name="participants" maxlength="4000">${esc(protocol.participants || '')}</textarea></div>
+        <div class="field"><label for="protocolInclusion">Inclusion criteria</label><textarea id="protocolInclusion" name="inclusion_criteria" maxlength="4000">${esc(protocol.inclusion_criteria || '')}</textarea></div>
+        <div class="field"><label for="protocolExclusion">Exclusion criteria</label><textarea id="protocolExclusion" name="exclusion_criteria" maxlength="4000">${esc(protocol.exclusion_criteria || '')}</textarea></div>
+        <div class="field"><label for="protocolPrimaryOutcome">Primary outcome / variable</label><textarea id="protocolPrimaryOutcome" name="primary_outcome" maxlength="3000">${esc(protocol.primary_outcome || '')}</textarea></div>
+        <div class="field"><label for="protocolSecondaryOutcome">Secondary outcomes / variables</label><textarea id="protocolSecondaryOutcome" name="secondary_outcomes" maxlength="4000">${esc(protocol.secondary_outcomes || '')}</textarea></div>
+        <div class="field full"><label for="protocolMethods">Methodology and data collection</label><textarea id="protocolMethods" name="methods" maxlength="8000">${esc(protocol.methods || '')}</textarea></div>
+        <div class="field"><label for="protocolEthics">Ethics approval status</label><select id="protocolEthics" name="ethics_status"><option value="">Not recorded</option><option value="not_submitted" ${protocol.ethics_status === 'not_submitted' ? 'selected' : ''}>Not submitted</option><option value="submitted" ${protocol.ethics_status === 'submitted' ? 'selected' : ''}>Submitted / awaiting approval</option><option value="approved" ${protocol.ethics_status === 'approved' ? 'selected' : ''}>Approved</option><option value="not_applicable" ${protocol.ethics_status === 'not_applicable' ? 'selected' : ''}>Not applicable (requires justification)</option></select></div>
+        <div class="field"><label for="protocolEthicsRef">Ethics committee reference / note</label><input id="protocolEthicsRef" name="ethics_reference" maxlength="500" value="${esc(protocol.ethics_reference || '')}"></div>
+        <div class="field full"><button class="btn" type="submit">Save research protocol</button><p class="hint">Saving records the current protocol only. It does not constitute ethics approval or supervisor sign-off.</p><div id="prodProtocolStatus" class="status-msg" role="status"></div></div>
+      </form>
+    </section>
     ${intake ? `<div class="panel" style="margin-top:12px"><h3 class="subhead">Student research intake</h3>
       <dl class="admin-meta">
         <div><dt>Academic year</dt><dd>${esc(intake.academic_year || '—')}</dd></div>
@@ -2916,6 +2951,18 @@ const prodHandlers = {
     prodNotice('success', 'Production project started with eight stages.');
     await loadProduction();
   }),
+  protocol: prodBusy(async form => {
+    const status = byId('prodProtocolStatus');
+    const stage = prodState.stages.find(x => x.project_id === prodState.projectId && x.stage_key === 'setup_protocol');
+    if (!stage) { setStatus(status, 'error', 'The project protocol stage was not found.'); return; }
+    const current = await client.from('production_stages').select('inputs').eq('id', stage.id).maybeSingle();
+    if (current.error || !current.data) { setStatus(status, 'error', errText(current.error || { message: 'Protocol stage not found' })); return; }
+    const protocol = {};
+    for (const [key, value] of new FormData(form).entries()) protocol[key] = String(value).trim();
+    const inputs = { ...(current.data.inputs || {}), protocol };
+    const { error } = await client.from('production_stages').update({ inputs }).eq('id', stage.id);
+    setStatus(status, error ? 'error' : 'success', error ? errText(error) : 'Research protocol saved.');
+  }),
   brief: prodBusy(async () => {
     const st = await client.from('production_stages').select('inputs').eq('id', prodState.stageId).maybeSingle();
     if (st.error || !st.data) { setStatus(byId('prodStageStatus'), 'error', errText(st.error || { message: 'Stage not found' })); return; }
@@ -3001,8 +3048,8 @@ const prodHandlers = {
   root.addEventListener('submit', e => {
     const f = e.target;
     if (!isOcuEdAdmin) return;
-    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename' };
-    if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](); }
+    const map = { prodStartForm: 'start', prodBriefForm: 'brief', prodAiForm: 'ai', prodManualForm: 'manual', prodRefForm: 'addRef', prodRenameForm: 'rename', prodProtocolForm: 'protocol' };
+    if (map[f.id]) { e.preventDefault(); prodHandlers[map[f.id]](f); }
     else if (f.dataset.prodReview || f.classList.contains('verify-form')) e.preventDefault();
   });
   root.addEventListener('input', e => {
