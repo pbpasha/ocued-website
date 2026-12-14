@@ -1,9 +1,9 @@
--- OcuEd ORIE ROLLBACK: removes ORIE (migrations 007 + 008) and nothing else.
+-- OcuEd ORIE ROLLBACK: removes ORIE (migrations 007–009) and nothing else.
 --
 -- Removes exactly the ORIE objects:
 --   triggers   orie_pub_reference_gate on public.production_publications
 --              orie_guard_calendar     on public.conferences
---   tables     the 23 public.orie_* tables (dropped one by one, children first; NO CASCADE)
+--   tables     the 24 public.orie_* tables (dropped one by one, children first; NO CASCADE)
 --   functions  every public.orie_* function (dropped one by one; NO CASCADE)
 -- It never touches the core tables or their rows: thesis requests, Thesis Production projects and
 -- references, Publication Studio packages, the conference calendar (including conferences that ORIE
@@ -29,7 +29,8 @@ select set_config('ocued.orie_rollback_archive', 'NO', true) as archive_data;   
 do $$
 declare
   v_tables text[] := array[
-    -- 008 (children first)
+    -- 009 / 008 (scheduler ledger and conference children first)
+    'orie_scheduler_ticks',
     'orie_conference_change_logs', 'orie_conference_discoveries', 'orie_conferences', 'orie_conference_scan_logs', 'orie_conference_sources',
     -- 007 (children first)
     'orie_research_notes', 'orie_matrix_rows', 'orie_research_projects',
@@ -49,6 +50,11 @@ begin
   if to_regclass('public.orie_providers') is null and to_regclass('public.orie_conference_sources') is null
      and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\_%') then
     raise exception 'OcuEd ORIE rollback: ORIE is not installed. Nothing was changed.';
+  end if;
+
+  -- 0. Stop the optional Cron job first. This is part of the same transaction and rolls back if a later guard fails.
+  if to_regclass('cron.job') is not null then
+    execute 'select cron.unschedule(jobid) from cron.job where jobname = ''orie-conference-scheduler''';
   end if;
 
   -- 1. Nothing outside ORIE may depend on an ORIE table or function.
