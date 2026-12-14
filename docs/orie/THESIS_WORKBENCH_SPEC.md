@@ -10,7 +10,7 @@ A student submits a thesis-support request with a topic, university/course detai
 ## Student journey
 
 1. Submit a thesis-support request: topic/title, service required, university, college, course, specialty, academic year, study design/progress (if known), deadline, synopsis/summary, requirements and optional document upload.
-2. Students may describe their university format requirements and upload their own official guideline document. They cannot browse or select from OcuEd's internal University Guidelines Library.
+2. Students may describe their university format requirements and upload their own official guideline document. They cannot browse, download or select from OcuEd's internal University Guidelines Library; the student Thesis Update page does not query the internal guideline table.
 3. An administrator reviews the request, checks the uploaded material, selects and pins the applicable internal guideline version, and manages the quotation and project setup.
 4. Administrators use ORIE and the Thesis Workbench for literature, protocol, research tools, data, analysis, figures/tables, writing, references and final assembly.
 5. Administrators review and approve all work. Only explicitly released progress updates and deliverable files are visible to the owning student.
