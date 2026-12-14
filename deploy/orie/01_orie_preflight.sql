@@ -39,5 +39,13 @@ with checks(ord, status, item, detail) as (
        from public.production_publications where status in ('ready_for_approval', 'approved'))
   union all select 6, 'INFO', 'thesis AI after the deploy',
     'drafts cite only references linked to ORIE VERIFIED records; until references are verified the AI gets none (it uses placeholders)'
+  union all select 7,
+    case when to_regclass('public.thesis_selection_cases') is not null
+          and (select count(*) from information_schema.columns
+                where table_schema = 'public' and table_name = 'thesis_selection_cases'
+                  and column_name in ('proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan')) = 6
+         then 'OK' else 'STOP' end,
+    'Thesis Selection workflow schema is ready for ORIE handoff',
+    'Apply core migration 011 and assessment-fields migration 017 before ORIE migration 018.'
 )
 select status, item, detail from checks order by ord;
