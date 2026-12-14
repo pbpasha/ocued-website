@@ -65,6 +65,8 @@ window.__db = {
       order(c,o){ q.ops.push(['order', c]); return b; },
       limit(n){ q.ops.push(['limit', n]); return b; },
       eq(c,v){ q.ops.push(['eq', c, v]); return b; },
+      in(c,v){ q.ops.push(['in', c, v]); return b; },
+      lte(c,v){ q.ops.push(['lte', c, v]); return b; },
       update(v){ q.ops.push(['update', v]); return b; },
       maybeSingle(){ q.ops.push(['maybeSingle']); return b; },
       then(res, rej){
@@ -79,7 +81,13 @@ window.__db = {
         } else if (q.ops.some(o => o[0] === 'maybeSingle')) {
           out = {data: window.__db.profiles.find(p => p.id === (user && user.id)) || null, error:null};
         } else {
-          out = {data: window.__db[table].slice(), error:null};
+          let rows = (window.__db[table] || []).slice();
+          for (const op of q.ops) {
+            if (op[0] === 'eq') rows = rows.filter(r => r[op[1]] === op[2]);
+            if (op[0] === 'in') rows = rows.filter(r => op[2].includes(r[op[1]]));
+            if (op[0] === 'lte') rows = rows.filter(r => String(r[op[1]]) <= String(op[2]));
+          }
+          out = {data: rows, error:null};
         }
         return Promise.resolve(out).then(res, rej);
       }
