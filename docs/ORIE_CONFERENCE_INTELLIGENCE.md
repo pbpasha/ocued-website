@@ -34,7 +34,7 @@ Files of this phase:
 | Admin authorisation | `public.is_ocued_admin()` (SECURITY DEFINER lookup in `admin_users`). Every admin table policy and RPC uses it. The UI's `requireAdmin()` is cosmetic; RLS is the control. |
 | Audit | `ocued_audit_log` + `ocued_audit_write()` (migration 002), admin read-only, written by triggers / definer functions. Currently covers requests and payments, **not conferences**. |
 | Event trigger | `ensure_rls` on the live project enables RLS on any new public table automatically (tested in the deploy suite). |
-| Edge Functions | One: `thesis-ai-draft` (admin JWT forwarded, runs under RLS, **no service-role key**, origin allowlist, dependency-injected handler tested in Node and Deno). Provider registry `supabase/functions/_shared/providers/` (no provider installed since 2026-12-14; AI drafting off). |
+| Edge Functions | Thesis AI plus ORIE literature search, admin-JWT manual conference scanning, and the optional HMAC-authenticated scheduler. No service-role key in ORIE. Provider registry `supabase/functions/_shared/providers/` (AI drafting off). |
 | Scheduling | **None.** No pg_cron, pg_net, GitHub Actions or queues in the repository. `docs/ci/tests.yml` is an un-enabled CI workflow. |
 | ORIE | Exists only as a concept: `docs/RESEARCH_ENGINE.md` (rules: admin-only, drafts unapproved, no invented facts, off by default). No ORIE code or tables. |
 | Deploy kit | `deploy/build_deploy.sh` concatenates **every** `supabase/migrations/*.sql` into `deploy/02_ocued_deploy.sql`; the deploy-file test fails if that file is stale; `99_rollback.sql` restores a recorded snapshot. Adding a migration therefore changes the production deploy and needs a matching rollback and verify update — a Phase 2 task, deliberately not done now. |
@@ -145,7 +145,7 @@ are entered with **Manual Entry** (origin `manual`) and still go through verific
 ### 4.2 Fetch policy (Edge Function)
 
 - HTTPS only; the URL's host must be in the source's `allowed_hosts`; redirects re-checked (off-list → refused).
-- Respect `robots.txt`; at most 1 request / 2 s per host; at most 20 URLs per source per scan; 15 s timeout;
+- Respect `robots.txt`; at most 1 request / s per scan; manual scan capped at 10 URLs and scheduled scan at 3 URLs per tick; 15 s timeout;
   2 MB per response; content types limited to HTML, RSS/Atom, iCal, JSON.
 - Generic User-Agent (`OcuEd-ORIE-ConferenceBot/1.0` plus the site URL); no personal contact data.
 - Change detection first: normalised page text → SHA-256 `content_hash`. Unchanged hash → scan logged as
@@ -326,7 +326,7 @@ the same pattern as *Thesis Production* (`data-prod-tab`), using `data-conf-tab`
 | Unapproved data published | Status/approval/publication columns have no UPDATE grant; only definer RPCs with `is_ocued_admin()` change them; `orie_guard_calendar` blocks hand-publishing a linked unapproved row. Tested. |
 | Students or visitors reading ORIE data | RLS on every ORIE table, admin-only SELECT policies; anon has no table privileges and can execute only five HMAC tick-bound scheduler RPCs. Ordinary anon requests without a fresh claimed tick fail. No service-role key is used by the scheduler. |
 | Privilege escalation via definer functions | All `SECURITY DEFINER` with `set search_path = ''`; execute revoked from `public`/`anon`; internal helpers revoked from `authenticated`. Tested. |
-| Service-role key exposure | Not used. Phase 2 function forwards the admin's JWT (like `thesis-ai-draft`). Phase 3 scheduling uses a narrow, hashed ingest token that can only call the ingest RPC (cannot change status or publish). |
+| Service-role key exposure | Not used. Manual functions forward the administrator's JWT. Scheduled scans use a Vault-backed HMAC tick, one-time claim and five anon-only wrappers; scan ownership is bound to the tick, and no status, approval or publication RPC is exposed. |
 | SSRF / abuse of the fetcher | HTTPS, per-source host allowlist, redirect re-check, size/time/rate limits, content-type allowlist, origin allowlist on the function. |
 | Prompt injection (if AI is ever enabled) | Page text is data; AI output is a suggestion only, kept only if found verbatim in the page; never decides status. |
 | XSS from scraped content | Plain text only, length-bounded columns, URL scheme checks, `esc()` on render. |
