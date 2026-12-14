@@ -52,19 +52,6 @@ function seed() {
     ],
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
-    thesis_requests: [{ id: U(301), thesis_topic: 'Corneal imaging agreement study', status: 'accepted' }],
-    thesis_selection_cases: [{
-      id: U(131), request_id: U(301), proposed_titles: ['Corneal imaging agreement study'],
-      research_question: 'Do device A and device B show acceptable agreement?',
-      pico: { population: 'adults', intervention: 'device A', comparison: 'device B', outcome: 'agreement' },
-      objectives: ['Compare measurements'], suggested_design: 'Prospective cross-sectional agreement study',
-      study_population: 'Adults attending the ophthalmology clinic',
-      feasibility: { clinical: 'available', sample_access: 'clinic', time: 'six months' },
-      recommendation: 'Proceed after ethics review.', decision: 'recommended',
-      statistical_analysis_plan: 'Bland–Altman analysis.', literature_gap: 'Local evidence is limited.',
-      novelty_assessment: 'Potentially novel.', inclusion_criteria: 'Adults.',
-      exclusion_criteria: 'Prior surgery.', updated_at: '2026-12-14'
-    }],
     orie_conference_sources: [
       { id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, official_verified_at: null, official_verified_by: null, robots_allows: null, terms_allow: null, policy_reviewed_at: null, policy_reviewed_by: null, consecutive_failures: 0 },
       { id: U(92), short_code: 'RECENT', name: 'Reviewed society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, official_verified_at: '2026-11-01T00:00:00Z', official_verified_by: U(8), robots_allows: true, terms_allow: true, policy_reviewed_at: '2026-11-01T00:00:00Z', policy_reviewed_by: U(8), scan_interval: '7 days', last_scan_at: new Date(Date.now() - 8 * 86400000).toISOString(), consecutive_failures: 0 }
@@ -379,17 +366,17 @@ function setup(clientOpts) {
     const t = setup();
     await t.ctl.show('workspace'); await settle();
     const form = t.$('#orieBody form')[0];
-    check(!!form && [...form.elements.selection_case.options].some(o => o.value === U(131)),
+    check(!!form && [...form.elements.selection_case.options].some(o => o.value === U(302)),
       'recommended Thesis Selection assessments are offered for import');
-    form.elements.selection_case.value = U(131);
+    form.elements.selection_case.value = U(302);
     t.submit(form); await settle();
     const call = t.client.calls.rpc.find(c => c.name === 'orie_import_thesis_selection');
-    check(call && call.args.p_selection_case_id === U(131) && t.ctl.state.projectId === U(72),
+    check(call && call.args.p_selection_case_id === U(302) && t.ctl.state.projectId === U(72),
       'import calls the administrator RPC and opens the returned ORIE research project');
     check(/traceable source snapshot/.test(t.notice().textContent),
       'handoff confirms provenance and preserves the Thesis Production acceptance gate');
     const refreshed = t.$('#orieBody form')[0];
-    check(![...refreshed.elements.selection_case.options].some(o => o.value === U(131)),
+    check(![...refreshed.elements.selection_case.options].some(o => o.value === U(302)),
       'an imported assessment is removed from the available-import list');
   }
 
