@@ -49,6 +49,10 @@ run_file "$WORK/sql/rls_tests.sql"
 for f in "$WORK"/sql/rls_tests_*.sql; do run_file "$f"; done
 read -r CORE_PASS CORE_FAIL < <("${PSQL[@]}" -A -t -F ' ' -c "select count(*) filter (where ok), count(*) filter (where not ok) from tests.results")
 echo "  core suites before ORIE: $CORE_PASS passed, $CORE_FAIL failed"
+if [ "$CORE_FAIL" != "0" ]; then
+  echo "  core regression failures:"
+  "${PSQL[@]}" -A -t -F ' | ' -c "select name || coalesce(' — ' || detail, '') from tests.results where not ok order by id" | sed 's/^/    /'
+fi
 
 N_ORIE=0
 for pass in 1 2; do
