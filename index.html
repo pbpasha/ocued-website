@@ -777,7 +777,7 @@ body.role-admin .main{margin-left:248px}
 
 <section class="page" id="admin-production" data-prod-tab="dashboard">
   <div class="page-head">
-    <div><h2>Thesis Production</h2><p>Supervised AI and manual thesis production with review and approval. Admin-only: nothing here is shown to students.</p></div>
+    <div><h2>Thesis Production</h2><p>ORIE Thesis Workbench: a guided path from student synopsis and university requirements to reviewed, formatted thesis delivery. This staging workspace is admin-only.</p></div>
     <span class="tag">Beta</span>
   </div>
   <nav class="tabbar" aria-label="Thesis Production sections">
@@ -814,18 +814,21 @@ body.role-admin .main{margin-left:248px}
         </div>
       </section>
     </div>
-  <details class="panel prod-modules">
-      <summary><strong>Production modules</strong> <span class="muted">— what is available in this release</span></summary>
+  <details class="panel prod-modules" open>
+      <summary><strong>ORIE Thesis Workbench — complete workflow</strong> <span class="muted">— target product structure and current staging status</span></summary>
+      <p class="muted" style="margin:12px 0">The nine work areas below form one connected project. Existing admin production stages remain the current foundation; items marked Planned require implementation before student release.</p>
       <div class="module-grid">
-      <article class="module-card"><h3><span class="module-num">01</span>Production Dashboard</h3><p class="muted">Every production project with its approved-stage progress.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">02</span>Thesis Projects</h3><p class="muted">One project per accepted request, with eight supervised stages from protocol to final compilation.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">03</span>AI Production Studio</h3><p class="muted">Optional AI-assisted drafts of each stage, saved as unapproved versions with automated checks. Off by default: works only if an administrator enables an AI provider for the thesis-ai-draft function.</p><span class="tag">Optional — off by default</span></article>
-      <article class="module-card"><h3><span class="module-num">04</span>Manual Production</h3><p class="muted">Write or edit any stage by hand. Every save is a new, immutable version.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">05</span>Student Messages</h3><p class="muted">Message history, unread markers, student-visible updates and internal notes.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">06</span>Review &amp; Approval</h3><p class="muted">Approve or request changes, with attestation and notes. Placeholders block approval.</p><span class="tag">Available</span></article>
-      <article class="module-card"><h3><span class="module-num">07</span>Ophthalmology Knowledge Base</h3><p class="muted">Searchable ophthalmology entries and every project reference, with a separate verification queue. Only verified project references reach the AI.</p><span class="tag">Available — entries need migration 005</span></article>
-      <article class="module-card"><h3><span class="module-num">08</span>Publication Studio</h3><p class="muted">Manuscripts from approved thesis content, journal matching, reference checks, formatting, cover letters and human approval. Needs migration 005.</p><span class="tag">Available — needs migration 005</span></article>
+      <article class="module-card"><h3><span class="module-num">01</span>Project Management</h3><p class="muted">Student intake, university/course/speciality, synopsis and draft uploads, project status, timeline and progress.</p><span class="tag">Foundation exists · student workspace planned</span></article>
+      <article class="module-card"><h3><span class="module-num">02</span>Literature Intelligence</h3><p class="muted">Search PubMed, Crossref and Europe PMC; save and compare papers; show source links and ORIE verification status.</p><span class="tag">ORIE search exists · project integration planned</span></article>
+      <article class="module-card"><h3><span class="module-num">03</span>Research Protocol</h3><p class="muted">Research question, objectives, hypothesis, design, methodology, eligibility criteria, outcomes and ethics checklist.</p><span class="tag">Planned integration</span></article>
+      <article class="module-card"><h3><span class="module-num">04</span>Research Toolbox</h3><p class="muted">Sample-size calculation and epidemiology tools with formulas, assumptions and explanations.</p><span class="tag">Planned</span></article>
+      <article class="module-card"><h3><span class="module-num">05</span>Data Management</h3><p class="muted">Secure master-chart upload, data dictionary, validation, missing-value review and import/export.</p><span class="tag">Planned</span></article>
+      <article class="module-card"><h3><span class="module-num">06</span>Statistical Analysis</h3><p class="muted">Appropriate descriptive and inferential analysis, reproducible outputs, tables and interpretation from actual study data.</p><span class="tag">Planned</span></article>
+      <article class="module-card"><h3><span class="module-num">07</span>Figures &amp; Tables</h3><p class="muted">Replaceable figures, charts, flow diagrams, captions, numbering, source attribution and usage-rights tracking.</p><span class="tag">Planned</span></article>
+      <article class="module-card"><h3><span class="module-num">08</span>Thesis Writing Studio</h3><p class="muted">Editable chapters: abstract, introduction, literature review, methods, results, discussion, summary and conclusion.</p><span class="tag">Eight-stage admin editor exists · integrated editor planned</span></article>
+      <article class="module-card"><h3><span class="module-num">09</span>Final Delivery</h3><p class="muted">University formatting, Vancouver citations with automatic renumbering, quality-control report and DOCX/PDF export.</p><span class="tag">Planned</span></article>
       </div>
+      <div class="notice">Integrity rules: no fabricated references, patient data, statistical results or clinical claims. Automated checks flag issues; qualified admin review remains mandatory. AI drafting is currently disabled because no provider is configured.</div>
     </details>
   </div>
   <div class="panel prod-list">
