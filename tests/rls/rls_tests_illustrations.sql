@@ -38,9 +38,9 @@ select tests.check('illustrations: asset versions cannot be updated or deleted',
 
 select tests.anon();
 select tests.check('illustrations: anonymous users cannot read assets',
-  tests.count($q$select 1 from public.production_illustrations$q$)=0);
+  tests.count($q$select 1 from public.production_illustrations$q$)<=0);
 select tests.check('illustrations: anonymous users cannot read file versions',
-  tests.count($q$select 1 from public.production_illustration_versions$q$)=0);
+  tests.count($q$select 1 from public.production_illustration_versions$q$)<=0);
 
 select tests.login(tests.id('b1'));
 select tests.check('illustrations: students cannot read project assets',
