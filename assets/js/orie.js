@@ -765,10 +765,33 @@
     // ---------- 5. Research workspace ----------
     async function renderWorkspace() {
       const msg = status();
-      const [projects, prodProjects] = await Promise.all([
+      const [projects, prodProjects, selectionCases] = await Promise.all([
         q(client.from('orie_research_projects').select('*').order('created_at', { ascending: false }).limit(200)),
-        q(client.from('production_projects').select('id,title').order('created_at', { ascending: false }).limit(200)).catch(() => [])
+        q(client.from('production_projects').select('id,title').order('created_at', { ascending: false }).limit(200)).catch(() => []),
+        q(client.from('thesis_selection_cases').select('id,request_id,proposed_titles,research_question,pico,objectives,suggested_design,study_population,feasibility,sample_size_notes,recommendation,decision,statistical_analysis_plan,literature_gap,novelty_assessment,updated_at').eq('decision', 'recommended').order('updated_at', { ascending: false }).limit(100)).catch(() => [])
       ]);
+      const requestIds = [...new Set(selectionCases.map(c => c.request_id).filter(Boolean))];
+      const requests = requestIds.length
+        ? await q(client.from('thesis_requests').select('id,thesis_topic,status').in('id', requestIds)).catch(() => [])
+        : [];
+      const requestMap = new Map(requests.map(r => [r.id, r]));
+      const imported = new Set(projects.map(p => p.source_selection_case_id).filter(Boolean));
+      const available = selectionCases.filter(c => !imported.has(c.id));
+      const importForm = h('form', { class: 'admin-form orie-form', novalidate: true },
+        field('Recommended Thesis Selection assessment', select('selection_case',
+          [['', 'Choose an approved assessment']].concat(available.map(c => {
+            const req = requestMap.get(c.request_id) || {};
+            const title = Array.isArray(c.proposed_titles) && c.proposed_titles[0] ? c.proposed_titles[0] : req.thesis_topic || c.research_question || 'Thesis assessment';
+            return [c.id, title + (req.status ? ' · ' + words(req.status) : '')];
+          })), '')),
+        h('p', { class: 'hint' }, 'Only administrator-recommended assessments appear here. The import stores a source snapshot and links a Thesis Production project only when the student has accepted the quotation.'),
+        h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit', disabled: available.length === 0 }, 'Import approved assessment into ORIE')));
+      importForm.addEventListener('submit', action(importForm.querySelector('button'), msg, async () => {
+        const caseId = importForm.elements.selection_case.value;
+        if (!caseId) throw new Error('Choose a recommended Thesis Selection assessment.');
+        state.projectId = await rpc('orie_import_thesis_selection', { p_selection_case_id: caseId });
+        return 'Assessment imported with a traceable source snapshot. Thesis Production is linked only when its acceptance gate is met.';
+      }, reload));
       const form = h('form', { class: 'admin-form orie-form', novalidate: true },
         h('div', { class: 'form-grid' }, field('Working title', h('input', { name: 'title', maxlength: 300 })), field('Question type', select('qtype', QUESTION_TYPES, 'therapy'))),
         h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit' }, 'Create research project')));
@@ -783,7 +806,9 @@
         return h('tr', null, h('td', null, p.title), h('td', null, words(p.question_type)), h('td', null, p.status), h('td', null, b));
       }));
       const p = projects.find(x => x.id === state.projectId);
-      return h('div', null, panel('Research projects', list, h('details', null, h('summary', null, 'New research project'), form), msg),
+      return h('div', null, panel('Research projects', list,
+        h('details', null, h('summary', null, 'Import approved Thesis Selection'), importForm),
+        h('details', null, h('summary', null, 'New research project'), form), msg),
         p ? await renderProject(p, prodProjects) : null);
     }
 
@@ -887,8 +912,15 @@
       exportBtn.addEventListener('click', () => {
         download(`orie-${p.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 40)}.md`, exportMarkdown(p, rows, notes, pubMap, libraryRows));
       });
+      const provenance = p.source_selection_case_id ? panel('Thesis Selection handoff',
+        h('p', null, 'Source assessment: ' + short(p.source_selection_case_id)),
+        h('p', null, 'Student request: ' + short(p.source_request_id)),
+        h('p', null, 'Imported: ' + fmt(p.source_assessment_imported_at)),
+        h('p', { class: 'hint' }, 'The approved assessment snapshot is preserved at import time; later edits to the source assessment do not silently rewrite this ORIE project.')
+      ) : null;
       return h('div', null,
         panel('Question builder and plan: ' + p.title, qb, guide, msg, h('div', { class: 'row-actions' }, exportBtn)),
+        provenance,
         panel('Literature matrix', matrix, h('details', null, h('summary', null, 'Add a study to the matrix'), mform)),
         panel('Study comparison', compare),
         panel('Notes, statements and gaps', h('p', { class: 'hint' }, 'Statements without cited publications are labelled unsupported or uncertain. Nothing here is AI-generated.'), noteList,
