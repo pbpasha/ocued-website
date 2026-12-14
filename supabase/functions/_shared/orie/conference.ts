@@ -266,21 +266,23 @@ const CONFIG_FIELDS: Record<string, number> = {
   fees_text: 300, official_website: 500, registration_url: 500,
 };
 function selectorMatch(node: any, selector: string): boolean {
-  // Deliberately small selector grammar: tag, .class, #id, [attribute], [attribute="value"],
-  // and tag.class / tag#id. No combinators, pseudo-selectors, or executable selector engines.
-  const m = /^(?:([a-z][a-z0-9-]*)|([.#])([a-zA-Z_][\\w-]*)|\\[([a-zA-Z_:][\\w:.-]*)(?:=(?:"([^"]*)"|'([^']*)'))?\\])(?:([.#])([a-zA-Z_][\\w-]*))?$/i.exec(selector);
-  if (!m) return false;
-  if (m[1] && node.tag !== m[1].toLowerCase()) return false;
-  if (m[2] === '.' && !String(node.attrs?.class || '').split(/\\s+/).includes(m[3])) return false;
-  if (m[2] === '#' && node.attrs?.id !== m[3]) return false;
-  if (m[4]) {
-    if (!(m[4].toLowerCase() in (node.attrs || {}))) return false;
-    const expected = m[5] ?? m[6];
-    if (expected !== undefined && node.attrs[m[4].toLowerCase()] !== expected) return false;
+  let m: RegExpMatchArray | null;
+  if ((m = selector.match(/^([a-z][a-z0-9-]*)$/i))) return node.tag === m[1].toLowerCase();
+  if ((m = selector.match(/^([.#])([A-Za-z_][\\w-]*)$/))) {
+    return m[1] === '.' ? String(node.attrs?.class || '').split(/\\s+/).includes(m[2]) : node.attrs?.id === m[2];
   }
-  if (m[7] === '.' && !String(node.attrs?.class || '').split(/\\s+/).includes(m[8])) return false;
-  if (m[7] === '#' && node.attrs?.id !== m[8]) return false;
-  return true;
+  if ((m = selector.match(/^\\[([A-Za-z_:][\\w:.-]*)\\]$/))) return m[1].toLowerCase() in (node.attrs || {});
+  if ((m = selector.match(/^\\[([A-Za-z_:][\\w:.-]*)=(?:"([^"]*)"|'([^']*)')\\]$/))) {
+    return node.attrs?.[m[1].toLowerCase()] === (m[2] ?? m[3]);
+  }
+  if ((m = selector.match(/^([a-z][a-z0-9-]*)([.#])([A-Za-z_][\\w-]*)$/i))) {
+    if (node.tag !== m[1].toLowerCase()) return false;
+    return m[2] === '.' ? String(node.attrs?.class || '').split(/\\s+/).includes(m[3]) : node.attrs?.id === m[3];
+  }
+  return false;
+}
+function validConfiguredSelector(selector: string): boolean {
+  return /^([a-z][a-z0-9-]*|[.#][A-Za-z_][\\w-]*|\\[[A-Za-z_:][\\w:.-]*\\]|\\[[A-Za-z_:][\\w:.-]*=(?:"[^"]*"|'[^']*')\\]|[a-z][a-z0-9-]*[.#][A-Za-z_][\\w-]*)$/i.test(selector);
 }
 export function extractConfiguredHtml(html: string, pageUrl: string, rules: unknown): ExtractedItem[] {
   if (!Array.isArray(rules) || rules.length === 0 || rules.length > 20) return [];
@@ -294,7 +296,7 @@ export function extractConfiguredHtml(html: string, pageUrl: string, rules: unkn
     const selector = String(rule.selector || '');
     const attribute = rule.attribute === undefined ? 'text' : String(rule.attribute);
     if (!Object.prototype.hasOwnProperty.call(CONFIG_FIELDS, field) || selector.length > 160 || attribute !== 'text' && !['content','datetime','href','src','value'].includes(attribute)) continue;
-    if (!/^(?:[a-z][a-z0-9-]*|[.#][a-zA-Z_][\\w-]*|\\[[a-zA-Z_:][\\w:.-]*(?:=(?:"[^"]*"|'[^']*'))?\\]|[a-z][a-z0-9-]*[.#][a-zA-Z_][\\w-]*)$/i.test(selector)) continue;
+    if (!validConfiguredSelector(selector)) continue;
     const node = nodes.find(n => selectorMatch(n, selector));
     if (!node) continue;
     let value = attribute === 'text' ? htmlText(node) : String(node.attrs?.[attribute] || '');
