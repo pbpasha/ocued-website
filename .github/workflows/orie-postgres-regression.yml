@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/orie-engine
+      - 'work/**'
   pull_request:
     branches:
       - main
