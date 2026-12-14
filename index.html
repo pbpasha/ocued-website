@@ -982,7 +982,7 @@ body.role-admin .main{margin-left:248px}
         <h3>1. Upload master chart (CSV)</h3>
         <p class="hint">Maximum 20 MB, 100,000 rows and 250 variables. The CSV is stored in a private bucket. OcuEd records its SHA-256 hash to detect file changes.</p>
         <form id="statsUploadForm" class="stack">
-          <div class="field"><label>Dataset name</label><input name="display_name" maxlength="200" placeholder="e.g. Final de-identified master chart"></div>
+          <div class="field"><label>Dataset name</label><input name="display_name" maxlength="200" required placeholder="e.g. Final de-identified master chart"></div>
           <div class="field"><label>CSV file *</label><input name="file" type="file" accept=".csv,text/csv" required></div>
           <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this CSV is de-identified and contains no direct patient identifiers.</label>
           <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
