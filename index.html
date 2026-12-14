@@ -457,7 +457,7 @@ body.role-admin .main{margin-left:248px}
 /* University Guidelines admin workspace */
 .guideline-item .guideline-link-slot{display:inline-flex;align-items:center;font-size:12px}
 .guideline-item .guideline-link-slot a{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
-</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden],#selectionEditorEmpty[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}</style><style>.verified-pub-controls{margin-bottom:16px}.verified-pub-list{display:grid;gap:12px}.verified-pub-card h3{font-size:16px;margin:0 0 5px;color:var(--navy)}.verified-pub-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.verified-pub-head .muted{margin:0 0 5px}.verified-ids{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.verified-outcome{display:inline-flex;align-items:center;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}.verified-outcome.ok{background:#e5f5ef;color:#176747}.verified-outcome.warn{background:#fff3df;color:#865600}.verified-ref{border-top:1px solid var(--line);padding:10px 0}.verified-ref p{margin:6px 0;white-space:pre-wrap}.verified-ref small{color:var(--muted)}.verified-pub-card details{margin-top:10px}.verified-pub-card ul{padding-left:20px}.verified-pub-card li{margin:5px 0}.verified-pub-card .notice{margin-top:10px}@media(max-width:650px){.verified-pub-head{display:block}.verified-pub-head>.verified-outcome{margin-top:8px}}</style></head><body>
+.figure-workspace{align-items:start}.figure-item{grid-template-columns:110px minmax(0,1fr);align-items:start}.figure-item>*:not(.figure-preview){grid-column:2}.figure-preview{grid-column:1;grid-row:1/8}.figure-preview img{display:block;width:100%;max-height:150px;object-fit:contain;background:#f5f8fa;border:1px solid var(--line);border-radius:8px}.figure-project-picker{margin:14px 0}.figure-project-picker .field{max-width:520px}@media(max-width:650px){.figure-item{grid-template-columns:1fr}.figure-item>*:not(.figure-preview){grid-column:1}.figure-preview{grid-column:1;grid-row:auto}.figure-preview img{max-height:220px}}</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden],#selectionEditorEmpty[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}</style><style>.verified-pub-controls{margin-bottom:16px}.verified-pub-list{display:grid;gap:12px}.verified-pub-card h3{font-size:16px;margin:0 0 5px;color:var(--navy)}.verified-pub-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.verified-pub-head .muted{margin:0 0 5px}.verified-ids{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.verified-outcome{display:inline-flex;align-items:center;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}.verified-outcome.ok{background:#e5f5ef;color:#176747}.verified-outcome.warn{background:#fff3df;color:#865600}.verified-ref{border-top:1px solid var(--line);padding:10px 0}.verified-ref p{margin:6px 0;white-space:pre-wrap}.verified-ref small{color:var(--muted)}.verified-pub-card details{margin-top:10px}.verified-pub-card ul{padding-left:20px}.verified-pub-card li{margin:5px 0}.verified-pub-card .notice{margin-top:10px}@media(max-width:650px){.verified-pub-head{display:block}.verified-pub-head>.verified-outcome{margin-top:8px}}</style></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
 (function () {
@@ -597,7 +597,7 @@ body.role-admin .main{margin-left:248px}
       <div class="nav-children" id="prodNavChildren">
         <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Content</span></a>
         <a href="#admin-verified-publications" data-page="admin-verified-publications"><span class="nav-text">Verified Publications</span></a>
-        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Images and Illustrations</span><span class="soon-tag">In progress</span></div>
+        <a href="#admin-figures" data-page="admin-figures"><span class="nav-text">Images and Illustrations</span></a>
         <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Tables and Statistics</span><span class="soon-tag">In progress</span></div>
         <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">References</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Final Thesis</span></a>
@@ -979,6 +979,51 @@ body.role-admin .main{margin-left:248px}
     <p class="muted" id="verifiedPubCount"></p>
   </div>
   <div id="verifiedPubList" class="verified-pub-list"><div class="empty">Loading verified publication records…</div></div>
+</section>
+
+<section class="page" id="admin-figures">
+  <div class="page-head">
+    <div><h2>Images and Illustrations</h2><p>Upload, document, review and approve thesis figures. Every file is private and visible only to administrators.</p></div>
+    <button class="btn ghost small" id="figureRefresh" type="button">Refresh</button>
+  </div>
+  <div class="notice">Patient safety: upload only de-identified clinical images after confirming consent. Do not upload names, hospital numbers, faces, dates of birth or other identifying details. Adapted/reproduced material needs documented rights; AI-generated figures must be disclosed.</div>
+  <div id="figureNotice" class="status-msg" role="status"></div>
+  <div class="panel figure-project-picker">
+    <div class="field"><label for="figureProject">Thesis project</label><select id="figureProject"><option value="">Loading projects…</option></select></div>
+  </div>
+  <div class="two-col figure-workspace">
+    <section class="panel">
+      <h3 class="subhead">Add a figure</h3>
+      <form id="figureForm" class="stack" novalidate>
+        <input type="hidden" id="figureId">
+        <div class="field"><label for="figureFile">Image file (JPG, PNG or WebP; max 15 MB) *</label><input id="figureFile" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+        <div class="form-grid">
+          <div class="field"><label for="figureTitle">Figure title *</label><input id="figureTitle" maxlength="300" required placeholder="e.g. OCT macula — baseline"></div>
+          <div class="field"><label for="figureType">Figure type *</label><select id="figureType"><option value="clinical_photo">Clinical photograph</option><option value="fundus">Fundus image</option><option value="oct">OCT image</option><option value="slit_lamp">Slit-lamp image</option><option value="visual_field">Visual field</option><option value="chart">Chart / graph</option><option value="diagram">Diagram</option><option value="illustration">Illustration</option><option value="other">Other</option></select></div>
+          <div class="field"><label for="figureOrigin">Image origin *</label><select id="figureOrigin"><option value="original">Original work / project data</option><option value="adapted">Adapted from another source</option><option value="reproduced">Reproduced with permission</option><option value="ai_generated">AI-generated</option></select></div>
+          <div class="field"><label for="figureStage">Thesis stage (optional)</label><select id="figureStage"><option value="">Not linked to a chapter stage</option></select></div>
+          <div class="field"><label for="figureChapter">Chapter / section</label><input id="figureChapter" maxlength="150" placeholder="e.g. Results"></div>
+          <div class="field"><label for="figureAlt">Alt text (accessibility) *</label><input id="figureAlt" maxlength="500" required placeholder="Describe the key visual information"></div>
+          <div class="field full"><label for="figureCaption">Figure caption *</label><textarea id="figureCaption" maxlength="2000" required placeholder="Describe what the figure shows; define abbreviations and labels."></textarea></div>
+        </div>
+        <div id="figureClinicalChecks" class="notice">
+          <label class="check"><input id="figureConsent" type="checkbox"> Patient consent for educational/publication use has been confirmed.</label>
+          <label class="check"><input id="figureDeidentified" type="checkbox"> The image and file contain no patient-identifying information.</label>
+        </div>
+        <div id="figureSourceField" class="field" hidden><label for="figureSourceUrl">Source URL (HTTPS)</label><input id="figureSourceUrl" type="url" maxlength="500" placeholder="https://…"></div>
+        <div class="field" hidden id="figureCitationField"><label for="figureSourceCitation">Source citation</label><textarea id="figureSourceCitation" maxlength="2000"></textarea></div>
+        <div class="field" id="figureRightsField" hidden><label for="figureLicense">Licence / written permission details *</label><textarea id="figureLicense" maxlength="1000" placeholder="Licence name, permission holder, date or terms"></textarea></div>
+        <div class="field" id="figureAiField" hidden><label for="figureAiDisclosure">AI tool and role disclosure *</label><textarea id="figureAiDisclosure" maxlength="1000" placeholder="Tool used, what it generated, and human edits"></textarea></div>
+        <button class="btn" id="figureSave" type="submit">Save as draft</button>
+      </form>
+      <div id="figureFormStatus" class="status-msg" role="status"></div>
+    </section>
+    <section>
+      <h3 class="subhead">Project figures</h3>
+      <p class="muted">Draft figures are not inserted into the thesis. Approval assigns the next figure number. Copy the approved figure block into the relevant thesis stage.</p>
+      <div id="figureList" class="item-list"><div class="empty">Select a project to view figures.</div></div>
+    </section>
+  </div>
 </section>
 
 <section class="page" id="admin-publication" data-pub-step="manuscript">
@@ -1441,7 +1486,7 @@ const labels = {
   'admin-quiz':'Administration / Add Daily Quiz',
   'admin-digest':'Administration / Daily Digest',
   'admin-selection':'Administration / Help in Thesis Selection',
-  'admin-verified-publications':'Administration / Thesis Production / Verified Publications',
+  'admin-verified-publications':'Administration / Thesis Production / Verified Publications',\n  'admin-figures':'Administration / Thesis Production / Images and Illustrations',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
@@ -1453,7 +1498,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
-  'admin-production', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+  'admin-production', 'admin-verified-publications', 'admin-figures', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2119,7 +2164,7 @@ function onPageShown(id) {
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
-  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
+  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }\n  if (id === 'admin-figures') { window.__OcuEdFiguresReady = !!currentUser; window.__OcuEdFiguresAdmin = !!isOcuEdAdmin; return run(() => window.initThesisFigures && window.initThesisFigures()); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
@@ -2135,7 +2180,7 @@ function onPageShown(id) {
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
   if (window.resetThesisSelection) window.resetThesisSelection();
-  if (window.resetVerifiedPublications) window.resetVerifiedPublications();
+  if (window.resetVerifiedPublications) window.resetVerifiedPublications();\n  if (window.resetThesisFigures) window.resetThesisFigures();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -4561,5 +4606,5 @@ if (AUTH_REDIRECT.error) {
 });
 </script>
 <script src="assets/js/thesis-selection.js" defer></script>
-<script src="assets/js/verified-publications.js" defer></script>
+<script src="assets/js/verified-publications.js" defer></script>\n<script src="assets/js/thesis-figures.js" defer></script>
 </body></html>
