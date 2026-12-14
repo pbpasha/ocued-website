@@ -9,7 +9,7 @@ export interface ExtractedItem {
   fields: Record<string, unknown>;
   evidence: Record<string, Evidence>;
 }
-export const EXTRACTOR_VERSION = 'orie-conf-1.1';
+export const EXTRACTOR_VERSION = 'orie-conf-1.2';
 
 const clip = (s: string, n = 300) => s.replace(/\s+/g, ' ').trim().slice(0, n);
 function isoDate(v: unknown): string | null {
@@ -257,6 +257,59 @@ export function extractFeed(xml: string, pageUrl: string): ExtractedItem[] {
     if (item.fields.name) out.push(item);
   });
   return out;
+}
+
+
+const CONFIG_FIELDS: Record<string, number> = {
+  name: 200, organiser: 200, edition_year: 4, start_date: 10, end_date: 10, venue: 300,
+  city: 120, state: 120, country: 120, registration_deadline: 10, abstract_deadline: 10,
+  fees_text: 300, official_website: 500, registration_url: 500,
+};
+function selectorMatch(node: any, selector: string): boolean {
+  // Deliberately small selector grammar: tag, .class, #id, [attribute], [attribute="value"],
+  // and tag.class / tag#id. No combinators, pseudo-selectors, or executable selector engines.
+  const m = /^(?:([a-z][a-z0-9-]*)|([.#])([a-zA-Z_][\\w-]*)|\\[([a-zA-Z_:][\\w:.-]*)(?:=(?:"([^"]*)"|'([^']*)'))?\\])(?:([.#])([a-zA-Z_][\\w-]*))?$/i.exec(selector);
+  if (!m) return false;
+  if (m[1] && node.tag !== m[1].toLowerCase()) return false;
+  if (m[2] === '.' && !String(node.attrs?.class || '').split(/\\s+/).includes(m[3])) return false;
+  if (m[2] === '#' && node.attrs?.id !== m[3]) return false;
+  if (m[4]) {
+    if (!(m[4].toLowerCase() in (node.attrs || {}))) return false;
+    const expected = m[5] ?? m[6];
+    if (expected !== undefined && node.attrs[m[4].toLowerCase()] !== expected) return false;
+  }
+  if (m[7] === '.' && !String(node.attrs?.class || '').split(/\\s+/).includes(m[8])) return false;
+  if (m[7] === '#' && node.attrs?.id !== m[8]) return false;
+  return true;
+}
+export function extractConfiguredHtml(html: string, pageUrl: string, rules: unknown): ExtractedItem[] {
+  if (!Array.isArray(rules) || rules.length === 0 || rules.length > 20) return [];
+  const tree = htmlTree(html);
+  const nodes = htmlDescendants(tree).slice(0, 5000);
+  const item: ExtractedItem = { source_url: pageUrl, extraction_method: 'html_rules', fields: {}, evidence: {} };
+  for (const raw of rules) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const rule = raw as Record<string, unknown>;
+    const field = String(rule.field || '');
+    const selector = String(rule.selector || '');
+    const attribute = rule.attribute === undefined ? 'text' : String(rule.attribute);
+    if (!(field in CONFIG_FIELDS) || selector.length > 160 || attribute !== 'text' && !['content','datetime','href','src','value'].includes(attribute)) continue;
+    if (!/^(?:[a-z][a-z0-9-]*|[.#][a-zA-Z_][\\w-]*|\\[[a-zA-Z_:][\\w:.-]*(?:=(?:"[^"]*"|'[^']*'))?\\]|[a-z][a-z0-9-]*[.#][a-zA-Z_][\\w-]*)$/i.test(selector)) continue;
+    const node = nodes.find(n => selectorMatch(n, selector));
+    if (!node) continue;
+    let value = attribute === 'text' ? htmlText(node) : String(node.attrs?.[attribute] || '');
+    value = decodeHtml(value).replace(/\\s+/g, ' ').trim();
+    if (!value) continue;
+    if (field in {start_date:1,end_date:1,registration_deadline:1,abstract_deadline:1}) {
+      const date = isoDate(value); if (!date) continue; value = date;
+    } else if (field === 'edition_year') {
+      if (!/^20[0-9]{2}$/.test(value)) continue;
+    } else if (field === 'official_website' || field === 'registration_url') {
+      const url = httpsUrl(value, pageUrl); if (!url) continue; value = url;
+    }
+    put(item, field, clip(value, CONFIG_FIELDS[field]), clip(value, 500), `selector: ${selector}`);
+  }
+  return item.fields.name ? [item] : [];
 }
 
 export function extractAny(body: string, contentType: string, pageUrl: string): ExtractedItem[] {
