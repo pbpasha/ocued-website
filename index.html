@@ -2520,7 +2520,7 @@ function renderProductionDatasetList(rows) {
       '<td><input name="unit" maxlength="40" value="' + esc(v.unit || '') + '" aria-label="Unit for ' + esc(v.name) + '"></td>' +
       '<td>' + Number(v.missing_count || 0).toLocaleString('en-IN') + ' (' + Number(v.missing_percent || 0).toFixed(1) + '%)</td>' +
       '<td>' + (v.minimum != null ? esc(v.minimum) + ' – ' + esc(v.maximum) : '—') + '</td></tr>').join('');
-    const numericSummary = Array.isArray(report.numeric_descriptives) ? report.numeric_descriptives : [];
+    const numericSummary = Array.isArray(report.numeric_descriptives) ? report.numeric_descriptives.filter(stat => dictionary.some(v => v.name === stat.variable && (v.analysis_type || v.inferred_type) === 'numeric')) : [];
     const numericRows = numericSummary.map(v => '<tr><td>' + esc(v.variable) + '</td><td>' + Number(v.n || 0).toLocaleString('en-IN') + '</td>' +
       '<td>' + (v.mean == null ? '—' : esc(v.mean)) + '</td><td>' + (v.standard_deviation == null ? '—' : esc(v.standard_deviation)) + '</td>' +
       '<td>' + (v.median == null ? '—' : esc(v.median)) + '</td><td>' + (v.q1 == null || v.q3 == null ? '—' : esc(v.q1) + ' – ' + esc(v.q3)) + '</td>' +
