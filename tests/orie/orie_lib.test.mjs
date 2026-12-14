@@ -617,7 +617,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
 
 {
   const ingested = [];
-  const page = '<script type="application/ld+json>{"@context":"https://schema.org","@type":"Event","name":"Different Event 2032","startDate":"2032-04-03"}</script><h1 class="event-heading">TNOA Cornea Update 2032</h1><time datetime="2032-04-03">3 Apr 2032</time>';
+  const page = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Event","name":"Different Event 2032","startDate":"2032-04-03"}</script><h1 class="event-heading">TNOA Cornea Update 2032</h1><time datetime="2032-04-03">3 Apr 2032</time>';
   const db = fakeDb({ rpc: {
     orie_start_scan: () => ({ data: scanCfg({ access_method: 'html', scan_urls: ['https://events.example.org/events'],
       html_extraction_rules: [{ field: 'name', selector: '.event-heading' }, { field: 'start_date', selector: 'time', attribute: 'datetime' }] }), error: null }),
