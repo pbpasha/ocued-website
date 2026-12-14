@@ -8,8 +8,8 @@ pub_fn as (
 checks(ord, ok, check_name) as (
   select 1, (select count(*) from unnest(array['thesis_updates','thesis_messages','payments','conferences','quiz_questions','digest_posts',
              'ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references',
-             'production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions']) t
-             where to_regclass('public.' || t) is not null) = 17, 'all 17 OcuEd tables exist'
+             'production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions','production_research_tables','production_statistical_analyses']) t
+             where to_regclass('public.' || t) is not null) = 19, 'all 19 OcuEd tables exist'
   union all select 2, to_regprocedure('public.respond_to_quotation(uuid,boolean,text,numeric)') is not null
              and to_regprocedure('public.respond_to_quotation(uuid,boolean,text)') is null, 'quotation function v2 only'
   union all select 3, to_regprocedure('public.ocued_released_quiz(integer)') is not null and to_regprocedure('public.ocued_check_quiz_answer(uuid,text)') is not null,
@@ -34,7 +34,7 @@ checks(ord, ok, check_name) as (
   union all select 14, not exists (select 1 from pub_fn where (proname like 'prod_%' or proname = 'respond_to_quotation' or proname = 'ocued_void_payment')
              and has_function_privilege('anon', oid, 'execute')), 'visitors cannot call production / payment / quotation functions'
   union all select 15, not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relforcerowsecurity
-             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions')),
+             and c.relname in ('payments','ocued_audit_log','production_projects','production_stages','production_versions','production_reviews','production_references','production_knowledge','production_publications','thesis_selection_cases','production_illustrations','production_illustration_versions','production_research_tables','production_statistical_analyses')),
              'OcuEd tables do not FORCE RLS'
   union all select 16, exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and not tgisinternal), 'sign-up trigger still present'
   union all select 17, (select confdeltype from pg_constraint where conrelid = 'public.payments'::regclass and contype = 'f'
@@ -101,5 +101,28 @@ checks(ord, ok, check_name) as (
   union all select 29, to_regprocedure('public.prod_illustration_storage_ready()') is not null
              and public.prod_illustration_storage_ready(),
              '012: thesis figures bucket is private and restricted to approved raster image types'
+  union all select 30, (select count(*) from pg_policies where schemaname='public'
+             and tablename in ('production_research_tables','production_statistical_analyses'))=6
+             and not exists (select 1 from pg_policies where schemaname='public'
+               and tablename in ('production_research_tables','production_statistical_analyses')
+               and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
+                    or coalesce(qual,with_check) !~ 'is_ocued_admin\\(\\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\\(\\)')),
+             '013: thesis tables and statistical analyses have admin-only RLS policies'
+  union all select 31, not has_table_privilege('anon','public.production_research_tables','SELECT')
+             and not has_table_privilege('anon','public.production_statistical_analyses','SELECT')
+             and not has_table_privilege('authenticated','public.production_research_tables','DELETE')
+             and not has_table_privilege('authenticated','public.production_statistical_analyses','DELETE')
+             and not has_column_privilege('authenticated','public.production_research_tables','status','UPDATE')
+             and not has_column_privilege('authenticated','public.production_statistical_analyses','status','UPDATE'),
+             '013: no visitor access, deletes or direct approval-status changes'
+  union all select 32, to_regprocedure('public.prod_research_table_set_status(uuid,text,text,boolean)') is not null
+             and to_regprocedure('public.prod_stat_analysis_set_status(uuid,text,text,boolean)') is not null
+             and not has_function_privilege('anon','public.prod_research_table_set_status(uuid,text,text,boolean)','EXECUTE')
+             and not has_function_privilege('anon','public.prod_stat_analysis_set_status(uuid,text,text,boolean)','EXECUTE'),
+             '013: human approval functions exist and cannot be called by anonymous users'
+  union all select 33, (select count(*) from pg_trigger where not tgisinternal and tgenabled<>'D'
+               and tgname in ('production_research_table_prepare','production_research_table_guard','production_research_table_touch','production_research_table_audit',
+                 'production_stat_analysis_prepare','production_stat_analysis_guard','production_stat_analysis_touch','production_stat_analysis_audit'))=8,
+             '013: automatic numbering, approval reset, touch and audit triggers are enabled'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
