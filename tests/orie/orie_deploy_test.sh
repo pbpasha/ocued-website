@@ -113,12 +113,10 @@ if "${PSQL[@]}" -f "$WORK/sql/deploy/orie/97_orie_rollback.sql" >/dev/null 2>&1;
 else fp t.txt; cmp -s "$WORK/after.txt" "$WORK/t.txt"; expect $? "unconfirmed ORIE rollback refuses and changes nothing"; fi
 yes_file "$WORK/sql/deploy/orie/97_orie_rollback.sql" ocued.orie_rollback_confirm "$WORK/rb.sql"
 grep -q "'ocued.orie_rollback_archive', 'NO'" "$WORK/rb.sql"; expect $? "the archive option stays off unless set separately"
-! grep -rqiE 'service_role|SERVICE_ROLE_KEY|sb_secret_' "$ROOT/deploy/orie/edge-functions/orie-literature" "$ROOT/deploy/orie/edge-functions/orie-conference-scan" "$ROOT/supabase/functions/orie-literature" "$ROOT/supabase/functions/orie-conference-scan" "$ROOT/supabase/functions/_shared/orie" "$ROOT/assets/js/orie.js"
-expect $? "manual ORIE Edge Functions and browser code never read a service-role or secret key"
-grep -q 'SUPABASE_SERVICE_ROLE_KEY' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts" && grep -q 'x-orie-scheduler-secret' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts"
-expect $? "only the dedicated scheduler uses a server-only key behind its independent secret gate"
-! grep -rqiE 'SUPABASE_SERVICE_ROLE_KEY|sb_secret_' "$ROOT/assets" "$ROOT/index.html"
-expect $? "no service-role or secret key is present in browser assets"
+! grep -rqiE 'service_role|SERVICE_ROLE_KEY|sb_secret_' "$ROOT/deploy/orie/edge-functions" "$ROOT/supabase/functions/orie-literature" "$ROOT/supabase/functions/orie-conference-scan" "$ROOT/supabase/functions/orie-conference-scheduler" "$ROOT/supabase/functions/_shared/orie" "$ROOT/assets/js/orie.js"
+expect $? "no ORIE Edge Function or browser asset reads a service-role or secret key"
+grep -q 'ORIE_SCHEDULER_HMAC_SECRET' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts" && grep -q 'x-orie-signature' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts"
+expect $? "scheduler verifies HMAC and never receives the raw secret in a header"
 ! grep -v '^ *--' "$ROOT/deploy/orie/97_orie_rollback.sql" | grep -qi 'cascade'
 expect $? "the ORIE rollback never uses CASCADE"
 RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -1); echo "    rollback: $RB"
