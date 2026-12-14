@@ -264,7 +264,7 @@ async function load(role, hash = '') {
         check(`sidebar "${label}" → #${id}${tab ? ' / ' + tab : ''}: page, tab, crumb, highlight, hash`,
           p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
           && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
-          `${p.active()} / ${p.crumb()}`);
+          `${p.active()} / ${p.crumb()} / tab=${id === 'admin-orie' ? p.d.getElementById('admin-orie').dataset.orieTab : ''} / active=${link.classList.contains('active')} / activeCount=${p.d.querySelectorAll('#sidebar nav a.active').length} / hash=${p.w.location.hash}`);
         check(`  only #${id} is displayed (no other page visible)`, p.d.querySelectorAll('.page.active').length === 1 && p.d.querySelector('.page.active').id === id);
       }
       p.go('admin-production');
