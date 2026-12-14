@@ -2605,7 +2605,7 @@ const PROD_STAGES = [
 const PROD_STAGE_TITLE = new Map(PROD_STAGES);
 const PROD_STATUS = { not_started:'Not started', drafting:'Drafting', in_review:'In review', changes_requested:'Changes requested', approved:'Approved' };
 const PROD_ELIGIBLE = ['accepted', 'in_progress', 'completed'];
-const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, mode: 'manual', token: 0, busy: false };
+const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual', token: 0, busy: false };
 
 function prodStatusChip(status) {
   return `<span class="st st-${esc(status)}">${esc(PROD_STATUS[status] || status)}</span>`;
@@ -2845,6 +2845,17 @@ async function openProdStage(stageId) {
   if (token !== prodState.token) return;
   if (st.error || vs.error || rv.error || !st.data) { panel.innerHTML = `<div class="status-msg is-error">${esc(errText(st.error || vs.error || rv.error || { message: 'Stage not found' }))}</div>`; return; }
   const s = st.data, versions = vs.data || [], reviews = rv.data || [];
+  let researchOutputError = '';
+  prodState.researchOutputs = { tables: [], statistics: [] };
+  if (s.stage_key === 'final_compilation') {
+    const [tables, statistics] = await Promise.all([
+      client.from('production_research_tables').select('id,table_no,title,purpose,columns_data,rows_data,footnotes,source_note').eq('project_id', s.project_id).eq('status', 'approved').order('table_no', { ascending: true }),
+      client.from('production_statistics_runs').select('id,run_type,title,results,warnings,dataset_sha256').eq('project_id', s.project_id).eq('review_status', 'approved').order('created_at', { ascending: true })
+    ]);
+    if (token !== prodState.token) return;
+    if (tables.error || statistics.error) researchOutputError = errText(tables.error || statistics.error);
+    else prodState.researchOutputs = { tables: tables.data || [], statistics: statistics.data || [] };
+  }
   const latest = versions[0];
   const draft = prodDraft(stageId);
   const savedBrief = typeof s.inputs?.brief === 'string' ? s.inputs.brief : '';
@@ -2883,6 +2894,7 @@ async function openProdStage(stageId) {
       </div>
     </div>
     <div class="mode-panel" data-mode-panel="manual">
+      ${s.stage_key === 'final_compilation' ? renderApprovedResearchHandoff(researchOutputError) : ''}
       <form id="prodManualForm" novalidate>
         <div class="field"><label for="prodManualContent">${latest ? `Edit version ${latest.version_no} (${sourceLabel(latest)}) and save it as a new version` : 'Write the first version by hand'}</label>
         <textarea id="prodManualContent" class="editor" maxlength="200000">${esc(manual)}</textarea>
@@ -2920,6 +2932,52 @@ async function openProdStage(stageId) {
     <div class="mode-panel" data-mode-panel="refs">${renderProdRefs(refs)}</div>`;
   syncProdMode();
 }
+
+function renderApprovedResearchHandoff(loadError = '') {
+  const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
+  if (loadError) return '<div class="notice"><strong>Approved research outputs could not be loaded.</strong> ' + esc(loadError) + '</div>';
+  const tableCards = outputs.tables.map(t => '<div class="item"><div><strong>Table ' + esc(t.table_no) + '. ' + esc(t.title) + '</strong><div class="muted">' + esc(t.purpose || 'Approved research table') + '</div></div><button class="btn small ghost" type="button" data-prod-insert-output="table" data-output-id="' + esc(t.id) + '">Insert into thesis</button></div>').join('');
+  const statCards = outputs.statistics.map(s => '<div class="item"><div><strong>' + esc(s.title) + '</strong><div class="muted">' + esc(String(s.run_type || '').replace(/_/g, ' ')) + ' · Approved statistical output</div></div><button class="btn small ghost" type="button" data-prod-insert-output="statistics" data-output-id="' + esc(s.id) + '">Insert into thesis</button></div>').join('');
+  return '<section class="panel" style="margin:12px 0;padding:14px"><h4 class="subhead">Approved research outputs</h4><p class="hint">Only human-approved aggregate tables and statistical outputs are available. Insert selected items into the compilation draft, review the wording and save a new version.</p>' +
+    (tableCards + statCards || '<div class="empty">No approved tables or statistical outputs are available for this project yet.</div>') +
+    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div></section>';
+}
+function insertApprovedResearchOutput(kind, id) {
+  const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
+  const item = (kind === 'table' ? outputs.tables : outputs.statistics).find(x => x.id === id);
+  const editor = byId('prodManualContent');
+  if (!item || !editor || !prodState.stageId) return;
+  const cell = value => String(value == null ? '' : value).replace(/\\|/g, '\\\\|').replace(/\r?\n/g, ' ');
+  let block = '';
+  if (kind === 'table') {
+    const columns = Array.isArray(item.columns_data) ? item.columns_data : [];
+    const rows = Array.isArray(item.rows_data) ? item.rows_data : [];
+    block = '\n\n### Table ' + item.table_no + '. ' + item.title + '\n\n' +
+      '| ' + columns.map(x => cell(x.label || x.key)).join(' | ') + ' |\n' +
+      '| ' + columns.map(() => '---').join(' | ') + ' |\n' +
+      rows.map(row => '| ' + columns.map((_, i) => cell(row[i])).join(' | ') + ' |').join('\n') +
+      (item.footnotes ? '\n\n*Footnotes:* ' + item.footnotes : '') +
+      (item.source_note ? '\n\n*Source:* ' + item.source_note : '');
+  } else {
+    const fence = String.fromCharCode(96,96,96);
+    block = '\n\n### ' + item.title + '\n\n**Analysis method:** ' + String(item.run_type || '').replace(/_/g, ' ') +
+      '\n\n**Approved aggregate results:**\n\n' + fence + 'json\n' + JSON.stringify(item.results || {}, null, 2) + '\n' + fence +
+      (item.dataset_sha256 ? '\n\n**Source dataset SHA-256:** ' + item.dataset_sha256 : '') +
+      (Array.isArray(item.warnings) && item.warnings.length ? '\n\n**Warnings:** ' + item.warnings.join('; ') : '');
+  }
+  if ((editor.value || '').includes(block.trim())) {
+    setStatus(byId('prodStageStatus'), 'info', 'This approved output is already in the compilation draft.');
+    return;
+  }
+  editor.value = (editor.value || '').trimEnd() + block + '\n';
+  editor.dispatchEvent(new Event('input', { bubbles: true }));
+  setStatus(byId('prodStageStatus'), 'success', 'Approved output inserted into the draft. Review it and save as a new manual version.');
+  editor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-prod-insert-output]');
+  if (button) insertApprovedResearchOutput(button.dataset.prodInsertOutput, button.dataset.outputId);
+});
 
 function prodBusy(fn) {
   return async (...args) => {
