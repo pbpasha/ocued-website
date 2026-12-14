@@ -20,9 +20,9 @@ create table if not exists public.production_research_tables (
   title text not null check (char_length(title) between 3 and 300),
   purpose text not null default '' check (char_length(purpose) <= 2000),
   columns_data jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(columns_data)='array' and jsonb_array_length(columns_data) between 2 and 30 and pg_column_size(columns_data)<=30000),
+    check (case when jsonb_typeof(columns_data)='array' then jsonb_array_length(columns_data) between 2 and 30 and pg_column_size(columns_data)<=30000 else false end),
   rows_data jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(rows_data)='array' and jsonb_array_length(rows_data)<=1000 and pg_column_size(rows_data)<=200000),
+    check (case when jsonb_typeof(rows_data)='array' then jsonb_array_length(rows_data)<=1000 and pg_column_size(rows_data)<=200000 else false end),
   footnotes text not null default '' check (char_length(footnotes)<=5000),
   source_note text not null default '' check (char_length(source_note)<=2000),
   status text not null default 'draft' check (status in ('draft','pending_review','approved','changes_requested','rejected')),
@@ -49,7 +49,7 @@ create table if not exists public.production_statistical_analyses (
     'spearman_correlation','linear_regression','logistic_regression','other'
   )),
   variables jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(variables)='array' and jsonb_array_length(variables)<=50 and pg_column_size(variables)<=20000),
+    check (case when jsonb_typeof(variables)='array' then jsonb_array_length(variables)<=50 and pg_column_size(variables)<=20000 else false end),
   data_source_notes text not null check (char_length(data_source_notes) between 5 and 3000),
   method_notes text not null check (char_length(method_notes) between 5 and 5000),
   test_statistic text check (test_statistic is null or char_length(test_statistic)<=100),
