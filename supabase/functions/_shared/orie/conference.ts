@@ -141,7 +141,16 @@ function hasItemProp(node: any, name: string): boolean {
   return String(node.attrs?.itemprop || '').split(/\\s+/).includes(name);
 }
 function microProp(root: any, name: string): any[] {
-  return htmlDescendants(root).filter(n => hasItemProp(n, name));
+  const out: any[] = [];
+  const walk = (node: any) => {
+    for (const child of node.children || []) if (typeof child === 'object') {
+      if (hasItemProp(child, name)) out.push(child);
+      // A nested item is a separate scope: its properties must not leak into its parent.
+      if (child.attrs?.itemscope === undefined) walk(child);
+    }
+  };
+  walk(root);
+  return out;
 }
 function microFirst(root: any, name: string): any | null { return microProp(root, name)[0] || null; }
 function microValue(root: any, name: string): string | null {
