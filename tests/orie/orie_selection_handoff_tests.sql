@@ -8,7 +8,7 @@ update public.thesis_requests
 
 insert into public.thesis_selection_cases(
   id, request_id, proposed_titles, research_question, pico, objectives,
-  suggested_design, study_population, feasibility, recommendation, decision,
+  suggested_design, study_population, feasibility, sample_size_notes, recommendation, decision,
   statistical_analysis_plan, literature_gap, novelty_assessment,
   inclusion_criteria, exclusion_criteria
 ) values
@@ -21,6 +21,7 @@ insert into public.thesis_selection_cases(
   'Prospective cross-sectional agreement study',
   'Adults attending the ophthalmology clinic',
   '{"clinical":"available","sample_access":"clinic register","time":"six months","resources":"available","ethics":"submit for approval"}'::jsonb,
+  'Calculate sample size from expected limits of agreement.',
   'Proceed after supervisor and ethics review.',
   'recommended',
   'Bland–Altman analysis with 95% limits of agreement; assess proportional bias.',
@@ -38,6 +39,7 @@ insert into public.thesis_selection_cases(
   'Cross-sectional study',
   'Adults',
   '{}'::jsonb,
+  '',
   'Awaiting administrator review.',
   'recommended',
   '',
@@ -59,6 +61,8 @@ select tests.check(
                       and source_assessment_snapshot ->> 'request_status_at_import' = 'accepted'
                       and pico ->> 'P' = 'adults'
                       and statistics_plan like '%Bland%'
+                      and statistics_plan like '%Calculate sample size%'
+                      and source_assessment_snapshot ->> 'sample_size_notes' like '%Calculate sample size%'
                       and gaps like '%Local evidence%'$q$) = 1,
   and tests.count($q$select 1 from public.ocued_audit_log
                     where table_name = 'orie_research_projects'
