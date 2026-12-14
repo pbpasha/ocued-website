@@ -22,6 +22,14 @@ values ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000
         'jsonld', 'Test Society 12th Annual Conference 2027', current_date + 60, 'h1', 'f1',
         '00000000-0000-0000-0000-0000000000a6');
 
+-- ===================== curated starter registry =====================
+select tests.check('registry: five curated ophthalmology source candidates are present but remain disabled and untrusted',
+  tests.count($q$select 1 from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')$q$) = 5
+  and tests.count($q$select 1 from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')
+    and not enabled and not is_official and robots_allows is null and terms_allow is null$q$) = 5
+  and tests.count($q$select 1 from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')
+    and cardinality(allowed_hosts) = 1 and base_url ~ '^https://' and access_method = 'html'$q$) = 5);
+
 -- ===================== helpers =====================
 select tests.check('dedupe: years, ordinals and filler words removed',
   public.orie_dedupe_key('AIOS 85th Annual Conference 2027', 2027) = 'aios|2027',
