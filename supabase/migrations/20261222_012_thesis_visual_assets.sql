@@ -73,6 +73,16 @@ begin
     new.created_by := auth.uid();
     new.created_at := now();
   end if;
+  if tg_op = 'UPDATE' and old.status = 'approved' and new.status = 'approved' and (
+    new.project_id is distinct from old.project_id or new.title is distinct from old.title or
+    new.asset_type is distinct from old.asset_type or new.asset_url is distinct from old.asset_url or
+    new.caption is distinct from old.caption or new.alt_text is distinct from old.alt_text or
+    new.source_title is distinct from old.source_title or new.source_url is distinct from old.source_url or
+    new.attribution is distinct from old.attribution or new.usage_rights is distinct from old.usage_rights or
+    new.rights_evidence_url is distinct from old.rights_evidence_url or new.placement_note is distinct from old.placement_note
+  ) then
+    raise exception 'Move an approved asset back to draft before editing its content' using errcode = '22023';
+  end if;
   new.updated_by := auth.uid();
   new.updated_at := now();
   if new.status = 'approved' then
