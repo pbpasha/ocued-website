@@ -512,6 +512,22 @@ select tests.check('scheduler: a valid HMAC tick can be claimed once but not rep
             encode(extensions.hmac(convert_to(ts::text || '.' || id::text, 'UTF8'),
                                    convert_to(secret, 'UTF8'), 'sha256'), 'hex'))
      from tick));
+-- Modern PostgREST may expose the role only through request.jwt.claims.
+select set_config('request.jwt.claim.role', '', false);
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+select tests.check('scheduler: modern claims-only JWT can claim and use a tick',
+  (with tick as (
+     select '00000000-0000-4000-8000-000000000098'::uuid as id,
+            floor(extract(epoch from now()))::bigint as ts,
+            'a-long-test-hmac-secret-value-with-more-than-32-bytes'::text as secret
+   )
+   select public.orie_claim_scheduler_tick(id, ts,
+            encode(extensions.hmac(convert_to(ts::text || '.' || id::text, 'UTF8'),
+                                   convert_to(secret, 'UTF8'), 'sha256'), 'hex'))
+          and jsonb_typeof(public.orie_scheduled_due_sources(id)) = 'array'
+     from tick));
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.role', 'anon', false);
 select tests.check('scheduler: scan logs carry the tick binding column',
   exists (select 1 from information_schema.columns where table_schema = 'public'
            and table_name = 'orie_conference_scan_logs' and column_name = 'scheduler_tick_id'));
