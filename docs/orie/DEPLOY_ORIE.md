@@ -28,7 +28,7 @@ Try them on a throwaway Supabase project or a local database first.
    (search, verification, conferences) does not use AI and works with Thesis AI disabled. Enable a provider only by a
    deliberate admin decision (a paid provider may charge per use).
 7. Publish the website (`index.html`, `assets/js/orie.js`, `assets/css/orie.css`).
-8. Optional scheduled scanning: enable `pg_cron`, `pg_net`, `pgcrypto` and Vault under Database → Extensions; create Vault secrets `project_url`, `publishable_key`, and `orie_scheduler_hmac_secret` (the last must exactly match `ORIE_SCHEDULER_HMAC_SECRET`); then run `deploy/orie/04_orie_scheduler_setup.sql`. The migration does not schedule a job automatically. The job runs daily at 02:17 UTC and processes at most three due sources per invocation. Inspect `cron.job_run_details` and Edge Function logs after the first run.
+8. Optional scheduled scanning: enable `pg_cron`, `pg_net`, `pgcrypto` and Vault under Database → Extensions; create Vault secrets `project_url`, `publishable_key`, and `orie_scheduler_hmac_secret` (the last must exactly match `ORIE_SCHEDULER_HMAC_SECRET`); then run `deploy/orie/04_orie_scheduler_setup.sql`. The migration does not schedule a job automatically. The job runs every six hours at minute 17 UTC and processes at most one due source (up to three URLs) per invocation. Inspect `cron.job_run_details` and Edge Function logs after the first run.
 9. Live smoke test as an administrator: one PubMed / Crossref search, one verification of a known reference, Source /
    API Status shows both providers OK. Confirm a student account cannot open the page.
 
