@@ -1399,7 +1399,7 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (['admin-production', 'admin-thesis', 'admin-knowledge', 'admin-publication'].includes(id)) setProdNavOpen(true);
+  if (['admin-production', 'admin-thesis', 'admin-knowledge', 'admin-publication', 'admin-guidelines'].includes(id)) setProdNavOpen(true);
   // Horizontal tab rails: keep the active tab in view and show which edges can scroll.
   document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
     const on = rail.querySelector('.active');
@@ -2107,11 +2107,12 @@ byId('guidelineAdminList')?.addEventListener('click', async e => {
     else { setStatus(byId('guidelinesAdminNotice'), 'success', 'Guideline status updated.'); await loadGuidelinesAdmin(); }
   }
   if (fileBtn) {
+    const popup = window.open('about:blank', '_blank');
     const { data, error } = await client.from('university_guidelines').select('document_path').eq('id', fileBtn.dataset.guidelineFile).single();
-    if (error || !data?.document_path) return setStatus(byId('guidelinesAdminNotice'), 'error', 'Document not found.');
+    if (error || !data?.document_path) { if (popup) popup.close(); return setStatus(byId('guidelinesAdminNotice'), 'error', 'Document not found.'); }
     const signed = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(data.document_path, 300);
-    if (signed.error) return setStatus(byId('guidelinesAdminNotice'), 'error', friendlyError(signed.error));
-    window.open(signed.data.signedUrl, '_blank', 'noopener');
+    if (signed.error) { if (popup) popup.close(); return setStatus(byId('guidelinesAdminNotice'), 'error', friendlyError(signed.error)); }
+    if (popup) popup.location = signed.data.signedUrl; else window.location.href = signed.data.signedUrl;
   }
 });
 async function loadStudentGuidelines() {
@@ -2138,12 +2139,13 @@ byId('studentGuidelinesRefresh')?.addEventListener('click', loadStudentGuideline
 byId('studentGuidelinesList')?.addEventListener('click', async e => {
   const b = e.target.closest('[data-student-guideline-file]');
   if (!b || !currentUser) return;
+  const popup = window.open('about:blank', '_blank');
   const rows = JSON.parse(byId('studentGuidelinesList').dataset.guidelinePaths || '[]');
   const row = rows.find(x => x.id === b.dataset.studentGuidelineFile);
-  if (!row) return setStatus(byId('studentGuidelinesNotice'), 'error', 'Document not found.');
+  if (!row) { if (popup) popup.close(); return setStatus(byId('studentGuidelinesNotice'), 'error', 'Document not found.'); }
   const { data, error } = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(row.path, 300);
-  if (error) return setStatus(byId('studentGuidelinesNotice'), 'error', friendlyError(error));
-  window.open(data.signedUrl, '_blank', 'noopener');
+  if (error) { if (popup) popup.close(); return setStatus(byId('studentGuidelinesNotice'), 'error', friendlyError(error)); }
+  if (popup) popup.location = data.signedUrl; else window.location.href = data.signedUrl;
 });
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
@@ -2179,7 +2181,7 @@ function resetSessionData() {
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
   for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdatesVisible', 'atUpdatesInternal', 'atInbox', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace',
-    'prodReviewQueue', 'kbResults', 'kbQueue', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
+    'prodReviewQueue', 'kbResults', 'kbQueue', 'guidelineAdminList', 'studentGuidelinesList', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
