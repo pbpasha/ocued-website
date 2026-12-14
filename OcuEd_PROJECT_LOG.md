@@ -1,3 +1,13 @@
+## 0i. Student guideline-selection path removed (2026-12-14)
+
+- Deeper route audit found a second student-facing guideline control embedded in Thesis Update, beyond the removed student library browser. The database trigger already rejected student saves, but the UI exposed the control and queried published internal guideline rows.
+- Removed the student guideline selector, save handler and internal guideline lookup from `loadMyRequests()`. Student request details no longer select `selected_guideline_id`; they still display the student's own submitted guideline notes and own uploaded document metadata.
+- Updated the admin guideline page to describe packs as internal/admin-only; "published" database state is now labelled "Approved for internal use" and admin action says "Approve for admin use".
+- Updated nine-area workbench copy to state all nine areas are admin-only and planned modules are future admin tools, not student features.
+- Expanded `tests/admin-sidebar/regression.test.js` to assert students have no internal guideline selector, no library query and no selected-guideline field in their request-details query.
+- Added a GitHub Actions workflow `.github/workflows/staging-access-regression.yml` to run the jsdom student/admin regression on pushes to `staging/orie`. The workflow has not yet returned a run result; browser regression remains unverified until Actions reports completion.
+- Production remains untouched; no merge or deployment performed.
+
 ## 0h. Admin-only ORIE / Thesis Workbench boundary (2026-12-14)
 
 - Product decision confirmed: students use only the thesis intake, own request/quotation, student-visible updates/messages and explicitly released deliverables. ORIE, Thesis Production, research tools, internal guideline packs, verification, internal notes and publication tools are administrator-only.
