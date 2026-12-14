@@ -439,6 +439,20 @@ body.role-admin .main{margin-left:248px}
   #admin-production .overview-grid{grid-template-columns:1fr}
   .review-actions .btn{flex:1 1 100%}
 }
+
+/* Approved OcuEd Admin Command Centre navigation */
+.admin-command-menu .admin-nav-group{gap:5px}
+.admin-command-menu .nav-sub{display:flex;flex-direction:column;gap:2px}
+.admin-command-menu .nav-parent{min-height:42px}
+.admin-command-menu .nav-children{margin-left:17px;padding-left:9px;gap:2px}
+.admin-command-menu .nav-children a{min-height:36px}
+.admin-command-menu .nav-placeholder{display:flex;align-items:center;gap:9px;min-height:36px;padding:8px 10px;border-radius:8px;color:#9fb2bd;font-size:12px;line-height:1.3;cursor:not-allowed}
+.admin-command-menu .nav-placeholder .nav-text{flex:1;min-width:0}
+.admin-command-menu .nav-placeholder .soon-tag{font-size:9px;padding:2px 6px;background:#ffffff12;color:#9fb2bd}
+.admin-command-menu .nav-top-placeholder{min-height:42px;padding:10px 12px;font-size:13px}
+.admin-command-menu .nav-top-placeholder .i{width:20px;height:20px;flex:none}
+.admin-command-menu .nav-parent .nav-text{white-space:normal;flex:1}
+@media(max-width:650px){.admin-command-menu .nav-children{margin-left:15px}}
 </style><link rel="stylesheet" href="assets/css/orie.css"></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
@@ -546,28 +560,53 @@ body.role-admin .main{margin-left:248px}
 <aside class="sidebar" id="sidebar" aria-label="Administration">
   <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button>
   <a class="brand" href="#admin" data-page="admin" data-admin-tab="overview"><img class="brand-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a>
-  <nav class="menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
-    <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Admin Home</span></a>
-    <a href="#admin" data-page="admin" data-admin-tab="requests"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Requests</span></a>
-    <div class="nav-sub" id="prodNavGroup">
-      <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Thesis Production</span><span class="soon-tag beta-tag">Beta</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="prodNavChildren">
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard"><span class="nav-text">Production Dashboard</span></a>
+  <nav class="menu admin-command-menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
+    <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Dashboard</span></a>
+
+    <div class="nav-sub" id="thesisManagementNav">
+      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="thesisManagementChildren"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Management</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="thesisManagementChildren">
+        <a href="#admin" data-page="admin" data-admin-tab="requests"><span class="nav-text">Thesis Requests</span></a>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Help in Thesis Selection</span><span class="soon-tag">In progress</span></div>
+        <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Update Thesis</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Thesis Projects</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">AI Production Studio</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="manual"><span class="nav-text">Manual Production</span></a>
-        <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Student Messages</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Review &amp; Approval</span></a>
-        <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Knowledge Base</span></a>
-        <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
       </div>
     </div>
-    <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">Research Intelligence</span></a>
-    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
-    <a href="#admin-quiz" data-page="admin-quiz"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span class="nav-text">Daily Quiz</span></a>
-    <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Daily Digest</span></a>
-    <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="nav-text">Conferences</span></a>
-    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Students</span></a>
+
+    <div class="nav-sub" id="orieNavGroup">
+      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="orieNavChildren"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">ORIE – Research &amp; Thesis</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="orieNavChildren">
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace"><span class="nav-text">Project Management</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Literature Intelligence</span></a>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Protocol Development</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Research Toolbox</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Data Management</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Statistical Analysis</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Images &amp; Illustrations</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Thesis Writing</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Final Delivery</span><span class="soon-tag">In progress</span></div>
+      </div>
+    </div>
+
+    <div class="nav-sub" id="prodNavGroup">
+      <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Thesis Production Studio</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="prodNavChildren">
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Content</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Verified Publications</span></a>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Images and Illustrations</span><span class="soon-tag">In progress</span></div>
+        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Tables and Statistics</span><span class="soon-tag">In progress</span></div>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">References</span></a>
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Final Thesis</span></a>
+      </div>
+    </div>
+
+    <a href="#admin-orie" data-page="admin-orie" data-orie-tab="conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="nav-text">Conference Automater</span></a>
+    <a href="#admin-knowledge" data-page="admin-knowledge"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Ophthalmology Knowledge Base</span></a>
+    <a href="#admin-publication" data-page="admin-publication"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg><span class="nav-text">Publication Studio</span></a>
+    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments &amp; Finance</span></a>
+    <div class="nav-placeholder nav-top-placeholder" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">University Guidelines</span><span class="soon-tag">In progress</span></div>
+    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Users &amp; Access</span></a>
+    <div class="nav-placeholder nav-top-placeholder" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span class="nav-text">Settings</span><span class="soon-tag">In progress</span></div>
   </div></nav>
 </aside>
 <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
@@ -1376,10 +1415,12 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     let on = a.dataset.page === id || (a.dataset.also || '').split(' ').includes(id);
     if (on && a.dataset.adminTab) on = a.dataset.adminTab === adminTab;
     if (on && a.dataset.prodTab) on = a.dataset.prodTab === prodTab;
+    if (on && a.dataset.orieTab) on = a.dataset.orieTab === (orieCtl ? orieCtl.state.tab : pendingOrieTab);
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (['admin-production', 'admin-thesis', 'admin-knowledge', 'admin-publication'].includes(id)) setProdNavOpen(true);
+  const activeAdminLink = document.querySelector('#adminNav a.active');
+  document.querySelectorAll('#adminNav .nav-sub').forEach(group => setNavGroupOpen(group, !!activeAdminLink && group.contains(activeAdminLink)));
   // Horizontal tab rails: keep the active tab in view and show which edges can scroll.
   document.querySelectorAll('.student-tabs, .tabbar, .subtabs').forEach(rail => {
     const on = rail.querySelector('.active');
@@ -1390,13 +1431,19 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     updateRail(rail);
   });
 }
-function setProdNavOpen(open) {
-  const g = byId('prodNavGroup');
-  if (!g) return;
-  g.classList.toggle('open', open);
-  byId('prodNavToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+function setNavGroupOpen(group, open) {
+  if (!group) return;
+  group.classList.toggle('open', open);
+  const button = group.querySelector(':scope > .nav-parent');
+  if (button) button.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
-byId('prodNavToggle').addEventListener('click', () => setProdNavOpen(!byId('prodNavGroup').classList.contains('open')));
+function setProdNavOpen(open) { setNavGroupOpen(byId('prodNavGroup'), open); }
+document.querySelectorAll('#adminNav .nav-sub > .nav-parent').forEach(button => {
+  button.addEventListener('click', () => {
+    const group = button.parentElement;
+    setNavGroupOpen(group, !group.classList.contains('open'));
+  });
+});
 
 // Every dashboard link (sidebar, tabs, tiles, quick actions, rows added later) goes through here.
 document.addEventListener('click', e => {
@@ -1405,6 +1452,7 @@ document.addEventListener('click', e => {
   const id = a.dataset.page;
   if (!id) return;
   e.preventDefault();
+  if (a.dataset.orieTab && window.OcuOrie && window.OcuOrie.TABS.includes(a.dataset.orieTab)) pendingOrieTab = a.dataset.orieTab;
   const tabChanged = (ADMIN_TABS.includes(a.dataset.adminTab) && a.dataset.adminTab !== adminTab)
     || (PROD_TABS.includes(a.dataset.prodTab) && a.dataset.prodTab !== prodTab);
   if (ADMIN_TABS.includes(a.dataset.adminTab)) adminTab = a.dataset.adminTab;
@@ -1968,10 +2016,13 @@ function renderThread(messages, { markUnread = false } = {}) {
 
 // ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.
 let orieCtl = null;
+let pendingOrieTab = 'overview';
 function loadOrie() {
   if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
   if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
-  return orieCtl.show(orieCtl.state.tab);
+  const tab = pendingOrieTab || orieCtl.state.tab;
+  pendingOrieTab = null;
+  return orieCtl.show(tab);
 }
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
