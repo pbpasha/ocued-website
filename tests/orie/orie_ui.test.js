@@ -361,9 +361,9 @@ function setup(clientOpts) {
       'batch scanner runs each due source sequentially and never publishes automatically');
     t.ctl.state.convTab = 'records';
     await t.ctl.show('conferences'); await settle();
-    t.btn('Open').click(); await settle();
+    t.btn('Review details').click(); await settle();
     const text = t.body().textContent;
-    check(/scanner \(scan\)/.test(text) && /"startDate": "2027-02-01"/.test(text) && /venue:no_evidence/.test(text), 'a record shows each value with its provenance, evidence and dropped fields');
+    check(/View source/.test(text) && /"startDate": "2027-02-01"/.test(text) && /venue:no_evidence/.test(text), 'a record shows simple field details, source evidence and dropped fields');
     check(t.$$('#orieBody button').some(b => b.textContent === 'Move to pending approval') && !t.$$('#orieBody button').some(b => /Publish/.test(b.textContent)), 'workflow moves follow the allowed transitions; no publish before approval');
     t.ctl.state.convTab = 'changes';
     await t.ctl.show('conferences'); await settle();
