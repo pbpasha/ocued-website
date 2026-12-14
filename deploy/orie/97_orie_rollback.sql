@@ -95,7 +95,7 @@ begin
                'Curated candidate from the society conferences page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
               ('AAO', 'AAO Meetings', 'American Academy of Ophthalmology', 'international', 'United States', null::text,
                'https://www.aao.org/meetings', array['www.aao.org']::text[], 'html',
-               'Curated candidate from the academy meetings page. Confirm canonical host, robots.txt, terms and extraction suitability before enabling.'),
+               'Curated candidate from the academy meetings page. Confirm robots.txt, terms and extraction suitability before enabling.'),
               ('APAO', 'APAO Meeting Calendar', 'Asia-Pacific Academy of Ophthalmology', 'international', null::text, null::text,
                'https://apaophth.org/congress/calendar/', array['apaophth.org']::text[], 'html',
                'Curated candidate from the academy meeting calendar. Confirm robots.txt, terms and extraction suitability before enabling.'),
