@@ -2250,6 +2250,8 @@ values
    'Curated candidate from the association events calendar. Confirm robots.txt, terms and extraction suitability before enabling.')
 on conflict (short_code) do nothing;
 
+
+
 -- ======================================================================
 -- 20261219_009_orie_scheduled_scanning.sql
 -- ======================================================================
@@ -2257,7 +2259,6 @@ on conflict (short_code) do nothing;
 -- No service-role key is used by the scheduler. Cron signs a short-lived tick; the database verifies it
 -- with a Vault-held HMAC key and grants the anonymous Edge Function only five tick-bound scan RPCs.
 -- No Cron job is created by this migration; scheduling remains an explicit deployment step.
-begin;
 
 -- Remove the earlier draft signatures if this migration is being reapplied during development.
 drop function if exists public.orie_scheduled_due_sources(int);
@@ -2439,5 +2440,7 @@ grant execute on function public.orie_scheduled_due_sources(uuid) to anon;
 grant execute on function public.orie_start_scheduled_scan(uuid,uuid) to anon;
 grant execute on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb) to anon;
 grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) to anon;
+
+
 
 commit;
