@@ -939,6 +939,56 @@
       return h('div', null, h('p', { class: 'muted' }, 'Independent of the manual calendar (Conferences page), which keeps working. Nothing reaches the student calendar until a person verifies, approves and publishes it.'), sub, inner);
     }
 
+
+    const HTML_RULE_FIELDS = ['name','organiser','edition_year','start_date','end_date','venue','city','state','country',
+      'registration_deadline','abstract_deadline','fees_text','official_website','registration_url'];
+    const HTML_RULE_ATTRIBUTES = ['text','content','datetime','href','src','value'];
+    function confHtmlRuleEditor(source, msg) {
+      let rules = Array.isArray(source.html_extraction_rules) ? source.html_extraction_rules.map(r => ({
+        field: String(r.field || 'name'), selector: String(r.selector || ''), attribute: String(r.attribute || 'text')
+      })) : [];
+      const rows = h('div', { class: 'item-list' });
+      const count = h('p', { class: 'muted' });
+      const add = h('button', { type: 'button', class: 'btn small ghost' }, 'Add extraction rule');
+      const save = h('button', { type: 'button', class: 'btn small' }, 'Save extraction rules');
+      function draw() {
+        clear(rows);
+        count.textContent = `${rules.length}/20 rules configured`;
+        rules.forEach((rule, index) => {
+          const fieldControl = select('field', HTML_RULE_FIELDS, rule.field);
+          const selectorControl = h('input', { name: 'selector', maxlength: 160, value: rule.selector,
+            placeholder: '.event-title or time[datetime]', 'aria-label': 'CSS selector' });
+          const attrControl = select('attribute', HTML_RULE_ATTRIBUTES, rule.attribute);
+          fieldControl.addEventListener('change', () => { rules[index].field = fieldControl.value; });
+          selectorControl.addEventListener('input', () => { rules[index].selector = selectorControl.value; });
+          attrControl.addEventListener('change', () => { rules[index].attribute = attrControl.value; });
+          const remove = h('button', { type: 'button', class: 'btn small ghost', 'aria-label': `Remove rule ${index + 1}` }, 'Remove');
+          remove.addEventListener('click', () => { rules.splice(index, 1); draw(); });
+          rows.appendChild(h('div', { class: 'form-grid orie-inline' },
+            field('Conference field', fieldControl), field('Selector', selectorControl),
+            field('Read value from', attrControl), remove));
+        });
+        add.disabled = rules.length >= 20;
+      }
+      add.addEventListener('click', () => {
+        if (rules.length >= 20) return;
+        rules.push({ field: 'name', selector: '', attribute: 'text' }); draw();
+      });
+      save.addEventListener('click', action(save, msg, async () => {
+        if (rules.length > 20 || rules.some(r => !HTML_RULE_FIELDS.includes(r.field) ||
+          !HTML_RULE_ATTRIBUTES.includes(r.attribute) || !r.selector.trim() || r.selector.length > 160)) {
+          throw new Error('Complete every rule. Select an allowed field, a supported selector and a valid attribute.');
+        }
+        await q(client.from('orie_conference_sources').update({ html_extraction_rules: rules }).eq('id', source.id));
+        return `Saved ${rules.length} HTML extraction rule(s). Values will still require human review.`;
+      }, reload));
+      draw();
+      return h('section', { class: 'orie-rule-editor' },
+        h('h5', null, 'HTML extraction rules'),
+        h('p', { class: 'hint' }, 'For HTML sources only. Supported selectors: tag, .class, #id, [attribute], [attribute="value"], tag.class and tag#id. Up to 20 rules.'),
+        count, rows, h('div', { class: 'row-actions' }, add, save));
+    }
+
     async function confSources() {
       const msg = status();
       const sources = await q(client.from('orie_conference_sources').select('*').order('name'));
@@ -1028,6 +1078,7 @@
           h('p', { class: 'muted' }, `${s.organisation} · ${s.scope} · ${s.access_method} · hosts: ${(s.allowed_hosts || []).join(', ')} · last scan ${fmt(s.last_scan_at)}`),
           h('p', null, link(s.base_url)),
           h('details', null, h('summary', null, 'Attest and review'), attest, review),
+          s.access_method === 'html' ? h('details', null, h('summary', null, 'Configure HTML extraction'), confHtmlRuleEditor(s, smsg)) : null,
           h('div', { class: 'row-actions' }, toggle, scan), smsg);
       });
       return h('div', null, msg, h('div', { class: 'row-actions' }, batch),
