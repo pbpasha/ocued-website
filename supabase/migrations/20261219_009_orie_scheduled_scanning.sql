@@ -1,24 +1,33 @@
--- OcuEd migration 009: narrowly scoped scheduled ORIE conference scans.
--- The scheduler uses a dedicated Edge Function secret plus a server-only service-role client.
--- Only the tick-claim RPC, due-source selector and three scan RPCs are granted to service_role.
--- No scheduler job is created by this migration; scheduling remains an explicit deployment step.
+-- OcuEd migration 009: HMAC-authenticated, narrowly scoped scheduled ORIE conference scans.
+-- No service-role key is used by the scheduler. Cron signs a short-lived tick; the database verifies it
+-- with a Vault-held HMAC key and grants the anonymous Edge Function only five tick-bound scan RPCs.
+-- No Cron job is created by this migration; scheduling remains an explicit deployment step.
 begin;
 
--- Permit the server-side scheduler identity through the shared admin guard. This does NOT grant
--- service_role access to other ORIE RPCs: their EXECUTE grants remain limited to authenticated.
+-- Remove the earlier draft signatures if this migration is being reapplied during development.
+drop function if exists public.orie_scheduled_due_sources(int);
+drop function if exists public.orie_claim_scheduler_tick(uuid,bigint);
+
 create or replace function public.orie_require_admin() returns void
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $admin$
+declare v_tick text;
 begin
-  if current_setting('request.jwt.claim.role', true) = 'service_role' then
-    return;
+  -- Anonymous access is permitted only inside a scheduler wrapper that has set a valid, recently
+  -- claimed tick ID. Ordinary anonymous requests have no such transaction-local setting.
+  if auth.uid() is null and current_setting('request.jwt.claim.role', true) = 'anon' then
+    v_tick := nullif(current_setting('orie.scheduler_tick_id', true), '');
+    if v_tick ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       and exists (select 1 from public.orie_scheduler_ticks
+                    where tick_id = v_tick::uuid and claimed_at > now() - interval '5 minutes') then
+      return;
+    end if;
   end if;
   if auth.uid() is null or not public.is_ocued_admin() then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
-end $$;
+end $admin$;
 
--- One-time tick ledger. Request headers in pg_net are retained until delivery, so the HMAC
--- signature is short-lived and tick IDs are claimed once in the database to prevent replay.
+-- Private one-time tick ledger. Client roles have no table privileges or policies.
 create table if not exists public.orie_scheduler_ticks (
   tick_id uuid primary key,
   scheduled_at timestamptz not null,
@@ -27,16 +36,33 @@ create table if not exists public.orie_scheduler_ticks (
 alter table public.orie_scheduler_ticks enable row level security;
 revoke all on table public.orie_scheduler_ticks from public, anon, authenticated, service_role;
 
-create or replace function public.orie_claim_scheduler_tick(p_tick_id uuid, p_timestamp bigint)
+-- The Edge Function passes a publishable key as anon, never a service-role key. The DB independently
+-- verifies HMAC-SHA256 against the secret held in Supabase Vault, checks freshness, and rejects replays.
+create or replace function public.orie_claim_scheduler_tick(
+  p_tick_id uuid, p_timestamp bigint, p_signature text
+)
 returns boolean language plpgsql security definer set search_path = '' as $claim$
+declare v_secret text; v_expected bytea; v_supplied bytea;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'Scheduler identity required' using errcode = '42501';
+  if current_setting('request.jwt.claim.role', true) is distinct from 'anon' then
+    raise exception 'Anonymous scheduler invocation required' using errcode = '42501';
   end if;
-  if p_tick_id is null or p_timestamp is null
+  if p_tick_id is null or p_timestamp is null or coalesce(p_signature, '') !~ '^[0-9a-fA-F]{64}$'
      or to_timestamp(p_timestamp) < now() - interval '5 minutes'
      or to_timestamp(p_timestamp) > now() + interval '1 minute' then
-    raise exception 'Scheduler tick is outside the accepted time window' using errcode = '22023';
+    raise exception 'Scheduler signature is invalid or expired' using errcode = '42501';
+  end if;
+  select decrypted_secret into v_secret
+    from vault.decrypted_secrets where name = 'orie_scheduler_hmac_secret';
+  if coalesce(v_secret, '') = '' then
+    raise exception 'Scheduler HMAC secret is not configured in Vault' using errcode = '42501';
+  end if;
+  v_expected := extensions.hmac(
+    convert_to(p_timestamp::text || '.' || p_tick_id::text, 'UTF8'),
+    convert_to(v_secret, 'UTF8'), 'sha256');
+  v_supplied := decode(p_signature, 'hex');
+  if v_expected <> v_supplied then
+    raise exception 'Scheduler signature is invalid' using errcode = '42501';
   end if;
   delete from public.orie_scheduler_ticks where claimed_at < now() - interval '1 day';
   insert into public.orie_scheduler_ticks(tick_id, scheduled_at)
@@ -45,15 +71,12 @@ begin
   return found;
 end $claim$;
 
--- Return only due, already-attested and policy-reviewed sources. The Edge Function imposes
--- a small per-invocation limit; orie_start_scan independently re-checks all eligibility and rate limits.
-create or replace function public.orie_scheduled_due_sources(p_limit int default 3)
-returns jsonb language plpgsql security definer set search_path = '' as $$
+-- Internal selector. Called only through the tick-bound wrapper below.
+create or replace function public.orie_scheduled_due_sources_internal()
+returns jsonb language plpgsql security definer set search_path = '' as $due$
 declare v jsonb;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'Scheduler identity required' using errcode = '42501';
-  end if;
+  perform public.orie_require_admin();
   select coalesce(jsonb_agg(to_jsonb(x) order by x.last_scan_at nulls first, x.name), '[]'::jsonb)
     into v
     from (
@@ -67,37 +90,68 @@ begin
             where l.source_id = s.id and l.status = 'running' and l.started_at > now() - interval '15 minutes'
          )
        order by s.last_scan_at nulls first, s.name
-       limit greatest(1, least(coalesce(p_limit, 3), 3))
+       limit 3
     ) x;
   return v;
-end $$;
+end $due$;
 
--- Supabase projects may grant service_role EXECUTE on newly created functions by default.
--- Remove that inherited access from every ORIE RPC, then add back only the scheduler's five entry points.
-do $scheduler$
+-- Tick-bound wrappers set a transaction-local capability, then call the existing admin-only scan RPCs.
+-- Each HTTP RPC is a separate transaction, so the tick ID must be supplied and checked every time.
+create or replace function public.orie_scheduled_due_sources(p_tick_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $wrapper$
+begin
+  perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  perform public.orie_require_admin();
+  return public.orie_scheduled_due_sources_internal();
+end $wrapper$;
+
+create or replace function public.orie_start_scheduled_scan(p_tick_id uuid, p_source_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $wrapper$
+begin
+  perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  return public.orie_start_scan(p_source_id, 'scheduled');
+end $wrapper$;
+
+create or replace function public.orie_ingest_scheduled_discovery(p_tick_id uuid, p_scan_id uuid, p_item jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $wrapper$
+begin
+  perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  return public.orie_ingest_discovery(p_scan_id, p_item);
+end $wrapper$;
+
+create or replace function public.orie_finish_scheduled_scan(
+  p_tick_id uuid, p_scan_id uuid, p_status text, p_stats jsonb default '{}'::jsonb, p_errors jsonb default '[]'::jsonb
+)
+returns void language plpgsql security definer set search_path = '' as $wrapper$
+begin
+  perform set_config('orie.scheduler_tick_id', p_tick_id::text, true);
+  perform public.orie_finish_scan(p_scan_id, p_status, p_stats, p_errors);
+end $wrapper$;
+
+-- Remove any inherited service_role access to ORIE functions. The scheduler uses only the publishable key.
+do $revoke$
 declare r record;
 begin
   for r in
     select p.oid::regprocedure as signature
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and left(p.proname, 5) = 'orie_'
   loop
     execute format('revoke all on function %s from service_role', r.signature);
   end loop;
-end $scheduler$;
+end $revoke$;
 
-revoke all on function public.orie_scheduled_due_sources(int) from public, anon, authenticated, service_role;
-revoke all on function public.orie_claim_scheduler_tick(uuid,bigint) from public, anon, authenticated, service_role;
-grant execute on function public.orie_scheduled_due_sources(int) to service_role;
-grant execute on function public.orie_claim_scheduler_tick(uuid,bigint) to service_role;
+revoke all on function public.orie_claim_scheduler_tick(uuid,bigint,text) from public, anon, authenticated, service_role;
+revoke all on function public.orie_scheduled_due_sources_internal() from public, anon, authenticated, service_role;
+revoke all on function public.orie_scheduled_due_sources(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.orie_start_scheduled_scan(uuid,uuid) from public, anon, authenticated, service_role;
+revoke all on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb) from public, anon, authenticated, service_role;
+revoke all on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) from public, anon, authenticated, service_role;
 
--- These are the only existing scan RPCs the scheduler can invoke. The database still validates
--- the source, rate limits, evidence, item caps, and scan state on every call.
-grant execute on function public.orie_start_scan(uuid,text) to service_role;
-grant execute on function public.orie_ingest_discovery(uuid,jsonb) to service_role;
-grant execute on function public.orie_finish_scan(uuid,text,jsonb,jsonb) to service_role;
--- Explicitly document the narrow boundary: publication / verification remain unavailable to the scheduler.
-revoke all on function public.orie_publish_conference(uuid) from service_role;
+grant execute on function public.orie_claim_scheduler_tick(uuid,bigint,text) to anon;
+grant execute on function public.orie_scheduled_due_sources(uuid) to anon;
+grant execute on function public.orie_start_scheduled_scan(uuid,uuid) to anon;
+grant execute on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb) to anon;
+grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) to anon;
 
 commit;
