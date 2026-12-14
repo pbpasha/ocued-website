@@ -108,7 +108,7 @@
   }
   async function loadDatasets(){
     const projectId=$('statsProject').value;
-    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;
+    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     if(!projectId){$('statsDatasetList').innerHTML='<div class="empty">Select a production project.</div>';return;}
     const {data,error}=await client.from('production_datasets').select('*').eq('project_id',projectId).order('created_at',{ascending:false});
     if(error)throw error;
@@ -119,7 +119,7 @@
   }
   async function selectDataset(id){
     const d=datasets.find(x=>x.id===id);if(!d)return;
-    selectedDataset=d;parsedCache=null;
+    selectedDataset=d;parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',id).order('variable_name');
     if(error)throw error;
     dictionary=data||[];
@@ -168,12 +168,13 @@
     for(const u of updates){const {id,dataset_id,...payload}=u;const {error}=await client.from('production_dataset_variables').update(payload).eq('id',id);if(error)throw error;}
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',selectedDataset.id).order('variable_name');
     if(error)throw error;dictionary=data||[];
-    const ds=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();if(ds.error)throw ds.error;selectedDataset=ds.data;
+    const ds=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();if(ds.error)throw ds.error;selectedDataset=ds.data;currentResult=null;$('statsSaveRun').disabled=true;$('statsAnalysisOutput').innerHTML='';
     renderDataset();renderDictionary();renderDatasetList();await renderAnalysisFields();
     status('success','Data dictionary saved. Review every variable before validating the dataset.');
   }
   async function validateDataset(){
     if(!selectedDataset)return;
+    currentResult=null;$('statsSaveRun').disabled=true;$('statsAnalysisOutput').innerHTML='';
     const {error}=await client.rpc('prod_dataset_set_status',{p_id:selectedDataset.id,p_status:'validated'});
     if(error)throw error;
     const {data, error:readError}=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();
