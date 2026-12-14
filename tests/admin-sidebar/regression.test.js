@@ -12,12 +12,12 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: the original seven plus the Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
   ['admin', 'requests', 'Thesis Requests'],
-  ['admin-selection', '', 'Help in Thesis Selection'], 
+  ['admin-selection', '', 'Help in Thesis Selection'],
   ['admin-thesis', '', 'Update Thesis'],
   ['admin-production', 'projects', 'Thesis Projects'],
   ['admin-orie', 'workspace', 'Project Management'],
@@ -29,6 +29,7 @@ const ADMIN_NAV = [
   ['admin-knowledge', '', 'Ophthalmology Knowledge Base'],
   ['admin-publication', '', 'Publication Studio'],
   ['admin-payments', '', 'Payments & Finance'],
+  ['admin-guidelines', '', 'University Guidelines'],
   ['admin', 'students', 'Users & Access'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
@@ -55,6 +56,7 @@ window.__db = {
   ]
 };
 (function(){
+  window.OcuOrie = { TABS: ['workspace','literature','queue','conferences'] };
   const ROLE = ${JSON.stringify(role)};
   const user = ROLE === 'anon' ? null : {id: ROLE === 'admin' ? 'a1' : 's1', email: ROLE + '@example.test', user_metadata:{}};
   function builder(table){
@@ -150,12 +152,12 @@ async function load(role, hash = '') {
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-knowledge','admin-publication','admin-orie','admin-payments'].every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
     check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 3 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 12 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 11 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
