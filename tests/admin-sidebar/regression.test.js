@@ -7,6 +7,7 @@ const { JSDOM } = require('jsdom');
 const [file, mode] = process.argv.slice(2);
 const isDraft = mode === 'draft';
 const SRC = fs.readFileSync(file, 'utf8');
+const SELECTION_SRC = fs.readFileSync(require('path').resolve(__dirname, '..', '..', 'assets/js/thesis-selection.js'), 'utf8');
 // The Supabase CDN <script> (pinned version + SRI) is replaced by the fake client.
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
@@ -118,6 +119,7 @@ function check(name, cond, detail = '') {
   if (cond) { pass++; console.log('  PASS ' + name); }
   else { fail++; console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
 }
+check('Thesis Selection publishes recommendation paragraphs with real line breaks', /parts\.join\('\\n\\n'\)/.test(SELECTION_SRC), 'student-facing recommendation body must not contain literal \\n text');
 
 async function load(role, hash = '') {
   const html = SRC.replace(CDN, mockScript(role)).replace(/<script src="(assets\/js\/[^"]+)"[^>]*><\/script>/g, (_, asset) => '<script>' + fs.readFileSync(require('path').resolve(__dirname, '..', '..', asset), 'utf8') + '\n</script>');
