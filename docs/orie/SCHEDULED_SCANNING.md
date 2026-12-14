@@ -23,7 +23,7 @@ The scheduler Edge Function has Verify JWT disabled only for this function. Its 
 
 Migration 009:
 - Creates an inaccessible, RLS-enabled one-time tick ledger.
-- Revokes service_role EXECUTE on every public.orie_* function, including any grants inherited from Supabase defaults.
+- Revokes service_role EXECUTE on every public.orie_* function and revokes all direct table privileges on every ORIE table, including Supabase default grants.
 - Grants anon only five tick-bound RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan.
 - Does not expose conference verification, duplicate resolution, approval or publication to anon.
 - Does not create a Cron job.
