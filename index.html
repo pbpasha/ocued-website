@@ -2520,6 +2520,11 @@ function renderProductionDatasetList(rows) {
       '<td><input name="unit" maxlength="40" value="' + esc(v.unit || '') + '" aria-label="Unit for ' + esc(v.name) + '"></td>' +
       '<td>' + Number(v.missing_count || 0).toLocaleString('en-IN') + ' (' + Number(v.missing_percent || 0).toFixed(1) + '%)</td>' +
       '<td>' + (v.minimum != null ? esc(v.minimum) + ' – ' + esc(v.maximum) : '—') + '</td></tr>').join('');
+    const numericSummary = Array.isArray(report.numeric_descriptives) ? report.numeric_descriptives : [];
+    const numericRows = numericSummary.map(v => '<tr><td>' + esc(v.variable) + '</td><td>' + Number(v.n || 0).toLocaleString('en-IN') + '</td>' +
+      '<td>' + (v.mean == null ? '—' : esc(v.mean)) + '</td><td>' + (v.standard_deviation == null ? '—' : esc(v.standard_deviation)) + '</td>' +
+      '<td>' + (v.median == null ? '—' : esc(v.median)) + '</td><td>' + (v.q1 == null || v.q3 == null ? '—' : esc(v.q1) + ' – ' + esc(v.q3)) + '</td>' +
+      '<td>' + (v.minimum == null || v.maximum == null ? '—' : esc(v.minimum) + ' – ' + esc(v.maximum)) + '</td></tr>').join('');
     return '<article class="item dataset-item" data-dataset-id="' + esc(d.id) + '">' +
       '<div class="item-head"><strong>' + esc(d.description || 'De-identified dataset') + '</strong><span class="st st-not_started">Structurally checked</span></div>' +
       '<div class="muted">dataset.csv · ' + Number(d.row_count || 0).toLocaleString('en-IN') + ' rows · ' + Number(d.column_count || 0).toLocaleString('en-IN') + ' variables · ' + Number(d.file_size || 0).toLocaleString('en-IN') + ' bytes</div>' +
@@ -2527,7 +2532,10 @@ function renderProductionDatasetList(rows) {
       '<details style="margin-top:8px"><summary>Data dictionary and missingness (' + dictionary.length + ' variables)</summary>' +
       '<form data-dataset-dictionary="' + esc(d.id) + '" novalidate><div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>Label</th><th>Analysis type</th><th>Unit</th><th>Missing</th><th>Range</th></tr></thead><tbody>' + variables + '</tbody></table></div>' +
       '<div class="row-actions"><button class="btn small" type="submit">Save data dictionary</button><span class="muted" data-dataset-dictionary-status></span></div></form>' +
-      '<p class="hint">Cell values are not stored in this dictionary. This is a structural summary only; no clinical validation or outlier review has been performed.</p></details>' +
+      '<p class="hint">Cell values are not stored in this dictionary. Variable labels, analysis types and units are editable metadata.</p></details>' +
+      '<details style="margin-top:8px"><summary>Preliminary numeric descriptive summaries (' + numericSummary.length + ' variables)</summary>' +
+      (numericSummary.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>Variable</th><th>n</th><th>Mean</th><th>SD</th><th>Median</th><th>Q1–Q3</th><th>Min–Max</th></tr></thead><tbody>' + numericRows + '</tbody></table></div>' : '<div class="empty">No numeric variables were identified at upload.</div>') +
+      '<p class="hint">Exploratory descriptive statistics only. No inferential tests, p-values, confidence intervals, outlier detection or clinical validation have been performed.</p></details>' +
       '<div class="row-actions"><button class="btn small ghost" type="button" data-prod-dataset-download="' + esc(d.id) + '">Download original CSV</button><span class="muted">SHA-256: ' + esc(d.sha256 || '') + '</span></div></article>';
   }).join('');
 }
