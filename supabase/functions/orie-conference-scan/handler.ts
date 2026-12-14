@@ -38,19 +38,20 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
   const net: NetDeps = { fetch: deps.fetch, resolve: deps.resolve };
   const sleep = deps.sleep ?? (ms => new Promise(r => setTimeout(r, ms)));
   const accept = ACCEPT[cfg.access_method] ?? ACCEPT.html;
-  const urls = [...new Set([cfg.feed_url, ...(cfg.scan_urls || [])].filter(Boolean) as string[])];
+  const urls = [...new Set([cfg.feed_url, ...(cfg.scan_urls || [])].filter(Boolean) as string[])].slice(0, MAX_URLS);
   if (!urls.length) urls.push(cfg.base_url);
   const queued = new Set(urls);
   const allowed = new Set((cfg.allowed_hosts || []).map(h => h.toLowerCase()));
   const errors: { url: string; code: string; message: string }[] = [];
   const results: unknown[] = [];
-  let fetched = 0, bytes = 0, items = 0;
+  let fetched = 0, attempted = 0, bytes = 0, items = 0;
   const hashes: string[] = [];
   const robots = new Map<string, RobotsRules>();
   let finished = false;
   try {
-    while (urls.length && fetched < MAX_URLS) {
+    while (urls.length && attempted < MAX_URLS) {
       const url = urls.shift()!;
+      attempted++;
       let u: URL;
       try { u = new URL(url); } catch { errors.push({ url, code: 'invalid_url', message: 'Invalid URL' }); continue; }
       if (!robots.has(u.hostname)) robots.set(u.hostname, await fetchRobots(u, cfg.allowed_hosts, net));
@@ -66,7 +67,7 @@ export async function handleConferenceScan(req: Request, deps: EdgeDeps): Promis
         if (/rss|atom/.test(cfg.access_method) && /xml/.test(page.contentType)) {
           for (const candidate of found) {
             const link = candidate.fields.official_website;
-            if (typeof link !== 'string' || urls.length + fetched >= MAX_URLS) continue;
+            if (typeof link !== 'string' || urls.length + attempted >= MAX_URLS) continue;
             try {
               const target = new URL(link);
               if (target.protocol === 'https:' && !target.username && !target.password && allowed.has(target.hostname.toLowerCase()) && !queued.has(target.toString())) {
