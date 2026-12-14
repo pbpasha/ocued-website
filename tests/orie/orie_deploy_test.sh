@@ -55,7 +55,12 @@ echo "ORIE deploy-module test (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'sho
 
 # 0. The committed deploy file is the build of the ORIE migrations; the core deploy contains no ORIE.
 "$ROOT/deploy/orie/build_orie_deploy.sh" "$WORK/fresh.sql" >/dev/null
-cmp -s "$WORK/fresh.sql" "$ROOT/deploy/orie/02_orie_deploy.sql"; expect $? "deploy/orie/02_orie_deploy.sql is up to date (rebuild is identical)"
+if cmp -s "$WORK/fresh.sql" "$ROOT/deploy/orie/02_orie_deploy.sql"; then
+  expect 0 "deploy/orie/02_orie_deploy.sql is up to date (rebuild is identical)"
+else
+  diff -u "$ROOT/deploy/orie/02_orie_deploy.sql" "$WORK/fresh.sql" | head -40 || true
+  expect 1 "deploy/orie/02_orie_deploy.sql is up to date (rebuild is identical)"
+fi
 ! grep -q 'orie_' "$ROOT/deploy/02_ocued_deploy.sql"; expect $? "the core deploy file contains no ORIE object"
 
 # 1. Production as it is: core deploy applied, data in every core table.
