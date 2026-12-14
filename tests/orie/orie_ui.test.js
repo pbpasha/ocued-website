@@ -47,7 +47,10 @@ function seed() {
     orie_matrix_rows: [], orie_research_notes: [],
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
-    orie_conference_sources: [{ id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, robots_allows: null, terms_allow: null, consecutive_failures: 0 }],
+    orie_conference_sources: [
+      { id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, robots_allows: null, terms_allow: null, consecutive_failures: 0 },
+      { id: U(92), short_code: 'RECENT', name: 'Recently scanned society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, robots_allows: true, terms_allow: true, scan_interval: '7 days', last_scan_at: new Date().toISOString(), consecutive_failures: 0 }
+    ],
     orie_conferences: [{ id: U(101), name: 'Fictional Congress ' + EVIL, status: 'verification', origin: 'discovered', start_date: '2027-02-01', end_date: '2027-02-03', city: 'Pune', country: 'India', official_website: 'https://conf.example.org/2027', field_provenance: { start_date: { by: 'scanner', discovery_id: U(111) } }, official_source_verified: false, dates_verified: false, possible_calendar_duplicate: null, duplicate_of: null }],
     orie_conference_discoveries: [{ id: U(111), conference_id: U(101), source_url: 'https://conf.example.org/2027', fetched_at: '2026-12-01', extraction_method: 'jsonld', extractor_version: 'orie-conf-1.0', evidence: { start_date: { snippet: '"startDate": "2027-02-01" ' + EVIL } }, dropped_fields: ['venue:no_evidence'], validation_issues: [], created_at: '2026-12-01' }],
     orie_conference_change_logs: [{ id: 5, conference_id: U(101), discovery_id: U(111), change_type: 'field_change', field_name: 'start_date', old_value: '2027-02-01', new_value: '2027-02-02', detected_by: 'scanner', review_status: 'pending', created_at: '2026-12-02' }],
