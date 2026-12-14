@@ -2017,13 +2017,15 @@ let orieCtl = null;
 let activeOrieTab = 'overview';
 let pendingOrieTab = null;
 function loadOrie() {
-  if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
-  if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
-  const tab = pendingOrieTab || activeOrieTab || orieCtl.state.tab;
+  const root = byId('admin-orie');
+  const tab = pendingOrieTab || activeOrieTab || (orieCtl && orieCtl.state.tab) || 'overview';
   activeOrieTab = tab;
-  const task = orieCtl.show(tab);
+  // Keep the selected navigation state in sync even while the ORIE module is initializing.
+  root.dataset.orieTab = tab;
   pendingOrieTab = null;
-  return task;
+  if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
+  if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root, body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
+  return orieCtl.show(tab);
 }
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
