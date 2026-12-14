@@ -457,7 +457,7 @@ body.role-admin .main{margin-left:248px}
 /* University Guidelines admin workspace */
 .guideline-item .guideline-link-slot{display:inline-flex;align-items:center;font-size:12px}
 .guideline-item .guideline-link-slot a{color:var(--navy);font-weight:700;text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:3px}
-</style><link rel="stylesheet" href="assets/css/orie.css"></head><body>
+</style><link rel="stylesheet" href="assets/css/orie.css"><style>.selection-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:16px;align-items:start}.selection-queue{display:grid;gap:8px;margin-top:12px}.selection-queue-item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}.selection-queue-item.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}.selection-queue-item strong,.selection-queue-item small{display:block}.selection-queue-item strong{font-size:13px;color:var(--navy)}.selection-queue-item small{font-size:11px;color:var(--muted);margin-top:4px;text-transform:capitalize}#selectionEditor[hidden]{display:none!important}@media(max-width:850px){.selection-layout{grid-template-columns:1fr}}.selection-layout:has(#selectionEditor:not([hidden])) #selectionEditorEmpty{display:none}</style></head><body>
 <div class="intro" id="ocuedIntro" aria-hidden="true"><img class="intro-logo" src="assets/brand/ocued-logo-horizontal-web.png" alt="" width="506" height="168"></div>
 <script>
 (function () {
@@ -571,7 +571,7 @@ body.role-admin .main{margin-left:248px}
       <button type="button" class="nav-parent" aria-expanded="false" aria-controls="thesisManagementChildren"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Management</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       <div class="nav-children" id="thesisManagementChildren">
         <a href="#admin" data-page="admin" data-admin-tab="requests"><span class="nav-text">Thesis Requests</span></a>
-        <div class="nav-placeholder" aria-disabled="true"><span class="nav-text">Help in Thesis Selection</span><span class="soon-tag">In progress</span></div>
+        <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Help in Thesis Selection</span></a>
         <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Update Thesis</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Thesis Projects</span></a>
       </div>
@@ -771,6 +771,36 @@ body.role-admin .main{margin-left:248px}
   </div>
 </section>
 
+<section class="page" id="admin-selection">
+<div class="page-head"><div><h2>Help in Thesis Selection</h2><p>Admin-only workspace to assess submitted ophthalmology thesis topics, refine the research question and document feasibility before accepting a direction.</p></div><button class="btn ghost small" id="selectionRefresh" type="button">Refresh</button></div>
+<div class="notice">This workspace supports academic review; it does not automatically approve a topic or replace supervisor, ethics committee or statistician review. All assessments remain internal to OcuEd administrators.</div>
+<div id="selectionStatus" class="status-msg" role="status"></div>
+<div class="selection-layout">
+<aside class="panel"><h3 class="subhead">Thesis request queue</h3><p class="muted">Select a submitted request to create or continue its assessment.</p><div id="selectionQueue" class="selection-queue"><div class="empty">Loading requests…</div></div></aside>
+<section class="panel" id="selectionEditor" hidden>
+<div class="selection-case-head"><div><h3 id="selectionRequestTitle" class="subhead">Select a request</h3><p id="selectionRequestMeta" class="muted"></p></div><span class="tag">Internal assessment</span></div>
+<form id="selectionForm" class="stack">
+<div class="field"><label>Refined research question</label><textarea name="research_question" maxlength="5000" placeholder="Write a focused, answerable research question"></textarea></div>
+<h3 class="subhead">PICO framework</h3>
+<div class="form-grid">
+<div class="field"><label>Population / Problem</label><textarea name="pico_population" maxlength="3000"></textarea></div><div class="field"><label>Intervention / Exposure</label><textarea name="pico_intervention" maxlength="3000"></textarea></div>
+<div class="field"><label>Comparison</label><textarea name="pico_comparison" maxlength="3000"></textarea></div><div class="field"><label>Outcome</label><textarea name="pico_outcome" maxlength="3000"></textarea></div>
+</div>
+<div class="field"><label>Primary and secondary objectives (one per line)</label><textarea name="objectives" maxlength="5000" placeholder="Primary objective&#10;Secondary objective"></textarea></div>
+<div class="form-grid"><div class="field"><label>Suggested study design</label><textarea name="suggested_design" maxlength="2000" placeholder="e.g. Hospital-based cross-sectional study"></textarea></div><div class="field"><label>Study population and setting</label><textarea name="study_population" maxlength="3000"></textarea></div></div>
+<h3 class="subhead">Feasibility review</h3>
+<div class="form-grid">
+<div class="field"><label>Clinical relevance</label><textarea name="feas_clinical" maxlength="2500"></textarea></div><div class="field"><label>Patient / data access</label><textarea name="feas_sample_access" maxlength="2500"></textarea></div>
+<div class="field"><label>Time feasibility</label><textarea name="feas_time" maxlength="2500"></textarea></div><div class="field"><label>Resources and equipment</label><textarea name="feas_resources" maxlength="2500"></textarea></div>
+<div class="field full"><label>Ethics and consent considerations</label><textarea name="feas_ethics" maxlength="2500"></textarea></div>
+</div>
+<div class="field"><label>Sample-size / statistical planning notes</label><textarea name="sample_size_notes" maxlength="5000" placeholder="Record required inputs and statistician review; do not invent assumptions."></textarea></div>
+<div class="field"><label>Recommendation and next steps</label><textarea name="recommendation" maxlength="10000" placeholder="Document rationale, suggested refinements and what the student / supervisor should clarify."></textarea></div>
+<div class="field"><label>Assessment status</label><select name="decision"><option value="draft">Draft</option><option value="needs_revision">Needs revision</option><option value="recommended">Recommended for supervisor review</option><option value="deferred">Deferred</option></select></div>
+<div><button class="btn" type="submit">Save assessment</button></div>
+</form></section>
+<section class="panel" id="selectionEditorEmpty"><div class="empty">Choose a thesis request from the queue to begin its assessment.</div></section>
+</div></section>
 <section class="page" id="admin-thesis">
   <div class="page-head">
     <div><h2>Student Messages</h2><p>Message history with each student, student-visible progress updates and internal notes. Students never see internal notes.</p></div>
@@ -1393,6 +1423,7 @@ const labels = {
   admin:'Administration / Command Centre',
   'admin-quiz':'Administration / Add Daily Quiz',
   'admin-digest':'Administration / Daily Digest',
+  'admin-selection':'Administration / Help in Thesis Selection',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
@@ -1403,7 +1434,7 @@ const labels = {
   'admin-conferences':'Administration / Update Conferences'
 };
 
-const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
+const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
   'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
@@ -2069,6 +2100,7 @@ function onPageShown(id) {
   if (id === 'quiz') return run(loadPublicQuiz);
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
+  if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
@@ -2083,6 +2115,7 @@ function onPageShown(id) {
 // Clears every piece of personal or admin data left in the page, so the next person
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
+  if (window.resetThesisSelection) window.resetThesisSelection();
   adminData.loaded = false;
   adminData.profiles = []; adminData.requests = [];
   adminData.profileMap = new Map(); adminData.unread = new Map();
@@ -4507,4 +4540,5 @@ if (AUTH_REDIRECT.error) {
   document.documentElement.dataset.authReady = '1';
 });
 </script>
+<script src="assets/js/thesis-selection.js" defer></script>
 </body></html>
