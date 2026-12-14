@@ -24,6 +24,16 @@
 -- rls_auto_enable() only enabling RLS on new public tables.
 
 create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create or replace function extensions.hmac(data bytea, key bytea, type text)
+returns bytea language sql immutable strict as $test_hmac$
+  select public.hmac(data, key, type)
+$test_hmac$;
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets(name text primary key, decrypted_secret text not null);
+insert into vault.decrypted_secrets(name, decrypted_secret)
+values ('orie_scheduler_hmac_secret', 'a-long-test-hmac-secret-value-with-more-than-32-bytes')
+on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;
 
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
