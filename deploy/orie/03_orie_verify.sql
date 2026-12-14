@@ -66,5 +66,12 @@ checks(ord, ok, check_name) as (
              and not has_function_privilege('anon','public.orie_import_thesis_selection(uuid)','execute')
              and has_function_privilege('authenticated','public.orie_import_thesis_selection(uuid)','execute'),
              'approved Thesis Selection handoff is traceable and the import RPC is authenticated-only'
+  union all select 22,
+             exists (select 1 from pg_trigger where tgname = 'orie_selection_handoff_immutable'
+                       and tgrelid = 'public.orie_research_projects'::regclass and not tgisinternal)
+             and to_regprocedure('public.orie_selection_handoff_guard()') is not null
+             and not has_function_privilege('anon','public.orie_selection_handoff_guard()','execute')
+             and not has_function_privilege('service_role','public.orie_selection_handoff_guard()','execute'),
+             'selection handoff provenance is immutable and its trigger function is not an API endpoint'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
