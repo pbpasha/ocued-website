@@ -361,6 +361,10 @@ function setup(clientOpts) {
       'batch scanner runs each due source sequentially and never publishes automatically');
     t.ctl.state.convTab = 'records';
     await t.ctl.show('conferences'); await settle();
+    check(!!t.btn('Needs review (1)') && !!t.btn('Approved (0)') && !!t.btn('Rejected (0)') && /Source evidence available/.test(t.body().textContent), 'conference records use simple status filters and clear source-evidence labels');
+    t.btn('All records (1)').click(); await settle();
+    check(!!t.btn('All records (1)') && /Fictional Congress/.test(t.body().textContent), 'All records filter remains selected and lists the record');
+    t.btn('Needs review (1)').click(); await settle();
     t.btn('Review details').click(); await settle();
     const text = t.body().textContent;
     check(/View source/.test(text) && /"startDate": "2027-02-01"/.test(text) && /venue:no_evidence/.test(text), 'a record shows simple field details, source evidence and dropped fields');
