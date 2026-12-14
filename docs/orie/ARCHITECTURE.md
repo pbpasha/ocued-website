@@ -163,8 +163,12 @@ The core RLS suites keep testing 001–006 exactly as before (`run_rls_tests.sh`
   later for the same record.
 - A calendar row linked to ORIE cannot be corrected by hand: correct the ORIE record (or unlink by deleting the
   calendar row) and publish again.
-- Conference extraction understands schema.org JSON-LD events, iCalendar and RSS / Atom; plain HTML pages without
-  structured data yield nothing (by design: no guessing, no AI).
+- Conference extraction understands schema.org JSON-LD Event objects (including nested `@graph`, `@included` and
+  item-list containers), schema.org Event microdata, iCalendar VEVENT and RSS / Atom. JSON-LD and microdata for the
+  same event (matching normalised name and explicit start date) are combined with JSON-LD taking precedence.
+  Microdata properties are read within their own item scopes so nested organiser / venue values cannot leak into
+  the conference name. Plain HTML pages without machine-readable Event markup still yield no dates or guessed
+  event records; ORIE does not infer dates from page text, publication dates or generic time elements. Extractor v1.1.
 - Organiser, venue and abstract deadline are kept in ORIE but not shown on the student calendar (its schema is unchanged).
 - Manual scans run under the administrator's own JWT. An optional separate scheduler authenticates with a timestamped HMAC-SHA256 signature (the raw secret is not sent in pg_net headers), claims a tick once to prevent replay, and uses the publishable key only. The database grants anon only five scheduler RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan. Every wrapper requires the fresh claimed tick. It cannot verify, approve or publish. The cron job is created only by the separate admin setup script; migration 009 does not activate scheduling. See `docs/orie/SCHEDULED_SCANNING.md`.
 - Verification older than 180 days must be redone; there is no reminder yet beyond the eligibility reason shown.
