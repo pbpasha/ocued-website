@@ -25,7 +25,9 @@ const checks = [
   ['sample-size calculator module is loaded before the app inline script', /assets\/js\/sample-size\.js/.test(html)],
   ['dataset upload panel is inside the admin-only production page', /id="admin-production"[\s\S]*?id="prodDatasetForm"/.test(html)],
   ['dataset upload requires de-identification confirmation', /name="deidentified" required/.test(html)],
-  ['student request loader cannot access production datasets', !/from\(['"]production_datasets['"]\)/.test(studentLoader)]
+  ['student request loader cannot access production datasets', !/from\(['"]production_datasets['"]\)/.test(studentLoader)],
+  ['admin dataset dictionaries can be edited and saved', /data-dataset-dictionary/.test(html) && /async function saveProductionDatasetDictionary/.test(html)],
+  ['data dictionary save is administrator-gated and writes only metadata', /async function saveProductionDatasetDictionary\(form\)[\s\S]*?if \(!isOcuEdAdmin\) return[\s\S]*?update\(\{ data_dictionary: dictionary/.test(html)]
 ];
 
 for (const [name, passed] of checks) {
