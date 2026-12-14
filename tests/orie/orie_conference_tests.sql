@@ -110,16 +110,16 @@ select tests.check('admin: cannot write discoveries, scan logs or change logs di
 select tests.check('admin: cannot mark a source official without the attestation RPC',
   tests.try($q$update public.orie_conference_sources set is_official = true$q$) = '42501');
 select tests.check('admin: cannot enable an unattested source',
-  tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '23514');
+  tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '42501');
 select tests.check('admin: attestation needs evidence',
   tests.try($q$select public.orie_attest_source(tests.id('a5'), 'ok')$q$) = '22023');
 select tests.check('admin: attested but robots.txt / terms not reviewed -> still cannot enable',
   tests.try($q$select public.orie_attest_source(tests.id('a5'), 'Linked from the society''s own homepage footer')$q$) = 'OK'
-  and tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '23514');
+  and tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '42501');
 select tests.check('admin: the policy review needs notes; a robots.txt disallow keeps the source disabled',
   tests.try($q$select public.orie_review_source_policy(tests.id('a5'), true, 'ok', true, 'ok')$q$) = '22023'
   and tests.try($q$select public.orie_review_source_policy(tests.id('a5'), false, 'Disallow: /events for all agents', true, 'Terms permit non-commercial listing')$q$) = 'OK'
-  and tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '23514');
+  and tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = '42501');
 select tests.check('admin: attest, review robots.txt and terms, then enable the source',
   tests.try($q$select public.orie_review_source_policy(tests.id('a5'), true, 'robots.txt allows /events (checked by hand)', true, 'Terms permit linking and listing of event facts')$q$) = 'OK'
   and tests.try($q$update public.orie_conference_sources set enabled = true where id = tests.id('a5')$q$) = 'OK');
