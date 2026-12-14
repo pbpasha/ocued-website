@@ -2091,7 +2091,7 @@ create policy "ocued admins add illustration versions" on public.production_illu
 
 revoke all on public.production_illustrations,public.production_illustration_versions from public,anon,authenticated;
 grant select on public.production_illustrations,public.production_illustration_versions to authenticated;
-grant insert (project_id,item_type,asset_kind,title,caption,legend,alt_text,source_type,source_url,source_citation,
+grant insert (id,project_id,item_type,asset_kind,title,caption,legend,alt_text,source_type,source_url,source_citation,
   rights_status,rights_notes,rights_evidence_url,patient_identifiable,deidentified,consent_status,consent_notes)
   on public.production_illustrations to authenticated;
 grant update (asset_kind,title,caption,legend,alt_text,source_type,source_url,source_citation,
