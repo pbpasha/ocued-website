@@ -51,6 +51,14 @@ begin
     new.policy_reviewed_at := null;
   end if;
 
+  if tg_op = 'INSERT' and public.ocued_is_api_call() then
+    new.enabled := false;
+    new.is_official := false;
+    new.robots_allows := null;
+    new.terms_allow := null;
+    new.created_by := auth.uid();
+  end if;
+
   if new.enabled is true and (
        new.is_official is not true
        or char_length(trim(coalesce(new.official_evidence, ''))) < 10
@@ -63,14 +71,6 @@ begin
      ) then
     raise exception 'Source cannot be enabled until official attestation and affirmative robots.txt and terms reviews are recorded'
       using errcode = '42501';
-  end if;
-
-  if tg_op = 'INSERT' and public.ocued_is_api_call() then
-    new.enabled := false;
-    new.is_official := false;
-    new.robots_allows := null;
-    new.terms_allow := null;
-    new.created_by := auth.uid();
   end if;
 
   return new;
