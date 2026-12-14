@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install jsdom for admin UI regression
         run: npm ci --prefix tests/admin-sidebar
       - name: Run admin navigation and Thesis Production regression tests
@@ -48,6 +50,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install isolated PostgreSQL server
         run: |
           sudo apt-get update
