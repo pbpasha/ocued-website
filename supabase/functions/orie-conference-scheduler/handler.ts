@@ -21,7 +21,7 @@ export interface SchedulerDeps extends Omit<EdgeDeps, 'createUserClient'> {
 }
 
 function validTickEnvelope(timestamp: string, tickId: string, signature: string): boolean {
-  if (!/^\\d{10}$/.test(timestamp) || !UUID_RE.test(tickId) || !HEX_256_RE.test(signature)) return false;
+  if (!/^\d{10}$/.test(timestamp) || !UUID_RE.test(tickId) || !HEX_256_RE.test(signature)) return false;
   const seconds = Number(timestamp);
   const now = Math.floor(Date.now() / 1000);
   return Number.isSafeInteger(seconds) && seconds >= now - 300 && seconds <= now + 60;
