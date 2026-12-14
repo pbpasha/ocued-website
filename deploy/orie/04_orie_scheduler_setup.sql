@@ -13,6 +13,25 @@
 --
 -- The raw secret is NEVER sent in request headers. pg_net stores only a short-lived HMAC signature.
 -- Every six hours at minute 17 UTC. Each invocation handles at most one due source and up to three URLs.
+-- Fail before changing Cron if any required Vault secret is missing or too short.
+do $preflight$
+declare v_url text; v_key text; v_secret text;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.decrypted_secrets') is null then
+    raise exception 'Enable pg_cron and Vault before installing the ORIE scheduler';
+  end if;
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'project_url';
+  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'publishable_key';
+  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'orie_scheduler_hmac_secret';
+  if coalesce(v_url, '') not like 'https://%.supabase.co'
+     or coalesce(v_key, '') = '' or char_length(coalesce(v_secret, '')) < 32 then
+    raise exception 'Vault must contain a valid project_url, publishable_key and 32+ character HMAC secret';
+  end if;
+  if to_regprocedure('extensions.hmac(bytea,bytea,text)') is null then
+    raise exception 'Enable pgcrypto in the extensions schema before installing the ORIE scheduler';
+  end if;
+end $preflight$;
+
 -- Safe to re-run: remove the previous named job before creating the current schedule.
 select cron.unschedule(jobid) from cron.job where jobname = 'orie-conference-scheduler';
 select cron.schedule(
