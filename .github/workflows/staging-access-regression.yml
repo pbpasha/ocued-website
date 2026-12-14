@@ -34,6 +34,8 @@ jobs:
         run: node tests/orie/student_access_static.test.mjs
       - name: Run Research Toolbox formula tests
         run: node tests/orie/sample_size.test.cjs
+      - name: Run CSV data management tests
+        run: node tests/orie/data_management.test.cjs
       - name: Install browser-DOM test dependency
         run: npm ci
         working-directory: tests/admin-sidebar
