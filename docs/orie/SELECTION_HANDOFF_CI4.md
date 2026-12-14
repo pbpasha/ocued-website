@@ -1,0 +1,1 @@
+Regression validation snapshot for the corrected pre-acceptance Thesis Production gate test. Disposable local PostgreSQL only.
