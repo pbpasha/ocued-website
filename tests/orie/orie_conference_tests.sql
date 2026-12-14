@@ -517,7 +517,7 @@ select set_config('request.jwt.claim.role', '', false);
 select set_config('request.jwt.claims', '{"role":"anon"}', false);
 select tests.check('scheduler: modern claims-only JWT can claim and use a tick',
   (with tick as (
-     select '00000000-0000-4000-8000-000000000098'::uuid as id,
+     select '00000000-0000-4000-8000-000000000097'::uuid as id,
             floor(extract(epoch from now()))::bigint as ts,
             'a-long-test-hmac-secret-value-with-more-than-32-bytes'::text as secret
    )
