@@ -460,7 +460,22 @@ select tests.check('scan: finishing records the result and resets the failure co
 select tests.superuser();
 select tests.check('scan: a scan log can never record AI use (AI is off in ORIE)',
   tests.try($q$insert into public.orie_conference_scan_logs(source_id, trigger_kind, status, ai_used) values (tests.id('a5'), 'test', 'failed', true)$q$) = '23514');
-update public.orie_conference_sources set is_official = true, robots_allows = true, terms_allow = true, enabled = true where short_code = 'OK2';
+-- Changing the source URL above invalidated all prior attestations and policy reviews.
+select tests.check('source guard: a URL change prevents re-enabling until the source is reviewed again',
+  tests.try($q$update public.orie_conference_sources set enabled = true where short_code = 'OK2'$q$) = '42501');
+update public.orie_conference_sources
+   set is_official = true,
+       official_evidence = 'Confirmed from the society official homepage',
+       official_verified_by = tests.id('a1'),
+       official_verified_at = now(),
+       robots_allows = true,
+       robots_notes = 'robots.txt permits reading the event calendar',
+       terms_allow = true,
+       terms_notes = 'Terms permit non-commercial event listing',
+       policy_reviewed_by = tests.id('a1'),
+       policy_reviewed_at = now(),
+       enabled = true
+ where short_code = 'OK2';
 insert into public.orie_conference_scan_logs(source_id, trigger_kind, status, started_at)
   select id, 'scheduled', 'running', now() - (g || ' hours')::interval from public.orie_conference_sources, generate_series(1, 5) g where short_code = 'OK2';
 select tests.login(tests.id('a1'));
