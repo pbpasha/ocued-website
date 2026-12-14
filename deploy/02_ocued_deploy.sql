@@ -268,6 +268,7 @@ grant select, insert, update, delete on public.thesis_updates, public.thesis_mes
 grant select on public.conferences, public.quiz_questions, public.digest_posts to anon;
 
 
+
 -- ======================================================================
 -- 20261213_002_security_hardening.sql
 -- ======================================================================
@@ -675,6 +676,7 @@ grant execute on function public.ocued_is_api_call() to authenticated;
 grant execute on function public.ocued_today() to anon, authenticated;
 
 
+
 -- ======================================================================
 -- 20261213_003_thesis_production.sql
 -- ======================================================================
@@ -1051,6 +1053,7 @@ revoke all on function public.prod_stage_keys() from public, anon;
 grant execute on function public.prod_stage_keys() to authenticated;
 
 
+
 -- ======================================================================
 -- 20261214_004_live_core_privileges.sql
 -- ======================================================================
@@ -1201,7 +1204,6 @@ begin
 end $$;
 
 
--- ======================================================================
 
 -- ======================================================================
 -- 20261214_091500_dataset_statistics_schema_reconciliation.sql
@@ -1345,6 +1347,8 @@ begin
 end
 $cleanup$;
 
+
+-- ======================================================================
 -- 20261215_005_knowledge_publication.sql
 -- ======================================================================
 -- OcuEd migration 005: Ophthalmology Knowledge Base + Publication Studio (ADMIN-ONLY)
@@ -1669,6 +1673,7 @@ grant execute on function public.prod_pub_set_status(uuid, text, text, boolean) 
 grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 
 
+
 -- ======================================================================
 -- 20261216_006_publication_approval_rules.sql
 -- ======================================================================
@@ -1887,6 +1892,7 @@ grant execute on function public.prod_pub_rules(uuid, text, text, jsonb, jsonb) 
 grant execute on function public.prod_pub_rules_message(jsonb) to authenticated;
 
 
+
 -- ======================================================================
 -- 20261221_011_thesis_selection_workspace.sql
 -- ======================================================================
@@ -1953,6 +1959,7 @@ drop trigger if exists thesis_selection_touch on public.thesis_selection_cases;
 create trigger thesis_selection_touch before insert or update
   on public.thesis_selection_cases for each row
   execute function public.ocued_selection_touch();
+
 
 
 -- ======================================================================
@@ -2288,6 +2295,7 @@ begin
       for insert to authenticated with check (bucket_id='ocued-thesis-figures' and public.is_ocued_admin())$q$;
   end if;
 end $$;
+
 
 
 -- ======================================================================
@@ -2649,6 +2657,7 @@ begin
 end $$;
 
 
+
 -- ======================================================================
 -- 20261221_014_thesis_research_tables.sql
 -- ======================================================================
@@ -2795,6 +2804,7 @@ grant insert (id,project_id,title,purpose,columns_data,rows_data,footnotes,sourc
   on public.production_research_tables to authenticated;
 grant update (title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
   on public.production_research_tables to authenticated;
+
 
 
 commit;
