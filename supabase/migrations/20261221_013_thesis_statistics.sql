@@ -48,6 +48,7 @@ create table if not exists public.production_dataset_variables (
   observed_max numeric,
   missing_count int not null default 0 check (missing_count >= 0),
   out_of_range_count int not null default 0 check (out_of_range_count >= 0),
+  invalid_count int not null default 0 check (invalid_count >= 0),
   unique_count int not null default 0 check (unique_count >= 0),
   validation_status text not null default 'needs_review' check (validation_status in ('needs_review','reviewed','excluded')),
   validation_notes text not null default '' check (char_length(validation_notes) <= 2000),
@@ -296,9 +297,9 @@ grant insert (id,project_id,display_name,storage_path,sha256,file_size,row_count
   on public.production_datasets to authenticated;
 grant update (display_name) on public.production_datasets to authenticated;
 grant insert (id,dataset_id,variable_name,display_label,data_type,role,unit,expected_min,expected_max,
-  observed_min,observed_max,missing_count,out_of_range_count,unique_count,validation_status,validation_notes)
+  observed_min,observed_max,missing_count,out_of_range_count,invalid_count,unique_count,validation_status,validation_notes)
   on public.production_dataset_variables to authenticated;
-grant update (display_label,data_type,role,unit,expected_min,expected_max,out_of_range_count,validation_status,validation_notes)
+grant update (display_label,data_type,role,unit,expected_min,expected_max,observed_min,observed_max,out_of_range_count,invalid_count,validation_status,validation_notes)
   on public.production_dataset_variables to authenticated;
 grant insert (id,project_id,dataset_id,run_type,title,variables,parameters,results,warnings,assumptions,dataset_sha256)
   on public.production_statistics_runs to authenticated;
