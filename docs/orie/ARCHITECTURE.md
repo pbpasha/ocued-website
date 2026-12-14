@@ -45,6 +45,7 @@ Conference calendar          ◄── orie_publish_conference (only approved re
 |---|---|
 | `20261217_007_orie_research_core.sql` | 18 tables: providers, searches, source records, publications and their records, references, attempts, decisions, integrity notices, project-reference links, topics, evidence entries, quality appraisals, statements and their sources, research projects, matrix rows, notes. RPCs for literature storage, verification, eligibility, linking and statements. The Publication Studio gate trigger. |
 | `20261218_008_orie_conference_intelligence.sql` | 5 tables: conference sources, scan logs, ORIE conference records, discoveries, change logs. RPCs for attestation, policy review, scans, ingestion, verification, duplicates, status, publication and change review. The calendar guard trigger. |
+| `20261219_009_orie_scheduled_scanning.sql` | A service-role-only due-source selector; a narrowly scoped server identity for the three scan RPCs; revokes inherited service-role EXECUTE on every other ORIE RPC. Does not create a cron job. |
 
 Rules applied throughout:
 
