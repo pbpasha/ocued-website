@@ -78,9 +78,16 @@ select tests.check('orie: every orie_ function has a fixed empty search_path',
     where n.nspname = 'public' and p.proname like 'orie\_%' and not coalesce(p.proconfig @> array['search_path=""'], false)) = 0);
 select tests.check('orie: anon has no privilege on any orie_ table',
   (select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_name like 'orie\_%') = 0);
-select tests.check('orie: anon cannot execute any orie_ function',
-  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname like 'orie\_%' and has_function_privilege('anon', p.oid, 'execute')) = 0);
+select tests.check('orie: anon can execute only the five HMAC tick-bound scheduler RPCs',
+  not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'orie\_%'
+      and has_function_privilege('anon', p.oid, 'execute')
+      and p.proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
+                            'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan'))
+  and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('orie_claim_scheduler_tick','orie_scheduled_due_sources',
+      'orie_start_scheduled_scan','orie_ingest_scheduled_discovery','orie_finish_scheduled_scan')
+      and has_function_privilege('anon', p.oid, 'execute')) = 5);
 select tests.check('orie: internal helpers and trigger functions are not callable by signed-in users',
   not has_function_privilege('authenticated', 'public.orie_ref_status_internal(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.orie_ref_eligible_internal(uuid)', 'execute')
