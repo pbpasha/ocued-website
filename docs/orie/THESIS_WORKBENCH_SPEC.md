@@ -5,20 +5,20 @@
 
 ## Product promise
 
-A student starts with a thesis topic, synopsis or existing draft, identifies the university and course, supplies the applicable thesis guidelines, and progresses through a supervised research workflow to an editable Word document and PDF. The system assists research and production; it does not invent evidence, patient data, analyses or clinical conclusions.
+A student submits a thesis-support request with a topic, university/course details, synopsis or existing draft, their own guideline notes/document and other basic requirements. The OcuEd team alone operates ORIE and the Thesis Workbench, performs the supervised research and production workflow, and releases approved deliverables. The system does not invent evidence, patient data, analyses or clinical conclusions.
 
 ## Student journey
 
-1. Create a thesis project and provide title/topic, synopsis or current draft, university, course, speciality and academic year.
-2. Select an approved university guideline pack or upload the current official guideline document. Admin reviews and versions uploaded guidelines before they become reusable institutional templates.
-3. ORIE extracts a requirements checklist (chapter order, headings, formatting, word limits, citation style, figure/table rules and required declarations). Student/admin confirms the checklist before drafting.
-4. Work through the project stages: project setup, literature, protocol, research tools, data, analysis, figures/tables, writing, and final assembly.
-5. Submit the work for admin review. Approved content enters quality control; material clinical/data changes are suggestions requiring qualified human approval.
-6. Export DOCX and PDF after final checks and admin release.
+1. Submit a thesis-support request: topic/title, service required, university, college, course, specialty, academic year, study design/progress (if known), deadline, synopsis/summary, requirements and optional document upload.
+2. Students may describe their university format requirements and upload their own official guideline document. They cannot browse or select from OcuEd's internal University Guidelines Library.
+3. An administrator reviews the request, checks the uploaded material, selects and pins the applicable internal guideline version, and manages the quotation and project setup.
+4. Administrators use ORIE and the Thesis Workbench for literature, protocol, research tools, data, analysis, figures/tables, writing, references and final assembly.
+5. Administrators review and approve all work. Only explicitly released progress updates and deliverable files are visible to the owning student.
+6. Administrators run final checks and release DOCX/PDF deliverables. Students can download only files explicitly released to them.
 
 ## Workbench navigation
 
-The project workspace has persistent tabs:
+The administrator-only project workspace has persistent tabs:
 
 - **Overview:** status, timeline, progress, outstanding items, approvals and activity history.
 - **Thesis editor:** chapter tree and section editor; draft, edit, save version, compare versions, comment and submit for review.
@@ -29,7 +29,7 @@ The project workspace has persistent tabs:
 - **Statistics:** descriptive and inferential analysis selected according to design, variable type, distribution and assumptions. Report test, assumptions, denominator, missing data, effect estimate, confidence interval and p-value where appropriate.
 - **Figures & tables:** generated tables, charts, flow diagrams and illustrations in a replaceable figure library. Each figure has a caption, number, source/provenance and usage-rights status.
 - **References:** citation library, in-text citation insertion, Vancouver bibliography and automatic renumbering from citation order. Reference status is visible; unverified records are never represented as verified.
-- **Guidelines:** selected university pack, extracted checklist, version and any deviations requiring approval.
+- **Guidelines (admin only):** internal guideline library, selected/pinned university pack, extracted checklist, version and deviations requiring approval. Students cannot browse or select internal packs.
 - **Review & activity:** reviewer comments, admin decisions, quality-control findings and immutable version history.
 - **Final export:** preview, document checks, DOCX and PDF generation.
 
@@ -69,8 +69,11 @@ The existing database currently has an eight-stage catalogue. Before changing it
 
 ## Admin and permissions
 
-- Students can access only their own projects and files.
-- Admins manage university guideline packs, approve project setup, review generated material, verify references and release final exports.
+- Students can submit intake details and their own supporting files, then view only their own request status, quotation, student-visible updates/messages and explicitly released deliverables.
+- Students cannot access the ORIE interface, Thesis Workbench, production projects/stages/versions/reviews, research notes, literature verification, internal knowledge base, publication tools or the University Guidelines Library.
+- Admin-only access is enforced in the UI route guard, database RLS, guideline Storage policies and server-side Edge Function/RPC checks; hiding navigation is not treated as security.
+- Only administrators create production projects, manage internal guideline packs, approve setup, review generated material, verify references and release final exports.
+- Students may provide their own university guideline notes/document with intake; an administrator selects and pins any internal guideline pack.
 - Admin uploads are versioned; a project is pinned to the guideline version used at its start unless an admin approves a change.
 - AI drafting remains disabled until an approved provider, cost policy, data-processing review and explicit opt-in are configured. Current staging has no AI provider installed; AI draft generation is therefore unavailable.
 - Every generated draft is unapproved. No automatic publication or submission.
@@ -78,7 +81,7 @@ The existing database currently has an eight-stage catalogue. Before changing it
 ## Build sequence
 
 ### Phase 1 — Safe foundation
-Project metadata, university/course/speciality, guideline uploads and versioning, student project access, project overview, chapter/stage mapping, file storage and audit trail.
+Student intake metadata and private uploads; admin-only university guideline library/versioning; admin-only project overview, stage mapping, file storage and audit trail.
 
 ### Phase 2 — Research workspace
 Literature search and saved publications, protocol builder, sample-size/epidemiology tools, data dictionary and validated dataset import.
@@ -96,4 +99,4 @@ Admin review, grammar/consistency checks, clinical flags, university formatting,
 
 The staging branch already contains an admin-only production foundation: accepted-request project creation, eight stages, immutable manual/AI-version records, human review/approval, project references and a reference verification workflow. ORIE literature search and reference verification exist separately. Knowledge Base and Publication Studio are separate admin modules.
 
-The following are not yet delivered by this specification alone: student-facing thesis projects, university guideline management, project file uploads, integrated chapter editor, dataset/statistics engine, figure library, citation-manager renumbering and DOCX/PDF assembly. AI drafting is currently disabled because no provider is installed. These must be implemented and tested in the phases above; do not label them available until they work end to end.
+The following are not yet delivered by this specification alone: complete admin project overview, integrated chapter editor, dataset/statistics engine, figure library, citation-manager renumbering and DOCX/PDF assembly. The student-facing request form and admin university guideline library exist; students do not access the internal library. AI drafting is currently disabled because no provider is installed. These must be implemented and tested in the phases above; do not label them available until they work end to end.
