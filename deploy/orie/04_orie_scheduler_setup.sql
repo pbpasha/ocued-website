@@ -23,10 +23,8 @@ begin
   select decrypted_secret into v_url from vault.decrypted_secrets where name = 'project_url';
   select decrypted_secret into v_key from vault.decrypted_secrets where name = 'publishable_key';
   select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'orie_scheduler_hmac_secret';
-  if coalesce(v_url, '') !~ '^https://[a-z0-9]{20}\\.supabase\\.co
-    raise exception 'Vault must contain a valid project_url, publishable_key and 32+ character HMAC secret';
-  end if;
-  if to_regprocedure('extensions.hmac(bytea,bytea,text)') is null then
+  if coalesce(v_url, '') !~ '^https://[a-z0-9]{20}\.supabase\.co$'
+     or coalesce(v_key, '') = '' or char_length(coalesce(v_secret, '')) < 32 then
     raise exception 'Enable pgcrypto in the extensions schema before installing the ORIE scheduler';
   end if;
 end $preflight$;
