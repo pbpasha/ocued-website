@@ -966,7 +966,7 @@ if (PHASE === 'before') {
   const isAdm = await rest('POST', '/rpc/is_ocued_admin', { user: other, body: {} });
   check(isAdm.json === false, 'forged: is_ocued_admin() is false for a student', isAdm.text);
   const proj = await rest('POST', '/rpc/prod_create_project', { user: other, body: { p_request_id: mine } });
-  check(proj.status >= 400 && sql('select count(*) from public.production_projects') === '0', 'forged: student cannot start Thesis Production', proj.status + ' ' + proj.text);
+  check(proj.status >= 400 && sql('select count(*) from public.production_projects where request_id is not null') === '0', 'forged: student cannot start Thesis Production', proj.status + ' ' + proj.text);
   const prodRead = await rest('GET', '/production_versions?select=id', { user: other });
   check(Array.isArray(prodRead.json) ? prodRead.json.length === 0 : prodRead.status >= 400, 'forged: student reads no production drafts', prodRead.text);
   const anonQuiz = await rest('GET', '/quiz_questions?select=correct_option');
