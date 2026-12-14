@@ -89,6 +89,7 @@
   document.addEventListener('submit',e=>{if(e.target?.id==='tsTableForm')save(e);});
   document.addEventListener('change',e=>{if(e.target?.id==='statsProject')load();});
   document.addEventListener('click',e=>{
+    const section=e.target.closest('[data-ts-section]');if(section){const tab=section.dataset.tsSection;document.querySelectorAll('[data-ts-section]').forEach(b=>{b.classList.toggle('active',b===section);b.setAttribute('aria-selected',b===section?'true':'false');});$('statsEnginePanel').hidden=tab!=='engine';$('researchTablesPanel').hidden=tab!=='tables';return;}
     const editBtn=e.target.closest('[data-ts-table-edit]');if(editBtn){edit(editBtn.dataset.tsTableEdit);return;}
     const reviewBtn=e.target.closest('[data-ts-table-review]');if(reviewBtn)review(reviewBtn.dataset.tsTableId,reviewBtn.dataset.tsTableReview);
     if(e.target.closest('#tsTableClear'))clear();
