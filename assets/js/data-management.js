@@ -5,8 +5,8 @@
   const MAX_ROWS = 100000;
   const MAX_COLUMNS = 250;
   const SENSITIVE_HEADERS = new Set([
-    'name','fullname','patientname','mrn','uhid','hospitalid','patientid',
-    'phone','mobile','email','address','dob','dateofbirth','aadhaar','aadhar',
+    'name','fullname','patientname','patientidentifier','patientrecordnumber','mrn','uhid','hospitalid','hospitalnumber','patientid',
+    'phone','mobile','contactnumber','email','emailaddress','address','residentialaddress','dob','dateofbirth','birthdate','aadhaar','aadhar',
     'passport','nationalid'
   ]);
 
@@ -74,8 +74,8 @@
         distinct_count: unique.size
       };
       if (isNumeric && numeric.length) {
-        entry.minimum = Math.min(...numeric);
-        entry.maximum = Math.max(...numeric);
+        entry.minimum = numeric.reduce((min, value) => Math.min(min, value), Infinity);
+        entry.maximum = numeric.reduce((max, value) => Math.max(max, value), -Infinity);
       }
       return entry;
     });
