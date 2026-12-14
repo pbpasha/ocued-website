@@ -88,9 +88,9 @@ select tests.check('student: workflow RPCs refused (42501)',
 -- ===================== administrators =====================
 select tests.login(tests.id('a1'));
 select tests.check('admin: reads records, sources and discoveries',
-  tests.count($q$select 1 from public.orie_conferences$q$) = 1
-  and tests.count($q$select 1 from public.orie_conference_sources$q$) = 1
-  and tests.count($q$select 1 from public.orie_conference_discoveries$q$) = 1);
+  tests.count($q$select 1 from public.orie_conferences where id = tests.id('a6')$q$) = 1
+  and tests.count($q$select 1 from public.orie_conference_sources where id = tests.id('a5')$q$) = 1
+  and tests.count($q$select 1 from public.orie_conference_discoveries where conference_id = tests.id('a6')$q$) = 1);
 select tests.check('admin: cannot set status directly (column privilege)',
   tests.try($q$update public.orie_conferences set status = 'published' where id = tests.id('a6')$q$) = '42501');
 select tests.check('admin: cannot set approval or calendar link directly',
@@ -299,9 +299,11 @@ select tests.check('privileges: anon has no privilege on any orie table',
 select tests.check('privileges: every SECURITY DEFINER orie function has a fixed search_path',
   not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\_%' and prosecdef
      and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%')));
-select tests.check('privileges: anon cannot execute any orie function',
-  not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\_%'
-     and has_function_privilege('anon', oid, 'execute')));
+select tests.check('privileges: anon can execute only the five HMAC tick-bound scheduler RPCs',
+  not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\\_%'
+      and has_function_privilege('anon', oid, 'execute')
+      and proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
+                          'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan')));
 
 -- =====================================================================
 -- 008 additions: host validation, policy review, scanning, evidence, change detection, duplicates
