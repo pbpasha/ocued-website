@@ -37,8 +37,9 @@ Students may submit their own university guideline notes or a copy of their inst
 2. **Navigation:** the admin sidebar is rendered only for server-confirmed administrators. The student Thesis Update page does not contain the internal guideline library.
 3. **Database RLS:** ORIE and production tables remain administrator-only. Student policies on thesis requests/details/messages/updates continue to scope records to the owning student and student-visible content.
 4. **Guidelines:** migration 016 drops the student SELECT policy on `university_guidelines` and the student SELECT policy on `storage.objects` for `university-guidelines`. The administrator policies remain.
-5. **Pinned guideline assignment:** the `thesis_guideline_selection_guard` trigger now rejects student attempts to set, replace or clear `selected_guideline_id`; only an administrator can change it.
-6. **Server functions:** ORIE Edge Functions use `adminGate`; thesis AI checks `is_ocued_admin()` before reading project data or calling a provider. Definer RPCs used by ORIE/production enforce administrator access.
+6. **Production datasets:** the production_datasets table has forced RLS and an administrator-only policy. The private production-data bucket has an administrator-only Storage policy; student intake bucket permissions do not grant access to this bucket.
+7. **Pinned guideline assignment:** the `thesis_guideline_selection_guard` trigger now rejects student attempts to set, replace or clear `selected_guideline_id`; only an administrator can change it.
+8. **Server functions:** ORIE Edge Functions use `adminGate`; thesis AI checks `is_ocued_admin()` before reading project data or calling a provider. Definer RPCs used by ORIE/production enforce administrator access.
 
 ## Verification requirements before release
 
