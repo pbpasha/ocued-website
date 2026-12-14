@@ -491,7 +491,7 @@ select tests.check('scheduler: tick ledger is not directly readable by any clien
   and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
   and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select'));
 
-select set_config('request.jwt.claim.role', 'anon', true);
+select set_config('request.jwt.claim.role', 'anon', false);
 select tests.check('scheduler: a valid HMAC tick can be claimed once but not replayed',
   (with tick as (
      select '00000000-0000-4000-8000-000000000099'::uuid as id,
@@ -510,12 +510,10 @@ select tests.check('scheduler: scan logs carry the tick binding column',
            and table_name = 'orie_conference_scan_logs' and column_name = 'scheduler_tick_id'));
 select tests.check('scheduler: anonymous due-source wrapper fails without a claimed tick',
   tests.try($q$select public.orie_scheduled_due_sources('00000000-0000-4000-8000-000000000099')$q$) = '42501');
-select set_config('orie.scheduler_tick_id', '00000000-0000-4000-8000-000000000099', true);
 select tests.check('scheduler: a claimed tick cannot ingest into an unrelated manual/test scan',
   tests.try($q$select public.orie_ingest_scheduled_discovery(
     '00000000-0000-4000-8000-000000000099',
     '00000000-0000-0000-0000-0000000000a7', '{}'::jsonb)$q$) = '42501');
 select tests.check('scheduler: claimed tick permits only bounded due-source selection',
   jsonb_typeof(public.orie_scheduled_due_sources('00000000-0000-4000-8000-000000000099')) = 'array');
-select set_config('orie.scheduler_tick_id', '', true);
-select set_config('request.jwt.claim.role', '', true);
+select set_config('request.jwt.claim.role', '', false);
