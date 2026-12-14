@@ -51,10 +51,10 @@ api.renderResult({
   assumptions: mw.assumptions
 });
 const html = element('statsAnalysisOutput').innerHTML;
-assert.match(pageSource, /<th>Median<\/th>/);
+assert.match(html, /<th>Median<\/th>/);
 assert.doesNotMatch(html, /<th>Mean<\/th>|<th>SD<\/th>/);
-assert.match(pageSource, /2\.0000/);
-assert.match(pageSource, /5\.0000/);
+assert.match(html, /2\.0000/);
+assert.match(html, /5\.0000/);
 assert.equal(element('statsSaveRun').disabled, false);
 
 console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
