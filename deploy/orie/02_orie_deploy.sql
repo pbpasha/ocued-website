@@ -1261,7 +1261,6 @@ begin
 end $$;
 
 
-
 -- ======================================================================
 -- 20261218_008_orie_conference_intelligence.sql
 -- ======================================================================
@@ -2259,7 +2258,6 @@ values
 on conflict (short_code) do nothing;
 
 
-
 -- ======================================================================
 -- 20261219_009_orie_scheduled_scanning.sql
 -- ======================================================================
@@ -2473,7 +2471,6 @@ grant execute on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb
 grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) to anon;
 
 
-
 -- ======================================================================
 -- 20261220_010_orie_source_onboarding_guard.sql
 -- ======================================================================
@@ -2554,7 +2551,6 @@ begin
   return new;
 end
 $function$;
-
 
 
 -- ======================================================================
@@ -2720,7 +2716,6 @@ $$;
 
 revoke all on function public.orie_import_thesis_selection(uuid) from public, anon, authenticated;
 grant execute on function public.orie_import_thesis_selection(uuid) to authenticated;
-
 
 
 commit;
