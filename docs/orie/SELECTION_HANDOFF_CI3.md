@@ -1,0 +1,1 @@
+Latest ORIE Thesis Selection handoff validation snapshot. This branch exists only to run push-triggered CI against PR #26; all PostgreSQL suites use disposable local databases and do not touch Supabase production.
