@@ -11,7 +11,7 @@ begin
 end $$;
 
 -- Supabase provides these tables. Lightweight local stubs keep isolated PostgreSQL regression tests runnable.
-do $
+do $storage$
 begin
   if to_regclass('storage.buckets') is null then
     execute 'create schema if not exists storage';
@@ -21,7 +21,7 @@ begin
     execute 'create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null)';
     execute 'alter table storage.objects enable row level security';
   end if;
-end $;
+end $storage$;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('orie-thesis-figures', 'orie-thesis-figures', false, 15728640,
