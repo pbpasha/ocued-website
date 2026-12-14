@@ -157,9 +157,9 @@ are entered with **Manual Entry** (origin `manual`) and still go through verific
 |---|---|---|
 | 1 | JSON-LD / microdata `schema.org/Event` | `name`, `startDate`, `endDate`, `location`, `url`, `offers`, `organizer` |
 | 2 | iCal (`.ics`) | `SUMMARY`, `DTSTART`, `DTEND`, `LOCATION`, `URL` |
-| 3 | RSS / Atom | item title + link → candidate; the linked page is then extracted with 1/4 |
+| 3 | RSS / Atom | item title + link → candidate; linked event pages are not yet followed automatically |
 | 4 | Public JSON API | only where the society publishes one |
-| 5 | Per-source HTML rules | CSS selectors and labelled-field patterns ("Venue:", "Last date for registration", "Abstract submission") stored per source, versioned (`extractor_version`) |
+| 5 | Per-source HTML rules | Not implemented yet. Current HTML support is limited to schema.org Event JSON-LD and microdata; no configurable CSS selectors or generic labelled-field patterns |
 | 6 | Optional AI assist (off) | Gets only the page text. Each suggested value must appear in that text (normalised substring match) or it is dropped. Method recorded as `ai_assisted`, lower confidence. |
 
 Fields: name, organiser, edition year, start / end date, venue, city, state, country, registration deadline,
