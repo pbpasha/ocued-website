@@ -29,7 +29,8 @@ update public.production_datasets
 alter table public.production_datasets
   alter column display_name set not null,
   alter column original_file_name drop not null,
-  alter column mime_type drop not null;
+  alter column mime_type drop not null,
+  alter column status set default 'uploaded';
 
 -- Keep legacy metadata columns available to old readers/writers while requiring
 -- the new Statistics client to attest de-identification on every newly inserted row.
