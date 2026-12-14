@@ -245,7 +245,16 @@ async function submitRequest(page, r) {
 }
 async function adminSave(page, topic, status, quotation) {
   await nav(page, 'admin');
-  await page.locator('[data-admin-tab="requests"]').first().click();
+  // The current admin sidebar nests Thesis Requests under a collapsed group.
+  // The legacy live page keeps requests directly on its dashboard.
+  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  if (await requestNav.count()) {
+    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    await requestNav.click();
+  } else {
+    const requestTab = page.locator('#admin .tabbar a[data-admin-tab="requests"]');
+    if (await requestTab.count()) await requestTab.click();
+  }
   const form = page.locator('#adminRequestsList article', { hasText: topic }).locator('form.adminRequestForm');
   await form.waitFor({ timeout: 15000 });
   await form.locator('select[name=status]').selectOption(status);
