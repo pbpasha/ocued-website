@@ -935,11 +935,11 @@
       // attestation, policy review, rate limits and scan intervals.
       const intervalMs = value => {
         const s = String(value || '7 days').trim().toLowerCase();
-        const days = /^(\\d+(?:\\.\\d+)?)\\s+days?$/.exec(s);
+        const days = /^(\d+(?:\.\d+)?)\s+days?$/.exec(s);
         if (days) return Number(days[1]) * 86400000;
-        const hours = /^(\\d+(?:\\.\\d+)?)\\s+hours?$/.exec(s);
+        const hours = /^(\d+(?:\.\d+)?)\s+hours?$/.exec(s);
         if (hours) return Number(hours[1]) * 3600000;
-        const clock = /^(\\d+):(\\d{2})(?::(\\d{2})(?:\\.(\\d+))?)?$/.exec(s);
+        const clock = /^(\d+):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/.exec(s);
         if (clock) return (Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3] || 0)) * 1000;
         return 7 * 86400000;
       };
