@@ -143,7 +143,91 @@
       confidence_level: Number(confidence), ci_lower: lo, ci_upper: hi
     };
   }
-  const api = { version: VERSION, welchTTest, pairedTTest, pearsonCorrelation, tCdf, tQuantile };
+
+  function gammaQ(a, x) {
+    if (!(a > 0) || x < 0) throw new Error('Invalid chi-square distribution inputs.');
+    if (x === 0) return 1;
+    const gln = logGamma(a), eps = 3e-14, fpmin = 1e-300;
+    if (x < a + 1) {
+      let ap = a, sum = 1 / a, del = sum;
+      for (let n = 1; n <= 1000; n++) {
+        ap += 1; del *= x / ap; sum += del;
+        if (Math.abs(del) < Math.abs(sum) * eps) break;
+      }
+      const p = sum * Math.exp(-x + a * Math.log(x) - gln);
+      return Math.max(0, Math.min(1, 1 - p));
+    }
+    let b = x + 1 - a, c = 1 / fpmin, d = 1 / Math.max(fpmin, b), h = d;
+    for (let i = 1; i <= 1000; i++) {
+      const an = -i * (i - a); b += 2;
+      d = an * d + b; if (Math.abs(d) < fpmin) d = fpmin;
+      c = b + an / c; if (Math.abs(c) < fpmin) c = fpmin;
+      d = 1 / d; const delta = d * c; h *= delta;
+      if (Math.abs(delta - 1) < eps) break;
+    }
+    return Math.max(0, Math.min(1, Math.exp(-x + a * Math.log(x) - gln) * h));
+  }
+  function validateContingency(table) {
+    if (!Array.isArray(table) || table.length < 2 || !Array.isArray(table[0]) || table[0].length < 2) throw new Error('A contingency table must have at least two rows and two columns.');
+    const cols = table[0].length;
+    if (table.some(row => !Array.isArray(row) || row.length !== cols)) throw new Error('Every contingency-table row must have the same number of columns.');
+    const clean = table.map(row => row.map(Number));
+    if (clean.some(row => row.some(v => !Number.isSafeInteger(v) || v < 0))) throw new Error('Contingency cells must be non-negative whole-number counts.');
+    if (clean.some(row => row.reduce((a,b)=>a+b,0) === 0) || clean[0].some((_,j)=>clean.reduce((a,row)=>a+row[j],0) === 0)) throw new Error('Each row and column must have a non-zero marginal total.');
+    return clean;
+  }
+  function chiSquareTest(table) {
+    const t = validateContingency(table), rows = t.length, cols = t[0].length;
+    const rowTotals = t.map(row=>row.reduce((a,b)=>a+b,0));
+    const colTotals = t[0].map((_,j)=>t.reduce((a,row)=>a+row[j],0));
+    const n = rowTotals.reduce((a,b)=>a+b,0);
+    let statistic = 0, minExpected = Infinity, belowFive = 0;
+    t.forEach((row,i)=>row.forEach((observed,j)=>{
+      const expected = rowTotals[i]*colTotals[j]/n;
+      minExpected = Math.min(minExpected,expected);
+      if (expected < 5) belowFive++;
+      statistic += (observed-expected)**2/expected;
+    }));
+    const df = (rows-1)*(cols-1), p = gammaQ(df/2,statistic/2);
+    const warnings = ['Pearson chi-square assumes independent observations and mutually exclusive categories; each participant/unit should contribute to one cell only.'];
+    if (belowFive) warnings.push(belowFive+' expected cell(s) are below 5 (minimum expected '+minExpected.toFixed(3)+'); consider an exact method or a clinically/statistically justified alternative.');
+    return {
+      ...resultBase('Pearson chi-square test of independence',n,warnings),
+      contingency_table:t, rows, columns:cols, degrees_of_freedom:df, statistic_chi_square:statistic,
+      p_value_two_sided:p, minimum_expected_count:minExpected, expected_cells_below_five:belowFive,
+      cramers_v:Math.sqrt(statistic/(n*Math.min(rows-1,cols-1))),
+      effect_size_label:'Cramér V'
+    };
+  }
+  function logChoose(n,k) {
+    if (k<0 || k>n) return -Infinity;
+    return logGamma(n+1)-logGamma(k+1)-logGamma(n-k+1);
+  }
+  function fisherExact2x2(table) {
+    const t=validateContingency(table);
+    if (t.length!==2 || t[0].length!==2) throw new Error("Fisher's exact test requires a 2×2 table.");
+    const [a,b]=t[0], [c,d]=t[1], r1=a+b, r2=c+d, c1=a+c, n=r1+r2;
+    const lo=Math.max(0,c1-r2), hi=Math.min(r1,c1);
+    const logP=x=>logChoose(r1,x)+logChoose(r2,c1-x)-logChoose(n,c1);
+    const observed=logP(a);
+    let probability=0;
+    for(let x=lo;x<=hi;x++) {
+      const lp=logP(x);
+      if(lp<=observed+1e-12) probability+=Math.exp(lp);
+    }
+    const p=Math.min(1,probability);
+    const oddsDen=b*c, odds=oddsDen===0?(a*d===0?null:Infinity):(a*d)/oddsDen;
+    return {
+      ...resultBase("Fisher's exact test (two-sided)",n,[
+        'Exact conditional inference for a 2×2 table; assumes independent observations and fixed margins for the conditional calculation.',
+        'The sample odds ratio is descriptive; zero cells can make it zero, infinite or undefined.'
+      ]),
+      contingency_table:t, odds_ratio:odds, p_value_two_sided:p,
+      effect_size_label:'Sample odds ratio (descriptive)'
+    };
+  }
+
+  const api = { version: VERSION, welchTTest, pairedTTest, pearsonCorrelation, chiSquareTest, fisherExact2x2, tCdf, tQuantile };
   root.OcuStatistics = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
