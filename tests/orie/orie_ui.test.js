@@ -45,6 +45,11 @@ function seed() {
     orie_statement_sources: [],
     orie_research_projects: [{ id: U(71), title: 'Fictional project', question_type: 'therapy', pico: { P: 'adults' }, status: 'active', production_project_id: null, created_at: '2026-12-05' }],
     orie_matrix_rows: [], orie_research_notes: [],
+    thesis_requests: [{ id: U(301), thesis_topic: 'Corneal imaging study', status: 'accepted' }],
+    thesis_selection_cases: [
+      { id: U(302), request_id: U(301), proposed_titles: ['Corneal imaging agreement study'], research_question: 'Does device A agree with device B?', pico: { population: 'adults', intervention: 'device A', comparison: 'device B', outcome: 'agreement' }, objectives: ['Compare agreement'], suggested_design: 'Cross-sectional agreement study', study_population: 'Adults attending clinic', feasibility: { clinical: 'good' }, recommendation: 'Proceed after guide review', decision: 'recommended', statistical_analysis_plan: 'Bland–Altman analysis', literature_gap: 'Local evidence gap', novelty_assessment: 'Novel in this setting', inclusion_criteria: 'Adults', exclusion_criteria: 'Prior surgery', updated_at: '2026-12-12' },
+      { id: U(303), request_id: U(301), proposed_titles: ['Draft not approved'], research_question: '', decision: 'draft', updated_at: '2026-12-11' }
+    ],
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
     orie_conference_sources: [
@@ -106,7 +111,7 @@ function fakeClient(opts = {}) {
   const rpcResults = Object.assign({
     orie_reference_status: { eligible: false, reason: 'no ORIE-RVP-001 decision' },
     orie_submit_reference: U(32), orie_record_attempt: U(33), orie_decide: U(34),
-    orie_eligible_project_references: []
+    orie_eligible_project_references: [], orie_import_thesis_selection: U(72)
   }, opts.rpc || {});
   return {
     db, calls,
@@ -114,6 +119,12 @@ function fakeClient(opts = {}) {
     rpc(name, args) {
       calls.rpc.push({ name, args });
       if (name === 'orie_record_attempt') db.orie_verification_attempts.unshift({ id: U(33), reference_id: args.p_reference_id, attempt_no: 1, protocol_version: 'ORIE-RVP-001 v1.0', proposed_outcome: 'VERIFIED', checks: args.p_checks, publisher: args.p_publisher, matched_fields: [], mismatched_fields: [], integrity_screened: true, created_at: '2026-12-10' });
+      if (name === 'orie_import_thesis_selection') db.orie_research_projects.unshift({
+        id: rpcResults.orie_import_thesis_selection, title: 'Corneal imaging agreement study', question_type: 'other',
+        production_project_id: U(81), source_selection_case_id: args.p_selection_case_id, source_request_id: U(301),
+        source_assessment_imported_at: '2026-12-14T00:00:00Z', source_assessment_snapshot: { decision: 'recommended' },
+        status: 'active', created_at: '2026-12-14'
+      });
       const r = rpcResults[name];
       return Promise.resolve(r instanceof Error ? { data: null, error: r } : { data: r === undefined ? null : r, error: null });
     },
@@ -324,10 +335,19 @@ function setup(clientOpts) {
   {
     const t = setup();
     await t.ctl.show('workspace'); await settle();
-    t.btn('Open').click(); await settle();
+    const importForm = t.$$('#orieBody form').find(f => f.elements.selection_case);
+    check(!!importForm && importForm.elements.selection_case.options.length === 2,
+      'only recommended Thesis Selection assessments are offered for import');
+    importForm.elements.selection_case.value = U(302);
+    t.submit(importForm); await settle();
+    const handoff = t.client.calls.rpc.find(c => c.name === 'orie_import_thesis_selection');
+    check(handoff && handoff.args.p_selection_case_id === U(302) && /Thesis Selection handoff/.test(t.body().textContent),
+      'import calls the admin handoff RPC and displays preserved source provenance');
+    const existingProjectRow = t.$$('#orieBody tr').find(row => /Fictional project/.test(row.textContent));
+    existingProjectRow.querySelector('button').click(); await settle();
     const text = t.body().textContent;
     check(/RoB 2/.test(text) && /not AI/.test(text), 'methodology guidance is rule-based and labelled');
-    const qb = t.$$('#orieBody form')[1];
+    const qb = t.$$('#orieBody form').find(f => f.elements.pico_I);
     qb.elements.pico_I.value = 'laser iridotomy'; qb.elements.pico_O.value = 'IOP';
     t.btn('Build the question from PICO').click();
     check(qb.elements.question.value === 'In adults, does laser iridotomy change IOP?', 'the question builder composes the question from PICO', qb.elements.question.value);
@@ -339,6 +359,25 @@ function setup(clientOpts) {
       new Map([[U(1), { id: U(1), title: 'T', year: 2024, doi: '10.1/x' }]]), [{ r: { citation: 'C1' }, eligible: true }, { r: { citation: 'C2' }, eligible: false }]);
     check(/\[UNSUPPORTED\] S1/.test(md) && /\[UNCERTAIN \(not yet supported\)\] S2/.test(md) && /\[SUPPORTED\] S3 — sources: T \(2024\)/.test(md)
       && /\[ORIE VERIFIED, eligible\] C1/.test(md) && /\[NOT eligible\] C2/.test(md), 'the Markdown export labels support and ORIE eligibility');
+  }
+
+  // ---- approved Thesis Selection handoff ----
+  {
+    const t = setup();
+    await t.ctl.show('workspace'); await settle();
+    const form = t.$$('#orieBody form').find(f => f.elements.selection_case);
+    check(!!form && [...form.elements.selection_case.options].some(o => o.value === U(302)),
+      'recommended Thesis Selection assessments are offered for import');
+    form.elements.selection_case.value = U(302);
+    t.submit(form); await settle();
+    const call = t.client.calls.rpc.find(c => c.name === 'orie_import_thesis_selection');
+    check(call && call.args.p_selection_case_id === U(302) && t.ctl.state.projectId === U(72),
+      'import calls the administrator RPC and opens the returned ORIE research project');
+    check(/traceable source snapshot/.test(t.notice().textContent),
+      'handoff confirms provenance and preserves the Thesis Production acceptance gate');
+    const refreshed = t.$$('#orieBody form').find(f => f.elements.selection_case);
+    check(![...refreshed.elements.selection_case.options].some(o => o.value === U(302)),
+      'an imported assessment is removed from the available-import list');
   }
 
   // ---- conference intelligence ----
