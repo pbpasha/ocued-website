@@ -8,9 +8,9 @@ update public.thesis_requests
 
 insert into public.thesis_selection_cases(
   id, request_id, proposed_titles, research_question, pico, objectives,
-  suggested_design, study_population, feasibility, sample_size_notes,
-  recommendation, decision, statistical_analysis_plan, literature_gap,
-  novelty_assessment, inclusion_criteria, exclusion_criteria
+  suggested_design, study_population, feasibility, recommendation, decision,
+  statistical_analysis_plan, literature_gap, novelty_assessment,
+  inclusion_criteria, exclusion_criteria
 ) values
 (
   tests.id('e1'), tests.id('c1'),
@@ -21,7 +21,6 @@ insert into public.thesis_selection_cases(
   'Prospective cross-sectional agreement study',
   'Adults attending the ophthalmology clinic',
   '{"clinical":"available","sample_access":"clinic register","time":"six months","resources":"available","ethics":"submit for approval"}'::jsonb,
-  'Calculate sample size from the expected limits of agreement.',
   'Proceed after supervisor and ethics review.',
   'recommended',
   'Bland–Altman analysis with 95% limits of agreement; assess proportional bias.',
@@ -39,7 +38,6 @@ insert into public.thesis_selection_cases(
   'Cross-sectional study',
   'Adults',
   '{}'::jsonb,
-  '',
   'Awaiting administrator review.',
   'recommended',
   '',
@@ -51,43 +49,51 @@ insert into public.thesis_selection_cases(
 
 select tests.login(tests.id('a1'));
 select tests.check(
-  'handoff: administrator imports a recommended assessment and preserves its provenance',
+  'handoff: administrator imports recommended assessment with traceable provenance',
   tests.val($q$select public.orie_import_thesis_selection(tests.id('e1'))::text$q$) =
     tests.val($q$select id::text from public.orie_research_projects where source_selection_case_id = tests.id('e1')$q$)
   and tests.count($q$select 1 from public.orie_research_projects
                     where source_selection_case_id = tests.id('e1')
                       and source_request_id = tests.id('c1')
                       and source_assessment_snapshot ->> 'decision' = 'recommended'
-                      and source_assessment_snapshot ->> 'request_status' = 'accepted'
+                      and source_assessment_snapshot ->> 'request_status_at_import' = 'accepted'
                       and pico ->> 'P' = 'adults'
                       and statistics_plan like '%Bland%'
                       and gaps like '%Local evidence%'$q$) = 1,
-  'The import stores the selection case, request, snapshot, PICO, statistics and evidence gap.'
+  'The import maps the approved selection into ORIE and stores the assessment snapshot.'
 );
 
 select tests.check(
-  'handoff: import is idempotent and creates only one ORIE project per assessment',
+  'handoff: import is idempotent and creates one ORIE project per assessment',
   tests.val($q$select public.orie_import_thesis_selection(tests.id('e1'))::text$q$) =
     tests.val($q$select id::text from public.orie_research_projects where source_selection_case_id = tests.id('e1')$q$)
   and tests.count($q$select 1 from public.orie_research_projects where source_selection_case_id = tests.id('e1')$q$) = 1
 );
 
 select tests.check(
-  'handoff: accepted student request is linked to Thesis Production',
+  'handoff: accepted student request is linked to all eight Thesis Production stages',
   tests.count($q$select 1
                 from public.orie_research_projects o
                 join public.production_projects p on p.id = o.production_project_id
                where o.source_selection_case_id = tests.id('e1')
-                 and p.request_id = tests.id('c1')$q$) = 1
+                 and p.request_id = tests.id('c1')
+                 and (select count(*) from public.production_stages s where s.project_id = p.id) = 8$q$) = 1
 );
 
 select tests.check(
-  'handoff: recommended assessment before quotation acceptance imports without bypassing production gate',
+  'handoff: recommended assessment before quotation acceptance does not bypass production gate',
   tests.val($q$select public.orie_import_thesis_selection(tests.id('e2'))::text$q$) =
     tests.val($q$select id::text from public.orie_research_projects where source_selection_case_id = tests.id('e2')$q$)
   and tests.count($q$select 1 from public.orie_research_projects
                    where source_selection_case_id = tests.id('e2') and production_project_id is null$q$) = 1
   and tests.count($q$select 1 from public.production_projects where request_id = tests.id('c3')$q$) = 0
+);
+
+select tests.check(
+  'handoff: assessment provenance cannot be changed after import',
+  tests.try($q$update public.orie_research_projects
+                set source_assessment_snapshot = '{}'::jsonb
+              where source_selection_case_id = tests.id('e1')$q$) = '42501'
 );
 
 select tests.login(tests.id('b1'));
@@ -107,9 +113,3 @@ select tests.check(
 );
 
 select tests.superuser();
-select tests.check(
-  'handoff: source provenance cannot be directly edited by authenticated users',
-  tests.try($q$update public.orie_research_projects
-                set source_selection_case_id = null
-              where source_selection_case_id = tests.id('e1')$q$) = '42501'
-);
