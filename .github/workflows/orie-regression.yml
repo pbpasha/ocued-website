@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install jsdom for admin UI regression
         run: npm ci --prefix tests/admin-sidebar
-      - name: Run admin navigation and Thesis Selection regression tests
+      - name: Run admin navigation and Thesis Production regression tests
         run: node tests/admin-sidebar/regression.test.js index.html draft
       - name: Check Verified Publications JavaScript syntax
         run: node --check assets/js/verified-publications.js
@@ -30,8 +30,6 @@ jobs:
         run: node --check assets/js/thesis-illustrations.js
       - name: Check Thesis Tables and Statistics JavaScript syntax
         run: node --check assets/js/thesis-statistics.js
-      - name: Check Tables and Statistics JavaScript syntax
-        run: node --check assets/js/thesis-tables-statistics.js
       - name: Run ORIE admin UI regression tests
         run: node tests/orie/orie_ui.test.js
       - uses: denoland/setup-deno@v2
