@@ -25,6 +25,14 @@ select tests.check('research tables: editing content resets previous approval',
 select tests.check('research tables: content edits create audit snapshots',
   tests.count($q$select 1 from public.ocued_audit_log where table_name='production_research_tables' and row_id='00000000-0000-0000-0000-000000000901' and action='research_table_updated'$q$)>=1);
 
+insert into public.production_research_tables(id,project_id,title,columns_data,rows_data,aggregate_attested)
+values ('00000000-0000-0000-0000-000000000902',
+  (select id from public.production_projects where request_id=tests.id('c1')),
+  'Unattested table','[{"key":"c1","label":"A"},{"key":"c2","label":"B"}]'::jsonb,
+  '[["1","2"]]'::jsonb,false);
+select tests.check('research tables: server refuses review submission without aggregate-only attestation',
+  tests.try($q$select public.prod_research_table_set_status('00000000-0000-0000-0000-000000000902','pending_review',null,false)$q$)='22023');
+
 select tests.anon();
 select tests.check('research tables: anonymous users cannot read records',
   tests.count($q$select 1 from public.production_research_tables$q$)<=0);
