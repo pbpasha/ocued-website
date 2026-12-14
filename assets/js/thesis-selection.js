@@ -42,6 +42,7 @@
     form.elements.sample_size_notes.value=v.sample_size_notes||'';
     form.elements.recommendation.value=v.recommendation||'';
     form.elements.decision.value=v.decision||'draft';
+    const publishButton=$('selectionPublish'); if(publishButton)publishButton.disabled=!c;
     $('selectionEditor').hidden=false;
     $('selectionEditorEmpty').hidden=true;
   }
