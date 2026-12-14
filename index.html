@@ -4515,7 +4515,7 @@ function studentRequestCard(r, updates, messages, payments, canMessage, details 
     </dl>
     ${details.synopsis ? `<p class="pre">${esc(details.synopsis)}</p>` : ''}
     ${details.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(details.university_guidelines)}</p>` : ''}
-    ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details> : ''}
+    ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details>` : ''}
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
       <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
     <div>
