@@ -27,6 +27,29 @@ comment on column public.orie_research_projects.source_assessment_imported_at is
 comment on column public.orie_research_projects.source_assessment_imported_by is
   'Administrator auth user ID that performed the handoff.';
 
+create or replace function public.orie_selection_handoff_guard()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if (new.source_selection_case_id, new.source_request_id, new.source_assessment_snapshot,
+      new.source_assessment_imported_at, new.source_assessment_imported_by)
+     is distinct from
+     (old.source_selection_case_id, old.source_request_id, old.source_assessment_snapshot,
+      old.source_assessment_imported_at, old.source_assessment_imported_by) then
+    raise exception 'Thesis Selection handoff provenance is immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.orie_selection_handoff_guard() from public, anon, authenticated, service_role;
+drop trigger if exists orie_selection_handoff_immutable on public.orie_research_projects;
+create trigger orie_selection_handoff_immutable
+  before update on public.orie_research_projects
+  for each row execute function public.orie_selection_handoff_guard();
+
 create or replace function public.orie_import_thesis_selection(p_selection_case_id uuid)
 returns uuid
 language plpgsql
@@ -160,7 +183,7 @@ begin
 end;
 $$;
 
-revoke all on function public.orie_import_thesis_selection(uuid) from public, anon, authenticated;
+revoke all on function public.orie_import_thesis_selection(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.orie_import_thesis_selection(uuid) to authenticated;
 
 commit;
