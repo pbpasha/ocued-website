@@ -58,6 +58,7 @@ checks(ord, status, check_name, detail) as (
            case when to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is not null then '006' end,
            case when to_regclass('public.thesis_selection_cases') is not null then '011' end,
            case when to_regclass('public.production_illustrations') is not null then '012' end,
+           case when to_regclass('public.production_datasets') is not null then '013' end,
            case when to_regclass('public.production_research_tables') is not null then '013' end,
            case when to_regclass('public.thesis_messages') is null then 'none (fresh install)' end)
   union all
@@ -96,7 +97,7 @@ checks(ord, status, check_name, detail) as (
   select 21, 'INFO', 'what the deploy step will do',
          case when to_regclass('public.thesis_messages') is null then 'first OcuEd install: adds migrations 001-006 and 011-013 together'
               when to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
-                then case when to_regclass('public.production_illustrations') is not null and to_regclass('public.thesis_selection_cases') is not null
+                then case when to_regclass('public.production_datasets') is not null and to_regclass('public.production_illustrations') is not null and to_regclass('public.thesis_selection_cases') is not null
                     then '001-006 and 011-013 already applied: running it again changes nothing'
                     else 'adds any missing migrations 011-013; no existing rows are changed' end
               when to_regclass('public.production_publications') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
