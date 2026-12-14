@@ -1,3 +1,11 @@
+## 0n. Preliminary descriptive statistics added (2026-12-14)
+
+- CSV processing now calculates exploratory numeric summaries for variables inferred/marked as numeric: n, mean, sample SD, median, Q1, Q3, minimum and maximum. These are aggregate summaries only; raw cell values are not written into dataset metadata.
+- Variables with identifier-like headers (e.g. study_id, record_no, serial_no) are classified as identifiers and excluded from numeric descriptive summaries. Direct personal identifiers remain blocked by the CSV header check.
+- Dataset cards display a separate preliminary numeric summary table. Administrators can change variable analysis type in the editable data dictionary; summaries are displayed only for variables currently marked numeric.
+- The Statistical Analysis work-area card and specification now clearly state that inferential tests, p-values, confidence intervals, outlier detection and clinical validation are not yet implemented.
+- GitHub Actions run #42 — Staging access regression: **21 static checks, 12 sample-size tests, 31 CSV/data-summary tests and 174 browser regression tests passed; 0 failures**.
+- This is not a complete statistical engine; design-specific inferential analysis remains a separate implementation phase.
 ## 0m. Editable data dictionary and Data Management regression (2026-12-14)
 
 - Added administrator editing for each dataset's variable label, analysis type (numeric/categorical/text/date/identifier) and unit. Dictionary edits update only production_datasets.data_dictionary; the original CSV object is unchanged.
