@@ -1,0 +1,491 @@
+/* OcuEd Tables & Statistics — admin-only, client-side analysis.
+   Raw CSV files remain in a private bucket. Only hashes, dictionary metadata and aggregate outputs
+   are stored in public database tables. Statistical tests are explicitly selected by an admin. */
+(() => {
+  'use strict';
+  const BUCKET='ocued-thesis-datasets',MAX_BYTES=20*1024*1024,MAX_ROWS=100000,MAX_COLS=250;
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const missing=v=>['','na','n/a','null','none','.','nan'].includes(String(v??'').trim().toLowerCase());
+  const safeNumber=v=>{if(missing(v))return null;const n=Number(String(v).trim());return Number.isFinite(n)?n:null;};
+  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false;
+  const status=(kind,msg)=>{const e=$('statsStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}};
+  const runStatus={draft:'Draft',pending_review:'Pending review',approved:'Approved',changes_requested:'Changes requested',rejected:'Rejected'};
+  const methods={
+    descriptive_numeric:'Descriptive statistics (numeric)',
+    frequency:'Frequency table (categorical)',
+    welch_t:'Welch independent-samples t-test',
+    paired_t:'Paired t-test',
+    pearson_correlation:'Pearson correlation',
+    chi_square:'Pearson chi-square',
+    fisher_exact:'Fisher exact (2×2)',
+    sample_size_proportion:'Single proportion',
+    sample_size_mean:'Single mean',
+    sample_size_two_proportions:'Two independent proportions',
+    sample_size_two_means:'Two independent means',
+    sample_size_paired_mean:'Paired mean difference',
+    sample_size_correlation:'Correlation'
+  };
+  function parseCsv(text){
+    text=String(text||'').replace(/^\uFEFF/,'');
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(quoted){
+        if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}
+        else if(c==='"')quoted=false;
+        else cell+=c;
+      }else if(c==='"'&&cell==='')quoted=true;
+      else if(c===','){row.push(cell);cell='';}
+      else if(c==='\n'||c==='\r'){
+        if(c==='\r'&&text[i+1]==='\n')i++;
+        row.push(cell);cell='';
+        if(row.some(v=>!missing(v)))rows.push(row);
+        row=[];
+        if(rows.length>MAX_ROWS+1)throw new Error('CSV exceeds 100,000 data rows.');
+      }else cell+=c;
+    }
+    if(quoted)throw new Error('CSV contains an unclosed quoted field.');
+    if(cell.length||row.length){row.push(cell);if(row.some(v=>!missing(v)))rows.push(row);}
+    if(rows.length<2)throw new Error('CSV needs a header row and at least one data row.');
+    const headers=rows.shift().map(h=>String(h).trim());
+    if(!headers.length||headers.length>MAX_COLS)throw new Error('CSV must contain between 1 and 250 variables.');
+    if(headers.some(h=>!h))throw new Error('Every column must have a non-empty header.');
+    const lower=headers.map(h=>h.toLowerCase());
+    if(new Set(lower).size!==lower.length)throw new Error('Duplicate column names found. Rename duplicates in the master chart first.');
+    if(rows.length>MAX_ROWS)throw new Error('CSV exceeds 100,000 data rows.');
+    for(let i=0;i<rows.length;i++)if(rows[i].length!==headers.length)throw new Error('Row '+(i+2)+' has '+rows[i].length+' cells; expected '+headers.length+'.');
+    return {headers,rows};
+  }
+  function detectType(values){
+    const v=values.filter(x=>!missing(x)).map(x=>String(x).trim());
+    if(!v.length)return 'text';
+    const nums=v.map(safeNumber);
+    if(nums.every(x=>x!==null))return 'numeric';
+    if(v.every(x=>/^(true|false|yes|no)$/i.test(x)))return 'boolean';
+    if(v.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))))return 'date';
+    const unique=new Set(v).size;
+    if(unique<=20||unique/v.length<=0.15)return 'categorical';
+    return 'text';
+  }
+  function labelFor(h){return String(h).replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());}
+  function dictionaryFrom(parsed){
+    return parsed.headers.map((name,i)=>{
+      const vals=parsed.rows.map(r=>r[i]),present=vals.filter(v=>!missing(v)),type=detectType(vals);
+      const nums=type==='numeric'?present.map(safeNumber).filter(v=>v!==null):[];
+      const unique=new Set(present.map(v=>String(v).trim())).size;
+      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record)/i.test(name);
+      return {variable_name:name,display_label:labelFor(name),data_type:type,
+        role:identifier?'identifier':'covariate',unit:'',
+        expected_min:null,expected_max:null,
+        observed_min:nums.length?Math.min(...nums):null,
+        observed_max:nums.length?Math.max(...nums):null,
+        missing_count:vals.length-present.length,unique_count:unique,
+        validation_status:'needs_review',
+        validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
+    });
+  }
+  async function sha256(file){
+    if(!crypto?.subtle)throw new Error('Secure SHA-256 is not available in this browser.');
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function uuid(){if(!crypto?.randomUUID)throw new Error('Secure file identifiers are not available in this browser.');return crypto.randomUUID();}
+  async function load(){
+    if(!window.__OcuEdStatsReady||!window.__OcuEdStatsAdmin){status('error','Administrator access required.');return;}
+    status('info','Loading production projects…');
+    try{
+      await fetchAdminCore();
+      const {data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false});
+      if(error)throw error;
+      const eligible=new Set((adminData.requests||[]).filter(r=>PROD_ELIGIBLE.includes(r.status)).map(r=>r.id));
+      projects=(data||[]).filter(p=>eligible.has(p.request_id));
+      const sel=$('statsProject'),prev=sel.value;
+      sel.innerHTML='<option value="">Select a production project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title||'Untitled project')+'</option>').join('');
+      sel.value=projects.some(p=>p.id===prev)?prev:(projects[0]?.id||'');
+      if(sel.value)await loadDatasets();else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
+    }catch(e){console.error(e);status('error','Could not load statistics workspace: '+(e.message||'Check migration 013 and administrator access.'));}
+  }
+  async function loadDatasets(){
+    const projectId=$('statsProject').value;
+    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;
+    if(!projectId){$('statsDatasetList').innerHTML='<div class="empty">Select a production project.</div>';return;}
+    const {data,error}=await client.from('production_datasets').select('*').eq('project_id',projectId).order('created_at',{ascending:false});
+    if(error)throw error;
+    datasets=data||[];
+    $('statsDatasetList').innerHTML=datasets.length?datasets.map(d=>'<button type="button" class="stats-dataset '+(d.id===selectedDataset?.id?'active':'')+'" data-stats-dataset="'+esc(d.id)+'"><strong>'+esc(d.display_name)+'</strong><small>'+esc(d.row_count)+' rows · '+esc(d.column_count)+' variables · '+esc(d.status)+'</small></button>').join(''):'<div class="empty">No dataset uploaded for this project yet.</div>';
+    if(datasets.length)await selectDataset(datasets[0].id);
+    await loadHistory();
+  }
+  async function selectDataset(id){
+    const d=datasets.find(x=>x.id===id);if(!d)return;
+    selectedDataset=d;parsedCache=null;
+    const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',id).order('variable_name');
+    if(error)throw error;
+    dictionary=data||[];
+    renderDataset();renderDictionary();renderDatasetList();
+    await renderAnalysisFields();
+    await loadHistory();
+  }
+  function renderDatasetList(){
+    $('statsDatasetList').innerHTML=datasets.map(d=>'<button type="button" class="stats-dataset '+(d.id===selectedDataset?.id?'active':'')+'" data-stats-dataset="'+esc(d.id)+'"><strong>'+esc(d.display_name)+'</strong><small>'+esc(d.row_count)+' rows · '+esc(d.column_count)+' variables · '+esc(d.status)+'</small></button>').join('');
+  }
+  function renderDataset(){
+    const d=selectedDataset;if(!d)return;
+    $('statsDatasetMeta').innerHTML='<strong>'+esc(d.display_name)+'</strong><span>'+esc(d.row_count)+' rows · '+esc(d.column_count)+' variables · '+esc((d.file_size/1024/1024).toFixed(2))+' MB</span><span>SHA-256: <code>'+esc(d.sha256)+'</code></span><span>Status: '+esc(d.status)+'</span>';
+    $('statsValidate').disabled=d.status!=='uploaded';
+    $('statsValidate').textContent=d.status==='validated'?'Dataset validated':(d.status==='archived'?'Dataset archived':'Validate dictionary');
+    $('statsValidate').disabled=d.status!=='uploaded';
+    $('statsDownload').disabled=false;
+  }
+  function renderDictionary(){
+    const root=$('statsDictionary');if(!root)return;
+    if(!dictionary.length){root.innerHTML='<div class="empty">No data dictionary found. Re-upload the CSV to generate variable metadata.</div>';return;}
+    root.innerHTML='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>CSV column</th><th>Label</th><th>Type</th><th>Role</th><th>Unit</th><th>Expected range</th><th>Missing</th><th>Observed range</th><th>Review</th></tr></thead><tbody>'+
+      dictionary.map(v=>'<tr data-var-row="'+esc(v.id)+'"><td><code>'+esc(v.variable_name)+'</code></td><td><input data-var-field="display_label" value="'+esc(v.display_label)+'" maxlength="200"></td>'+
+      '<td><select data-var-field="data_type">'+['numeric','categorical','date','text','identifier','boolean'].map(x=>'<option value="'+x+'" '+(v.data_type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
+      '<td><select data-var-field="role">'+['outcome','exposure','covariate','identifier','ignore'].map(x=>'<option value="'+x+'" '+(v.role===x?'selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
+      '<td><input data-var-field="unit" value="'+esc(v.unit||'')+'" maxlength="100"></td>'+
+      '<td><div class="range-inputs"><input data-var-field="expected_min" type="number" step="any" placeholder="Min" value="'+esc(v.expected_min??'')+'"><input data-var-field="expected_max" type="number" step="any" placeholder="Max" value="'+esc(v.expected_max??'')+'"></div></td>'+
+      '<td>'+esc(v.missing_count)+' / '+esc(selectedDataset.row_count)+'</td><td>'+esc(v.observed_min??'—')+' to '+esc(v.observed_max??'—')+'</td>'+
+      '<td><select data-var-field="validation_status">'+['needs_review','reviewed','excluded'].map(x=>'<option value="'+x+'" '+(v.validation_status===x?'selected':'')+'>'+x.replace('_',' ')+'</option>').join('')+'</select><input data-var-field="validation_notes" value="'+esc(v.validation_notes||'')+'" placeholder="Review note" maxlength="2000"></td></tr>').join('')+
+      '</tbody></table></div><p class="hint">Only variable definitions and aggregate quality counts are saved. No sample patient values are stored in the database.</p>';
+  }
+  async function saveDictionary(){
+    if(!selectedDataset)return;
+    const rows=[...document.querySelectorAll('[data-var-row]')],updates=[];
+    for(const row of rows){
+      const id=row.dataset.varRow,v=dictionary.find(x=>x.id===id),value=field=>row.querySelector('[data-var-field="'+field+'"]')?.value??'';
+      const min=value('expected_min')===''?null:Number(value('expected_min')),max=value('expected_max')===''?null:Number(value('expected_max'));
+      if(min!==null&&max!==null&&min>max)throw new Error('Expected minimum cannot exceed expected maximum for '+v.variable_name+'.');
+      const note=value('validation_notes').trim();
+      if(value('validation_status')==='reviewed'&&min!==null&&v.observed_min!==null&&v.observed_min<min&&!note)throw new Error('Explain the lower out-of-range value for '+v.variable_name+'.');
+      if(value('validation_status')==='reviewed'&&max!==null&&v.observed_max!==null&&v.observed_max>max&&!note)throw new Error('Explain the upper out-of-range value for '+v.variable_name+'.');
+      updates.push({id,dataset_id:selectedDataset.id,display_label:value('display_label').trim(),data_type:value('data_type'),role:value('role'),unit:value('unit').trim(),expected_min:min,expected_max:max,validation_status:value('validation_status'),validation_notes:note});
+    }
+    for(const u of updates){const {id,...payload}=u;const {error}=await client.from('production_dataset_variables').update(payload).eq('id',id);if(error)throw error;}
+    const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',selectedDataset.id).order('variable_name');
+    if(error)throw error;dictionary=data||[];
+    const ds=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();if(ds.error)throw ds.error;selectedDataset=ds.data;
+    renderDataset();renderDictionary();renderDatasetList();await renderAnalysisFields();
+    status('success','Data dictionary saved. Review every variable before validating the dataset.');
+  }
+  async function validateDataset(){
+    if(!selectedDataset)return;
+    const {error}=await client.rpc('prod_dataset_set_status',{p_id:selectedDataset.id,p_status:'validated'});
+    if(error)throw error;
+    const {data, error:readError}=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();
+    if(readError)throw readError;selectedDataset=data;renderDataset();renderDatasetList();await renderAnalysisFields();
+    status('success','Dataset validated. Statistical analysis is now enabled for this exact file hash.');
+  }
+  async function uploadDataset(e){
+    e.preventDefault();if(busy)return;
+    if(!window.__OcuEdStatsAdmin)return status('error','Administrator access required.');
+    const projectId=$('statsProject').value,file=$('statsUploadForm').elements.file.files[0];
+    const attested=$('statsUploadForm').elements.deidentified_attested.checked;
+    const displayName=$('statsUploadForm').elements.display_name.value.trim();
+    if(!projectId)return status('error','Select a production project.');
+    if(!file)return status('error','Choose a CSV master chart.');
+    if(!attested)return status('error','Confirm that the CSV is de-identified and contains no direct patient identifiers.');
+    if(!/\.csv$/i.test(file.name))return status('error','Only CSV files are accepted.');
+    if(file.size<1||file.size>MAX_BYTES)return status('error','CSV must be smaller than 20 MB.');
+    busy=true;$('statsUpload').disabled=true;$('statsUpload').textContent='Validating and uploading…';
+    try{
+      const text=await file.text(),parsed=parseCsv(text),dict=dictionaryFrom(parsed),hash=await sha256(file);
+      const project=projects.find(p=>p.id===projectId);
+      const datasetId=uuid(),fileId=uuid(),path=projectId+'/'+datasetId+'/'+fileId+'.csv';
+      const {error:upError}=await client.storage.from(BUCKET).upload(path,file,{contentType:'text/csv',upsert:false,cacheControl:'3600'});
+      if(upError)throw upError;
+      const {error:dbError}=await client.from('production_datasets').insert({
+        id:datasetId,project_id:projectId,display_name:displayName||file.name.replace(/\.csv$/i,''),
+        storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
+      });
+      if(dbError)throw dbError;
+      const variableRows=dict.map(v=>({...v,id:uuid(),dataset_id:datasetId}));
+      const {error:varError}=await client.from('production_dataset_variables').insert(variableRows);
+      if(varError)throw varError;
+      $('statsUploadForm').reset();
+      await loadDatasets();await selectDataset(datasetId);
+      status('success','CSV stored privately and validated locally. '+parsed.rows.length+' rows and '+parsed.headers.length+' variables indexed; raw observations remain in the private file only.');
+    }catch(err){console.error('Dataset upload:',err);status('error','Upload failed: '+(err.message||'Check the private storage bucket and migration 013.'));}
+    finally{busy=false;$('statsUpload').disabled=false;$('statsUpload').textContent='Upload CSV';}
+  }
+  async function getData(){
+    if(!selectedDataset)throw new Error('Select a dataset first.');
+    const {data,error}=await client.storage.from(BUCKET).createSignedUrl(selectedDataset.storage_path,600);
+    if(error)throw error;
+    const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Private CSV download failed.');
+    const text=await response.text(),parsed=parseCsv(text),hash=await sha256(new File([text],'source.csv',{type:'text/csv'}));
+    if(hash!==selectedDataset.sha256)throw new Error('CSV SHA-256 does not match the validated dataset. Do not analyse this file.');
+    if(parsed.rows.length!==selectedDataset.row_count||parsed.headers.length!==selectedDataset.column_count)throw new Error('CSV row/column counts differ from the validated source metadata.');
+    parsedCache=parsed;return parsed;
+  }
+  function variablesOf(type){
+    return dictionary.filter(v=>(!type||v.data_type===type)&&!['identifier','ignore'].includes(v.role));
+  }
+  async function renderAnalysisFields(){
+    const root=$('statsAnalysisFields');if(!root)return;
+    if(!selectedDataset||selectedDataset.status!=='validated'){root.innerHTML='<p class="hint">Validate the data dictionary before running statistical analyses.</p>';return;}
+    const method=$('statsAnalysisType').value;
+    const nums=variablesOf('numeric'),cats=variablesOf('categorical');
+    const options=arr=>arr.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('');
+    const select=(name,label,arr)=>'<div class="field"><label>'+label+'</label><select name="'+name+'">'+options(arr)+'</select></div>';
+    if(method==='descriptive_numeric')root.innerHTML=select('variable','Numeric variable',nums);
+    else if(method==='frequency')root.innerHTML=select('variable','Categorical variable',cats);
+    else if(method==='welch_t')root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
+    else if(method==='paired_t')root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
+    else if(method==='pearson_correlation')root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
+    else if(method==='chi_square'||method==='fisher_exact')root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
+    else root.innerHTML='<p class="hint">Choose a supported test. Test selection is manual; the system will not choose a test automatically.</p>';
+  }
+  function mean(a){return a.reduce((s,x)=>s+x,0)/a.length;}
+  function variance(a){if(a.length<2)return 0;const m=mean(a);return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1);}
+  function quantile(a,q){const x=[...a].sort((p,n)=>p-n),pos=(x.length-1)*q,lo=Math.floor(pos),hi=Math.ceil(pos);return x[lo]+(x[hi]-x[lo])*(pos-lo);}
+  function logGamma(z){
+    const p=[676.5203681218851,-1259.1392167224028,771.3234287776531,-176.6150291621406,12.507343278686905,-0.13857109526572012,9.984369578019572e-6,1.5056327351493116e-7];
+    if(z<0.5)return Math.log(Math.PI)-Math.log(Math.sin(Math.PI*z))-logGamma(1-z);
+    z-=1;let x=0.99999999999980993;for(let i=0;i<p.length;i++)x+=p[i]/(z+i+1);
+    const t=z+p.length-0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+  }
+  function betaCf(a,b,x){
+    const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;
+    for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;}
+    return h;
+  }
+  function regBeta(x,a,b){
+    if(x<=0)return 0;if(x>=1)return 1;
+    const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log1p(-x));
+    return x<(a+1)/(a+b+2)?bt*betaCf(a,b,x)/a:1-bt*betaCf(b,a,1-x)/b;
+  }
+  function tP(t,df){if(df<=0)return NaN;return regBeta(df/(df+t*t),df/2,0.5);}
+  function gammaQ(a,x){
+    if(x<=0)return 1;
+    const gln=logGamma(a),eps=3e-12,fpmin=1e-30;
+    if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=1;n<=500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*eps)break;}return Math.max(0,Math.min(1,1-sum*Math.exp(-x+a*Math.log(x)-gln)));}
+    let b=x+1-a,c=1/fpmin,d=1/b,h=d;
+    for(let i=1;i<=500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<fpmin)d=fpmin;c=b+an/c;if(Math.abs(c)<fpmin)c=fpmin;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<eps)break;}
+    return Math.max(0,Math.min(1,Math.exp(-x+a*Math.log(x)-gln)*h));
+  }
+  function chiP(x,df){return gammaQ(df/2,x/2);}
+  function logChoose(n,k){if(k<0||k>n)return -Infinity;return logGamma(n+1)-logGamma(k+1)-logGamma(n-k+1);}
+  function fisher(a,b,c,d){
+    const r1=a+b,r2=c+d,c1=a+c,n=r1+r2;
+    const lo=Math.max(0,c1-r2),hi=Math.min(r1,c1);
+    const lp=logChoose(r1,a)+logChoose(r2,c)-logChoose(n,c1);
+    const obs=Math.exp(lp);let p=0;
+    for(let x=lo;x<=hi;x++){const pr=Math.exp(logChoose(r1,x)+logChoose(r2,c1-x)-logChoose(n,c1));if(pr<=obs+1e-12)p+=pr;}
+    return {p_value:Math.min(1,p),odds_ratio:(b*c===0?null:(a*d)/(b*c)),table:[[a,b],[c,d]]};
+  }
+  function analyse(parsed,method,vars){
+    const headers=parsed.headers,index=n=>headers.indexOf(n),col=n=>parsed.rows.map(r=>r[index(n)]);
+    if(method==='descriptive_numeric'){
+      const raw=col(vars.variable),nums=raw.map(safeNumber).filter(x=>x!==null),m=mean(nums);
+      const hist=[];if(nums.length){const min=Math.min(...nums),max=Math.max(...nums),bins=10,width=(max-min||1)/bins;for(let i=0;i<bins;i++)hist.push({label:(min+i*width).toFixed(2),count:0});nums.forEach(x=>{const k=Math.min(bins-1,Math.floor((x-min)/width));hist[k].count++;});}
+      return {results:{n:nums.length,missing:raw.length-nums.length,mean:m,sd:Math.sqrt(variance(nums)),median:quantile(nums,.5),q1:quantile(nums,.25),q3:quantile(nums,.75),min:Math.min(...nums),max:Math.max(...nums),histogram:hist},
+        warnings:nums.length<30?['Small sample: inspect distribution and assumptions.']:[],assumptions:['Complete-case analysis for the selected variable.','Observations are assumed to be independent.'],variables:[vars.variable]};
+    }
+    if(method==='frequency'){
+      const raw=col(vars.variable),vals=raw.filter(x=>!missing(x)).map(x=>String(x).trim()),counts={};vals.forEach(x=>counts[x]=(counts[x]||0)+1);
+      const table=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([category,n])=>({category,n,percent:100*n/vals.length}));
+      return {results:{n:vals.length,missing:raw.length-vals.length,table},warnings:[],assumptions:['Percentages use non-missing observations only.'],variables:[vars.variable]};
+    }
+    if(method==='welch_t'){
+      const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
+      if(levels.length!==2)throw new Error('Welch t-test requires exactly two observed groups; found '+levels.length+'.');
+      const a=[],b=[];for(let i=0;i<y.length;i++){const n=safeNumber(y[i]);if(n===null||missing(g[i]))continue;if(String(g[i]).trim()===levels[0])a.push(n);else if(String(g[i]).trim()===levels[1])b.push(n);}
+      if(a.length<2||b.length<2)throw new Error('Each group needs at least two complete observations.');
+      const va=variance(a),vb=variance(b),se=Math.sqrt(va/a.length+vb/b.length),t=(mean(a)-mean(b))/se;
+      const df=(va/a.length+vb/b.length)**2/((va/a.length)**2/(a.length-1)+(vb/b.length)**2/(b.length-1));
+      return {results:{groups:[{label:levels[0],n:a.length,mean:mean(a),sd:Math.sqrt(va)},{label:levels[1],n:b.length,mean:mean(b),sd:Math.sqrt(vb)}],mean_difference:mean(a)-mean(b),t,df,p_value:tP(t,df)},
+        warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
+    }
+    if(method==='paired_t'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)diff.push(x-y);}
+      if(diff.length<2)throw new Error('At least two complete pairs are required.');
+      const sd=Math.sqrt(variance(diff)),t=mean(diff)/(sd/Math.sqrt(diff.length)),df=diff.length-1;
+      return {results:{n_pairs:diff.length,mean_difference:mean(diff),sd_difference:sd,t,df,p_value:tP(t,df)},
+        warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='pearson_correlation'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)pairs.push([x,y]);}
+      if(pairs.length<3)throw new Error('At least three complete pairs are required.');
+      const xs=pairs.map(x=>x[0]),ys=pairs.map(x=>x[1]),mx=mean(xs),my=mean(ys);
+      const cov=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0),den=Math.sqrt(xs.reduce((s,x)=>s+(x-mx)**2,0)*ys.reduce((s,y)=>s+(y-my)**2,0));
+      const r=cov/den;if(!Number.isFinite(r))throw new Error('Correlation is undefined because one variable has zero variance.');
+      const t=Math.abs(r)===1?Infinity:r*Math.sqrt((pairs.length-2)/(1-r*r));
+      return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},
+        warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='chi_square'||method==='fisher_exact'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
+      if(method==='fisher_exact'&&(ra.length!==2||cb.length!==2))throw new Error('Fisher exact requires a 2×2 table with exactly two categories in each variable.');
+      if(ra.length<2||cb.length<2)throw new Error('Both categorical variables need at least two observed categories.');
+      const table=ra.map(()=>cb.map(()=>0));let n=0;
+      for(let i=0;i<a.length;i++){if(missing(a[i])||missing(b[i]))continue;table[ra.indexOf(String(a[i]).trim())][cb.indexOf(String(b[i]).trim())]++;n++;}
+      if(method==='fisher_exact'){const [x,y]=table;const f=fisher(x[0],x[1],y[0],y[1]);return {results:{n,rows:ra,columns:cb,...f},warnings:[],assumptions:['Two-sided Fisher exact test for a 2×2 table.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};}
+      const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));let chi=0,low=0;
+      for(let i=0;i<ra.length;i++)for(let j=0;j<cb.length;j++){const e=rt[i]*ct[j]/n;if(e<5)low++;chi+=(table[i][j]-e)**2/e;}
+      const df=(ra.length-1)*(cb.length-1),cramer=Math.sqrt(chi/(n*Math.min(ra.length-1,cb.length-1)));
+      return {results:{n,rows:ra,columns:cb,table,chi_square:chi,df,p_value:chiP(chi,df),cramers_v:cramer,expected_cells_below_5:low},
+        warnings:low?low+' expected cell(s) are below 5; consider Fisher exact for a 2×2 table or a justified alternative.':[],assumptions:['Independent observations.','Expected cell counts should be inspected.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    throw new Error('Unsupported analysis type.');
+  }
+  function chartMarkup(results){
+    const data=results.table||results.histogram;
+    if(!data?.length)return '';
+    const max=Math.max(...data.map(x=>x.n??x.count),1);
+    return '<div class="stats-bars">'+data.map(x=>'<div class="stats-bar-row"><span>'+esc(x.category??x.label)+'</span><div class="stats-bar-track"><i style="width:'+Math.max(1,100*(x.n??x.count)/max)+'%"></i></div><b>'+(x.n??x.count)+'</b></div>').join('')+'</div>';
+  }
+  function renderResult(result){
+    currentResult=result;
+    const root=$('statsAnalysisOutput');
+    root.innerHTML='<div class="stats-result-head"><strong>'+esc(methods[result.run_type]||result.run_type)+'</strong><span>'+esc(result.title)+'</span></div>'+
+      '<pre>'+esc(JSON.stringify(result.results,null,2))+'</pre>'+chartMarkup(result.results)+
+      '<p class="hint">Warnings: '+esc((result.warnings||[]).join(' · ')||'None recorded')+'</p>'+
+      '<p class="hint">Assumptions: '+esc((result.assumptions||[]).join(' · '))+'</p>';
+    $('statsSaveRun').disabled=false;
+  }
+  async function runAnalysis(e){
+    e.preventDefault();if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
+    try{
+      const parsed=await getData(),f=e.currentTarget,vars={};
+      for(const [k,v] of new FormData(f).entries())vars[k]=v;
+      const method=$('statsAnalysisType').value;
+      const out=analyse(parsed,method,vars);
+      renderResult({run_type:method,title:methods[method],variables:out.variables,parameters:vars,results:out.results,warnings:Array.isArray(out.warnings)?out.warnings:(out.warnings?[out.warnings]:[]),assumptions:out.assumptions,dataset_sha256:selectedDataset.sha256});
+      status('success','Analysis calculated in memory. No raw patient observations were sent to the database.');
+    }catch(err){console.error(err);status('error',err.message||'Analysis failed.');}
+  }
+  async function saveAnalysis(){
+    if(!currentResult||!selectedDataset)return;
+    const interpretation=$('statsInterpretation').value.trim();
+    const result={...currentResult.results,admin_interpretation:interpretation};
+    const {error}=await client.from('production_statistics_runs').insert({
+      id:uuid(),project_id:selectedDataset.project_id,dataset_id:selectedDataset.id,run_type:currentResult.run_type,
+      title:currentResult.title,variables:currentResult.variables,parameters:currentResult.parameters,
+      results:result,warnings:currentResult.warnings,assumptions:currentResult.assumptions,dataset_sha256:selectedDataset.sha256
+    });
+    if(error)throw error;
+    $('statsSaveRun').disabled=true;await loadHistory();status('success','Aggregate analysis output saved and linked to the dataset SHA-256. Raw observations were not saved to the database.');
+  }
+  function zAlpha(alpha){return ({'0.10':1.644854,'0.05':1.959964,'0.01':2.575829})[alpha];}
+  function zPower(power){return ({'0.80':0.841621,'0.90':1.281552,'0.95':1.644854})[power];}
+  function sampleFields(){
+    const method=$('statsSampleMethod').value,common='<div class="field"><label>Confidence level</label><select name="alpha"><option value="">Select confidence</option><option value="0.10">90%</option><option value="0.05">95%</option><option value="0.01">99%</option></select></div>'+
+      '<div class="field"><label>Design effect</label><input name="design_effect" type="number" min="1" step="any" placeholder="Enter design effect"></div>'+
+      '<div class="field"><label>Expected non-response (decimal, 0–0.9)</label><input name="nonresponse" type="number" min="0" max="0.9" step="any" placeholder="e.g. 0.10"></div>';
+    const power='<div class="field"><label>Power</label><select name="power"><option value="">Select power</option><option value="0.80">80%</option><option value="0.90">90%</option><option value="0.95">95%</option></select></div>';
+    const fields={
+      sample_size_proportion:'<div class="field"><label>Expected proportion (0–1)</label><input name="p" type="number" min="0.0001" max="0.9999" step="any"></div><div class="field"><label>Absolute precision (d)</label><input name="precision" type="number" min="0.0001" max="1" step="any"></div>',
+      sample_size_mean:'<div class="field"><label>Expected standard deviation</label><input name="sd" type="number" min="0.0001" step="any"></div><div class="field"><label>Absolute precision</label><input name="precision" type="number" min="0.0001" step="any"></div>',
+      sample_size_two_proportions:'<div class="field"><label>Expected proportion group 1</label><input name="p1" type="number" min="0.0001" max="0.9999" step="any"></div><div class="field"><label>Expected proportion group 2</label><input name="p2" type="number" min="0.0001" max="0.9999" step="any"></div>'+power,
+      sample_size_two_means:'<div class="field"><label>Common standard deviation</label><input name="sd" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
+      sample_size_paired_mean:'<div class="field"><label>SD of paired differences</label><input name="sd_difference" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable mean difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
+      sample_size_correlation:'<div class="field"><label>Expected correlation (r, -1 to 1; not 0)</label><input name="r" type="number" min="-0.99" max="0.99" step="any"></div>'+power
+    };
+    $('statsSampleFields').innerHTML=(fields[method]||'')+common;
+  }
+  function calculateSample(e){
+    e.preventDefault();const method=$('statsSampleMethod').value,f=e.currentTarget,fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
+    const num=k=>{const n=Number(v[k]);if(v[k]===''||!Number.isFinite(n))throw new Error('Enter a valid '+k.replaceAll('_',' ')+'.');return n;};
+    const alpha=v.alpha,zA=zAlpha(alpha);if(!zA)throw new Error('Select the confidence level.');
+    let base,perGroup=false,formula='',assumptions=[];
+    if(method==='sample_size_proportion'){
+      const p=num('p'),d=num('precision');if(p<=0||p>=1||d<=0||d>1)throw new Error('Proportion must be 0–1 and precision must be greater than 0.');
+      base=zA*zA*p*(1-p)/(d*d);formula='n = Z² × p(1−p) / d²';assumptions=['Single population proportion','Specified expected proportion and absolute precision'];
+    }else if(method==='sample_size_mean'){
+      const sd=num('sd'),d=num('precision');if(sd<=0||d<=0)throw new Error('SD and precision must be greater than 0.');
+      base=zA*zA*sd*sd/(d*d);formula='n = Z² × SD² / d²';assumptions=['Single population mean','Specified SD and absolute precision'];
+    }else{
+      const power=v.power,zB=zPower(power);if(!zB)throw new Error('Select statistical power.');
+      if(method==='sample_size_two_proportions'){
+        const p1=num('p1'),p2=num('p2');if(p1<=0||p1>=1||p2<=0||p2>=1||p1===p2)throw new Error('Enter two different proportions between 0 and 1.');
+        const p=(p1+p2)/2;base=Math.pow(zA*Math.sqrt(2*p*(1-p))+zB*Math.sqrt(p1*(1-p1)+p2*(1-p2)),2)/Math.pow(p1-p2,2);perGroup=true;formula='n/group = [Zα√(2p̄(1−p̄)) + Zβ√(p₁(1−p₁)+p₂(1−p₂))]² / (p₁−p₂)²';assumptions=['Two independent proportions','Equal group allocation','Two-sided alpha'];
+      }else if(method==='sample_size_two_means'){
+        const sd=num('sd'),d=num('difference');if(sd<=0||d<=0)throw new Error('SD and difference must be greater than 0.');
+        base=2*Math.pow(zA+zB,2)*sd*sd/(d*d);perGroup=true;formula='n/group = 2 × (Zα + Zβ)² × SD² / Δ²';assumptions=['Two independent means','Equal group allocation','Common SD'];
+      }else if(method==='sample_size_paired_mean'){
+        const sd=num('sd_difference'),d=num('difference');if(sd<=0||d<=0)throw new Error('SD of differences and detectable difference must be greater than 0.');
+        base=Math.pow(zA+zB,2)*sd*sd/(d*d);formula='n pairs = (Zα + Zβ)² × SDdiff² / Δ²';assumptions=['Paired observations','SD refers to within-pair differences'];
+      }else{
+        const r=num('r');if(r===0||Math.abs(r)>=1)throw new Error('Expected correlation must be non-zero and between −1 and 1.');
+        base=Math.pow(zA+zB,2)/Math.pow(0.5*Math.log((1+r)/(1-r)),2)+3;formula='n = (Zα + Zβ)² / atanh(r)² + 3';assumptions=['Pearson correlation','Fisher z transformation'];
+      }
+    }
+    const de=num('design_effect'),nr=num('nonresponse');if(de<1||nr<0||nr>=0.9)throw new Error('Design effect must be ≥1 and non-response must be between 0 and 0.9.');
+    const adjusted=Math.ceil(base*de/(1-nr)),baseN=Math.ceil(base);
+    const result={base_n:baseN,adjusted_n:adjusted,design_effect:de,nonresponse:nr,per_group:perGroup,formula,confidence_level:1-Number(alpha),power:v.power?Number(v.power):null};
+    currentResult={run_type:method,title:methods[method],variables:[],parameters:v,results:result,warnings:[],assumptions};
+    $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>';
+    $('statsSaveSample').disabled=false;
+  }
+  async function saveSample(){
+    if(!currentResult||!currentResult.run_type.startsWith('sample_size_'))return;
+    const projectId=$('statsProject').value;if(!projectId)throw new Error('Select a production project.');
+    const {error}=await client.from('production_statistics_runs').insert({id:uuid(),project_id:projectId,dataset_id:null,
+      run_type:currentResult.run_type,title:currentResult.title,variables:[],parameters:currentResult.parameters,
+      results:currentResult.results,warnings:currentResult.warnings,assumptions:currentResult.assumptions,dataset_sha256:null});
+    if(error)throw error;$('statsSaveSample').disabled=true;await loadHistory();status('success','Sample-size calculation saved with its explicit assumptions and inputs.');
+  }
+  async function downloadDataset(){
+    if(!selectedDataset)return;
+    const {data,error}=await client.storage.from(BUCKET).createSignedUrl(selectedDataset.storage_path,600);
+    if(error)throw error;window.open(data.signedUrl,'_blank','noopener');
+  }
+  async function loadHistory(){
+    const projectId=$('statsProject').value;if(!projectId)return;
+    const {data,error}=await client.from('production_statistics_runs').select('*').eq('project_id',projectId).order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    const root=$('statsHistory');
+    root.innerHTML=(data||[]).length?(data||[]).map(r=>{
+      const review=r.review_status==='pending_review'
+        ?'<button class="btn small" type="button" data-stat-review="approved" data-stat-id="'+esc(r.id)+'">Approve</button><button class="btn small ghost" type="button" data-stat-review="changes_requested" data-stat-id="'+esc(r.id)+'">Request changes</button>'
+        :(['draft','changes_requested'].includes(r.review_status)?'<button class="btn small ghost" type="button" data-stat-review="pending_review" data-stat-id="'+esc(r.id)+'">Submit for review</button>':'');
+      return '<article class="stats-history-item"><div><strong>'+esc(r.title)+'</strong><small>'+esc(methods[r.run_type]||r.run_type)+' · '+esc(runStatus[r.review_status]||r.review_status)+' · '+esc(new Date(r.created_at).toLocaleString('en-IN'))+'</small><p class="muted">'+(r.dataset_sha256?'Dataset SHA-256: '+esc(r.dataset_sha256):'Sample-size calculation; no dataset attached')+'</p>'+(r.review_notes?'<p class="hint">Review note: '+esc(r.review_notes)+'</p>':'')+'</div><div>'+review+'</div></article>';
+    }).join(''):'<div class="empty">No saved statistical outputs for this project yet.</div>';
+  }
+  async function reviewRun(id,next){
+    let notes='';
+    if(next==='approved'){
+      notes=prompt('Review notes: confirm data hash, test choice, assumptions, exclusions and calculations (minimum 10 characters).','');
+      if(notes===null)return;if(notes.trim().length<10)return status('error','Approval notes must contain at least 10 characters.');
+      if(!confirm('Approve this statistical output for thesis assembly?'))return;
+    }else if(next==='changes_requested'||next==='rejected'){
+      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');
+      if(notes===null)return;if(notes.trim().length<10)return status('error','Review notes must contain at least 10 characters.');
+    }else if(!confirm('Submit this output for human review?'))return;
+    const {error}=await client.rpc('prod_statistics_review',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
+    if(error)throw error;await loadHistory();status('success','Statistical output status updated: '+runStatus[next]+'.');
+  }
+  document.addEventListener('submit',e=>{
+    if(e.target?.id==='statsUploadForm')uploadDataset(e);
+    if(e.target?.id==='statsDictionaryForm'){e.preventDefault();saveDictionary().catch(err=>status('error',err.message));}
+    if(e.target?.id==='statsAnalysisForm')runAnalysis(e);
+    if(e.target?.id==='statsSampleForm')calculateSample(e);
+  });
+  document.addEventListener('change',e=>{
+    if(e.target?.id==='statsProject')loadDatasets().catch(err=>status('error',err.message));
+    if(e.target?.id==='statsAnalysisType')renderAnalysisFields();
+    if(e.target?.id==='statsSampleMethod')sampleFields();
+    if(e.target?.id==='statsDataset')selectDataset(e.target.value).catch(err=>status('error',err.message));
+  });
+  document.addEventListener('click',e=>{
+    const ds=e.target.closest('[data-stats-dataset]');if(ds){selectDataset(ds.dataset.statsDataset).catch(err=>status('error',err.message));return;}
+    const rv=e.target.closest('[data-stat-review]');if(rv)reviewRun(rv.dataset.statId,rv.dataset.statReview).catch(err=>status('error',err.message));
+    if(e.target.closest('#statsValidate'))validateDataset().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsRefresh'))load().catch(err=>status('error',err.message));
+  });
+  window.initThesisStatistics=load;
+  window.resetThesisStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;
+    if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
+    if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
+    if($('statsHistory'))$('statsHistory').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
+    if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');};
+  window.__OcuEdStatsCsv={parseCsv,detectType};
+})();
