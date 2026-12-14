@@ -43,5 +43,5 @@ Useful official identity / event pages:
 
 - Search-engine visibility or a society-branded page is not proof that automated crawling is permitted.
 - The source's presence in this inventory does not mean it is enabled or verified in the database.
-- HTML extraction currently depends on machine-readable structured event data (JSON-LD); a page without supported structured data may produce no discoveries. Do not compensate by guessing or scraping around access controls.
+- HTML extraction currently supports machine-readable schema.org Event data (JSON-LD and microdata); it does not yet support configurable per-source CSS selectors or generic labelled-field extraction. RSS/Atom currently captures item titles and links but does not yet follow each linked event page. A page without supported structured data may produce no discoveries. Do not compensate by guessing or scraping around access controls.
 - Manual source and conference entry remain available whenever terms, robots rules or extraction suitability are uncertain.
