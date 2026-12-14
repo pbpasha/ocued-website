@@ -2661,15 +2661,17 @@ async function openProdProject(projectId, stageId) {
   renderProdProjects();
   const project = prodState.projects.find(p => p.id === projectId);
   if (!project) { prodNotice('error', 'Project not found in the current list. Refresh projects and try again.'); return; }
-  const [st, refs, intakeResult] = await Promise.all([
+  const [st, refs, intakeResult, datasetsResult] = await Promise.all([
     client.from('production_stages').select('id,project_id,stage_key,position,status,inputs,approved_version_id,approved_at').eq('project_id', projectId).order('position', { ascending: true }),
     client.from('production_references').select('id,citation,doi,pmid,url,verification_status,verification_notes,verified_at,created_at,orie_reference_id').eq('project_id', projectId).order('created_at', { ascending: true }),
-    client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id').eq('request_id', project.request_id).maybeSingle()
+    client.from('thesis_request_details').select('academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id').eq('request_id', project.request_id).maybeSingle(),
+    client.from('production_datasets').select('id,project_id,original_file_name,storage_path,mime_type,file_size,sha256,description,row_count,column_count,data_dictionary,validation_report,status,created_at').eq('project_id', projectId).order('created_at', { ascending: false })
   ]);
   if (token !== prodState.token) return;
-  if (st.error || refs.error || intakeResult.error) { prodNotice('error', errText(st.error || refs.error || intakeResult.error)); return; }
+  if (st.error || refs.error || intakeResult.error || datasetsResult.error) { prodNotice('error', errText(st.error || refs.error || intakeResult.error || datasetsResult.error)); return; }
   const stages = st.data || [];
   prodState.refs = refs.data || [];
+  prodState.datasets = datasetsResult.data || [];
   prodState.stages = prodState.stages.filter(s => s.project_id !== projectId).concat(stages);
   const req = adminData.requests.find(r => r.id === project.request_id);
   const done = stages.filter(s => s.status === 'approved').length;
