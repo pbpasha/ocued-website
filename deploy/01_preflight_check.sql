@@ -60,7 +60,6 @@ checks(ord, status, check_name, detail) as (
            case when to_regclass('public.production_illustrations') is not null then '012' end,
            case when to_regclass('public.production_datasets') is not null then '013' end,
            case when to_regclass('public.production_research_tables') is not null then '014' end,
-           case when to_regclass('public.production_research_tables') is not null then '014' end,
            case when to_regclass('public.thesis_messages') is null then 'none (fresh install)' end)
   union all
   select 12, case when not exists (select 1 from public.thesis_requests
@@ -98,7 +97,7 @@ checks(ord, status, check_name, detail) as (
   select 21, 'INFO', 'what the deploy step will do',
          case when to_regclass('public.thesis_messages') is null then 'first OcuEd install: adds migrations 001-006 and 011-014 together'
               when to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
-                then case when to_regclass('public.production_research_tables') is not null and to_regclass('public.production_datasets') is not null and to_regclass('public.production_illustrations') is not null and to_regclass('public.thesis_selection_cases') is not null
+                then case when to_regclass('public.production_research_tables') is not null and to_regclass('public.production_statistics_runs') is not null and to_regclass('public.production_dataset_variables') is not null and to_regclass('public.production_datasets') is not null and to_regclass('public.production_illustration_versions') is not null and to_regclass('public.production_illustrations') is not null and to_regclass('public.thesis_selection_cases') is not null
                     then '001-006 and 011-014 already applied: running it again changes nothing'
                     else 'adds any missing migrations 011-014; no existing rows are changed' end
               when to_regclass('public.production_publications') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
