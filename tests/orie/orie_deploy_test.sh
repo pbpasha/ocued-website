@@ -179,5 +179,14 @@ expect $? "archive mode: no ORIE table or function left in public"
 "${PSQL[@]}" -c "select tests.login(tests.id('a1')); insert into public.conferences(name, start_date, published) values ('After ORIE', current_date + 9, true); update public.conferences set published = false where name = 'After ORIE'; delete from public.conferences where name = 'After ORIE';" >/dev/null 2>&1
 expect $? "after removal, the manual conference workflow works as before"
 
+# Preflight distinguishes an ORIE-owned sequence from a foreign/orphaned object.
+"${PSQL[@]}" -c "create table public.orie_preflight_probe (id bigserial primary key)" >/dev/null
+PRE_OWNED=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/orie/01_orie_preflight.sql")
+! echo "$PRE_OWNED" | grep -q '^STOP'; expect $? "preflight allows a sequence owned by an ORIE table"
+"${PSQL[@]}" -c "create table public.legacy_preflight_probe (id bigint); create sequence public.orie_foreign_preflight_probe_seq owned by public.legacy_preflight_probe.id" >/dev/null
+PRE_FOREIGN=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/orie/01_orie_preflight.sql")
+echo "$PRE_FOREIGN" | grep -q '^STOP'; expect $? "preflight blocks a foreign ORIE-prefixed sequence"
+"${PSQL[@]}" -c "drop table public.orie_preflight_probe; drop table public.legacy_preflight_probe" >/dev/null
+
 echo "RESULT orie_deploy (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version')): $PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
