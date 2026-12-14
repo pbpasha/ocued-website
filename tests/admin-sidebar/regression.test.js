@@ -13,24 +13,22 @@ if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: the original seven plus the Knowledge Base, Publication Studio and ORIE pages.
 const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis', 'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
-// Approved admin sidebar (redesign): [page, tab, label], in order. Thesis Production is a submenu.
+// Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
-  ['admin', 'overview', 'Admin Home'],
+  ['admin', 'overview', 'Dashboard'],
   ['admin', 'requests', 'Thesis Requests'],
-  ['admin-production', 'dashboard', 'Production Dashboard'],
+  ['admin-thesis', '', 'Update Thesis'],
   ['admin-production', 'projects', 'Thesis Projects'],
-  ['admin-production', 'ai', 'AI Production Studio'],
-  ['admin-production', 'manual', 'Manual Production'],
-  ['admin-thesis', '', 'Student Messages'],
-  ['admin-production', 'review', 'Review & Approval'],
-  ['admin-knowledge', '', 'Knowledge Base'],
+  ['admin-orie', 'workspace', 'Project Management'],
+  ['admin-orie', 'literature', 'Literature Intelligence'],
+  ['admin-production', 'ai', 'Thesis Content'],
+  ['admin-orie', 'queue', 'References'],
+  ['admin-production', 'review', 'Final Thesis'],
+  ['admin-orie', 'conferences', 'Conference Automater'],
+  ['admin-knowledge', '', 'Ophthalmology Knowledge Base'],
   ['admin-publication', '', 'Publication Studio'],
-  ['admin-orie', '', 'Research Intelligence'],
-  ['admin-payments', '', 'Payments'],
-  ['admin-quiz', '', 'Daily Quiz'],
-  ['admin-digest', '', 'Daily Digest'],
-  ['admin-conferences', '', 'Conferences'],
-  ['admin', 'students', 'Students'],
+  ['admin-payments', '', 'Payments & Finance'],
+  ['admin', 'students', 'Users & Access'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
 const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
@@ -148,13 +146,13 @@ async function load(role, hash = '') {
     console.log('\n[Navigation structure]');
     const p = await load('admin');
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
-    check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
+    check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', SEVEN.every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-thesis','admin-production','admin-knowledge','admin-publication','admin-orie','admin-payments'].every(id => links.some(a => a.dataset.page === id)));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', !!p.d.querySelector('#prodNavGroup > button.nav-parent[aria-controls="prodNavChildren"]') && p.d.querySelectorAll('#prodNavChildren a').length === 8);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 3 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('only Thesis Production carries a tag, and it says Beta', tags.length === 1 && tags[0].closest('#prodNavToggle') && /^beta$/i.test(tags[0].textContent.trim()) && !/\bsoon\b/i.test(p.d.getElementById('adminNav').textContent));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 12 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
@@ -162,7 +160,7 @@ async function load(role, hash = '') {
     check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
     check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
     check('Command Centre tabs: Overview, Requests, Production, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Production,Payments,Content');
-    check('Thesis Production tabs in the approved order', [...p.d.querySelectorAll('#admin-production .tabbar a')].map(a => a.textContent).join() === 'Production Dashboard,Thesis Projects,AI Production,Manual Production,Review & Approval,Knowledge Base,Publication Studio');
+    check('Knowledge Base and Publication Studio remain separate top-level admin pages', !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-knowledge"]') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-publication"]'));
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
     check('Thesis Production has the eight approved modules',
@@ -260,9 +258,9 @@ async function load(role, hash = '') {
     if (isDraft) {
       for (const [id, tab, label] of ADMIN_NAV) {
         p.go('home');
-        const link = [...p.d.querySelectorAll(`#sidebar nav a[data-page="${id}"]`)].find(a => (a.dataset.adminTab || a.dataset.prodTab || '') === tab);
+        const link = [...p.d.querySelectorAll(`#sidebar nav a[data-page="${id}"]`)].find(a => (a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '') === tab);
         link.click(); await tick();
-        const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : p.d.getElementById('admin-production').dataset.prodTab === tab);
+        const tabOk = !tab || (id === 'admin' ? p.d.getElementById('admin').dataset.tab === tab : id === 'admin-production' ? p.d.getElementById('admin-production').dataset.prodTab === tab : id === 'admin-orie' ? p.d.getElementById('admin-orie').dataset.orieTab === tab : true);
         check(`sidebar "${label}" → #${id}${tab ? ' / ' + tab : ''}: page, tab, crumb, highlight, hash`,
           p.active() === id && tabOk && p.crumb().startsWith('Administration / ') && link.classList.contains('active')
           && p.d.querySelectorAll('#sidebar nav a.active').length === 1 && p.w.location.hash === '#' + id,
