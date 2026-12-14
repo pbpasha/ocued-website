@@ -84,7 +84,7 @@ checks(ord, ok, check_name) as (
              and not exists (select 1 from pg_policies where schemaname='public'
                and tablename in ('production_illustrations','production_illustration_versions')
                and (roles <> '{authenticated}' or cmd not in ('SELECT','INSERT','UPDATE')
-                    or coalesce(qual,with_check) !~ 'is_ocued_admin\\(\\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\\(\\)')),
+                    or coalesce(qual,with_check) !~ 'is_ocued_admin\(\)' or coalesce(with_check,qual) !~ 'is_ocued_admin\(\)')),
              '012: illustration metadata and versions have admin-only RLS policies'
   union all select 27, not has_table_privilege('anon','public.production_illustrations','SELECT')
              and not has_table_privilege('authenticated','public.production_illustration_versions','UPDATE')
