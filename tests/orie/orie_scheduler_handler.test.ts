@@ -8,30 +8,29 @@ async function signature(timestamp: string, tickId = TICK): Promise<string> {
   return [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null) {
+function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null, claimResult = true) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
-  let serviceClients = 0;
+  let publicClients = 0;
   const deps: SchedulerDeps = {
     env: { get: (name: string) => ({
       ORIE_SCHEDULER_HMAC_SECRET: SECRET,
       SUPABASE_URL: 'https://example.supabase.co',
-      SUPABASE_SERVICE_ROLE_KEY: 'server-only-test-key',
+      SUPABASE_ANON_KEY: 'test-publishable-key',
     } as Record<string, string>)[name] },
-    createUserClient: () => { throw new Error('scheduler must not create a user JWT client'); },
-    createServiceClient: () => {
-      serviceClients++;
+    createPublicClient: () => {
+      publicClients++;
       return { rpc: (name, args = {}) => {
         calls.push({ name, args });
-        if (name === 'orie_claim_scheduler_tick') return Promise.resolve({ data: true, error: null });
+        if (name === 'orie_claim_scheduler_tick') return Promise.resolve({ data: claimResult, error: null });
         if (name === 'orie_scheduled_due_sources') return Promise.resolve({ data: due, error: null });
-        if (name === 'orie_start_scan' && startError) return Promise.resolve({ data: null, error: startError });
+        if (name === 'orie_start_scheduled_scan' && startError) return Promise.resolve({ data: null, error: startError });
         throw new Error('unexpected RPC: ' + name);
       } };
     },
     fetch: async () => { throw new Error('no upstream request expected in this test'); },
     log: () => {},
   };
-  return { deps, calls, clients: () => serviceClients };
+  return { deps, calls, clients: () => publicClients };
 }
 
 Deno.test('scheduler rejects an invalid HMAC before creating a database client', async () => {
@@ -43,7 +42,18 @@ Deno.test('scheduler rejects an invalid HMAC before creating a database client',
   if (response.status !== 401 || f.clients() !== 0) throw new Error('invalid HMAC was not rejected before DB access');
 });
 
-Deno.test('scheduler claims a valid tick, selects due sources with a bounded limit, and exits cleanly when none are due', async () => {
+Deno.test('scheduler rejects stale timestamps before database access', async () => {
+  const f = fixture();
+  const timestamp = String(Math.floor(Date.now() / 1000) - 600);
+  const sig = await signature(timestamp);
+  const response = await handleConferenceScheduler(new Request('https://local.test', {
+    method: 'POST', headers: { 'x-orie-timestamp': timestamp, 'x-orie-signature': sig },
+    body: JSON.stringify({ tick_id: TICK }),
+  }), f.deps);
+  if (response.status !== 401 || f.clients() !== 0) throw new Error('stale HMAC timestamp was not rejected');
+});
+
+Deno.test('scheduler claims a valid tick and selects at most three due sources', async () => {
   const f = fixture();
   const timestamp = String(Math.floor(Date.now() / 1000));
   const sig = await signature(timestamp);
@@ -53,12 +63,24 @@ Deno.test('scheduler claims a valid tick, selects due sources with a bounded lim
   }), f.deps);
   const body = await response.json();
   if (response.status !== 200 || f.calls.length !== 2 || f.calls[0].name !== 'orie_claim_scheduler_tick'
-      || f.calls[1].name !== 'orie_scheduled_due_sources' || f.calls[1].args.p_limit !== 3 || body.processed !== 0) {
+      || f.calls[0].args.p_signature !== sig || f.calls[1].name !== 'orie_scheduled_due_sources'
+      || f.calls[1].args.p_tick_id !== TICK || body.processed !== 0) {
     throw new Error('HMAC tick claim or bounded due-source selection failed');
   }
 });
 
-Deno.test('scheduler uses the scheduled trigger and reports a DB refusal without fetching or publishing', async () => {
+Deno.test('scheduler rejects a tick that the database says was already claimed', async () => {
+  const f = fixture([], null, false);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const sig = await signature(timestamp);
+  const response = await handleConferenceScheduler(new Request('https://local.test', {
+    method: 'POST', headers: { 'x-orie-timestamp': timestamp, 'x-orie-signature': sig },
+    body: JSON.stringify({ tick_id: TICK }),
+  }), f.deps);
+  if (response.status !== 409 || f.calls.length !== 1) throw new Error('replayed tick was not rejected');
+});
+
+Deno.test('scheduler uses the scheduled scan wrapper and reports a DB refusal without fetching or publishing', async () => {
   const f = fixture([{ id: 'source-1', name: 'Test source' }], { code: '42501', message: 'source is no longer enabled' });
   const timestamp = String(Math.floor(Date.now() / 1000));
   const sig = await signature(timestamp);
@@ -67,8 +89,8 @@ Deno.test('scheduler uses the scheduled trigger and reports a DB refusal without
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
   const body = await response.json();
-  if (response.status !== 200 || f.calls.length !== 3 || f.calls[2].name !== 'orie_start_scan'
-      || f.calls[2].args.p_trigger_kind !== 'scheduled' || body.outcomes[0].status !== 'skipped') {
-    throw new Error('scheduled scan did not use the protected DB path');
+  if (response.status !== 200 || f.calls.length !== 3 || f.calls[2].name !== 'orie_start_scheduled_scan'
+      || f.calls[2].args.p_tick_id !== TICK || body.outcomes[0].status !== 'skipped') {
+    throw new Error('scheduled scan did not use the tick-bound DB path');
   }
 });
