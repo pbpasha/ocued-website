@@ -13,6 +13,7 @@ run tests/rls/upgrade_005_test.sh
 run tests/rls/upgrade_006_test.sh
 run node tests/assets/assets.test.mjs
 run node tests/phase2/phase2.test.js
+run node tests/orie/sample_size.test.cjs
 run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html draft'
 run node tests/production/production_core.test.mjs
 run node tests/production/edge_function_e2e.mjs
