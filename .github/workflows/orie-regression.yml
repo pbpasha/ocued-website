@@ -52,6 +52,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql postgresql-contrib
+      - name: Install Playwright Chromium for real-browser compatibility tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run real-browser compatibility tests before and after deploy
+        run: bash tests/browser/run_browser_tests.sh
       - name: Run full core + ORIE PostgreSQL and RLS suites
         run: bash tests/orie/run_orie_tests.sh
       - name: Run ORIE deploy, verify, idempotency and rollback tests
