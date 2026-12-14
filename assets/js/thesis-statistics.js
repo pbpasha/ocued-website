@@ -283,7 +283,7 @@
     let parsed;try{parsed=parsePastedTable(f.elements.pasted_table.value);}catch(err){return tableStatus('error',err.message);}
     const title=f.elements.title.value.trim();if(title.length<3)return tableStatus('error','Enter a clear table title.');
     const payload={title,purpose:f.elements.purpose.value.trim(),columns_data:parsed.columns,rows_data:parsed.rows,
-      footnotes:f.elements.footnotes.value.trim(),source_note:f.elements.source_note.value.trim()};
+      footnotes:f.elements.footnotes.value.trim(),source_note:f.elements.source_note.value.trim(),aggregate_attested:true};
     const id=f.elements.table_id.value;
     const result=id
       ?await client.from('production_research_tables').update(payload).eq('id',id)
