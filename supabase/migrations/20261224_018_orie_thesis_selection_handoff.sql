@@ -8,7 +8,7 @@ alter table public.orie_research_projects
   add column if not exists source_request_id uuid
     references public.thesis_requests(id) on delete restrict,
   add column if not exists source_assessment_snapshot jsonb not null default '{}'::jsonb
-    check (jsonb_typeof(source_assessment_snapshot) = 'object' and pg_column_size(source_assessment_snapshot) <= 50000),
+    check (jsonb_typeof(source_assessment_snapshot) = 'object' and pg_column_size(source_assessment_snapshot) <= 200000),
   add column if not exists source_assessment_imported_at timestamptz,
   add column if not exists source_assessment_imported_by uuid;
 
