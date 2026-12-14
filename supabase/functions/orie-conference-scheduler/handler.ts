@@ -2,7 +2,7 @@
 // scheduler secret, then uses a server-only service-role client for four explicitly granted scan RPCs.
 // Deploy with Verify JWT OFF for this function only; protect it with ORIE_SCHEDULER_SECRET from Vault.
 // It processes at most three due sources per invocation. It never verifies, approves or publishes records.
-import { readJson, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
+import { type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
 
