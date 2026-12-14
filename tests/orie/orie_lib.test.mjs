@@ -541,6 +541,21 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   check('scan: the scan is finished as partial with its errors', r.db.calls.some(c => c.fn === 'orie_finish_scan' && c.args.p_status === 'partial' && c.args.p_errors.length === 1));
 }
 {
+  const ingested = [];
+  const html = '<div itemscope itemtype="https://schema.org/Event"><h2 itemprop="name">Microdata Ophthalmology Summit 2029</h2><time itemprop="startDate" datetime="2029-01-15">15 Jan 2029</time></div>';
+  const db = fakeDb({ rpc: {
+    orie_start_scan: () => ({ data: scanCfg({ scan_urls: ['https://events.example.org/events'] }), error: null }),
+    orie_ingest_discovery: a => { ingested.push(a.p_item); return { data: { discovery_id: 'microdata-1' }, error: null }; }
+  } });
+  const net = fakeNet([[/robots\\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\\/events$/, () => ({ body: html, type: 'text/html' })]]);
+  const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
+  check('scan: HTML microdata reaches the ingestion RPC as evidence-backed html_rules discovery',
+    r.res.status === 200 && r.json.items_found === 1 && ingested.length === 1
+    && ingested[0].extraction_method === 'html_rules' && ingested[0].fields.start_date === '2029-01-15'
+    && ingested[0].evidence.start_date?.snippet && ingested[0].extractor_version === 'orie-conf-1.1', JSON.stringify(ingested[0]));
+}
+
+{
   const db = fakeDb({ rpc: { orie_start_scan: () => ({ data: scanCfg({ scan_urls: ['https://events.example.org/events'] }), error: null }) } });
   const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ status: 302, body: '', headers: { location: 'https://evil.example.com/events' } })]]);
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net });
