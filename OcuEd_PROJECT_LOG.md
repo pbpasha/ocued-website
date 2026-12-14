@@ -1,3 +1,9 @@
+## 0m. Editable data dictionary and Data Management regression (2026-12-14)
+
+- Added administrator editing for each dataset's variable label, analysis type (numeric/categorical/text/date/identifier) and unit. Dictionary edits update only production_datasets.data_dictionary; the original CSV object is unchanged.
+- Strengthened direct-identifier header checks to include common patient, participant, subject, record, contact and hospital identifiers.
+- GitHub Actions run #33 — Staging access regression: **18 static checks, 12 sample-size formula tests, 19 CSV parser/data-management tests and 174 browser regression tests passed; 0 failures**.
+- Data Management remains CSV-only and structural; it does not perform statistical inference, outlier detection, clinical range validation or certify de-identification.
 ## 0l. Admin-only Data Management — first secure CSV release (2026-12-14)
 
 - Added and applied migration 017 to OcuEd-Staging only. It creates production_datasets with forced RLS and an admin-only policy, plus a private production-data Storage bucket restricted to administrators. The bucket allows CSV only and has a 20 MB size limit.
