@@ -97,11 +97,11 @@ checks(ord, status, check_name, detail) as (
   select 20, 'INFO', 'rows', (select count(*) from public.profiles)::text || ' profiles, ' || (select count(*) from public.thesis_requests)::text || ' requests'
   union all
   select 21, 'INFO', 'what the deploy step will do',
-         case when to_regclass('public.thesis_messages') is null then 'first OcuEd install: adds migrations 001-006 and 011-015 together'
+         case when to_regclass('public.thesis_messages') is null then 'first OcuEd install: adds migrations 001-006 and 011-016 together'
               when to_regprocedure('public.prod_pub_rules(uuid,text,text,jsonb,jsonb)') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
                 then case when to_regclass('public.production_research_tables') is not null and to_regclass('public.production_statistics_runs') is not null and to_regclass('public.production_dataset_variables') is not null and to_regclass('public.production_datasets') is not null and to_regclass('public.production_illustration_versions') is not null and to_regclass('public.production_illustrations') is not null and to_regclass('public.thesis_selection_cases') is not null
                          and to_regprocedure('public.prod_create_research_project(text,text,text)') is not null
-                         and exists (select 1 from pg_constraint where conname='production_projects_specialty_check' and conrelid='public.production_projects'::regclass and pg_get_constraintdef(oid) like '%char_length%')
+                         and exists (select 1 from pg_constraint where conname='production_projects_specialty_check' and conrelid=to_regclass('public.production_projects') and pg_get_constraintdef(oid) like '%char_length%')
                     then '001-006 and 011-016 already applied: running it again changes nothing'
                     else 'adds any missing migrations 011-016; no existing rows are changed' end
               when to_regclass('public.production_publications') is not null and to_regprocedure('public.prod_pub_set_status(uuid,text,text,boolean)') is not null
