@@ -1,7 +1,7 @@
 // ORIE conference extractors: rule-based (no AI). Each extracted value carries its evidence: the exact text it
 // came from (snippet) and where (locator). Values that cannot be read reliably are left out, never guessed.
-// Supported: schema.org Event JSON-LD in HTML, iCalendar VEVENT, RSS / Atom items (names and links only;
-// dates only when the item states them as machine-readable event dates).
+// Supported: schema.org Event JSON-LD and microdata in HTML, iCalendar VEVENT, RSS / Atom items (names and links
+// only; dates only when the item states them as machine-readable event dates). Generic page dates are never inferred.
 export interface Evidence { snippet: string; locator: string }
 export interface ExtractedItem {
   source_url: string;
