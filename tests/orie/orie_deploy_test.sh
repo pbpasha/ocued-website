@@ -117,6 +117,8 @@ grep -q "'ocued.orie_rollback_archive', 'NO'" "$WORK/rb.sql"; expect $? "the arc
 expect $? "no ORIE Edge Function or browser asset reads a service-role or secret key"
 grep -q 'ORIE_SCHEDULER_HMAC_SECRET' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts" && grep -q 'x-orie-signature' "$ROOT/supabase/functions/orie-conference-scheduler/handler.ts"
 expect $? "scheduler verifies HMAC and never receives the raw secret in a header"
+grep -q 'orie-conference-scheduler' "$ROOT/deploy/orie/build_orie_edge_functions.sh"
+expect $? "Edge Function bundle builder includes the scheduled scanner"
 ! grep -v '^ *--' "$ROOT/deploy/orie/97_orie_rollback.sql" | grep -qi 'cascade'
 expect $? "the ORIE rollback never uses CASCADE"
 RB=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/rb.sql" 2>&1 | tail -1); echo "    rollback: $RB"
