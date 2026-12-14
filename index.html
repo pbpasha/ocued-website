@@ -1063,6 +1063,7 @@ body.role-admin .main{margin-left:248px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/js/orie.js"></script>
 <script src="assets/js/sample-size.js"></script>
+<script src="assets/js/data-management.js"></script>
 
 <script>
 const SUPABASE_URL = "https://wkmzwmhwmbzmztktnuhq.supabase.co";
@@ -2468,7 +2469,7 @@ const PROD_STAGES = [
 const PROD_STAGE_TITLE = new Map(PROD_STAGES);
 const PROD_STATUS = { not_started:'Not started', drafting:'Drafting', in_review:'In review', changes_requested:'Changes requested', approved:'Approved' };
 const PROD_ELIGIBLE = ['accepted', 'in_progress', 'completed'];
-const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, toolboxResult: null, mode: 'manual', token: 0, busy: false };
+const prodState = { projectId: null, stageId: null, projects: [], stages: [], refs: [], datasets: [], drafts: {}, toolboxResult: null, mode: 'manual', token: 0, busy: false };
 
 const SS_METHODS = window.OcuSampleSize?.methods || {};
 function calculateProjectSampleSize(form) {
