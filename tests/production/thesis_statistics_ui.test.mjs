@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+assert.match(html, /id="ocued-form-layout-fix"/, 'responsive form layout safeguards are present');
+assert.match(html, /writing-mode:\s*horizontal-tb/, 'form controls retain horizontal text direction');
+assert.match(html, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, 'form grids use shrink-safe columns');
+assert.match(html, /\.field,\.admin-form label\{min-width:0;max-width:100%\}/, 'form fields can shrink without collapsing text controls');
 const source = readFileSync(new URL('../../assets/js/thesis-statistics.js', import.meta.url), 'utf8');
 const elements = new Map();
 const element = id => {
