@@ -3,13 +3,13 @@
 select tests.superuser();
 select tests.login(tests.id('a1'));
 
-insert into public.production_research_tables(id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note)
+insert into public.production_research_tables(id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
 values ('00000000-0000-0000-0000-000000000901',
   (select id from public.production_projects where request_id=tests.id('c1')),
   'Baseline characteristics','Describe the study sample.',
   '[{"key":"c1","label":"Variable"},{"key":"c2","label":"Mean ± SD"}]'::jsonb,
   '[["Age (years)","45.2 ± 8.1"],["IOP (mmHg)","16.4 ± 2.5"]]'::jsonb,
-  'SD = standard deviation.','Approved aggregate results from the analysis workspace.');
+  'SD = standard deviation.','Approved aggregate results from the analysis workspace.',true);
 
 select tests.check('research tables: table number is assigned automatically',
   tests.val($q$select table_no::text from public.production_research_tables where id='00000000-0000-0000-0000-000000000901'$q$)='1');
