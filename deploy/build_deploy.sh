@@ -23,7 +23,19 @@ OUT="${1:-$ROOT/deploy/02_ocued_deploy.sql}"
     echo "-- ======================================================================"
     echo "-- $(basename "$f")"
     echo "-- ======================================================================"
-    grep -v -e '^begin;$' -e '^commit;$' "$f"
+    grep -v -e '^begin;
+  done
+  echo
+  echo "commit;"
+} > "$OUT"
+echo "wrote $OUT"
+ -e '^commit;
+  done
+  echo
+  echo "commit;"
+} > "$OUT"
+echo "wrote $OUT"
+ "$f" | awk 'NF { if (blank) print ""; print; blank=0; next } { blank=1 }'
   done
   echo
   echo "commit;"
