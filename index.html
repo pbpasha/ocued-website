@@ -816,7 +816,7 @@ body.role-admin .main{margin-left:248px}
 
 <section class="page" id="admin-production" data-prod-tab="dashboard">
   <div class="page-head">
-    <div><h2>Thesis Production</h2><p>Supervised AI and manual thesis production with review and approval. Admin-only: nothing here is shown to students.</p></div>
+    <div><h2>Thesis Production Studio</h2><p>Supervised thesis content development, verified sources, review and final production. Admin-only: nothing here is shown to students.</p></div>
     <span class="tag">Beta</span>
   </div>
   <nav class="tabbar" aria-label="Thesis Production sections">
@@ -1415,7 +1415,7 @@ function syncNav(id = document.querySelector('.page.active')?.id) {
     let on = a.dataset.page === id || (a.dataset.also || '').split(' ').includes(id);
     if (on && a.dataset.adminTab) on = a.dataset.adminTab === adminTab;
     if (on && a.dataset.prodTab) on = a.dataset.prodTab === prodTab;
-    if (on && a.dataset.orieTab) on = a.dataset.orieTab === (orieCtl ? orieCtl.state.tab : pendingOrieTab);
+    if (on && a.dataset.orieTab) on = a.dataset.orieTab === (pendingOrieTab || (orieCtl && orieCtl.state.tab));
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -2021,8 +2021,9 @@ function loadOrie() {
   if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
   if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
   const tab = pendingOrieTab || orieCtl.state.tab;
+  const task = orieCtl.show(tab);
   pendingOrieTab = null;
-  return orieCtl.show(tab);
+  return task;
 }
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
