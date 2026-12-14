@@ -12,6 +12,9 @@ begin
   for r in select value from jsonb_array_elements(p_rules) loop
     if jsonb_typeof(r) <> 'object'
       or not (r ? 'field' and r ? 'selector')
+      or jsonb_typeof(r->'field') <> 'string'
+      or jsonb_typeof(r->'selector') <> 'string'
+      or (r ? 'attribute' and jsonb_typeof(r->'attribute') <> 'string')
       or r->>'field' not in ('name','organiser','edition_year','start_date','end_date','venue','city','state','country',
         'registration_deadline','abstract_deadline','fees_text','official_website','registration_url')
       or length(r->>'selector') not between 1 and 160
@@ -25,6 +28,9 @@ begin
 end $$;
 -- CHECK constraints invoke this helper internally; it is not an application RPC.
 revoke all on function public.orie_html_rules_valid(jsonb) from public, anon, authenticated, service_role;
+-- Authenticated users need EXECUTE for PostgreSQL to evaluate the CHECK on an admin-authorized row update.
+-- The validator is immutable, reads no tables and exposes no data; RLS still blocks student updates.
+grant execute on function public.orie_html_rules_valid(jsonb) to authenticated;
 
 do $$
 begin
