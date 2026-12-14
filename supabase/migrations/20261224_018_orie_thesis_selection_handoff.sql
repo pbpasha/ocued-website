@@ -1,5 +1,5 @@
 -- OcuEd ORIE migration 018: administrator-only handoff from approved Thesis Selection.
--- Preserves the source assessment as a snapshot and links an existing/eligible Thesis Production project.
+-- Additive only. Captures a source snapshot and links an eligible Thesis Production project.
 begin;
 
 alter table public.orie_research_projects
@@ -17,15 +17,15 @@ create unique index if not exists orie_research_projects_source_selection_uidx
   where source_selection_case_id is not null;
 
 comment on column public.orie_research_projects.source_selection_case_id is
-  'Unique source Thesis Selection assessment imported by an administrator; immutable provenance.';
+  'Unique source Thesis Selection assessment imported by an administrator.';
 comment on column public.orie_research_projects.source_request_id is
   'Student thesis request associated with the imported Thesis Selection assessment.';
 comment on column public.orie_research_projects.source_assessment_snapshot is
-  'Read-only JSON snapshot of the source assessment at import time; later edits do not rewrite provenance.';
+  'Assessment snapshot captured at import time; source edits do not rewrite this provenance.';
 comment on column public.orie_research_projects.source_assessment_imported_at is
-  'Timestamp when an administrator imported the approved Thesis Selection assessment.';
+  'Timestamp when an administrator imported the Thesis Selection assessment.';
 comment on column public.orie_research_projects.source_assessment_imported_by is
-  'Administrator auth user ID that performed the Thesis Selection handoff.';
+  'Administrator auth user ID that performed the handoff.';
 
 create or replace function public.orie_import_thesis_selection(p_selection_case_id uuid)
 returns uuid
@@ -40,12 +40,7 @@ declare
   v_production_project_id uuid;
   v_project_id uuid;
   v_title text;
-  v_question text;
-  v_pico jsonb;
-  v_objectives text;
   v_methodology text;
-  v_statistics text;
-  v_gaps text;
   v_snapshot jsonb;
 begin
   if auth.uid() is null or not public.is_ocued_admin() then
@@ -78,39 +73,22 @@ begin
   end if;
 
   v_title := left(coalesce(
-    nullif(btrim(v_case.proposed_titles ->> 0), ''),
     nullif(btrim(v_request.thesis_topic), ''),
     'Thesis research project'
   ), 300);
-  if char_length(v_title) < 3 then
-    raise exception 'The assessment needs a usable title before import' using errcode = '22023';
-  end if;
 
-  v_question := nullif(left(btrim(coalesce(v_case.research_question, '')), 2000), '');
-  v_pico := jsonb_strip_nulls(jsonb_build_object(
-    'P', nullif(btrim(coalesce(v_case.pico ->> 'population', '')), ''),
-    'I', nullif(btrim(coalesce(v_case.pico ->> 'intervention', '')), ''),
-    'C', nullif(btrim(coalesce(v_case.pico ->> 'comparison', '')), ''),
-    'O', nullif(btrim(coalesce(v_case.pico ->> 'outcome', '')), '')
-  ));
-  select string_agg(value, E'\n' order by ordinality) into v_objectives
-    from jsonb_array_elements_text(coalesce(v_case.objectives, '[]'::jsonb)) with ordinality;
   v_methodology := left(concat_ws(E'\n\n',
-    nullif('Objectives: ' || coalesce(v_objectives, ''), 'Objectives: '),
+    nullif('Objectives: ' || coalesce((
+      select string_agg(value, E'\n' order by ordinality)
+      from jsonb_array_elements_text(v_case.objectives) with ordinality
+    ), ''), 'Objectives: '),
     nullif('Study population: ' || coalesce(v_case.study_population, ''), 'Study population: '),
     nullif('Feasibility: ' || coalesce(v_case.feasibility::text, ''), 'Feasibility: '),
-    nullif('Administrator recommendation: ' || coalesce(v_case.recommendation, ''), 'Administrator recommendation: ')
-  ), 8000);
-  v_statistics := left(concat_ws(E'\n\n',
-    nullif('Statistical analysis plan: ' || coalesce(v_case.statistical_analysis_plan, ''), 'Statistical analysis plan: '),
-    nullif('Sample-size planning notes: ' || coalesce(v_case.sample_size_notes, ''), 'Sample-size planning notes: ')
-  ), 8000);
-  v_gaps := left(concat_ws(E'\n\n',
-    nullif('Literature gap: ' || coalesce(v_case.literature_gap, ''), 'Literature gap: '),
-    nullif('Novelty assessment: ' || coalesce(v_case.novelty_assessment, ''), 'Novelty assessment: ')
+    nullif('Recommendation: ' || coalesce(v_case.recommendation, ''), 'Recommendation: ')
   ), 8000);
 
-  -- Production remains subject to the existing student-acceptance gate.
+  -- prod_create_project itself enforces student acceptance and creates the eight stages.
+  -- A recommended assessment is still importable before quotation acceptance; production stays unlinked.
   if v_request.status in ('accepted', 'in_progress', 'completed') then
     v_production_project_id := public.prod_create_project(v_request.id);
   end if;
@@ -118,39 +96,44 @@ begin
   v_snapshot := jsonb_build_object(
     'selection_case_id', v_case.id,
     'request_id', v_case.request_id,
-    'assessment_updated_at', v_case.updated_at,
     'decision', v_case.decision,
-    'proposed_titles', v_case.proposed_titles,
     'research_question', v_case.research_question,
     'pico', v_case.pico,
     'objectives', v_case.objectives,
     'suggested_design', v_case.suggested_design,
     'study_population', v_case.study_population,
     'feasibility', v_case.feasibility,
-    'sample_size_notes', v_case.sample_size_notes,
-    'statistical_analysis_plan', v_case.statistical_analysis_plan,
-    'literature_gap', v_case.literature_gap,
-    'novelty_assessment', v_case.novelty_assessment,
-    'inclusion_criteria', v_case.inclusion_criteria,
-    'exclusion_criteria', v_case.exclusion_criteria,
     'recommendation', v_case.recommendation,
-    'request_status', v_request.status,
-    'request_topic', v_request.thesis_topic
+    'created_by', v_case.created_by,
+    'updated_by', v_case.updated_by,
+    'created_at', v_case.created_at,
+    'updated_at', v_case.updated_at,
+    'request_status_at_import', v_request.status,
+    'request_topic_at_import', v_request.thesis_topic
   );
 
   insert into public.orie_research_projects(
     title, question, question_type, pico, design_plan, methodology_notes,
-    statistics_plan, gaps, production_project_id,
-    source_selection_case_id, source_request_id, source_assessment_snapshot,
-    source_assessment_imported_at, source_assessment_imported_by
+    production_project_id, source_selection_case_id, source_request_id,
+    source_assessment_snapshot, source_assessment_imported_at, source_assessment_imported_by
   ) values (
-    v_title, v_question, 'other', v_pico,
-    nullif(left(coalesce(v_case.suggested_design, ''), 8000), ''),
+    v_title,
+    nullif(left(btrim(v_case.research_question), 2000), ''),
+    'other',
+    jsonb_strip_nulls(jsonb_build_object(
+      'P', nullif(btrim(v_case.pico ->> 'population'), ''),
+      'I', nullif(btrim(v_case.pico ->> 'intervention'), ''),
+      'C', nullif(btrim(v_case.pico ->> 'comparison'), ''),
+      'O', nullif(btrim(v_case.pico ->> 'outcome'), '')
+    )),
+    nullif(left(v_case.suggested_design, 8000), ''),
     nullif(v_methodology, ''),
-    nullif(v_statistics, ''),
-    nullif(v_gaps, ''),
     v_production_project_id,
-    v_case.id, v_case.request_id, v_snapshot, now(), auth.uid()
+    v_case.id,
+    v_case.request_id,
+    v_snapshot,
+    now(),
+    auth.uid()
   ) returning id into v_project_id;
 
   return v_project_id;
