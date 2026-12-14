@@ -634,7 +634,7 @@ body.role-admin .main{margin-left:248px}
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
 <div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Academic year</label><input name="academic_year" placeholder="e.g. 2026–2029" maxlength="20"></div><div class="field"><label>Specialty</label><input name="specialty" value="Ophthalmology" maxlength="100"></div><div class="field"><label>Study design (if decided)</label><select name="study_design"><option value="">Not decided</option><option>Cross-sectional</option><option>Prospective observational</option><option>Retrospective</option><option>Randomized controlled trial</option><option>Case-control</option><option>Cohort</option><option>Case series</option><option>Other</option></select></div><div class="field"><label>Current progress</label><select name="current_progress"><option value="">Not started</option><option>Topic selection</option><option>Synopsis preparation</option><option>Ethics approval</option><option>Data collection</option><option>Data analysis</option><option>Thesis writing</option><option>Revision / final submission</option></select></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Upload synopsis / research document</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv"><span class="hint">Private upload · PDF, Word, Excel, PowerPoint or CSV · maximum 20 MB.</span></div><div class="field full"><label>Synopsis / research summary (optional)</label><textarea name="synopsis" maxlength="20000" placeholder="Paste your approved synopsis or a brief research summary. Do not include patient names or identifiers."></textarea></div><div class="field full"><label>University thesis guidelines (optional)</label><textarea name="university_guidelines" maxlength="10000" placeholder="Mention the required format, chapter order, word limit or citation style. You may also attach the official guideline document."></textarea></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
-<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div><div class="panel" style="margin-top:18px"><div class="section-head"><div><h3>University thesis guidelines</h3><p>Published official formats and instructions relevant to your university.</p></div><button class="btn ghost small" id="studentGuidelinesRefresh" type="button">Refresh</button></div><div id="studentGuidelinesNotice" class="status-msg" role="status"></div><div id="studentGuidelinesList" class="item-list"><div class="empty">Loading published guidelines…</div></div></div></section>
+<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>Conference calendar coming soon.</strong><br>We will publish verified conference name, city/state, dates, registration deadline, fees (when available) and official event website. Details will be checked before publication because dates and registration can change.</div><div style="margin-top:16px"><h3 style="font-size:15px;color:var(--navy)">Planned categories</h3><p class="muted">National conferences · State ophthalmology society meetings · Retina · Cornea · Glaucoma · Cataract · Paediatric ophthalmology · Oculoplasty</p></div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div class="panel"><div class="empty"><strong>Journal updates will appear here.</strong><br>We will publish article title, journal, publication date, study type, a short evidence-based summary, key clinical takeaways and a link to the original publication or abstract. Each post will include its source and date checked.</div><div class="notice">Summaries will distinguish the authors’ findings from editorial interpretation. Full-text access will be linked only where legally available.</div></div></section>
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Sample question</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel" id="quizDemo"><div class="eyebrow" style="color:var(--teal)">Cornea · Demonstration</div><h3 style="color:var(--navy);margin:8px 0">Which layer of the cornea is primarily responsible for maintaining corneal deturgescence?</h3><form id="quizForm"><div style="display:grid;gap:10px;margin:16px 0"><label><input type="radio" name="answer" value="A" required style="width:auto"> A. Epithelium</label><label><input type="radio" name="answer" value="B" style="width:auto"> B. Bowman layer</label><label><input type="radio" name="answer" value="C" style="width:auto"> C. Endothelium</label><label><input type="radio" name="answer" value="D" style="width:auto"> D. Descemet membrane</label></div><button class="btn" type="submit">Check answer</button></form><div class="success" id="quizResult"></div><p class="hint" style="margin-top:12px">This is a demonstration question. Published quizzes will include references and explanations.</p></div></section>
@@ -1350,7 +1350,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-thesis',
-  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-conferences'];
+  'admin-production', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-guidelines', 'admin-payments', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2117,43 +2117,10 @@ byId('guidelineAdminList')?.addEventListener('click', async e => {
     if (popup) popup.location = signed.data.signedUrl; else window.location.href = signed.data.signedUrl;
   }
 });
-async function loadStudentGuidelines() {
-  const box = byId('studentGuidelinesList'), notice = byId('studentGuidelinesNotice');
-  if (!box || !currentUser || !client) return;
-  setStatus(notice, null);
-  const { data, error } = await client.from('university_guidelines')
-    .select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,source_url,document_path,summary')
-    .eq('status', 'published').order('university_name').order('effective_from', { ascending: false });
-  if (error) { box.innerHTML = ''; return setStatus(notice, 'error', 'Unable to load published guidelines: ' + friendlyError(error)); }
-  if (!data?.length) { box.innerHTML = '<div class="empty">No university guidelines have been published yet. Check again later.</div>'; return; }
-  box.innerHTML = data.map(g => `<article class="item">
-    <div class="item-head"><strong>${esc(g.title)}</strong><span class="st st-approved">Published</span></div>
-    <div class="muted">${esc(g.university_name)} · ${esc(g.course || 'All courses')} · ${esc(g.specialty || 'Ophthalmology')}</div>
-    <div class="muted">Version: ${esc(g.version_label)}${g.effective_from ? ' · Effective from ' + esc(g.effective_from) : ''}${g.effective_to ? ' to ' + esc(g.effective_to) : ''}</div>
-    ${g.summary ? '<p class="pre">' + esc(g.summary) + '</p>' : ''}
-    <div class="row-actions">
-      ${g.document_path ? '<button type="button" class="btn small" data-student-guideline-file="' + esc(g.id) + '">View official document</button>' : ''}
-      ${g.source_url ? '<a class="btn small ghost" href="' + esc(g.source_url) + '" target="_blank" rel="noopener noreferrer">University source ↗</a>' : ''}
-    </div></article>`).join('');
-  box.dataset.guidelinePaths = JSON.stringify(data.filter(g => g.document_path).map(g => ({ id:g.id, path:g.document_path })));
-}
-byId('studentGuidelinesRefresh')?.addEventListener('click', loadStudentGuidelines);
-byId('studentGuidelinesList')?.addEventListener('click', async e => {
-  const b = e.target.closest('[data-student-guideline-file]');
-  if (!b || !currentUser) return;
-  const popup = window.open('about:blank', '_blank');
-  const rows = JSON.parse(byId('studentGuidelinesList').dataset.guidelinePaths || '[]');
-  const row = rows.find(x => x.id === b.dataset.studentGuidelineFile);
-  if (!row) { if (popup) popup.close(); return setStatus(byId('studentGuidelinesNotice'), 'error', 'Document not found.'); }
-  const { data, error } = await client.storage.from(GUIDELINE_BUCKET).createSignedUrl(row.path, 300);
-  if (error) { if (popup) popup.close(); return setStatus(byId('studentGuidelinesNotice'), 'error', friendlyError(error)); }
-  if (popup) popup.location = data.signedUrl; else window.location.href = data.signedUrl;
-});
-
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
-  if (id === 'updates') return run(async () => { await Promise.all([loadMyRequests(), loadStudentGuidelines()]); });
+  if (id === 'updates') return run(loadMyRequests);
   if (id === 'conferences') return run(loadPublicConferences);
   if (id === 'quiz') return run(loadPublicQuiz);
   if (id === 'dailyblog') return run(loadDigest);
@@ -2183,7 +2150,7 @@ function resetSessionData() {
   }
   for (const id of ['profileSuccess', 'requestSuccess']) { const el = byId(id); if (el) { el.style.display = 'none'; } }
   for (const id of ['adminRequestsList', 'adminStudentsList', 'adminAuditList', 'atUpdatesVisible', 'atUpdatesInternal', 'atInbox', 'atThread', 'payBalances', 'payList', 'prodProjects', 'prodWorkspace',
-    'prodReviewQueue', 'kbResults', 'kbQueue', 'guidelineAdminList', 'studentGuidelinesList', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
+    'prodReviewQueue', 'kbResults', 'kbQueue', 'guidelineAdminList', 'pubJournalList', 'pubRefResult', 'pubFormatResult', 'pubApprovalInfo', 'pubApprovalActions']) {
     const el = byId(id); if (el) el.innerHTML = '';
   }
   for (const id of ['adminStudentCount', 'adminRequestCount', 'adminPendingCount', 'adminUnreadCount', 'adminReceivedTotal',
