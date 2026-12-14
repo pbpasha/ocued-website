@@ -37,5 +37,8 @@ checks(ord, ok, check_name) as (
   union all select 17, (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'orie_source_records'
                          and column_name in ('response_sha256', 'response_bytes', 'metadata_sha256') and is_nullable = 'NO') = 3,
              'provider records keep the raw response fingerprint and, separately, the parsed metadata fingerprint'
+  union all select 18, (select count(*) from public.orie_conference_sources where short_code in ('AIOS','KOS','AAO','APAO','PAAO')
+                         and not enabled and not is_official and robots_allows is null and terms_allow is null) = 5,
+             'curated starter sources are present but disabled, unattested and policy-unreviewed'
 )
 select case when ok then 'PASS' else 'FAIL' end as result, ord, check_name from checks order by ord;
