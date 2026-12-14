@@ -2478,7 +2478,7 @@ grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb
 -- ======================================================================
 -- 20261220_010_orie_conference_html_rules.sql
 -- ======================================================================
--- OcuEd migration 009: configurable, evidence-backed conference HTML extraction rules.
+-- OcuEd migration 010: configurable, evidence-backed conference HTML extraction rules.
 -- Admin-only configuration. Rules use a deliberately small CSS subset; no scripts, regexes, or AI.
 alter table public.orie_conference_sources
   add column if not exists html_extraction_rules jsonb not null default '[]'::jsonb;
@@ -2501,9 +2501,11 @@ begin
     if sel !~ '^([a-z][a-z0-9-]*|[.#][A-Za-z_][A-Za-z0-9_-]*|\\[[A-Za-z_:][A-Za-z0-9_:.-]*(="[^"]*"|''[^'']*'')?\\]|[a-z][a-z0-9-]*[.#][A-Za-z_][A-Za-z0-9_-]*)$' then return false; end if;
   end loop;
   return true;
-end $$;
+end $;
+-- CHECK constraints invoke this helper internally; it is not an application RPC.
+revoke all on function public.orie_html_rules_valid(jsonb) from public, anon, authenticated, service_role;
 
-do $$
+do $
 begin
   if not exists (select 1 from pg_constraint where conname = 'orie_source_html_rules_shape') then
     alter table public.orie_conference_sources add constraint orie_source_html_rules_shape
