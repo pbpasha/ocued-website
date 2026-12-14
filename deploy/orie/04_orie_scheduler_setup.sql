@@ -13,7 +13,8 @@
 --
 -- The raw secret is NEVER sent in request headers. pg_net stores only a short-lived HMAC signature.
 -- Every six hours at minute 17 UTC. Each invocation handles at most one due source and up to three URLs.
--- Re-running cron.schedule with this same job name updates the existing job.
+-- Safe to re-run: remove the previous named job before creating the current schedule.
+select cron.unschedule(jobid) from cron.job where jobname = 'orie-conference-scheduler';
 select cron.schedule(
   'orie-conference-scheduler',
   '17 */6 * * *',
