@@ -2947,7 +2947,7 @@ function insertApprovedResearchOutput(kind, id) {
   const item = (kind === 'table' ? outputs.tables : outputs.statistics).find(x => x.id === id);
   const editor = byId('prodManualContent');
   if (!item || !editor || !prodState.stageId) return;
-  const cell = value => String(value == null ? '' : value).replace(/\\|/g, '\\\\|').replace(/\r?\n/g, ' ');
+  const cell = value => String(value == null ? '' : value).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
   let block = '';
   if (kind === 'table') {
     const columns = Array.isArray(item.columns_data) ? item.columns_data : [];
