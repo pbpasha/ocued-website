@@ -5,8 +5,8 @@
   const MAX_ROWS = 100000;
   const MAX_COLUMNS = 250;
   const SENSITIVE_HEADERS = new Set([
-    'name','fullname','patientname','patientidentifier','patientrecordnumber','mrn','uhid','hospitalid','hospitalnumber','patientid',
-    'phone','mobile','contactnumber','email','emailaddress','address','residentialaddress','dob','dateofbirth','birthdate','aadhaar','aadhar',
+    'name','fullname','patientname','participantname','subjectname','patientidentifier','participantidentifier','patientrecordnumber','recordnumber','mrn','uhid','hospitalid','hospitalnumber','hospitalrecordnumber','patientid','participantid','subjectid',
+    'phone','mobile','contact','contactnumber','email','emailaddress','address','residentialaddress','dob','dateofbirth','birthdate','aadhaar','aadhar',
     'passport','nationalid'
   ]);
 
