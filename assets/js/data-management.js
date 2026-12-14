@@ -63,12 +63,16 @@
       const numeric = present.map(Number);
       const isNumeric = present.length > 0 && numeric.every(Number.isFinite);
       const unique = new Set(present);
-      const inferredType = isNumeric ? 'numeric'
+      const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isIdentifier = /(?:^id$|id$|code$|serial|recordnumber|casenumber)/.test(normalizedName);
+      const inferredType = isIdentifier ? 'identifier' : isNumeric ? 'numeric'
         : unique.size <= Math.min(20, Math.max(5, Math.ceil(present.length * 0.1))) ? 'categorical' : 'text';
       const entry = {
         name,
         label: name.replace(/[_-]+/g, ' '),
         inferred_type: inferredType,
+        analysis_type: inferredType,
+        unit: '',
         missing_count: values.length - present.length,
         missing_percent: Number(((values.length - present.length) / Math.max(1, values.length) * 100).toFixed(2)),
         distinct_count: unique.size
@@ -81,6 +85,29 @@
     });
     const missingCells = dictionary.reduce((sum, item) => sum + item.missing_count, 0);
     const rowsWithMissing = data.filter(row => row.some(v => String(v ?? '').trim() === '')).length;
+    const quantile = (sorted, p) => {
+      if (!sorted.length) return null;
+      const position = (sorted.length - 1) * p;
+      const lower = Math.floor(position), upper = Math.ceil(position);
+      return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+    };
+    const numericDescriptives = dictionary.flatMap((item, index) => {
+      if (item.analysis_type !== 'numeric') return [];
+      const values = data.map(row => String(row[index] ?? '').trim()).filter(v => v !== '').map(Number);
+      if (!values.length) return [];
+      const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+      const variance = values.length > 1
+        ? values.reduce((sum, value) => sum + Math.pow(value - mean, 2), 0) / (values.length - 1)
+        : null;
+      const sorted = values.slice().sort((a, b) => a - b);
+      const round = value => value == null ? null : Number(value.toFixed(3));
+      return [{
+        variable: item.name, n: values.length, missing_count: item.missing_count,
+        mean: round(mean), standard_deviation: variance == null ? null : round(Math.sqrt(variance)),
+        median: round(quantile(sorted, 0.5)), q1: round(quantile(sorted, 0.25)),
+        q3: round(quantile(sorted, 0.75)), minimum: round(sorted[0]), maximum: round(sorted[sorted.length - 1])
+      }];
+    });
     return {
       row_count: data.length,
       column_count: headers.length,
@@ -92,9 +119,11 @@
         rows_with_missing: rowsWithMissing,
         rows_checked: data.length,
         columns_checked: headers.length,
+        numeric_descriptives: numericDescriptives,
         cell_values_saved_to_metadata: false,
         limitations: [
           'Structural and missingness summary only; not clinical validation.',
+          'Numeric descriptive summaries only; no inferential tests, p-values or confidence intervals.',
           'No outlier detection, range validation or statistical analysis has been performed.',
           'Direct identifiers in cell values or free-text fields require manual review.'
         ]
