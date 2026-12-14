@@ -1263,6 +1263,7 @@ end $$;
 
 
 
+
 -- ======================================================================
 -- 20261218_008_orie_conference_intelligence.sql
 -- ======================================================================
@@ -2261,6 +2262,7 @@ on conflict (short_code) do nothing;
 
 
 
+
 -- ======================================================================
 -- 20261219_009_orie_scheduled_scanning.sql
 -- ======================================================================
@@ -2472,6 +2474,7 @@ grant execute on function public.orie_scheduled_due_sources(uuid) to anon;
 grant execute on function public.orie_start_scheduled_scan(uuid,uuid) to anon;
 grant execute on function public.orie_ingest_scheduled_discovery(uuid,uuid,jsonb) to anon;
 grant execute on function public.orie_finish_scheduled_scan(uuid,uuid,text,jsonb,jsonb) to anon;
+
 
 
 
