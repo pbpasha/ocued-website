@@ -46,7 +46,7 @@ end $$;
 
 -- Supabase projects may grant service_role EXECUTE on newly created functions by default.
 -- Remove that inherited access from every ORIE RPC, then add back only the scheduler's four entry points.
-do $
+do $scheduler$
 declare r record;
 begin
   for r in
