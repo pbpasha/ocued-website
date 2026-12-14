@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 const sha256 = t => createHash('sha256').update(t, 'utf8').digest('hex');
 import { parsePubmedXml, mapCrossref, mapEuropePmc, pubmedSearch, crossrefSearch, europePmcSearch, crossrefNotices, validateQuery, dateBound, dateRange, daysInMonth } from '../../supabase/functions/_shared/orie/providers.ts';
 import { proposeChecks, previewOutcome, journalMatches, titleSimilarity, CHECK_KEYS } from '../../supabase/functions/_shared/orie/rvp.ts';
-import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny } from '../../supabase/functions/_shared/orie/conference.ts';
+import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny, extractConfiguredHtml } from '../../supabase/functions/_shared/orie/conference.ts';
 import { handleLiterature } from '../../supabase/functions/orie-literature/handler.ts';
 import { handleConferenceScan } from '../../supabase/functions/orie-conference-scan/handler.ts';
 import { readFileSync } from 'node:fs';
@@ -518,6 +518,25 @@ const REF = { id: '22222222-2222-4222-8222-222222222222', original_citation: 'Ex
 const SRC = '44444444-4444-4444-8444-444444444444';
 const scanCfg = (o = {}) => ({ scan_id: 'scan-1', base_url: 'https://events.example.org/', feed_url: null, scan_urls: ['https://events.example.org/events', 'https://events.example.org/private/list'], allowed_hosts: ['events.example.org'], access_method: 'jsonld', last_content_hash: null, ...o });
 const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"Test Society 12th Annual Conference 2027","startDate":"2027-03-05"}</script>';
+
+{
+  const html = '<main><h1 class="conf-title">Karnataka Cornea Summit 2031</h1><time class="conf-date" datetime="2031-02-12">12 Feb 2031</time><a id="reg" href="https://events.example.org/register">Register</a></main>';
+  const rules = [
+    { field: 'name', selector: '.conf-title' },
+    { field: 'start_date', selector: 'time.conf-date', attribute: 'datetime' },
+    { field: 'registration_url', selector: '#reg', attribute: 'href' },
+    { field: 'organiser', selector: 'script', attribute: 'text' },
+    { field: 'country', selector: 'body > main' }
+  ];
+  const found = extractConfiguredHtml(html, 'https://events.example.org/events', rules);
+  check('configured HTML rules: allowed selectors extract fields with exact evidence; unsupported selectors are ignored',
+    found.length === 1 && found[0].fields.name === 'Karnataka Cornea Summit 2031'
+    && found[0].fields.start_date === '2031-02-12'
+    && found[0].fields.registration_url === 'https://events.example.org/register'
+    && found[0].evidence.name.snippet.includes('Karnataka Cornea Summit')
+    && found[0].evidence.start_date.locator === 'selector: time.conf-date'
+    && found[0].fields.organiser === undefined && found[0].fields.country === undefined, JSON.stringify(found));
+}
 {
   const r = await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db: fakeDb({ admin: false }), net: fakeNet([]) });
   check('scan: a non-admin is refused before any request and before the scan starts', r.res.status === 403 && r.net.calls.length === 0 && !r.db.calls.some(c => c.fn === 'orie_start_scan'));
