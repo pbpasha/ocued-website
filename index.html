@@ -2522,10 +2522,10 @@ function renderStatAnalysisForm(dataset) {
   return '<details style="margin-top:10px"><summary>Preliminary inferential analysis</summary>'+
     '<p class="hint">Admin-only exploratory analysis. Select a test based on the approved study design and assumptions; this tool does not select a test automatically. Raw rows are processed in-browser and are not saved in analysis metadata.</p>'+
     '<form data-stat-analysis="'+esc(dataset.id)+'" class="form-grid" novalidate>'+
-    '<div class="field full"><label>Statistical method</label><select name="method"><option value="welch">Welch independent-samples t-test (two groups)</option><option value="paired">Paired-samples t-test (matched rows)</option><option value="pearson">Pearson correlation</option></select></div>'+
+    '<div class="field full"><label>Statistical method</label><select name="method"><option value="welch">Welch independent-samples t-test (two groups)</option><option value="paired">Paired-samples t-test (matched rows)</option><option value="pearson">Pearson correlation</option><option value="chi_square">Pearson chi-square (categorical × categorical)</option><option value="fisher">Fisher exact, two-sided (2×2)</option></select></div>'+
     '<div class="field"><label>Numeric variable A / outcome</label><select name="variable_a">'+optionList(numeric,'Choose numeric variable')+'</select></div>'+
     '<div class="field"><label>Numeric variable B / paired measure</label><select name="variable_b">'+optionList(numeric,'Choose second numeric variable')+'</select></div>'+
-    '<div class="field full"><label>Group variable (Welch test only; exactly two groups)</label><select name="group_variable">'+optionList(categorical,'Choose categorical group')+'</select></div>'+
+    '<div class="field full"><label>Group variable (Welch test only; exactly two groups)</label><select name="group_variable">'+optionList(categorical,'Choose categorical group')+'</select></div>'+'<div class="field"><label>Categorical variable A (chi-square / Fisher)</label><select name="category_a">'+optionList(categorical,'Choose first categorical variable')+'</select></div>'+'<div class="field"><label>Categorical variable B (chi-square / Fisher)</label><select name="category_b">'+optionList(categorical,'Choose second categorical variable')+'</select></div>'+
     '<div class="field"><label>Confidence interval</label><select name="confidence"><option value="95">95%</option><option value="90">90%</option><option value="99">99%</option></select></div>'+
     '<div class="field full"><button class="btn small" type="submit">Run selected analysis</button><span class="hint" data-stat-status role="status"></span></div></form>'+
     '<div data-stat-result></div><h4>Saved aggregate analyses</h4>'+historyHtml+'</details>';
@@ -2541,9 +2541,15 @@ async function runProductionDatasetAnalysis(form) {
   const groupVariable = form.elements.group_variable.value;
   const dictionary = dataset.data_dictionary || [];
   const typeOf = name => (dictionary.find(v => v.name === name) || {}).analysis_type;
-  if (!variableA || typeOf(variableA) !== 'numeric') throw new Error('Choose a numeric variable A.');
-  if (method !== 'welch' && (!variableB || variableB === variableA || typeOf(variableB) !== 'numeric')) throw new Error('Choose a different numeric variable B.');
-  if (method === 'welch' && (!groupVariable || typeOf(groupVariable) !== 'categorical')) throw new Error('Choose a categorical grouping variable.');
+  const categoryA = form.elements.category_a?.value || '', categoryB = form.elements.category_b?.value || '';
+  const categoricalMethod = method === 'chi_square' || method === 'fisher';
+  if (categoricalMethod) {
+    if (!categoryA || !categoryB || categoryA === categoryB || typeOf(categoryA) !== 'categorical' || typeOf(categoryB) !== 'categorical') throw new Error('Choose two different categorical variables.');
+  } else {
+    if (!variableA || typeOf(variableA) !== 'numeric') throw new Error('Choose a numeric variable A.');
+    if (method !== 'welch' && (!variableB || variableB === variableA || typeOf(variableB) !== 'numeric')) throw new Error('Choose a different numeric variable B.');
+    if (method === 'welch' && (!groupVariable || typeOf(groupVariable) !== 'categorical')) throw new Error('Choose a categorical grouping variable.');
+  }
   const status = form.querySelector('[data-stat-status]');
   if (status) status.textContent = 'Loading the private CSV into this browser for analysis…';
   const signed = await client.storage.from('production-data').createSignedUrl(dataset.storage_path, 60);
@@ -2553,11 +2559,26 @@ async function runProductionDatasetAnalysis(form) {
   const parsed = window.OcuDataManagement.parseCsv(await response.text());
   const indexA = parsed.headers.indexOf(variableA), indexB = variableB ? parsed.headers.indexOf(variableB) : -1;
   const indexGroup = groupVariable ? parsed.headers.indexOf(groupVariable) : -1;
-  if (indexA < 0 || (variableB && indexB < 0) || (groupVariable && indexGroup < 0)) throw new Error('Selected variables do not match the uploaded CSV headers. Check the data dictionary.');
+  const indexCatA = categoryA ? parsed.headers.indexOf(categoryA) : -1, indexCatB = categoryB ? parsed.headers.indexOf(categoryB) : -1;
+  if ((!categoricalMethod && (indexA < 0 || (variableB && indexB < 0) || (groupVariable && indexGroup < 0))) || (categoricalMethod && (indexCatA < 0 || indexCatB < 0))) throw new Error('Selected variables do not match the uploaded CSV headers. Check the data dictionary.');
   const numeric = value => String(value == null ? '' : value).trim() === '' ? NaN : Number(value);
   let result, completeRows = 0;
   const confidence = Number(form.elements.confidence.value);
-  if (method === 'welch') {
+  if (categoricalMethod) {
+    const levelsA = [...new Set(parsed.data.map(row => String(row[indexCatA] || '').trim()).filter(Boolean))];
+    const levelsB = [...new Set(parsed.data.map(row => String(row[indexCatB] || '').trim()).filter(Boolean))];
+    if (levelsA.length < 2 || levelsB.length < 2) throw new Error('Each categorical variable must contain at least two non-empty levels.');
+    const table = levelsA.map(() => levelsB.map(() => 0));
+    parsed.data.forEach(row => {
+      const a = String(row[indexCatA] || '').trim(), b = String(row[indexCatB] || '').trim();
+      const i = levelsA.indexOf(a), j = levelsB.indexOf(b);
+      if (i >= 0 && j >= 0) { table[i][j]++; completeRows++; }
+    });
+    if (method === 'fisher' && (levelsA.length !== 2 || levelsB.length !== 2)) throw new Error("Fisher's exact test requires exactly two levels in each selected variable.");
+    result = method === 'fisher' ? window.OcuStatistics.fisherExact2x2(table) : window.OcuStatistics.chiSquareTest(table);
+    result.category_a = categoryA; result.category_b = categoryB;
+    result.category_a_levels = levelsA; result.category_b_levels = levelsB;
+  } else if (method === 'welch') {
     const labels = [...new Set(parsed.data.map(row => String(row[indexGroup] || '').trim()).filter(Boolean))];
     if (labels.length !== 2) throw new Error('Welch test requires exactly two non-empty groups in the selected grouping variable; found '+labels.length+'.');
     const a = [], b = [];
@@ -2578,7 +2599,7 @@ async function runProductionDatasetAnalysis(form) {
     completeRows = a.length;
     result = method === 'paired' ? window.OcuStatistics.pairedTTest(a, b, confidence) : window.OcuStatistics.pearsonCorrelation(a, b, confidence);
   }
-  result.variable_a = variableA; result.variable_b = variableB || null;
+  result.variable_a = categoricalMethod ? categoryA : variableA; result.variable_b = categoricalMethod ? categoryB : (variableB || null);
   result.method_key = method; result.method_label = result.method;
   result.rows_excluded = parsed.data.length - completeRows;
   result.confidence_level = confidence;
