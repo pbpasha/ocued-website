@@ -30,6 +30,8 @@ jobs:
           cache-dependency-path: tests/admin-sidebar/package-lock.json
       - name: Run dependency-free student access checks
         run: node tests/orie/student_access_static.test.mjs
+      - name: Run Research Toolbox formula tests
+        run: node tests/orie/sample_size.test.cjs
       - name: Install browser-DOM test dependency
         run: npm ci
         working-directory: tests/admin-sidebar
