@@ -2102,6 +2102,18 @@ grant insert (illustration_id,storage_path,mime_type,file_size,sha256,change_not
 revoke all on function public.prod_illustration_set_status(uuid,text,text,boolean) from public,anon;
 grant execute on function public.prod_illustration_set_status(uuid,text,text,boolean) to authenticated;
 
+create or replace function public.prod_illustration_storage_ready()
+returns boolean language plpgsql stable security definer set search_path = '' as $
+declare v_ok boolean;
+begin
+  if to_regclass('storage.buckets') is null then return true; end if;
+  execute $q$select exists(select 1 from storage.buckets where id='ocued-thesis-figures'
+    and public=false and file_size_limit=20971520
+    and allowed_mime_types @> array['image/png','image/jpeg','image/webp'])$q$ into v_ok;
+  return coalesce(v_ok,false);
+end $;
+revoke all on function public.prod_illustration_storage_ready() from public,anon,authenticated;
+
 -- Supabase Storage is private. In lightweight PostgreSQL test fixtures the storage schema
 -- may not exist; the website's Supabase project provides these objects in production.
 do $$
