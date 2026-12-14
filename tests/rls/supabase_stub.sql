@@ -66,5 +66,24 @@ alter default privileges in schema public grant all on sequences to anon, authen
 
 alter table auth.users add column if not exists raw_user_meta_data jsonb default '{}'::jsonb;
 
+-- ---------- minimal Supabase Storage model (exercises private-bucket RLS) ----------
+create schema if not exists storage;
+grant usage on schema storage to anon, authenticated, service_role;
+create table if not exists storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null references storage.buckets(id),
+  name text not null,
+  unique(bucket_id,name)
+);
+alter table storage.objects enable row level security;
+grant select,insert on storage.objects to anon,authenticated,service_role;
+
 -- ---------- baseline application schema (live-like): the same file a new project would use ----------
 \ir deploy/fresh_project/00_base_schema.sql
