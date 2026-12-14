@@ -46,7 +46,7 @@ create table if not exists public.production_figures (
   check ((status = 'approved') = (figure_number is not null)),
   check (origin_type <> 'ai_generated' or nullif(trim(ai_disclosure), '') is not null),
   check (origin_type = 'original' or nullif(trim(license_details), '') is not null),
-  check (figure_type <> 'clinical_photo' or (patient_consent_confirmed and deidentified_confirmed))
+  check (figure_type not in ('clinical_photo','fundus','oct','slit_lamp','visual_field') or (patient_consent_confirmed and deidentified_confirmed))
 );
 
 create unique index if not exists production_figures_project_number_idx
@@ -113,7 +113,7 @@ begin
   end if;
   select * into v from public.production_figures where id = p_figure_id for update;
   if not found then raise exception 'Figure not found' using errcode = 'P0002'; end if;
-  if v.figure_type = 'clinical_photo' and not (v.patient_consent_confirmed and v.deidentified_confirmed) then
+  if v.figure_type in ('clinical_photo','fundus','oct','slit_lamp','visual_field') and not (v.patient_consent_confirmed and v.deidentified_confirmed) then
     raise exception 'Clinical images require confirmed consent and de-identification' using errcode = '22023';
   end if;
   if v.origin_type <> 'original' and nullif(trim(v.license_details), '') is null then
