@@ -67,7 +67,8 @@
         '<p class="muted"><strong>Rights:</strong> '+esc(a.rights_status.replaceAll('_',' '))+' · '+esc(a.source_type.replaceAll('_',' '))+' · Version '+esc(version?.version_no||0)+'</p>'+
         (a.source_url?'<p>'+link(a.source_url,'Source record')+'</p>':'')+(a.rights_evidence_url?'<p>'+link(a.rights_evidence_url,'Rights evidence')+'</p>':'')+
         (a.source_citation?'<p class="muted">'+esc(a.source_citation)+'</p>':'')+
-        (a.source_type==='patient_image'?'<p class="muted">De-identified: '+(a.deidentified?'Yes':'No')+' · Consent: '+esc(a.consent_status)+' · '+esc(a.consent_notes||'')+'</p>':'')+
+        ((a.asset_kind==='clinical_image'||a.source_type==='patient_image')?'<p class="muted">De-identified: '+(a.deidentified?'Yes':'No')+' · Consent: '+esc(a.consent_status)+' · '+esc(a.consent_notes||'')+'</p>':'')+
+        '<p class="muted"><strong>Rights notes:</strong> '+esc(a.rights_notes||'Not recorded')+'</p>' +
         (a.review_notes?'<p class="notice">Review note: '+esc(a.review_notes)+'</p>':'')+
         (version?.change_note?'<p class="muted">Latest version note: '+esc(version.change_note)+'</p>':'')+
         '</article>';
@@ -103,8 +104,10 @@
     if(!data.caption||data.caption.length<5) return status('error','Add a caption before saving.');
     if(!data.alt_text||data.alt_text.length<5) return status('error','Add an accessibility description.');
     if(!data.rights_notes||data.rights_notes.length<10) return status('error','Record the source and usage rights (at least 10 characters).');
-    if(data.source_type==='patient_image'&&(!data.deidentified||data.consent_status!=='documented'||String(data.consent_notes||'').trim().length<10))
-      return status('error','Clinical patient images must be de-identified and have documented consent notes.');
+    if(data.asset_kind==='clinical_image'&&(!data.deidentified||!['documented','not_applicable'].includes(data.consent_status)||String(data.consent_notes||'').trim().length<10))
+      return status('error','Clinical images must be de-identified and include consent documentation or a recorded not-applicable rationale.');
+    if(data.source_type==='patient_image'&&data.consent_status!=='documented')
+      return status('error','Patient clinical images require documented consent.');
     if(!id&&!file)return status('error','Choose an image file for the new asset.');
     busy=true;$('illSave').disabled=true;$('illSave').textContent='Saving…';
     try{
