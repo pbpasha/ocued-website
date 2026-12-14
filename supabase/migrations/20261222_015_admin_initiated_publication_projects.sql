@@ -10,7 +10,7 @@ alter table public.production_projects
   add column if not exists project_origin text not null default 'student_thesis',
   add column if not exists research_question text;
 
-do $
+do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'production_projects_project_origin_check'
                  and conrelid = 'public.production_projects'::regclass) then
@@ -19,7 +19,7 @@ begin
       check (project_origin in ('student_thesis', 'admin_research'));
   end if;
 end;
-$;
+$$;
 
 comment on column public.production_projects.project_origin is
   'student_thesis for projects created from accepted student requests; admin_research for independent admin-created publication projects.';
