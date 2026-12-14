@@ -477,7 +477,9 @@ select tests.check('scheduler: service_role receives only the three scan RPC gra
   has_function_privilege('service_role', 'public.orie_start_scan(uuid,text)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.orie_ingest_discovery(uuid,jsonb)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.orie_finish_scan(uuid,text,jsonb,jsonb)', 'EXECUTE')
-  and not has_function_privilege('service_role', 'public.orie_publish_conference(uuid)', 'EXECUTE'));
+  and not has_function_privilege('service_role', 'public.orie_publish_conference(uuid)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.orie_claim_scheduler_tick(uuid,bigint)', 'EXECUTE'));
 select tests.check('scheduler: user roles cannot execute the due-source selector',
   not has_function_privilege('anon', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.orie_scheduled_due_sources(integer)', 'EXECUTE'));
