@@ -30,3 +30,7 @@ Quick test run (developer machine):
 (cd tests/admin-sidebar && npm ci)
 DENO=/path/to/deno tests/run_all.sh
 ```
+
+## Staging environment
+
+The isolated Cloudflare staging Worker is `ocued-staging` and deploys from the `staging/orie` branch. It uses the separate OcuEd staging Supabase project; production remains on `main` and `ocued-site`.
