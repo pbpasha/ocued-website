@@ -227,7 +227,9 @@
     const {data,error}=await client.storage.from(BUCKET).createSignedUrl(selectedDataset.storage_path,600);
     if(error)throw error;
     const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Private CSV download failed.');
-    const text=await response.text(),parsed=parseCsv(text),hash=await sha256(new File([text],'source.csv',{type:'text/csv'}));
+    const buffer=await response.arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',buffer);
+    const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(buffer),parsed=parseCsv(text);
     if(hash!==selectedDataset.sha256)throw new Error('CSV SHA-256 does not match the validated dataset. Do not analyse this file.');
     if(parsed.rows.length!==selectedDataset.row_count||parsed.headers.length!==selectedDataset.column_count)throw new Error('CSV row/column counts differ from the validated source metadata.');
     parsedCache=parsed;return parsed;
