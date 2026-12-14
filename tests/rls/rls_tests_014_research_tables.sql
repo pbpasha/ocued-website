@@ -27,7 +27,7 @@ select tests.check('research tables: content edits create audit snapshots',
 
 select tests.anon();
 select tests.check('research tables: anonymous users cannot read records',
-  tests.count($q$select 1 from public.production_research_tables$q$)=0);
+  tests.count($q$select 1 from public.production_research_tables$q$)<=0);
 select tests.login(tests.id('b1'));
 select tests.check('research tables: students cannot read records',
   tests.count($q$select 1 from public.production_research_tables$q$)=0);
