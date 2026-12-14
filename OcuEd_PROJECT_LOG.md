@@ -9,6 +9,17 @@
 - GitHub Actions run #30 — Staging access regression: 16 static checks, 12 sample-size tests, 19 CSV data-management tests and 174 browser regression tests passed; 0 failures.
 - Updated docs/MIGRATIONS.md, docs/orie/THESIS_WORKBENCH_SPEC.md and docs/orie/ADMIN_ACCESS_MODEL.md.
 - Production remains untouched; no merge or deployment performed.
+## 0l. Admin-only Data Management — first secure CSV release (2026-12-14)
+
+- Added and applied migration 017 to OcuEd-Staging only. It creates production_datasets with forced RLS and an admin-only policy, plus a private production-data Storage bucket restricted to administrators. The bucket allows CSV only and has a 20 MB size limit.
+- Added an admin-only project Data Management panel. Administrators can upload a de-identified CSV, require an explicit de-identification confirmation, and download the original through a short-lived signed URL.
+- CSV processing runs locally in the administrator's browser. It checks row widths, non-empty/unique headers, common direct-identifier header names, row/column limits and missingness. It creates a variable dictionary with inferred type, missing counts/percentages, distinct counts and numeric ranges.
+- SHA-256 hash and structural summary are saved with dataset metadata. Cell values are not copied into metadata. Original file is stored privately under the project ID. File display name is generic to avoid leaking identifiers through filenames.
+- Limits: CSV only (Excel parsing not yet implemented), 20 MB, 100,000 rows, 250 columns. This is structural validation only; it does not certify de-identification, clinical validity, outliers, range correctness or statistical suitability. Manual review remains required.
+- SQL regression tests/orie/admin_dataset_access_tests.sql passed against OcuEd-Staging: administrator can read dataset metadata and files; non-admin cannot read or insert metadata or upload to the bucket. Probe rows were rolled back.
+- GitHub Actions run #30 — Staging access regression: 16 static checks, 12 sample-size tests, 19 CSV data-management tests and 174 browser regression tests passed; 0 failures.
+- Updated docs/MIGRATIONS.md, docs/orie/THESIS_WORKBENCH_SPEC.md and docs/orie/ADMIN_ACCESS_MODEL.md.
+- Production remains untouched; no merge or deployment performed.
 ## 0k. Admin Research Toolbox — first calculator module (2026-12-14)
 
 - Implemented an administrator-only, project-linked sample-size toolbox in the Thesis Production workspace.
