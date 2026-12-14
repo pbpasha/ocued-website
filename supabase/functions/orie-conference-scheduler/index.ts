@@ -1,5 +1,5 @@
 // Deno entry point for the HMAC-authenticated ORIE scheduled scanner.
-// Verify JWT is disabled for this function only; the handler verifies a short-lived HMAC tick.
+// Verify JWT is disabled for this function only; PostgreSQL verifies the short-lived HMAC tick against Vault.
 // Database calls use the publishable key and narrowly scoped tick-bound RPCs; no service-role key.
 import { createClient } from '@supabase/supabase-js';
 import { handleConferenceScheduler } from './handler.ts';
