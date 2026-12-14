@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 const sha256 = t => createHash('sha256').update(t, 'utf8').digest('hex');
 import { parsePubmedXml, mapCrossref, mapEuropePmc, pubmedSearch, crossrefSearch, europePmcSearch, crossrefNotices, validateQuery, dateBound, dateRange, daysInMonth } from '../../supabase/functions/_shared/orie/providers.ts';
 import { proposeChecks, previewOutcome, journalMatches, titleSimilarity, CHECK_KEYS } from '../../supabase/functions/_shared/orie/rvp.ts';
-import { extractJsonLd, extractIcs, extractFeed, extractAny } from '../../supabase/functions/_shared/orie/conference.ts';
+import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny } from '../../supabase/functions/_shared/orie/conference.ts';
 import { handleLiterature } from '../../supabase/functions/orie-literature/handler.ts';
 import { handleConferenceScan } from '../../supabase/functions/orie-conference-scan/handler.ts';
 import { readFileSync } from 'node:fs';
