@@ -936,7 +936,6 @@ if (PHASE === 'before') {
   await newPageAuthFlows(n.email);
   await brandChecks(n.email);
   await adminDecisionChecks(n.email);
-  if (PHASE === 'after') await adminPublicationChecks(n.email);
 
   // Forged requests with a real student login, straight to PostgREST (bypassing the website).
   const s = Object.values(users).find(u => u.email === n.email);
@@ -977,6 +976,7 @@ if (PHASE === 'before') {
   check(acceptOther.status >= 400 && sql(`select status from public.thesis_requests where id = ${lit(mine)}`) === 'quoted', 'forged: student cannot accept another student\'s quotation', acceptOther.status);
 
   await layoutChecks(n.email);
+  if (PHASE === 'after') await adminPublicationChecks(n.email);
 }
 
 const errors = restLog.filter(r => r.status >= 500);
