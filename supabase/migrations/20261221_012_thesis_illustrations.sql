@@ -131,7 +131,7 @@ begin
   perform public.ocued_audit_write('production_illustrations',new.id,'illustration_metadata_updated',
     to_jsonb(old),to_jsonb(new));
   return new;
-end $;
+end $$;
 revoke all on function public.prod_illustration_audit() from public,anon,authenticated;
 drop trigger if exists production_illustration_audit on public.production_illustrations;
 create trigger production_illustration_audit after update on public.production_illustrations
@@ -288,7 +288,7 @@ begin
     and public=false and file_size_limit=20971520
     and allowed_mime_types @> array['image/png','image/jpeg','image/webp'])$q$ into v_ok;
   return coalesce(v_ok,false);
-end $;
+end $$;
 revoke all on function public.prod_illustration_storage_ready() from public,anon,authenticated;
 
 -- Supabase Storage is private. In lightweight PostgreSQL test fixtures the storage schema
