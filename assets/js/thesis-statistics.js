@@ -505,7 +505,10 @@
     }else if(Array.isArray(result.results.table)&&result.results.table.every(Array.isArray)&&result.results.rows&&result.results.columns){
       detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Category</th>'+result.results.columns.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+result.results.table.map((row,i)=>'<tr><th>'+esc(result.results.rows[i])+'</th>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
     }else if(Array.isArray(result.results.groups)){
-      detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th></tr></thead><tbody>'+result.results.groups.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.n)+'</td><td>'+esc(x.mean.toFixed(4))+'</td><td>'+esc(x.sd.toFixed(4))+'</td></tr>').join('')+'</tbody></table></div>';
+      const hasMeanSd=result.results.groups.every(x=>Number.isFinite(x.mean)&&Number.isFinite(x.sd));
+      const measureHead=hasMeanSd?'<th>Mean</th><th>SD</th>':'<th>Median</th>';
+      const measureCells=x=>hasMeanSd?'<td>'+esc(x.mean.toFixed(4))+'</td><td>'+esc(x.sd.toFixed(4))+'</td>':'<td>'+esc(Number.isFinite(x.median)?x.median.toFixed(4):'—')+'</td>';
+      detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Group</th><th>n</th>'+measureHead+'</tr></thead><tbody>'+result.results.groups.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.n)+'</td>'+measureCells(x)+'</tr>').join('')+'</tbody></table></div>';
     }
     const resultRows=Object.entries(result.results).filter(([k,v])=>!Array.isArray(v)&&!(v&&typeof v==='object')).map(([k,v])=>'<tr><th>'+esc(k.replaceAll('_',' '))+'</th><td>'+esc(typeof v==='number'?Number(v.toPrecision(6)):v)+'</td></tr>').join('');
     root.innerHTML='<div class="stats-result-head"><strong>'+esc(methods[result.run_type]||result.run_type)+'</strong><span>'+esc(result.title)+'</span></div>'+
