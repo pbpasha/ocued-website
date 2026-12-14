@@ -64,7 +64,8 @@
       const isNumeric = present.length > 0 && numeric.every(Number.isFinite);
       const unique = new Set(present);
       const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isIdentifier = /(?:^id$|id$|code$|serial|recordnumber|casenumber)/.test(normalizedName);
+      const isIdentifier = /(^id$|(?:^|[_\\s-])id$|(?:^|[_\\s-])(code|serial_no|record_no|record_number|case_no|case_number)$)/i.test(name.trim())
+        || /^(serial|record|case)(id|no|number)$/.test(normalizedName);
       const inferredType = isIdentifier ? 'identifier' : isNumeric ? 'numeric'
         : unique.size <= Math.min(20, Math.max(5, Math.ceil(present.length * 0.1))) ? 'categorical' : 'text';
       const entry = {
