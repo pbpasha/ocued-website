@@ -41,13 +41,6 @@ begin
     raise exception 'OcuEd rollback: no snapshot in schema ocued_backup. Nothing was changed. Restore from a backup instead (docs/INDEPENDENT_SETUP.md).';
   end if;
 
-  -- Private thesis figures and master-chart buckets must be empty before rollback.
-  if to_regclass('storage.objects') is not null then
-    execute 'select count(*) from storage.objects where bucket_id = ''ocued-thesis-datasets''' into v_rows;
-    if v_rows > 0 then
-      raise exception 'OcuEd rollback: private thesis dataset bucket contains % object(s). Export and empty it first. Nothing was changed.', v_rows;
-    end if;
-  end if;
   -- The private figures bucket must also be empty before rollback.
   if to_regclass('storage.objects') is not null then
     execute 'select count(*) from storage.objects where bucket_id in (''ocued-thesis-figures'',''ocued-thesis-datasets'')' into v_rows;
@@ -88,15 +81,6 @@ begin
              and not exists (select 1 from ocued_backup.triggers b where b.trigger_name = t.tgname and b.table_name = t.tgrelid::regclass::text) loop
     execute format('drop trigger %I on %s', r.tgname, r.rel);
   end loop;
-
-  -- Remove only empty private thesis dataset bucket and its policies.
-  if to_regclass('storage.objects') is not null then
-    execute 'drop policy if exists "ocued admins read thesis datasets" on storage.objects';
-    execute 'drop policy if exists "ocued admins upload thesis datasets" on storage.objects';
-  end if;
-  if to_regclass('storage.buckets') is not null then
-    execute 'delete from storage.buckets where id = ''ocued-thesis-datasets''';
-  end if;
 
   -- Remove only the empty private image bucket and its policies.
   if to_regclass('storage.objects') is not null then
