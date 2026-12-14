@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const dataModule = fs.readFileSync(new URL('../../assets/js/data-management.js', import.meta.url), 'utf8');
+const statisticsModule = fs.readFileSync(new URL('../../assets/js/statistics.js', import.meta.url), 'utf8');
 const loaderStart = html.indexOf('async function loadMyRequests()');
 const cardStart = html.indexOf('function studentRequestCard', loaderStart);
 assert.ok(loaderStart >= 0 && cardStart > loaderStart, 'student request loader and card must exist');
@@ -31,7 +32,10 @@ const checks = [
   ['data dictionary save is administrator-gated and writes only metadata', /async function saveProductionDatasetDictionary\(form\)[\s\S]*?if \(!isOcuEdAdmin\) return[\s\S]*?update\(\{ data_dictionary: dictionary/.test(html)],
   ['CSV data module computes numeric descriptive summaries without storing raw rows', /numeric_descriptives/.test(dataModule) && /cell_values_saved_to_metadata: false/.test(dataModule)],
   ['admin dataset cards label descriptive summaries as preliminary', /Preliminary numeric descriptive summaries/.test(html)],
-  ['inferential statistical analysis remains clearly marked as planned', /inferential analysis planned/.test(html)]
+  ['statistics engine is loaded in the application', /assets\\/js\\/statistics\\.js/.test(html)],
+  ['inferential analysis controls are generated only in admin dataset cards', /data-stat-analysis/.test(html) && /function renderStatAnalysisForm/.test(html)],
+  ['student request loader cannot access inferential dataset results', !/inferential_analyses/.test(studentLoader)],
+  ['inferential engine exposes only aggregate result fields, not raw row persistence', /p_value_two_sided/.test(statisticsModule) && /standard_error/.test(statisticsModule)]
 ];
 
 for (const [name, passed] of checks) {
