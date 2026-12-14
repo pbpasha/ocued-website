@@ -55,7 +55,7 @@
     const f=e.currentTarget,id=f.elements.table_id.value;
     try{
       const parsed=parsePaste(f.elements.pasted_table.value),payload={project_id:projectId,title:f.elements.title.value.trim(),
-        purpose:f.elements.purpose.value.trim(),...parsed,footnotes:f.elements.footnotes.value.trim(),source_note:f.elements.source_note.value.trim()};
+        purpose:f.elements.purpose.value.trim(),...parsed,footnotes:f.elements.footnotes.value.trim(),source_note:f.elements.source_note.value.trim(),aggregate_attested:f.elements.aggregate_attest.checked};
       if(payload.title.length<3)throw new Error('Enter a descriptive table title.');
       busy=true;$('tsTableSave').disabled=true;$('tsTableSave').textContent='Saving…';
       if(id){delete payload.project_id;const {error}=await client.from('production_research_tables').update(payload).eq('id',id);if(error)throw error;}
@@ -68,7 +68,7 @@
     const t=tables.find(x=>x.id===id);if(!t)return;const f=$('tsTableForm');clear();
     f.elements.table_id.value=t.id;f.elements.title.value=t.title;f.elements.purpose.value=t.purpose||'';
     f.elements.pasted_table.value=[(t.columns_data||[]).map(c=>c.label).join('\t'),...(t.rows_data||[]).map(r=>r.join('\t'))].join('\n');
-    f.elements.footnotes.value=t.footnotes||'';f.elements.source_note.value=t.source_note||'';
+    f.elements.footnotes.value=t.footnotes||'';f.elements.source_note.value=t.source_note||'';f.elements.aggregate_attest.checked=!!t.aggregate_attested;
     $('tsTableFormTitle').textContent='Edit Table '+t.table_no;$('tsTableSave').textContent='Save changes';
     $('researchTablesPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }
