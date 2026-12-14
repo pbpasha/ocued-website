@@ -306,12 +306,13 @@
 
     // ---------- 1. Overview ----------
     async function renderOverview() {
-      const [refs, provs, changes, confs, sources] = await Promise.all([
+      const [refs, provs, changes, confs, sources, discoveries] = await Promise.all([
         q(client.from('orie_references').select('id,current_outcome').limit(2000)),
         q(client.from('orie_providers').select('code,name,enabled,last_success_at,last_failure_at,consecutive_failures')),
         q(client.from('orie_conference_change_logs').select('id').eq('review_status', 'pending').limit(500)).catch(() => []),
         q(client.from('orie_conferences').select('id,status').limit(2000)).catch(() => []),
-        q(client.from('orie_conference_sources').select('id,enabled').limit(500)).catch(() => [])
+        q(client.from('orie_conference_sources').select('id,enabled,name').limit(500)).catch(() => []),
+        q(client.from('orie_conference_discoveries').select('id,name,source_id,source_url,match_status,created_at').order('created_at', { ascending: false }).limit(8)).catch(() => [])
       ]);
       const count = o => refs.filter(r => (r.current_outcome || null) === o).length;
       const stat = (label, value, tab) => h('article', { class: 'card stat orie-stat' }, h('h3', null, label),
@@ -327,6 +328,16 @@
           stat('Pending detected changes', changes.length, 'conferences'),
           stat('Enabled conference sources', `${sources.filter(s => s.enabled).length} / ${sources.length}`, 'sources'),
           stat('Providers with recent failures', failing.length, 'sources')),
+        panel('Conference discovery alerts',
+          discoveries.length ? h('div', { class: 'item-list' }, discoveries.map(d => {
+            const source = sources.find(x => x.id === d.source_id);
+            return h('article', { class: 'item' },
+              h('div', { class: 'item-main' },
+                h('strong', null, d.name || 'Unlabelled discovery'),
+                h('p', { class: 'muted' }, `${source ? source.name : 'Conference source'} · ${d.match_status} · ${new Date(d.created_at).toLocaleString()}`),
+                h('a', { href: d.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Open evidence source')));
+          })) : h('p', { class: 'muted' }, 'No conference discoveries yet. New scan results will appear here for admin review.'),
+          h('div', { class: 'row-actions' }, tabButton('conferences', 'Review discoveries'), tabButton('sources', 'Manage sources'))),
         panel('How ORIE works',
           h('ul', { class: 'orie-list' },
             h('li', null, 'Literature search uses PubMed, Crossref and Europe PMC public APIs. No AI is used, and nothing here needs a paid service.'),
