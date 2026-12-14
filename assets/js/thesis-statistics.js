@@ -152,7 +152,7 @@
       '</tbody></table></div><p class="hint">Only variable definitions and aggregate quality counts are saved. No sample patient values are stored in the database.</p>';
   }
   async function saveDictionary(){
-    if(!selectedDataset)return;
+    if(!selectedDataset)return;if(selectedDataset.status==='archived')throw new Error('Archived datasets are read-only.');
     const parsed=await getData();
     const rows=[...document.querySelectorAll('[data-var-row]')],updates=[];
     for(const row of rows){
@@ -199,7 +199,10 @@
     if(file.size<1||file.size>MAX_BYTES)return status('error','CSV must be smaller than 20 MB.');
     busy=true;$('statsUpload').disabled=true;$('statsUpload').textContent='Validating and uploading…';
     try{
-      const text=await file.text(),parsed=parseCsv(text),dict=dictionaryFrom(parsed),hash=await sha256(file);
+      const text=await file.text(),parsed=parseCsv(text);
+      const directIds=parsed.headers.filter(h=>/(^|_)(name|mrn|uhid|phone|mobile|email|address|dob|date_of_birth)(_|$)/i.test(h));
+      if(directIds.length)throw new Error('Remove direct-identifier columns before upload: '+directIds.join(', '));
+      const dict=dictionaryFrom(parsed),hash=await sha256(file);
       const project=projects.find(p=>p.id===projectId);
       const datasetId=uuid(),fileId=uuid(),path=projectId+'/'+datasetId+'/'+fileId+'.csv';
       const {error:upError}=await client.storage.from(BUCKET).upload(path,file,{contentType:'text/csv',upsert:false,cacheControl:'3600'});
