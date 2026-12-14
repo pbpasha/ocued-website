@@ -40,3 +40,13 @@
 #admin-orie tr.chosen{background:#f3fbfa}
 @media(max-width:900px){#admin-orie .orie-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-orie .orie-evgrid{grid-template-columns:1fr}}
 @media(max-width:560px){#admin-orie .orie-stats{grid-template-columns:1fr}#admin-orie .orie-dl{grid-template-columns:1fr}#admin-orie .orie-cite{max-width:none}}
+
+/* Simple conference review cards */
+#admin-orie .orie-conf-filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#admin-orie .orie-conf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;margin-top:10px}
+#admin-orie .orie-conf-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+#admin-orie .orie-conf-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#admin-orie .orie-conf-card h4{margin:0;color:var(--navy);font-size:14px;overflow-wrap:anywhere}
+#admin-orie .orie-conf-meta{font-size:13px;color:#526875;margin:7px 0;overflow-wrap:anywhere}
+#admin-orie .orie-conf-card .row-actions{margin-top:10px}
+@media(max-width:560px){#admin-orie .orie-conf-grid{grid-template-columns:1fr}}
