@@ -54,7 +54,7 @@ Rules applied throughout:
   triggers (`orie_pub_reference_gate`, `orie_guard_calendar`), removed by the ORIE rollback.
 - **RLS on every table, admins only** (`is_ocued_admin()`); `anon` has no privilege; writes are column-granted.
   Workflow columns (status, approval, attestation, enabled flags set by RPCs) are not writable directly.
-- **Security definer functions use `set search_path = ''`** and start with `orie_require_admin()`. The scheduler-only RPC family instead checks the verified `service_role` JWT claim and is EXECUTE-granted only to that role.
+- **Security definer functions use `set search_path = ''`** and start with `orie_require_admin()`. The scheduler-only RPC family requires an HMAC-verified, one-time tick capability and is EXECUTE-granted to `anon` only; ordinary anonymous calls fail without a valid tick.
 - **Immutability**: source records, searches, attempts, decisions, integrity notices, quality appraisals and
   conference discoveries refuse UPDATE and DELETE; change logs are append-only; statements and notes cannot be
   deleted through the API.
@@ -128,7 +128,7 @@ Unchanged in substance from the reviewed design in `docs/ORIE_CONFERENCE_INTELLI
 | Threat | Control |
 |---|---|
 | Non-admin use | Page guard; RLS admin-only on every table; `orie_require_admin()` in every RPC; Edge Functions check `is_ocued_admin()` before any external request (tested: zero upstream calls for a student). |
-| Key leakage | Interactive functions forward the administrator's JWT with the publishable key. The isolated scheduler verifies a timestamped HMAC signature, claims each tick once, and uses the service-role key only server-side. Migration 009 revokes service-role EXECUTE on all ORIE RPCs before granting only tick claim, due-source selection and scan start/ingest/finish. The optional NCBI key is stripped from stored URLs. |
+| Key leakage | Interactive functions forward the administrator's JWT with the publishable key. The isolated scheduler verifies a timestamped HMAC signature and claims each tick once. It uses the publishable key only; migration 009 exposes five narrowly scoped anon RPCs and no service-role key is used. The optional NCBI key is stripped from stored URLs. |
 | SSRF | https only; exact host allowlists; every redirect re-validated; IP literals and private / loopback / link-local / CGNAT / ULA / mapped addresses refused; DNS answers checked; port 443 only; no credentials in URLs. |
 | Resource abuse | Timeouts, streamed size caps, content-type checks, rate limits, scan intervals, item caps. |
 | Hostile content | All external text is untrusted: the page renders it with `textContent` only (no `innerHTML` with data; tested), links only from https, `rel="noopener noreferrer"`; the database bounds every field's size. |
@@ -166,6 +166,6 @@ The core RLS suites keep testing 001–006 exactly as before (`run_rls_tests.sh`
 - Conference extraction understands schema.org JSON-LD events, iCalendar and RSS / Atom; plain HTML pages without
   structured data yield nothing (by design: no guessing, no AI).
 - Organiser, venue and abstract deadline are kept in ORIE but not shown on the student calendar (its schema is unchanged).
-- Manual scans run under the administrator's own JWT. An optional separate scheduler authenticates with a timestamped HMAC-SHA256 signature (the raw secret is not sent in pg_net headers), claims a tick once to prevent replay, and uses a server-only service-role client. The database grants that role only five scheduler RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan. It cannot verify, approve or publish. The cron job is created only by the separate admin setup script; migration 009 does not activate scheduling. See `docs/orie/SCHEDULED_SCANNING.md`.
+- Manual scans run under the administrator's own JWT. An optional separate scheduler authenticates with a timestamped HMAC-SHA256 signature (the raw secret is not sent in pg_net headers), claims a tick once to prevent replay, and uses a server-only service-role client. The database grants anon only five scheduler RPCs: claim tick, select due sources, start scan, ingest discovery and finish scan. Every wrapper requires the fresh claimed tick. It cannot verify, approve or publish. The cron job is created only by the separate admin setup script; migration 009 does not activate scheduling. See `docs/orie/SCHEDULED_SCANNING.md`.
 - Verification older than 180 days must be redone; there is no reminder yet beyond the eligibility reason shown.
 - Rolling back ORIE with data requires archive mode (data is copied to a kept schema), because history is immutable.
