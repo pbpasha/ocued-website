@@ -173,8 +173,10 @@ begin
   end loop;
 end $revoke_tables$;
 
--- Remove any inherited service_role access to ORIE functions. The scheduler uses only the publishable key.
-do $revoke$
+-- Remove inherited PUBLIC / anon execute rights from every ORIE function, including
+-- immutable helpers that older migrations did not enumerate. Re-grant anon only the
+-- five tick-bound RPCs below. Authenticated admin grants from 007/008 remain unchanged.
+do $revoke_client_functions$
 declare r record;
 begin
   for r in
@@ -182,9 +184,9 @@ begin
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and left(p.proname, 5) = 'orie_'
   loop
-    execute format('revoke all on function %s from service_role', r.signature);
+    execute format('revoke all on function %s from public, anon, service_role', r.signature);
   end loop;
-end $revoke$;
+end $revoke_client_functions$;
 
 revoke all on function public.orie_claim_scheduler_tick(uuid,bigint,text) from public, anon, authenticated, service_role;
 revoke all on function public.orie_scheduled_due_sources_internal() from public, anon, authenticated, service_role;
