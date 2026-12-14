@@ -491,7 +491,7 @@ select tests.check('scheduler: tick ledger is not directly readable by any clien
   and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
   and not has_table_privilege('service_role', 'public.orie_scheduler_ticks', 'select')
   and not exists (select 1 from information_schema.role_table_grants where table_schema = 'public'
-                   and table_name like 'orie\\_%' and grantee = 'service_role'));
+                   and left(table_name, 5) = 'orie_' and grantee = 'service_role'));
 
 select set_config('request.jwt.claim.role', 'anon', false);
 select tests.check('scheduler: a valid HMAC tick can be claimed once but not replayed',
