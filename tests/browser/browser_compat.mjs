@@ -463,9 +463,14 @@ async function adminDecisionChecks(studentEmail) {
   const card = (topic) => page.locator('article.admin-request', { hasText: topic });
   async function decide(action, topic, expect, answer) {
     page.promptAnswer = answer;
+    const previousStatus = (await page.textContent('#adminSaveStatus') || '').trim();
     await card(topic).locator(`[data-req-action="${action}"]`).click();
     for (let i = 0; i < 75 && status(topic) !== expect; i++) await page.waitForTimeout(200);
-    const t = await waitText(page, '#adminSaveStatus', ['Saving']);
+    await page.waitForFunction(([sel, previous]) => {
+      const current = document.querySelector(sel)?.textContent.trim() || '';
+      return current && current !== previous && !current.startsWith('Saving');
+    }, ['#adminSaveStatus', previousStatus], { timeout: 15000 });
+    const t = (await page.textContent('#adminSaveStatus')).trim();
     page.promptAnswer = undefined;
     return { row: status(topic), text: t };
   }
