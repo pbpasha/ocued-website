@@ -2711,7 +2711,7 @@ function renderProdDashboard() {
   const rows = active.slice(0, 6);
   body.innerHTML = rows.length ? rows.map(p => {
     const req = adminData.requests.find(r => r.id === p.request_id);
-    const student = req ? studentOf(req).full_name || 'Student' : 'Student';
+    const student = p.project_origin === 'admin_research' ? 'Independent research' : (req ? studentOf(req).full_name || 'Student' : 'Student');
     const pct = Math.round(approved(p) / PROD_STAGES.length * 100);
     return `<tr><td><strong>${esc(student)}</strong><div class="muted">${esc(trunc(p.title, 70))}</div></td>
       <td><div class="progress-cell"><div class="prod-progress" aria-label="${approved(p)} of ${PROD_STAGES.length} stages approved"><span style="width:${pct}%"></span></div><small>${pct}%</small></div></td>
