@@ -61,7 +61,7 @@
       const values = data.map(row => String(row[index] ?? '').trim());
       const present = values.filter(v => v !== '');
       const numeric = present.map(Number);
-      const isNumeric = present.length > 0 && numeric.every(Number.isFinite) && numeric.length / Math.max(1, values.length) >= 0.95;
+      const isNumeric = present.length > 0 && numeric.every(Number.isFinite);
       const unique = new Set(present);
       const inferredType = isNumeric ? 'numeric'
         : unique.size <= Math.min(20, Math.max(5, Math.ceil(present.length * 0.1))) ? 'categorical' : 'text';
