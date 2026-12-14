@@ -2307,7 +2307,10 @@ create or replace function public.orie_claim_scheduler_tick(
 returns boolean language plpgsql security definer set search_path = '' as $claim$
 declare v_secret text; v_expected bytea; v_supplied bytea; v_diff int;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'anon' then
+  if coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+  ) is distinct from 'anon' then
     raise exception 'Anonymous scheduler invocation required' using errcode = '42501';
   end if;
   if p_tick_id is null or p_timestamp is null or coalesce(p_signature, '') !~ '^[0-9a-fA-F]{64}$'
