@@ -95,11 +95,12 @@ select tests.check(
     tests.val($q$select id::text from public.orie_research_projects where source_selection_case_id = tests.id('e2')$q$)
   and tests.count($q$select 1 from public.orie_research_projects
                    where source_selection_case_id = tests.id('e2') and production_project_id is null$q$) = 1
-  and tests.count($q$select 1 from public.production_projects where request_id = tests.id('c3')$q$) = 0,
+  and tests.count($q$select 1 from public.production_projects where request_id = tests.id('c3')$q$) = 1
+  and tests.val($q$select id::text from public.production_projects where request_id = tests.id('c3')$q$) = '00000000-0000-0000-0000-000000000103',
   'import=' || tests.val($q$select public.orie_import_thesis_selection(tests.id('e2'))::text$q$)
   || '; project=' || tests.val($q$select id::text from public.orie_research_projects where source_selection_case_id = tests.id('e2')$q$)
   || '; null-production=' || tests.count($q$select 1 from public.orie_research_projects where source_selection_case_id = tests.id('e2') and production_project_id is null$q$)::text
-  || '; production-count=' || tests.count($q$select 1 from public.production_projects where request_id = tests.id('c3')$q$)::text
+  || '; existing-production-project=' || tests.val($q$select id::text from public.production_projects where request_id = tests.id('c3')$q$)
 );
 
 select tests.check(
