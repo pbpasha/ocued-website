@@ -4305,19 +4305,21 @@ async function loadMyRequests() {
     return;
   }
   const ids = requests.map(r => r.id);
-  let u, m, p, d;
+  let u, m, p, d, g;
   try {
-    [u, m, p, d] = await Promise.all([
+    [u, m, p, d, g] = await Promise.all([
       client.from('thesis_updates').select('id,request_id,stage,progress,title,body,created_at')
         .in('request_id', ids).eq('visible_to_student', true).order('created_at', { ascending: false }),
       client.from('thesis_messages').select('id,request_id,sender_role,kind,body,created_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
       client.from('payments').select('id,request_id,amount,status,paid_on,method,reference,note,voided_at')
         .in('request_id', ids).order('created_at', { ascending: true }),
-      client.from('thesis_request_details').select('request_id,academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path')
-        .in('request_id', ids)
+      client.from('thesis_request_details').select('request_id,academic_year,specialty,study_design,current_progress,synopsis,university_guidelines,document_path,selected_guideline_id')
+        .in('request_id', ids),
+      client.from('university_guidelines').select('id,university_name,course,specialty,title,version_label,effective_from,effective_to,status')
+        .eq('status', 'published').order('university_name')
     ]);
-  } catch (e) { u = m = p = d = { error: e }; }
+  } catch (e) { u = m = p = d = g = { error: e }; }
   if (currentUser?.id !== uid) return;
   if (u.error || m.error || p.error) {
     console.error('Thesis update extras:', u.error || m.error || p.error);
@@ -4327,10 +4329,12 @@ async function loadMyRequests() {
   const M = groupBy(m.error ? [] : m.data, 'request_id');
   const P = groupBy(p.error ? [] : p.data, 'request_id');
   const D = new Map((d.error ? [] : d.data || []).map(x => [x.request_id, x]));
-  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, D.get(r.id) || null)).join('');
+  const guidelines = g.error ? [] : (g.data || []);
+  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, D.get(r.id) || null, guidelines)).join('');
+  if (g.error) setStatus(st, 'info', 'Your requests are shown, but the published university guideline list is temporarily unavailable.');
 }
 
-function studentRequestCard(r, updates, messages, payments, canMessage, details = null) {
+function studentRequestCard(r, updates, messages, payments, canMessage, details = null, guidelines = []) {
   const id = esc(r.id);
   const latest = updates[0];
   const q = r.quotation != null ? Number(r.quotation) : null;
@@ -4352,7 +4356,17 @@ function studentRequestCard(r, updates, messages, payments, canMessage, details 
     </dl>
     ${details.synopsis ? `<p class="pre">${esc(details.synopsis)}</p>` : ''}
     ${details.university_guidelines ? `<p class="pre"><strong>University guidelines:</strong> ${esc(details.university_guidelines)}</p>` : ''}
-    ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details>` : ''}
+    ${details.document_path ? '<p class="meta">A private document is attached to this request.</p>' : ''}</details>
+    <div class="guideline-project-link panel" style="margin-top:12px">
+      <h4 class="subhead">University guideline for this thesis</h4>
+      <p class="muted">Select the official published format that applies to this project. You can change it later if your university issues a new version.</p>
+      <div class="field"><label for="project-guideline-${id}">Published guideline</label><select id="project-guideline-${id}" data-project-guideline-select="${id}">
+        <option value="">No guideline selected</option>
+        ${guidelines.map(g => `<option value="${esc(g.id)}" ${details.selected_guideline_id === g.id ? 'selected' : ''}>${esc(g.university_name)} · ${esc(g.title)} · ${esc(g.version_label)}</option>`).join('')}
+      </select></div>
+      <button type="button" class="btn small" data-project-guideline-save="${id}" ${guidelines.length ? '' : 'disabled'}>Save guideline for this thesis</button>
+      <div class="status-msg" data-project-guideline-status="${id}" role="status"></div>
+    </div>` : ''}
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
       <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
     <div>
@@ -4374,6 +4388,25 @@ function studentRequestCard(r, updates, messages, payments, canMessage, details 
       </form></div>` : ''}
   </article>`;
 }
+
+byId('myRequests').addEventListener('click', async e => {
+  const button = e.target.closest('[data-project-guideline-save]');
+  if (!button) return;
+  const requestId = button.dataset.projectGuidelineSave;
+  const select = byId('project-guideline-' + requestId);
+  const status = byId('myRequests').querySelector('[data-project-guideline-status="' + requestId + '"]');
+  if (!currentUser || !select) return setStatus(status, 'error', 'Please log in again.');
+  await withBusy(button, 'Saving…', async () => {
+    const { data: owned, error: ownError } = await client.from('thesis_requests')
+      .select('id').eq('id', requestId).eq('student_id', currentUser.id).maybeSingle();
+    if (ownError || !owned) throw ownError || new Error('This thesis request is not available in your account.');
+    const { error } = await client.from('thesis_request_details')
+      .update({ selected_guideline_id: select.value || null, updated_at: new Date().toISOString() })
+      .eq('request_id', requestId).eq('student_id', currentUser.id);
+    if (error) throw error;
+    setStatus(status, 'success', select.value ? 'Guideline linked to this thesis.' : 'Guideline selection cleared.');
+  }).catch(err => setStatus(status, 'error', 'Could not save guideline: ' + friendlyError(err)));
+});
 
 byId('myRequests').addEventListener('submit', async e => {
   const form = e.target.closest('.student-message-form');
