@@ -2879,6 +2879,14 @@ alter table public.thesis_selection_cases
   add column if not exists statistical_analysis_plan text not null default '';
 
 alter table public.thesis_selection_cases
+  drop constraint if exists thesis_selection_titles_shape,
+  drop constraint if exists thesis_selection_literature_gap_length,
+  drop constraint if exists thesis_selection_novelty_length,
+  drop constraint if exists thesis_selection_inclusion_length,
+  drop constraint if exists thesis_selection_exclusion_length,
+  drop constraint if exists thesis_selection_statistics_plan_length;
+
+alter table public.thesis_selection_cases
   add constraint thesis_selection_titles_shape
     check (jsonb_typeof(proposed_titles) = 'array' and pg_column_size(proposed_titles) <= 12000),
   add constraint thesis_selection_literature_gap_length
