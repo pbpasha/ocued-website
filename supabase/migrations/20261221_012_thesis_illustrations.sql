@@ -126,7 +126,7 @@ create trigger production_illustration_touch before update on public.production_
   for each row execute function public.prod_illustration_touch();
 
 create or replace function public.prod_illustration_audit()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   perform public.ocued_audit_write('production_illustrations',new.id,'illustration_metadata_updated',
     to_jsonb(old),to_jsonb(new));
@@ -280,7 +280,7 @@ revoke all on function public.prod_illustration_set_status(uuid,text,text,boolea
 grant execute on function public.prod_illustration_set_status(uuid,text,text,boolean) to authenticated;
 
 create or replace function public.prod_illustration_storage_ready()
-returns boolean language plpgsql stable security definer set search_path = '' as $
+returns boolean language plpgsql stable security definer set search_path = '' as $$
 declare v_ok boolean;
 begin
   if to_regclass('storage.buckets') is null then return true; end if;
