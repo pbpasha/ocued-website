@@ -152,7 +152,7 @@ async function load(role, hash = '') {
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
     check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#prodNavChildren a').length === 3 && p.d.querySelectorAll('#orieNavChildren a').length === 2);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
-    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 12 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
+    check('unimplemented modules are visibly disabled rather than presented as working', tags.length === 13 && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
     check('student top tabs in the approved order', JSON.stringify(tabs) === JSON.stringify(STUDENT_TABS), tabs.join(' | '));
     check('Thesis tab also covers Thesis Update', p.d.querySelector('#studentNav a[data-page="submit"]').dataset.also === 'updates');
@@ -271,7 +271,7 @@ async function load(role, hash = '') {
       p.d.querySelector('#sidebar nav a[data-page="admin-knowledge"]').click(); await tick();
       check('Knowledge Base (the reported bug): its own page is shown and Thesis Production is hidden',
         p.active() === 'admin-knowledge' && !p.d.getElementById('admin-production').classList.contains('active') && /Ophthalmology Knowledge Base/.test(p.d.querySelector('.page.active h2').textContent)
-        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Knowledge Base');
+        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Ophthalmology Knowledge Base');
       check('Thesis Production submenu open on production pages', p.d.getElementById('prodNavGroup').classList.contains('open') || (p.go('admin-production'), p.d.getElementById('prodNavGroup').classList.contains('open')));
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
       // switching tabs on the open page does not reload it
