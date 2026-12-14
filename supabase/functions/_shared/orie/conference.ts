@@ -268,21 +268,21 @@ const CONFIG_FIELDS: Record<string, number> = {
 function selectorMatch(node: any, selector: string): boolean {
   let m: RegExpMatchArray | null;
   if ((m = selector.match(/^([a-z][a-z0-9-]*)$/i))) return node.tag === m[1].toLowerCase();
-  if ((m = selector.match(/^([.#])([A-Za-z_][\\w-]*)$/))) {
-    return m[1] === '.' ? String(node.attrs?.class || '').split(/\\s+/).includes(m[2]) : node.attrs?.id === m[2];
+  if ((m = selector.match(/^([.#])([A-Za-z_][\w-]*)$/))) {
+    return m[1] === '.' ? String(node.attrs?.class || '').split(/\s+/).includes(m[2]) : node.attrs?.id === m[2];
   }
-  if ((m = selector.match(/^\\[([A-Za-z_:][\\w:.-]*)\\]$/))) return m[1].toLowerCase() in (node.attrs || {});
-  if ((m = selector.match(/^\\[([A-Za-z_:][\\w:.-]*)=(?:"([^"]*)"|'([^']*)')\\]$/))) {
+  if ((m = selector.match(/^\[([A-Za-z_:][\w:.-]*)\]$/))) return m[1].toLowerCase() in (node.attrs || {});
+  if ((m = selector.match(/^\[([A-Za-z_:][\w:.-]*)=(?:"([^"]*)"|'([^']*)')\]$/))) {
     return node.attrs?.[m[1].toLowerCase()] === (m[2] ?? m[3]);
   }
-  if ((m = selector.match(/^([a-z][a-z0-9-]*)([.#])([A-Za-z_][\\w-]*)$/i))) {
+  if ((m = selector.match(/^([a-z][a-z0-9-]*)([.#])([A-Za-z_][\w-]*)$/i))) {
     if (node.tag !== m[1].toLowerCase()) return false;
-    return m[2] === '.' ? String(node.attrs?.class || '').split(/\\s+/).includes(m[3]) : node.attrs?.id === m[3];
+    return m[2] === '.' ? String(node.attrs?.class || '').split(/\s+/).includes(m[3]) : node.attrs?.id === m[3];
   }
   return false;
 }
 function validConfiguredSelector(selector: string): boolean {
-  return /^([a-z][a-z0-9-]*|[.#][A-Za-z_][\\w-]*|\\[[A-Za-z_:][\\w:.-]*\\]|\\[[A-Za-z_:][\\w:.-]*=(?:"[^"]*"|'[^']*')\\]|[a-z][a-z0-9-]*[.#][A-Za-z_][\\w-]*)$/i.test(selector);
+  return /^([a-z][a-z0-9-]*|[.#][A-Za-z_][\w-]*|\[[A-Za-z_:][\w:.-]*\]|\[[A-Za-z_:][\w:.-]*=(?:"[^"]*"|'[^']*')\]|[a-z][a-z0-9-]*[.#][A-Za-z_][\w-]*)$/i.test(selector);
 }
 export function extractConfiguredHtml(html: string, pageUrl: string, rules: unknown): ExtractedItem[] {
   if (!Array.isArray(rules) || rules.length === 0 || rules.length > 20) return [];
@@ -300,7 +300,7 @@ export function extractConfiguredHtml(html: string, pageUrl: string, rules: unkn
     const node = nodes.find(n => selectorMatch(n, selector));
     if (!node) continue;
     let value = attribute === 'text' ? htmlText(node) : String(node.attrs?.[attribute] || '');
-    value = decodeHtml(value).replace(/\\s+/g, ' ').trim();
+    value = decodeHtml(value).replace(/\s+/g, ' ').trim();
     if (!value) continue;
     if (['start_date','end_date','registration_deadline','abstract_deadline'].includes(field)) {
       const date = isoDate(value); if (!date) continue; value = date;
