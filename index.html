@@ -2511,6 +2511,7 @@ function loadOrie() {
 
 // Independent Manual Thesis Production workspace. This module uses its own tables and private bucket.
 let manualThesisState = { projects: [], projectId: null, loading: false };
+  manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
 const MANUAL_THESIS_BUCKET = 'ocued-manual-thesis';
 const MANUAL_THESIS_MAX_BYTES = 20 * 1024 * 1024;
 function manualThesisNotice(type, message) { setStatus(byId('manualThesisNotice'), type, message); }
@@ -2546,7 +2547,7 @@ async function loadManualThesis() {
     .select('id,title,student_name,university,degree,study_design,target_date,status,reference_profile,created_at,updated_at')
     .order('updated_at', { ascending:false });
   if (error) {
-    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migration 021 first, then reload. ' + friendlyError(error));
+    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migrations 021 and 022 first, then reload. ' + friendlyError(error));
     return;
   }
   manualThesisState.projects = data || [];
