@@ -141,6 +141,7 @@ begin
     execute r.definition;
     -- Rebuild the function ACL from the pre-deploy snapshot (including PUBLIC).
     execute format('revoke all on function %s from public', r.signature);
+    -- The loop target is scalar text (role name), not a record.
     for t in
       select distinct coalesce(grantee.rolname, 'PUBLIC') as role_name
       from pg_proc p
