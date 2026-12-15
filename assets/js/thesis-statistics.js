@@ -17,6 +17,7 @@
     frequency:'Frequency table (categorical)',
     welch_t:'Welch independent-samples t-test',
     paired_t:'Paired t-test',
+    bland_altman:'Bland–Altman analysis (method agreement)',
     pearson_correlation:'Pearson correlation',
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
@@ -29,13 +30,19 @@
     sample_size_paired_mean:'Paired mean difference',
     sample_size_correlation:'Correlation'
   };
+  function normalizedHeaderName(header){
+    return String(header||'').trim().replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase()
+      .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+  }
+  function isPseudonymousCodeHeader(header){
+    return /^(?:study|subject|participant|case|record|patient|cluster)_code$/.test(normalizedHeaderName(header));
+  }
   function directIdentifierHeaders(headers){
     const tokens=new Set(['id','patient','subject','record','case','mrn','uhid','name','phone','mobile','email','address','dob','passport','ssn','aadhaar','aadhar','abha','healthid','contact']);
     const compound=/^(?:dateofbirth|birthdate|patientnumber|subjectnumber|recordnumber|casenumber|hospitalnumber|hospitalid)$/;
     return headers.filter(header=>{
-      const raw=String(header||'').trim().replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
-      const normalized=raw.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
-      const compact=normalized.replace(/_/g,'');
+      const normalized=normalizedHeaderName(header),compact=normalized.replace(/_/g,'');
+      if(isPseudonymousCodeHeader(header))return false;
       return compound.test(compact)||normalized.split('_').some(token=>tokens.has(token))
         ||/(patient|subject|record|case|hospital)(?:id|number|no)$/.test(compact)
         ||/(?:mrn|uhid|aadhaar|aadhar|abha|healthid)/.test(compact);
@@ -143,7 +150,9 @@
       const vals=parsed.rows.map(r=>r[i]),present=vals.filter(v=>!missing(v)),type=detectType(vals);
       const nums=type==='numeric'?present.map(safeNumber).filter(v=>v!==null):[];
       const unique=new Set(present.map(v=>String(v).trim())).size;
-      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record)/i.test(name);
+      const normalizedName=normalizedHeaderName(name);
+      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record)/i.test(name)
+        ||/^(?:study|subject|participant|case|record|patient|cluster)_code$/.test(normalizedName);
       return {variable_name:name,display_label:labelFor(name),data_type:type,
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
@@ -435,9 +444,10 @@
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
-      const clusterSelect='<div class="field"><label>Patient / cluster key (optional for paired t-test)</label><select name="cluster_id"><option value="">Treat each row as independent</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Use a de-identified study code when multiple eyes or observations belong to one participant. The key is used locally and is never saved with results.</p></div>';
-      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+(method==='paired_t'?clusterSelect:'');
+      const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
+      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
+    else if(method==='bland_altman'&&nums.length>=2)root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+'<p class="hint">Bland–Altman limits assume independent paired rows. The analysis reports method A minus method B; repeated eyes or measurements per participant need a clustered agreement method not currently available.</p>';
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -519,6 +529,20 @@
       return {results:{groups:[{label:levels[0],n:a.length,mean:mean(a),sd:Math.sqrt(va)},{label:levels[1],n:b.length,mean:mean(b),sd:Math.sqrt(vb)}],mean_difference:mean(a)-mean(b),t,df,p_value:tP(t,df)},
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
+    if(method==='bland_altman'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[];
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null)continue;
+        differences.push(x-y);averages.push((x+y)/2);
+      }
+      if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
+      const bias=mean(differences),sd=Math.sqrt(variance(differences));
+      const lower=bias-1.96*sd,upper=bias+1.96*sd;
+      return {results:{n_pairs:differences.length,mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+        warnings:['The 95% limits of agreement use the conventional bias ± 1.96 SD estimate; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'],
+        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Rows are assumed independent; repeated measurements or two eyes per participant require a suitable clustered agreement method not provided here.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
       const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
@@ -570,8 +594,19 @@
         assumptions:['Independent groups.','Ordinal or continuous outcome.','Similar distribution shapes are needed to interpret this as a median comparison.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='wilcoxon_signed_rank'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];let zeroPairs=0,missingPairs=0;
-      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x===null||y===null)missingPairs++;else if(x===y)zeroPairs++;else diff.push(x-y);}
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],pairedClusters=[];let zeroPairs=0,missingPairs=0;
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null){missingPairs++;continue;}
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete paired measurement has no patient/cluster key at source row '+(i+2)+'.');
+          pairedClusters.push(String(clusterColumn[i]).trim());
+        }
+        if(x===y)zeroPairs++;else diff.push(x-y);
+      }
+      if(clusterColumn&&new Set(pairedClusters).size!==pairedClusters.length)
+        throw new Error('Wilcoxon signed-rank requires one complete paired record per independent patient/cluster. Repeated eyes or observations were found for the selected key; prepare one patient-level paired summary per participant or use the cluster-adjusted paired t-test when appropriate.');
       if(diff.length<2)throw new Error('At least two non-zero complete paired differences are required.');
       const ranked=rankValues(diff.map(Math.abs));let wPositive=0,wNegative=0;
       ranked.ranks.forEach((rank,i)=>{if(diff[i]>0)wPositive+=rank;else wNegative+=rank;});
@@ -581,7 +616,7 @@
       const delta=wPositive-mu,z=(delta-Math.sign(delta)*0.5)/Math.sqrt(variance);
       return {results:{n_nonzero_pairs:n,n_zero_differences:zeroPairs,n_missing_pairs:missingPairs,w_positive:wPositive,w_negative:wNegative,w:Math.min(wPositive,wNegative),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
         warnings:[n<20?'Small sample: p-value uses a normal approximation, not an exact distribution.':'P-value uses a tie-corrected normal approximation.'],
-        assumptions:['Paired observations are correctly matched by row.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b]};
+        assumptions:['Paired observations are correctly matched by row.','Each selected patient/cluster key contributes at most one complete pair; without a key, rows are assumed independent.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b,...(vars.cluster_id?[vars.cluster_id]:[])]};
     }
     if(method==='pearson_correlation'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
@@ -794,7 +829,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;

@@ -26,6 +26,14 @@ assert.ok(api, 'test-only statistics API is available when explicitly enabled');
 const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number','patientid','recordid','subjectId','hospitalid','patientNumber','ABHAID'];
 assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
 assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
+const pseudonymousCodes = ['study_code','subject_code','participant_code','case_code','record_code','patient_code','cluster_code','Subject Code','participantCode'];
+assert.deepEqual(Array.from(api.directIdentifierHeaders(pseudonymousCodes)), [], 'explicit pseudonymous code headers are not mistaken for direct identifiers');
+assert.deepEqual(Array.from(api.directIdentifierHeaders(['patient_id','subject_number','record_no','MRN'])), ['patient_id','subject_number','record_no','MRN'], 'direct identifiers remain blocked');
+const autoRoles = api.dictionaryFrom({ headers: ['study_code','subject-code','participantCode','case code','record_code','patient_code','cluster_code','age_years','iop_mmHg','group'], rows: [['S001','U001','P001','C001','R001','PT001','CL001','42','18','A'],['S002','U002','P002','C002','R002','PT002','CL002','35','21','B']] });
+for (const name of ['study_code','subject-code','participantCode','case code','record_code','patient_code','cluster_code']) {
+  assert.equal(autoRoles.find(v => v.variable_name === name).role, 'identifier', name+' defaults to identifier role');
+}
+assert.equal(autoRoles.find(v => v.variable_name === 'age_years').role, 'covariate');
 console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
 
 assert.match(pageSource, /id="statsPreviewData"/, 'master chart preview control is present');
@@ -88,12 +96,37 @@ assert.throws(
 );
 console.log('PASS eye-level pairing: clustered paired t-test retains row pairs and uses patient-cluster robust standard errors');
 
+const agreement = api.analyse(api.parseCsv('method_a,method_b\n10,9\n12,11\n14,13\n16,14\n'), 'bland_altman', { variable_a: 'method_a', variable_b: 'method_b' });
+assert.equal(agreement.results.n_pairs, 4);
+assert.ok(Math.abs(agreement.results.mean_difference_method_a_minus_b - 1.25) < 1e-12);
+assert.ok(Math.abs(agreement.results.sd_of_differences - 0.5) < 1e-12);
+assert.ok(Math.abs(agreement.results.lower_95_percent_limit_of_agreement - 0.27) < 1e-12);
+assert.ok(Math.abs(agreement.results.upper_95_percent_limit_of_agreement - 2.23) < 1e-12);
+assert.match(agreement.assumptions.join(' '), /Rows are assumed independent/);
+assert.throws(() => api.analyse(api.parseCsv('a,b\n1,1\n'), 'bland_altman', { variable_a: 'a', variable_b: 'b' }), /at least two complete paired measurements/);
+assert.match(source, /bland_altman:'Bland–Altman analysis/);
+console.log('PASS Bland–Altman: paired bias, sample SD, 95% limits of agreement and minimum-pair validation');
+
 const paired = api.parseCsv('before,after\n5,4\n7,5\n9,8\n12,8\n');
 const wx = api.analyse(paired, 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after' });
 assert.equal(wx.results.n_nonzero_pairs, 4);
 assert.equal(wx.results.n_zero_differences, 0);
 assert.equal(wx.results.w, 0);
 assert.ok(wx.results.p_value > 0 && wx.results.p_value < 1);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS001,7,5\nS002,9,8\nS003,12,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /one complete paired record per independent patient\/cluster/
+);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS002,7,5\n,9,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /no patient\/cluster key/
+);
+const clusteredWx = api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS002,7,5\nS003,9,8\nS004,12,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' });
+assert.equal(clusteredWx.results.n_nonzero_pairs, 4);
+assert.ok(clusteredWx.variables.includes('study_code'));
+assert.match(clusteredWx.assumptions.join(' '), /at most one complete pair/);
+assert.match(source, /Patient \/ cluster key \(recommended when multiple rows or eyes belong to one participant\)/);
+
 
 api.renderResult({
   run_type: 'mann_whitney_u',
