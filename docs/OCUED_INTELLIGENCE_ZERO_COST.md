@@ -194,6 +194,25 @@ Do not store access tokens, API keys, full prompts, full thesis text, student me
 - Tests pass and staging verification is documented before production deployment.
 - A ChatGPT connection is described as active only after a real supported client authentication and end-to-end test.
 
-## 11. Immediate next engineering task
+## 11. Read-only gateway v1 — implemented in the feature branch
 
-Inspect the current main-branch Supabase Edge Function patterns and existing admin/RLS helpers, then implement a read-only gateway in a separate feature branch. Do not apply migrations, alter live data, enable a provider, or deploy to production as part of the first release.
+The first gateway implementation is present at `supabase/functions/ocued-intelligence/` (not deployed to either Supabase project).
+
+Endpoint contract: authenticated `POST` with a JSON body containing exactly one field, `action`, and one of:
+
+- `dashboard_summary` — aggregate totals and bounded status breakdowns for thesis requests, production projects/stages, publications, and thesis-selection cases.
+- `conference_scan_status` — enabled source counts, discoveries, conferences awaiting approval, recent scan metadata, and recent scheduled scan metadata. It does not query the scheduler tick ledger, whose table privileges are intentionally revoked.
+- `publication_pipeline_status` — aggregate project, publication, and stage counts/statuses.
+
+The function reuses `adminGate` from `_shared/orie/edge.ts`, forwards the caller JWT, checks `is_ocued_admin()` before queries, uses existing RLS, caps request bodies at 4 KB, rejects unknown fields/actions, returns generic database errors, and sets `Cache-Control: no-store`. It has no write action, no arbitrary RPC/SQL, no AI provider, and no service-role key.
+
+Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, and an admin aggregate response. GitHub Actions results must pass before the function is deployed to staging.
+
+### Remaining before staging deployment
+
+1. Wait for the branch CI suite and fix any failures.
+2. Add a real Supabase staging Edge Function test using a non-admin user and an admin session; verify every read query is allowed by existing RLS and does not touch revoked tables.
+3. Verify the endpoint's JWT verification setting is enabled in the deployed function configuration.
+4. Deploy only to staging after review; test all three actions and verify anonymous/student denial. Production deployment remains a separate explicit approval.
+
+No database migration is required for this read-only v1. Do not apply migrations, alter live data, enable a provider, or deploy to production as part of this phase.
