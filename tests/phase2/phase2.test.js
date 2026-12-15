@@ -724,6 +724,11 @@ async function load(role, hash = '', opts = {}) {
     const items = p.$$('#confList .item');
     check('only published, upcoming conferences (2)', items.length === 2 && !/Draft conference|Past conference/.test(p.text('#confList')), items.length);
     check('placeholder hidden when conferences exist', p.$('#confEmpty').style.display === 'none');
+    check('published conference count is visible to students', /2 upcoming conferences published/.test(p.text('#confStatus')));
+    check('student can manually refresh the conference calendar', !!p.$('#confRefresh') && /Refresh conferences/.test(p.text('#confRefresh')));
+    const conferenceQueries = p.calls('conferences').length;
+    await p.click(p.$('#confRefresh'));
+    check('refresh reloads only published conference records', p.calls('conferences').length === conferenceQueries + 1 && p.calls('conferences').pop().ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true));
     check('conference name escaped', !p.$('#confList img') && /<img src=x/.test(p.text('#confList')));
     check('official https link rendered safely', p.$$('#confList a').length === 1 && p.$('#confList a').getAttribute('href') === 'https://aioc.example.test' && p.$('#confList a').rel.includes('noopener'));
     await p.go('quiz');
