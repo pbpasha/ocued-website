@@ -298,6 +298,14 @@ body.role-admin .main{margin-left:248px}
 .content-card:hover{border-color:var(--teal)}
 .content-card .i{width:28px;height:28px;stroke:var(--navy)}
 .content-card .i.gold{stroke:#c98a1a}
+
+/* Independent Manual Thesis Production workspace */
+#admin-manual-thesis .manual-thesis-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding-left:22px}
+#admin-manual-thesis .manual-thesis-steps li{padding:4px 0;color:var(--navy)}
+#admin-manual-thesis [hidden]{display:none!important}
+#admin-manual-thesis .item{align-items:center}
+@media(max-width:650px){#admin-manual-thesis .manual-thesis-steps{grid-template-columns:1fr}}
+
 /* Thesis Production tabs: one workspace, each tab shows the parts it needs (elements stay in the page) */
 #admin-production .prod-dash,#admin-production .prod-list,#admin-production #prodWorkspace,.prod-help span{display:none}
 #admin-production[data-prod-tab=dashboard] .prod-dash{display:block}
@@ -603,6 +611,7 @@ input,select,textarea{
         <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Help in Thesis Selection</span></a>
         <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Update Thesis</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Thesis Projects</span></a>
+        <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><span class="nav-text">Manual Thesis Production</span></a>
       </div>
     </div>
 
@@ -948,6 +957,81 @@ input,select,textarea{
     <div id="prodProjects" class="item-list"></div>
   </div>
   <div id="prodWorkspace"></div>
+</section>
+
+<section class="page" id="admin-manual-thesis">
+  <div class="page-head">
+    <div><h2>Manual Thesis Production</h2><p>Independent, administrator-only workspace for human-led thesis planning, source documents and chapter-wise production. AI drafting is not used here.</p></div>
+    <span class="tag">Manual workflow</span>
+  </div>
+  <nav class="tabbar" aria-label="Manual Thesis Production sections">
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="dashboard" class="active">Dashboard</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="projects">Thesis Projects</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="fot">Format of Thesis</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="images">Image Gallery</a>
+  </nav>
+  <div id="manualThesisNotice" class="status-msg" role="status" aria-live="polite"></div>
+  <div id="manualThesisDashboard" data-manual-panel="dashboard">
+    <div class="admin-stats stat-row">
+      <article class="card stat tint-teal"><h3>Total projects</h3><p id="manualThesisCount" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-blue"><h3>Planning</h3><p id="manualThesisPlanning" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-violet"><h3>In progress</h3><p id="manualThesisProgress" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-green"><h3>Completed</h3><p id="manualThesisCompleted" class="admin-stat-value">—</p></article>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h3>Manual production workflow</h3><button class="btn small" type="button" data-manual-thesis-tab="projects">Open projects</button></div>
+      <ol class="manual-thesis-steps">
+        <li>Planning and research-question review</li><li>Protocol and university requirements</li>
+        <li>Literature review and source organization</li><li>Methodology and data collection documentation</li>
+        <li>Statistical Analysis in its separate workspace</li><li>Chapter-wise manual writing and editing</li>
+        <li>Inline figures, tables and captions</li><li>Review, corrections and final compilation</li>
+      </ol>
+      <p class="hint">Statistical Analysis remains a separate Admin sidebar workspace. This manual workspace links the workflow but does not duplicate its calculations.</p>
+    </section>
+    <section class="panel"><h3 class="subhead">Recent manual thesis projects</h3><div id="manualThesisRecent" class="item-list"><div class="empty">Loading projects…</div></div></section>
+  </div>
+  <div id="manualThesisProjectsPanel" data-manual-panel="projects" hidden>
+    <section class="panel">
+      <h3 class="subhead">Create a manual thesis project</h3>
+      <p class="hint">Create a separate manual project. Existing Thesis Production projects and student request records are not modified.</p>
+      <form id="manualThesisProjectForm" class="admin-form" novalidate>
+        <div class="form-grid">
+          <div class="field full"><label for="manualThesisTitle">Thesis title / research topic *</label><input id="manualThesisTitle" name="title" maxlength="300" required placeholder="Enter the approved or proposed thesis title"></div>
+          <div class="field"><label for="manualThesisStudent">Student / project display name</label><input id="manualThesisStudent" name="student_name" maxlength="200" placeholder="Student name"></div>
+          <div class="field"><label for="manualThesisUniversity">University</label><input id="manualThesisUniversity" name="university" maxlength="200" placeholder="University name"></div>
+          <div class="field"><label for="manualThesisDegree">Course / degree</label><input id="manualThesisDegree" name="degree" maxlength="120" placeholder="e.g. MS Ophthalmology"></div>
+          <div class="field"><label for="manualThesisSpecialty">Specialty</label><input id="manualThesisSpecialty" value="Ophthalmology" disabled></div>
+          <div class="field"><label for="manualThesisDesign">Study design</label><input id="manualThesisDesign" name="study_design" maxlength="160" placeholder="e.g. Hospital-based cross-sectional"></div>
+          <div class="field"><label for="manualThesisDeadline">Target submission date</label><input id="manualThesisDeadline" name="target_date" type="date"></div>
+          <div class="field full"><label for="manualThesisNotes">Internal project notes</label><textarea id="manualThesisNotes" name="internal_notes" maxlength="10000" rows="3" placeholder="Planning notes, requirements and pending decisions"></textarea></div>
+        </div>
+        <label class="check"><input type="checkbox" id="manualThesisPrivacyAck" required> I confirm uploaded documents will be de-identified and any clinical images have appropriate consent/authorization.</label>
+        <div class="row-actions"><button class="btn" type="submit">Create manual project</button><button class="btn ghost" type="reset">Clear form</button></div>
+      </form>
+    </section>
+    <section class="panel"><h3 class="subhead">All manual thesis projects</h3><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
+    <section class="panel" id="manualThesisProjectDetail" hidden>
+      <div class="panel-head"><div><h3 id="manualThesisDetailTitle">Project documents</h3><p id="manualThesisDetailMeta" class="muted"></p></div><button class="btn ghost small" type="button" id="manualThesisCloseProject">Close</button></div>
+      <form id="manualThesisUploadForm" class="admin-form">
+        <div class="field"><label for="manualThesisDocumentType">Document type</label><select id="manualThesisDocumentType" name="document_type">
+          <option value="reference_thesis">Reference thesis</option><option value="university_guideline">University guideline</option><option value="source_document">Source document</option><option value="clinical_image">Clinical image (consent required)</option><option value="figure">Figure / illustration</option><option value="table_source">Table source</option><option value="other">Other</option>
+        </select></div>
+        <div class="field"><label for="manualThesisFile">Choose file (PDF, DOC, DOCX, JPG, PNG, WEBP; max 20 MB)</label><input id="manualThesisFile" name="file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required></div>
+        <p class="hint">Private administrator-only storage. Never upload identifiable patient information. Uploading a new source creates a separate document record; previous versions are retained.</p>
+        <button class="btn" type="submit">Upload private document</button>
+      </form>
+      <div id="manualThesisDocuments" class="item-list"><div class="empty">Select a project to view its documents.</div></div>
+    </section>
+  </div>
+  <div id="manualThesisFotPanel" data-manual-panel="fot" hidden>
+    <section class="panel"><h3 class="subhead">Format of Thesis (FOT)</h3><p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference for structure and presentation. Official university guidelines take precedence when provided and verified.</p>
+      <ul class="manual-thesis-steps"><li>Page size: Letter in the supplied file</li><li>Margins: left 1.5 inches; top, right and bottom 1 inch</li><li>Body: 12 pt serif appearance, predominantly justified and double-spaced</li><li>Chapter headings: uppercase and centred; subheadings bold</li><li>Page numbers: centred in footer</li><li>Figures: sequential caption, source/provenance and inline placement</li><li>Tables: sequential title, clear headings and bordered cells</li></ul>
+      <p class="hint">Font family and exact formatting remain configurable. This reference is not represented as an official RGUHS specification.</p>
+    </section>
+  </div>
+  <div id="manualThesisImagesPanel" data-manual-panel="images" hidden>
+    <section class="panel"><h3 class="subhead">Image Gallery and source register</h3><p>Project-linked figures and clinical images will be stored privately with source, caption, permission/provenance and version metadata. Images must be inserted at the intended paragraph position during chapter editing—not collected only at the end.</p><p class="hint">The secure project document upload is available under Thesis Projects. Dedicated in-editor image placement and FOT controls are the next implementation stage.</p></section>
+  </div>
 </section>
 
 <section class="page" id="admin-knowledge" data-kb-tab="search">
@@ -1634,6 +1718,7 @@ const labels = {
   'admin-tables-statistics':'Administration / Thesis Production / Tables and Statistics',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
+  'admin-manual-thesis':'Administration / Manual Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
   'admin-orie':'Administration / Research Intelligence (ORIE)',
@@ -1643,7 +1728,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
-  'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+  'admin-production', 'admin-manual-thesis', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2329,6 +2414,7 @@ function onPageShown(id) {
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
   if (id === 'admin-production') return run(loadProduction);
+  if (id === 'admin-manual-thesis') return run(loadManualThesis);
   if (id === 'admin-knowledge') return run(loadKnowledge);
   if (id === 'admin-publication') return run(loadPublication);
   if (id === 'admin-orie') return run(loadOrie);
