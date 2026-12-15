@@ -191,7 +191,7 @@ async function load(role, hash = '') {
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
     check('Command Centre heading unchanged', p.d.querySelector('#admin h2').textContent === 'Admin Command Centre');
     check('OcuEd Intelligence panel is embedded in the admin overview', !!p.d.getElementById('intelligenceHeading') && !!p.d.getElementById('intelligenceRefresh') && !!p.d.getElementById('intelligenceDashboard') && !!p.d.getElementById('intelligenceConferences') && !!p.d.getElementById('intelligencePublication'));
-    check('Intelligence client is loaded as a first-party asset', /assets\\/js\\/intelligence\\.js/.test(SRC));
+    check('Intelligence client is loaded as a first-party asset', SRC.includes('assets/js/intelligence.js'));
     check('Intelligence UI is explicitly read-only and admin-only', /Admin-only/.test(p.d.getElementById('intelligenceHeading').parentElement.textContent) && /cannot edit, approve, publish/i.test(p.d.querySelector('.intelligence-panel').textContent));
     check('Submit request button removed from the header', !p.d.getElementById('topSubmitBtn'));
     const css = SRC.match(/\.sidebar\{overflow-y:auto[^}]*\}/);
