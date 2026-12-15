@@ -31,9 +31,9 @@ function fail(status: number, error: string, kind = 'request') {
   return { status, body: { error, kind } };
 }
 
-async function countRows(db: IntelligenceDb, table: string, status?: string, column = 'status'): Promise<number> {
+async function countRows(db: IntelligenceDb, table: string, filterValue?: unknown, column = 'status'): Promise<number> {
   let q = db.from(table).select('id', { count: 'exact', head: true });
-  if (status) q = q.eq(column, status);
+  if (filterValue !== undefined) q = q.eq(column, filterValue);
   const result = await q;
   if (result.error) throw new Error('read_failed');
   return Number(result.count ?? 0);
@@ -76,13 +76,14 @@ async function dashboardSummary(db: IntelligenceDb) {
 async function conferenceScanStatus(db: IntelligenceDb) {
   const [sourceCount, enabledCount, logs, tickRows, discoveryCount, pendingCount] = await Promise.all([
     countRows(db, 'orie_conference_sources'),
-    countRows(db, 'orie_conference_sources', 'true', 'enabled'),
+    countRows(db, 'orie_conference_sources', true, 'enabled'),
     db.from('orie_conference_scan_logs')
-      .select('id,status,trigger_kind,started_at,finished_at,urls_fetched,items_found,discoveries_created,errors')
+      .select('id,status,trigger_kind,started_at,finished_at,urls_fetched,items_found,discoveries_created')
       .order('started_at', { ascending: false }).limit(10),
-    db.from('orie_scheduler_ticks').select('tick_id,scheduled_at,claimed_at').order('scheduled_at', { ascending: false }).limit(5),
+    db.from('orie_conference_scan_logs').select('id,status,started_at,finished_at,discoveries_created')
+      .eq('trigger_kind', 'scheduled').order('started_at', { ascending: false }).limit(5),
     countRows(db, 'orie_conference_discoveries'),
-    countRows(db, 'orie_conferences', 'discovered'),
+    countRows(db, 'orie_conferences', 'pending_approval'),
   ]);
   if (logs.error || tickRows.error) throw new Error('read_failed');
   return {
@@ -90,8 +91,8 @@ async function conferenceScanStatus(db: IntelligenceDb) {
     discoveries_total: discoveryCount,
     conferences_awaiting_review: pendingCount,
     recent_scans: Array.isArray(logs.data) ? logs.data : [],
-    recent_scheduler_ticks: Array.isArray(tickRows.data) ? tickRows.data : [],
-    data_note: 'Operational metadata only. Raw fetched excerpts, source credentials and student information are not returned.',
+    recent_scheduled_scans: Array.isArray(tickRows.data) ? tickRows.data : [],
+    data_note: 'Operational metadata only. Scheduler tick internals, raw fetched excerpts, source credentials and student information are not returned.',
   };
 }
 
