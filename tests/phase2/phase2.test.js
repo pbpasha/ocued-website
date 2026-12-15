@@ -981,7 +981,7 @@ async function load(role, hash = '', opts = {}) {
   }
   {
     const p = await load('anon', '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
-    check('expired email link explained on the landing page', landing(p) && /expired/i.test(p.text('#authMessage')), p.text('#authMessage'));
+    check('expired email link opens the sign-in card with recovery guidance', landing(p) && p.$('#authOverlay').classList.contains('open') && /expired/i.test(p.text('#authMessage')), p.text('#authMessage'));
   }
   {
     const s = await load('student', '#updates');
