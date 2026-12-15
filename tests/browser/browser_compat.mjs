@@ -680,6 +680,15 @@ async function layoutChecks(studentEmail) {
       'manual thesis: chapter reorder updates the outline position');
     check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === revisionCountBeforeMove,
       'manual thesis: reordering chapters does not create content revisions');
+    await page.click('#admin-manual-thesis [data-manual-thesis-tab="fot"]');
+    await page.click('#manualThesisAssembleFot');
+    await waitStatus(page, 'manualThesisFotStatus', /FOT assembled from saved chapter versions/);
+    check(await page.locator('#manualThesisFotDocument').innerText().then(t => t.includes('INTRODUCTION') && t.includes('DISCUSSION')),
+      'manual thesis FOT: assembles saved chapters in the current reordered outline');
+    check(await page.locator('#manualThesisFotDocument').innerText().then(t => t.includes('TABLE OF CONTENTS') && t.includes('LIST OF FIGURES') && t.includes('LIST OF TABLES')),
+      'manual thesis FOT: generates contents and figure/table lists');
+    check(!(await page.locator('#manualThesisPrintFot').isDisabled()),
+      'manual thesis FOT: enables print / Save PDF only after successful assembly');
     const student = users[studentEmail];
     const studentRead = await rest('GET', '/manual_thesis_projects?select=id', { user: student });
     check(studentRead.status === 200 && Array.isArray(studentRead.json) && studentRead.json.length === 0,
