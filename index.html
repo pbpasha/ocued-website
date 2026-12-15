@@ -1026,6 +1026,8 @@ input,select,textarea{
       <div class="stats-section panel">
         <h3>2. Dataset integrity and data dictionary</h3>
         <div id="statsDatasetMeta" class="stats-dataset-meta"><p class="muted">Select a dataset to inspect its file hash and metadata.</p></div>
+        <div class="row-actions"><button class="btn ghost small" id="statsPreviewData" type="button" disabled>Preview master chart</button></div>
+        <div id="statsDataPreview" class="stats-output" aria-live="polite"><p class="muted">A verified, read-only preview of the uploaded master chart will appear here.</p></div>
         <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download private CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
         <form id="statsDictionaryForm" class="stack">
           <div id="statsDictionary"><div class="empty">The data dictionary will appear after you select a dataset.</div></div>
