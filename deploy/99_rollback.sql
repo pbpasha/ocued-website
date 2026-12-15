@@ -148,7 +148,7 @@ begin
       left join pg_roles grantee on grantee.oid = a.grantee
       where p.oid = to_regprocedure(r.signature)
     loop
-      if t.role_name <> 'PUBLIC' then
+      if t <> 'PUBLIC' then
         execute format('revoke all on function %s from %I', r.signature, t.role_name);
       end if;
     end loop;
