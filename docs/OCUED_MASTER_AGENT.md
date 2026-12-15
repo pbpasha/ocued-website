@@ -151,3 +151,13 @@ PR #38 supplies a read-only operational dashboard and gateway; it is not yet a c
 ### Phase 1 implementation note (2026-12-15)
 
 The staging control-plane schema is applied and its RLS/privilege regression SQL check passed. The existing gateway now has a read-only `master_agent_status` action, and the existing dashboard panel shows the disabled runtime state, task/run/pending-approval counts, pending approval action types, and setup checklist. This is status visibility only: no OpenAI request, agent run, webhook, scheduler, or write action is enabled. CI is still required before treating the branch as verified.
+
+
+### Staging deployment verification (2026-12-15)
+
+- The complete static site from the Phase 1 branch was deployed to the dedicated Cloudflare Worker `ocued-staging` only; the production Worker was not changed.
+- Staging Worker deployment version: `474ff59c-c70e-40c4-b9c9-4a462a27c71d` (100% traffic on staging Worker).
+- Preview URL: https://474ff59c-ocued-staging.eeyeboizz.workers.dev
+- The staging hostname is configured in `index.html` to use the isolated OcuEd-Staging Supabase project.
+- The updated `ocued-intelligence` Edge Function is active on staging with JWT verification enabled.
+- Remaining manual verification: sign in with an authorized OcuEd administrator account on the preview URL and use **Refresh Intelligence** to confirm all four status panels load. No production action is part of this test.
