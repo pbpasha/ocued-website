@@ -2922,11 +2922,14 @@ byId('manualThesisVersionHistory').addEventListener('click',e=>{
 
 async function openManualThesisDocument(documentId) {
   if (!requireAdmin()) return;
+  const target = window.open('about:blank','_blank');
+  if (!target) return manualThesisNotice('error','Allow pop-ups to open a private thesis document.');
   const { data, error } = await client.from('manual_thesis_documents').select('storage_path').eq('id',documentId).single();
-  if (error) return manualThesisNotice('error','Document record could not be opened. ' + friendlyError(error));
+  if (error) { target.close(); return manualThesisNotice('error','Document record could not be opened. ' + friendlyError(error)); }
   const { data: signed, error: signedError } = await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(data.storage_path,60);
-  if (signedError) return manualThesisNotice('error','Secure document link could not be created. ' + friendlyError(signedError));
-  window.open(signed.signedUrl,'_blank','noopener,noreferrer');
+  if (signedError) { target.close(); return manualThesisNotice('error','Secure document link could not be created. ' + friendlyError(signedError)); }
+  target.opener = null;
+  target.location.replace(signed.signedUrl);
 }
 document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => el.addEventListener('click', e => {
   e.preventDefault();
