@@ -73,24 +73,41 @@
     return {headers,rows};
   }
   function parsePastedMasterChart(text){
-    const source=String(text||'');if(source.length>20*1024*1024)throw new Error('Pasted data exceeds the 20 MB limit.');
-    const lines=source.replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(line=>line.trim()!=='');
-    if(lines.length<2)throw new Error('Paste a heading row and at least one data row.');
-    const headers=lines[0].split('\\t').map(x=>x.trim());
-    if(!headers.length||headers.length>MAX_COLS||headers.some(x=>!x))throw new Error('Use between 1 and 250 non-empty column headings.');
-    if(new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw new Error('Duplicate column headings are not allowed.');
-    const rows=lines.slice(1).map((line,i)=>{
-      const cells=line.split('\\t');
-      if(cells.length!==headers.length)throw new Error('Pasted row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');
-      if(cells.some(cell=>cell.length>20000))throw new Error('A pasted cell exceeds the 20,000-character limit.');
-      return cells;
-    });
+    const source=String(text||'').replace(/^\uFEFF/,'');
+    if(source.length>20*1024*1024)throw new Error('Pasted data exceeds the 20 MB limit.');
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<source.length;i++){
+      const c=source[i];
+      if(quoted){
+        if(c==='"'&&source[i+1]==='"'){cell+='"';i++;}
+        else if(c==='"')quoted=false;
+        else cell+=c;
+      }else if(c==='"'&&cell==='')quoted=true;
+      else if(c==='\t'){row.push(cell);cell='';}
+      else if(c==='\n'||c==='\r'){
+        if(c==='\r'&&source[i+1]==='\n')i++;
+        row.push(cell);cell='';
+        if(row.some(value=>String(value).trim()!==''))rows.push(row);
+        row=[];
+        if(rows.length>MAX_ROWS+1)throw new Error('Pasted data exceeds 100,000 rows.');
+      }else cell+=c;
+    }
+    if(quoted)throw new Error('Pasted data contains an unclosed quoted cell.');
+    if(cell.length||row.length){row.push(cell);if(row.some(value=>String(value).trim()!==''))rows.push(row);}
+    if(rows.length<2)throw new Error('Paste a heading row and at least one data row.');
+    const headers=rows.shift().map(value=>String(value).trim());
+    if(!headers.length||headers.length>MAX_COLS||headers.some(value=>!value))throw new Error('Use between 1 and 250 non-empty column headings.');
+    if(new Set(headers.map(value=>value.toLowerCase())).size!==headers.length)throw new Error('Duplicate column headings are not allowed.');
+    for(let i=0;i<rows.length;i++){
+      if(rows[i].length!==headers.length)throw new Error('Pasted row '+(i+2)+' has '+rows[i].length+' cells; expected '+headers.length+'.');
+      if(rows[i].some(value=>value.length>20000))throw new Error('A pasted cell exceeds the 20,000-character limit.');
+    }
     if(rows.length>MAX_ROWS)throw new Error('Pasted data exceeds 100,000 rows.');
     return {headers,rows};
   }
   function csvFromRows(headers,rows){
-    const quote=value=>{const s=String(value??'');return /[\\",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-    return [headers,...rows].map(row=>row.map(quote).join(',')).join('\\r\\n')+'\\r\\n';
+    const quote=value=>{const s=String(value??'');return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    return [headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
   }
   function preparePastedUpload(){
     try{
