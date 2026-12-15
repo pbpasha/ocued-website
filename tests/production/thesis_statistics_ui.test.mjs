@@ -74,7 +74,7 @@ assert.equal(mw.results.u, 0);
 assert.ok(mw.results.p_value > 0 && mw.results.p_value < 1);
 
 
-const clusteredPairs = api.parseCsv('study_code,before,after\\nS001,5,4\\nS001,7,5\\nS002,9,7\\nS002,12,8\\n');
+const clusteredPairs = api.parseCsv('study_code,before,after\nS001,5,4\nS001,7,5\nS002,9,7\nS002,12,8\n');
 const clustered = api.analyse(clusteredPairs, 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' });
 assert.equal(clustered.results.n_pairs, 4);
 assert.equal(clustered.results.n_clusters, 2);
@@ -83,7 +83,7 @@ assert.ok(Math.abs(clustered.results.cluster_robust_se - 0.75) < 1e-12);
 assert.equal(clustered.results.df, 1);
 assert.match(clustered.assumptions.join(' '), /correlated clusters/);
 assert.throws(
-  () => api.analyse(api.parseCsv('study_code,before,after\\n,5,4\\nS001,7,5\\n'), 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  () => api.analyse(api.parseCsv('study_code,before,after\n,5,4\nS001,7,5\n'), 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
   /no patient\/cluster key/
 );
 console.log('PASS eye-level pairing: clustered paired t-test retains row pairs and uses patient-cluster robust standard errors');
@@ -113,11 +113,11 @@ console.log('PASS statistics UI: Mann–Whitney groups render medians without me
 console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
 
 assert.throws(
-  () => api.analyse(api.parseCsv('group,outcome\\nA,X\\nA,Y\\nB,\\nB,\\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  () => api.analyse(api.parseCsv('group,outcome\nA,X\nA,Y\nB,\nB,\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
   /Each selected category must have at least one complete observation/
 );
 assert.throws(
-  () => api.analyse(api.parseCsv('group,outcome\\nA,\\nB,X\\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  () => api.analyse(api.parseCsv('group,outcome\nA,\nB,X\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
   /No complete observations remain/
 );
 console.log('PASS contingency analysis: empty complete-case margins and zero complete observations are rejected safely');
