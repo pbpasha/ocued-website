@@ -49,6 +49,22 @@ const quotedPasted = api.parsePastedMasterChart('code\tnote\nA1\t"line one\nline
 assert.equal(quotedPasted.rows[0][1], 'line one\nline two');
 console.log('PASS master chart data entry: Excel tab-paste validation and CSV quoting are correct');
 
+const reviewedDictionary = [
+  { variable_name: 'age', validation_status: 'reviewed', role: 'covariate', invalid_count: 0, out_of_range_count: 0 },
+  { variable_name: 'sex', validation_status: 'reviewed', role: 'exposure', invalid_count: 0, out_of_range_count: 0 },
+  { variable_name: 'study_code', validation_status: 'excluded', role: 'identifier', invalid_count: 0, out_of_range_count: 0 }
+];
+assert.deepEqual(
+  JSON.parse(JSON.stringify(api.validateDictionaryForAnalysis(reviewedDictionary, 3))),
+  { reviewed: 2, excluded: 1 }
+);
+assert.throws(() => api.validateDictionaryForAnalysis(reviewedDictionary.slice(0, 2), 3), /dictionary is incomplete/);
+assert.throws(() => api.validateDictionaryForAnalysis([{ ...reviewedDictionary[0], validation_status: 'needs_review' }, ...reviewedDictionary.slice(1)], 3), /Review every variable/);
+assert.throws(() => api.validateDictionaryForAnalysis([{ ...reviewedDictionary[0], invalid_count: 2 }, ...reviewedDictionary.slice(1)], 3), /Add review notes/);
+assert.throws(() => api.validateDictionaryForAnalysis(reviewedDictionary.map(v => ({ ...v, validation_status: 'excluded' })), 3), /At least one reviewed analysis variable/);
+console.log('PASS master chart validation: source integrity, complete dictionary review, exclusions and documented exceptions are enforced');
+
+
 
 const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
 const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
