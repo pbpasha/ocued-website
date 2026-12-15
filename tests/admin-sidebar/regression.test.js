@@ -125,7 +125,7 @@ async function load(role, hash = '') {
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true,
     url: 'http://localhost/index.html' + hash,
-    beforeParse(w) { w.alert = m => { (w.__alerts = w.__alerts || []).push(m); }; w.scrollTo = () => {}; }
+    beforeParse(w) { w.alert = m => { (w.__alerts = w.__alerts || []).push(m); }; w.confirm = () => true; w.prompt = () => 'Please clarify'; w.scrollTo = () => {}; }
   });
   await tick(80);
   const w = dom.window, d = w.document;
@@ -342,18 +342,28 @@ async function load(role, hash = '') {
     const reqQuery = p.w.__calls.find(c => c.table === 'thesis_requests' && c.ops.some(o => o[0] === 'order'));
     check('requests ordered by created_at', reqQuery && reqQuery.ops.find(o => o[0] === 'order')[1] === 'created_at');
 
-    // update a request
-    const form = cards[0].querySelector('form');
-    form.elements.status.value = 'quoted';
+    // A submitted request must enter review before the admin can quote it.
+    const review = cards[0].querySelector('[data-req-action="review"]');
+    review.click();
+    await tick(80);
+    const reviewCall = p.w.__calls.find(c => c.ops && c.ops.some(o => o[0] === 'update')
+      && JSON.stringify(c.ops.find(o => o[0] === 'update')[1]) === JSON.stringify({ status: 'reviewing' }));
+    check('Start review sends only the reviewing transition for the right request',
+      reviewCall && reviewCall.ops.find(o => o[0] === 'eq')[2] === 'r1');
+    const reviewedCard = [...p.d.querySelectorAll('#adminRequestsList .admin-request')].find(x => x.querySelector('form')?.dataset.id === 'r1');
+    const form = reviewedCard.querySelector('form.adminRequestForm');
+    check('status is read-only and quotation becomes editable after review',
+      !!form.elements.quotation && form.elements.quotation.disabled === false
+      && [...form.elements].every(el => el.name !== 'status'));
     form.elements.quotation.value = '12000';
     form.dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true }));
     await tick(80);
-    const upd = p.w.__calls.find(c => c.ops && c.ops.some(o => o[0] === 'update'));
-    check('Save sends update {status, quotation} for the right id',
-      upd && JSON.stringify(upd.ops.find(o => o[0] === 'update')[1]) === JSON.stringify({ status: 'quoted', quotation: 12000 })
-      && upd.ops.find(o => o[0] === 'eq')[2] === 'r1');
-    check('dashboard reloads after save (pending now 1)', t('adminPendingCount') === '1', t('adminPendingCount'));
-    check('success message shown on the admin page', /Request updated successfully/.test(p.d.getElementById('adminSaveStatus').textContent));
+    const quoteCall = p.w.__calls.find(c => c.ops && c.ops.some(o => o[0] === 'update')
+      && JSON.stringify(c.ops.find(o => o[0] === 'update')[1]) === JSON.stringify({ status: 'quoted', quotation: 12000 }));
+    check('Save quotation sends quoted status and amount for the right id',
+      quoteCall && quoteCall.ops.find(o => o[0] === 'eq')[2] === 'r1');
+    check('dashboard reloads after quotation (pending now 1)', t('adminPendingCount') === '1', t('adminPendingCount'));
+    check('success message explains student acceptance is next', /sent to the student for acceptance/.test(p.d.getElementById('adminSaveStatus').textContent));
 
     // invalid quotation
     const n = p.w.__calls.length;
