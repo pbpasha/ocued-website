@@ -26,6 +26,8 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
       - name: Run admin navigation and Thesis Production regression tests
         run: node tests/admin-sidebar/regression.test.js index.html draft
+      - name: Run student dashboard quiz and journal regressions
+        run: node tests/phase2/phase2.test.js index.html
       - name: Check Verified Publications JavaScript syntax
         run: node --check assets/js/verified-publications.js
       - name: Check Thesis Illustrations JavaScript syntax
