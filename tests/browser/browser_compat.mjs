@@ -608,6 +608,43 @@ async function layoutChecks(studentEmail) {
     await page.click('#admin .tabbar a[data-admin-tab=requests]');
     check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
 
+    // Manual Thesis Production: real browser + real Postgres after migrations 021/022.
+    await nav(page, 'admin-manual-thesis');
+    await page.fill('#manualThesisTitle', 'Manual editor integration test');
+    await page.check('#manualThesisPrivacyAck');
+    await page.click('#manualThesisProjectForm button[type=submit]');
+    await waitStatus(page, 'manualThesisNotice', /Manual thesis project created/);
+    const manualProject = sql(`select id from public.manual_thesis_projects where title = 'Manual editor integration test'`);
+    check(!!manualProject, 'manual thesis: project created and persisted in the dedicated project table');
+    await page.click('#manualThesisOpenEditor');
+    await page.selectOption('#manualThesisNewChapter', 'Introduction');
+    await page.click('#manualThesisAddChapter');
+    await waitStatus(page, 'manualThesisNotice', /Chapter created/);
+    await page.fill('#manualThesisChapterTitle', 'Introduction');
+    await page.locator('#manualThesisChapterBody').fill('This is the first saved chapter paragraph.');
+    await page.fill('#manualThesisChangeNote', 'Initial browser integration test');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '1|Introduction|<div>This is the first saved chapter paragraph.</div>',
+      'manual thesis: chapter content saved with version 1 in PostgreSQL',
+      sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`));
+    await page.locator('#manualThesisChapterBody').fill('This is the revised chapter paragraph.');
+    await page.fill('#manualThesisChangeNote', 'Second revision');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select string_agg(version_no::text, ',' order by version_no) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '1,2',
+      'manual thesis: each save appends a new immutable revision');
+    check(sql(`select content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === '<div>This is the first saved chapter paragraph.</div>',
+      'manual thesis: earlier revision remains unchanged after a later save');
+    const student = users[studentEmail];
+    const studentRead = await rest('GET', '/manual_thesis_projects?select=id', { user: student });
+    check(studentRead.status === 200 && Array.isArray(studentRead.json) && studentRead.json.length === 0,
+      'manual thesis: authenticated student cannot read administrator projects through PostgREST', studentRead.status + ' ' + studentRead.text);
+    const anonymousRead = await rest('GET', '/manual_thesis_projects?select=id');
+    check(anonymousRead.status >= 400,
+      'manual thesis: anonymous access to administrator projects is denied', anonymousRead.status + ' ' + anonymousRead.text);
+    check(page.errors.length === 0, 'manual thesis: project and chapter workflow has no browser JavaScript errors', page.errors.join(' | '));
+
     await nav(page, 'admin-production');
     const reqId = sql(`select id from public.thesis_requests where thesis_topic = 'Decision accepted'`);
     await page.waitForFunction(id => !!document.querySelector(`#prodStartRequest option[value="${id}"]`), reqId, { timeout: 15000 });
