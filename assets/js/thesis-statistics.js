@@ -263,14 +263,28 @@
     renderDataset();renderDictionary();renderDatasetList();await renderAnalysisFields();
     status('success','Data dictionary saved. Review every variable before validating the dataset.');
   }
+  function validateDictionaryForAnalysis(variables,expectedCount){
+    if(!Array.isArray(variables)||variables.length!==expectedCount)throw new Error('The data dictionary is incomplete. Reload the dataset and review every column.');
+    const names=variables.map(v=>String(v.variable_name||'').trim().toLowerCase());
+    if(names.some(name=>!name)||new Set(names).size!==names.length)throw new Error('The data dictionary contains blank or duplicate variable names.');
+    const pending=variables.filter(v=>!['reviewed','excluded'].includes(v.validation_status));
+    if(pending.length)throw new Error('Review every variable before validation. Still pending: '+pending.map(v=>v.variable_name).join(', '));
+    const invalid=variables.filter(v=>v.validation_status==='reviewed'&&((Number(v.invalid_count)||0)>0||(Number(v.out_of_range_count)||0)>0)&&!String(v.validation_notes||'').trim());
+    if(invalid.length)throw new Error('Add review notes for invalid or out-of-range values: '+invalid.map(v=>v.variable_name).join(', '));
+    const eligible=variables.filter(v=>v.validation_status==='reviewed'&&!['identifier','ignore'].includes(v.role));
+    if(!eligible.length)throw new Error('At least one reviewed analysis variable is required.');
+    return {reviewed:eligible.length,excluded:variables.length-eligible.length};
+  }
   async function validateDataset(){
     if(!selectedDataset)return;
     currentResult=null;$('statsSaveRun').disabled=true;$('statsAnalysisOutput').innerHTML='';
+    await getData();
+    const summary=validateDictionaryForAnalysis(dictionary,selectedDataset.column_count);
     const {error}=await client.rpc('prod_dataset_set_status',{p_id:selectedDataset.id,p_status:'validated'});
     if(error)throw error;
     const {data, error:readError}=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();
     if(readError)throw readError;selectedDataset=data;renderDataset();renderDatasetList();await renderAnalysisFields();
-    status('success','Dataset validated. Statistical analysis is now enabled for this exact file hash.');
+    status('success','Dataset validated after file-integrity and dictionary review. '+summary.reviewed+' analysis variable(s) reviewed; '+summary.excluded+' excluded.');
   }
   async function uploadDataset(e){
     e.preventDefault();if(busy)return;
@@ -751,7 +765,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
