@@ -21,7 +21,7 @@ Publish a useful, honest student service as soon as the critical gates pass. Do 
 - [x] Confirm no critical Supabase advisor findings were returned in the current audit.
 - [ ] Reconcile production/staging migration history and the five core-column definition differences before any database deployment.
 - [x] Review exposed SECURITY DEFINER functions: admin/ORIE operations enforce `is_ocued_admin()` / `orie_require_admin()`; student RPCs scope access to `auth.uid()` / owned requests; public quiz RPCs expose only released questions and answer-check results; scheduled ORIE wrappers require a recently HMAC-claimed tick. Keep this review in the release audit.
-- [ ] Enable Supabase leaked-password protection in Auth settings on production and staging; current linter reports it disabled.
+- [ ] Record the leaked-password protection limitation: Supabase documents this feature as Pro-plan-and-above; do not upgrade or incur cost solely for it under the ₹0 budget. Keep this as a documented residual risk unless an existing eligible plan already provides it.
 - [ ] Confirm production backup/export and rollback path.
 - [ ] Confirm exact live Cloudflare URL, current deployment commit, and HTTPS.
 - [ ] Preserve existing student data; no test data in production.
@@ -46,7 +46,7 @@ Production currently has existing profile, thesis-request, update, and message r
 - [ ] Student accounts cannot enter admin pages or invoke admin-only functions.
 - [ ] Admin login remains separate in the user experience and server-authorised.
 - [ ] Verify Supabase Site URL, allowed Redirect URLs, email templates, password minimum, rate limits, and SMTP/email delivery.
-- [ ] Enable leaked-password protection in Auth settings; the current Supabase linter reports this disabled in both environments.
+- [ ] Confirm whether the current Supabase plan includes leaked-password protection. Supabase documentation says it is available on Pro and above; do not purchase an upgrade for this under the ₹0 budget. If unavailable, retain the current minimum 8-character UI validation, enforce matching server-side password policy and rate limits, and document the residual risk.
 
 ## Phase 2 — Student dashboard experience
 
@@ -129,7 +129,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [ ] Test desktop Chrome/Firefox and tablet layout.
 - [ ] Confirm CSP, asset loading, manifest, favicon, and no console errors.
 - [x] Reviewed current Supabase security/performance/health findings: no critical findings in either environment; warning-level findings include leaked-password protection disabled, public quiz/scheduler SECURITY DEFINER RPCs (code-reviewed safeguards), authenticated admin/student SECURITY DEFINER RPCs (role/ownership guards reviewed), and performance-only RLS/index/policy warnings.
-- [ ] Enable leaked-password protection and document the remaining accepted performance warnings before release.
+- [ ] Confirm the plan's leaked-password protection availability; Supabase documents it as Pro and above. Do not upgrade solely for this under the ₹0 budget; if unavailable, document the residual risk and rely on server-enforced password strength/rate limits.
 
 ## Phase 8 — Production release gate
 
@@ -179,7 +179,7 @@ The current student UI already contains registration/login, profile, thesis requ
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
 - Real Auth email verification/password-reset delivery is not yet tested; the connector used for this audit cannot create a test Auth user or inspect Auth SMTP/redirect configuration.
-- Supabase leaked-password protection is disabled in both environments and must be enabled in Auth settings before public signup.
+- Supabase leaked-password protection is disabled in both environments. Supabase documents this feature as Pro and above; do not incur an upgrade under the ₹0 budget. Confirm server-side minimum password length and rate limits, then record this as a residual risk if the feature is unavailable.
 - The home page now includes a private activity overview; continue mobile/device QA and live staging validation.
 
 ## Definition of student-launch ready
