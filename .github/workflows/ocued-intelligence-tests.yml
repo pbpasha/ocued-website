@@ -1,0 +1,30 @@
+name: OcuEd Intelligence checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/js/intelligence.js'
+      - 'supabase/functions/ocued-intelligence/**'
+      - 'tests/production/ocued_intelligence_gateway_test.ts'
+      - '.github/workflows/ocued-intelligence-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  intelligence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check admin client syntax
+        run: node --check assets/js/intelligence.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test gateway authorization and data minimization
+        run: deno test tests/production/ocued_intelligence_gateway_test.ts

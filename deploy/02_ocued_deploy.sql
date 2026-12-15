@@ -1665,6 +1665,47 @@ revoke all on function public.handle_new_user() from public, anon, authenticated
 revoke all on function public.rls_auto_enable() from public, anon, authenticated;
 
 -- ======================================================================
+-- 20261215_019_staging_admin_auth_hardening.sql
+-- ======================================================================
+-- Align staging admin authorization with the production security model.
+-- Existing staging membership rows represent the currently authorized admin roster.
+ALTER TABLE public.admin_users
+  ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin',
+  ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.admin_users'::regclass
+      AND conname = 'admin_users_role_check'
+  ) THEN
+    ALTER TABLE public.admin_users
+      ADD CONSTRAINT admin_users_role_check CHECK (role IN ('admin'));
+  END IF;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_ocued_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_users
+    WHERE user_id = (SELECT auth.uid())
+      AND active = true
+      AND role = 'admin'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.is_ocued_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_ocued_admin() TO authenticated;
+
+-- ======================================================================
 -- 20261216_006_publication_approval_rules.sql
 -- ======================================================================
 -- OcuEd migration 006: stricter server-side rules for publication approval and reference verification
@@ -2916,5 +2957,70 @@ comment on column public.thesis_selection_cases.novelty_assessment is 'Admin ass
 comment on column public.thesis_selection_cases.inclusion_criteria is 'Proposed study inclusion criteria.';
 comment on column public.thesis_selection_cases.exclusion_criteria is 'Proposed study exclusion criteria.';
 comment on column public.thesis_selection_cases.statistical_analysis_plan is 'Proposed statistical analysis plan, subject to statistician review.';
+
+-- ======================================================================
+-- 20261225_020_university_guidelines_production.sql
+-- ======================================================================
+-- Production parity for the admin-only University Guidelines workspace.
+-- The table is intentionally created empty; no student or existing production rows are modified.
+
+CREATE TABLE IF NOT EXISTS public.university_guidelines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  university_name text NOT NULL,
+  course text,
+  specialty text NOT NULL DEFAULT 'Ophthalmology',
+  title text NOT NULL,
+  version_label text NOT NULL,
+  effective_from date,
+  effective_to date,
+  source_url text,
+  document_path text,
+  summary text,
+  status text NOT NULL DEFAULT 'draft',
+  created_by uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT university_guidelines_dates CHECK (effective_to IS NULL OR effective_from IS NULL OR effective_to >= effective_from),
+  CONSTRAINT university_guidelines_path CHECK (document_path IS NULL OR document_path LIKE (id::text || '/%')),
+  CONSTRAINT university_guidelines_status_check CHECK (status IN ('draft','published','archived')),
+  CONSTRAINT university_guidelines_title_check CHECK (length(btrim(title)) BETWEEN 3 AND 240),
+  CONSTRAINT university_guidelines_university_name_check CHECK (length(btrim(university_name)) BETWEEN 2 AND 200),
+  CONSTRAINT university_guidelines_version_label_check CHECK (length(btrim(version_label)) BETWEEN 1 AND 80)
+);
+
+CREATE INDEX IF NOT EXISTS university_guidelines_lookup_idx
+  ON public.university_guidelines (lower(university_name), lower(specialty), status);
+
+ALTER TABLE public.university_guidelines ENABLE ROW LEVEL SECURITY;
+
+-- Supabase default table grants must not expose writes to anonymous visitors.
+REVOKE ALL ON TABLE public.university_guidelines FROM anon;
+REVOKE TRUNCATE ON TABLE public.university_guidelines FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.university_guidelines TO authenticated;
+
+DROP POLICY IF EXISTS "admins manage university guidelines" ON public.university_guidelines;
+CREATE POLICY "admins manage university guidelines"
+  ON public.university_guidelines
+  FOR ALL TO authenticated
+  USING (public.is_ocued_admin())
+  WITH CHECK (public.is_ocued_admin());
+
+INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+VALUES (
+  'university-guidelines','university-guidelines',false,20971520,
+  ARRAY[
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ]::text[]
+)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "admins manage guideline documents" ON storage.objects;
+CREATE POLICY "admins manage guideline documents"
+  ON storage.objects
+  FOR ALL TO authenticated
+  USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
+  WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
 
 commit;

@@ -1,6 +1,6 @@
 -- Production parity for the admin-only University Guidelines workspace.
 -- The table is intentionally created empty; no student or existing production rows are modified.
-BEGIN;
+begin;
 
 CREATE TABLE IF NOT EXISTS public.university_guidelines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -31,6 +31,11 @@ CREATE INDEX IF NOT EXISTS university_guidelines_lookup_idx
 
 ALTER TABLE public.university_guidelines ENABLE ROW LEVEL SECURITY;
 
+-- Supabase default table grants must not expose writes to anonymous visitors.
+REVOKE ALL ON TABLE public.university_guidelines FROM anon;
+REVOKE TRUNCATE ON TABLE public.university_guidelines FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.university_guidelines TO authenticated;
+
 DROP POLICY IF EXISTS "admins manage university guidelines" ON public.university_guidelines;
 CREATE POLICY "admins manage university guidelines"
   ON public.university_guidelines
@@ -56,4 +61,4 @@ CREATE POLICY "admins manage guideline documents"
   USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
   WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
 
-COMMIT;
+commit;
