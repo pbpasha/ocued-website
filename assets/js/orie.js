@@ -996,139 +996,58 @@
     // ---------- 6. Conference intelligence ----------
     async function renderConferences() {
       const sub = h('nav', { class: 'orie-subtabs', 'aria-label': 'Conference intelligence sections' },
-        [['records', 'Records'], ['changes', 'Pending changes'], ['sources', 'Sources'], ['new', 'Add a record by hand']].map(([k, t]) => {
+        [['records', 'Records'], ['changes', 'Pending changes'], ['sources', 'Automation'], ['new', 'Add a record by hand']].map(([k, t]) => {
           const b = h('button', { type: 'button', class: 'btn small' + (state.convTab === k ? '' : ' ghost'), 'aria-pressed': state.convTab === k ? 'true' : 'false' }, t);
           b.addEventListener('click', () => { state.convTab = k; reload(); });
           return b;
         }));
       const inner = state.convTab === 'sources' ? await confSources() : state.convTab === 'changes' ? await confChanges() : state.convTab === 'new' ? confManual() : await confRecords();
-      return h('div', null, h('p', { class: 'muted' }, 'Independent of the manual calendar (Conferences page), which keeps working. Nothing reaches the student calendar until a person verifies, approves and publishes it.'), sub, inner);
+      return h('div', null, h('p', { class: 'muted' }, 'Independent of the manual calendar (Conferences page), which keeps working. ORIE handles source monitoring and change detection automatically; only final conference approval and publication require an administrator.'), sub, inner);
     }
 
     async function confSources() {
-      const msg = status();
-      const sources = await q(client.from('orie_conference_sources').select('*').order('name'));
-      // The browser only selects candidates. The database remains authoritative for source
-      // attestation, policy review, rate limits and scan intervals.
-      const intervalMs = value => {
-        const s = String(value || '7 days').trim().toLowerCase();
-        const days = /^(\d+(?:\.\d+)?)\s+days?$/.exec(s);
-        if (days) return Number(days[1]) * 86400000;
-        const hours = /^(\d+(?:\.\d+)?)\s+hours?$/.exec(s);
-        if (hours) return Number(hours[1]) * 3600000;
-        const clock = /^(\d+):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/.exec(s);
-        if (clock) return (Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3] || 0)) * 1000;
-        return 7 * 86400000;
-      };
-      const now = Date.now();
-      const sourceReady = s => Boolean(s.is_official && s.official_verified_at && s.official_verified_by &&
-        s.robots_allows === true && s.terms_allow === true && s.policy_reviewed_at && s.policy_reviewed_by);
-      const dueSources = sources.filter(s => s.enabled && sourceReady(s) && s.access_method !== 'manual' &&
-        (!s.last_scan_at || now - Date.parse(s.last_scan_at) >= intervalMs(s.scan_interval)));
-      const batch = h('button', { type: 'button', class: 'btn small', disabled: dueSources.length === 0 },
-        dueSources.length ? `Scan all due sources (${dueSources.length})` : 'No enabled sources due');
-      batch.addEventListener('click', action(batch, msg, async () => {
-        const outcomes = [];
-        for (let i = 0; i < dueSources.length; i++) {
-          const source = dueSources[i];
-          msg.textContent = `Scanning ${i + 1}/${dueSources.length}: ${source.name}…`;
-          try {
-            const result = await fn('orie-conference-scan', { action: 'scan', source_id: source.id });
-            outcomes.push({ name: source.name, status: result.status, pages: result.urls_fetched || 0, items: result.items_found || 0, error: null });
-          } catch (error) {
-            outcomes.push({ name: source.name, status: 'not scanned', pages: 0, items: 0,
-              error: String(error && error.message || error).slice(0, 140) });
-          }
-        }
-        const scanned = outcomes.filter(x => x.status === 'succeeded' || x.status === 'partial').length;
-        const found = outcomes.reduce((n, x) => n + x.items, 0);
-        const failed = outcomes.filter(x => x.error || x.status === 'failed' || x.status === 'not scanned').length;
-        return `Batch complete: ${scanned}/${outcomes.length} scanned, ${found} discovery item(s), ${failed} problem(s). No conference was published. ` +
-          outcomes.map(x => `${x.name}: ${x.status}${x.error ? ' (' + x.error + ')' : ''}`).join('; ');
-      }, reload));
-      const add = h('form', { class: 'admin-form orie-form', novalidate: true },
-        h('div', { class: 'form-grid' },
-          field('Short code', h('input', { name: 'short_code', maxlength: 30, placeholder: 'AIOS' })), field('Name', h('input', { name: 'name', maxlength: 200 })),
-          field('Organisation', h('input', { name: 'organisation', maxlength: 200 })), field('Scope', select('scope', ['international', 'national', 'state', 'regional', 'university', 'subspecialty'], 'national')),
-          field('Official website (https)', h('input', { name: 'base_url', type: 'url', maxlength: 500 })),
-          field('Allowed hosts (comma-separated, exact)', h('input', { name: 'hosts', maxlength: 500 })),
-          field('Access method', select('access', ['jsonld', 'ical', 'rss', 'atom', 'json_api', 'html', 'manual'], 'jsonld')),
-          field('Scan interval', select('scan_interval', [['1 day', 'Every day'], ['3 days', 'Every 3 days'], ['7 days', 'Every week'], ['14 days', 'Every 2 weeks'], ['30 days', 'Every month']], '7 days')),
-          field('Feed address (optional, https)', h('input', { name: 'feed_url', type: 'url', maxlength: 500 }))),
-        field('Pages to scan (one https address per line)', h('textarea', { name: 'scan_urls', rows: 2, maxlength: 4000 })),
-        h('p', { class: 'hint' }, 'New sources are disabled. Attest the official source and review robots.txt and the terms of use before enabling.'),
-        h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit' }, 'Add source')));
-      add.addEventListener('submit', action(add.querySelector('button'), msg, async () => {
-        const f = add.elements;
-        const baseUrl = f.base_url.value.trim();
-        const hosts = [...new Set(f.hosts.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean))];
-        const scanUrls = f.scan_urls.value.split(/\s+/).filter(Boolean);
-        const urls = [baseUrl, f.feed_url.value.trim(), ...scanUrls].filter(Boolean);
-        if (!f.short_code.value.trim() || !f.name.value.trim() || !baseUrl) throw new Error('Enter a short code, source name and official HTTPS website.');
-        if (!hosts.length) throw new Error('Add at least one exact allowed hostname.');
-        for (const value of urls) {
-          let u;
-          try { u = new URL(value); } catch (_) { throw new Error('One of the source addresses is not a valid URL.'); }
-          if (u.protocol !== 'https:' || u.username || u.password || !hosts.includes(u.hostname.toLowerCase())) {
-            throw new Error('Every source address must use HTTPS and match an exact allowed hostname.');
-          }
-        }
-        await q(client.from('orie_conference_sources').insert({
-          short_code: f.short_code.value.trim().toUpperCase(), name: f.name.value.trim(), organisation: f.organisation.value.trim(), scope: f.scope.value,
-          base_url: baseUrl, allowed_hosts: hosts, access_method: f.access.value, scan_interval: f.scan_interval.value,
-          feed_url: f.feed_url.value.trim() || null, scan_urls: scanUrls
-        }));
-        return 'Source added (disabled).';
-      }, reload));
-      const cards = sources.map(s => {
-        const smsg = status();
-        const attest = h('form', { class: 'orie-inline', novalidate: true }, h('input', { name: 'evidence', maxlength: 1000, minlength: 10, required: true, placeholder: 'How you confirmed this is the official source (min. 10 characters)', 'aria-label': 'Attestation evidence' }),
-          h('button', { class: 'btn small ghost', type: 'submit' }, 'Attest official source'));
-        attest.addEventListener('submit', action(attest.querySelector('button'), smsg, async () => { await rpc('orie_attest_source', { p_source_id: s.id, p_evidence: attest.elements.evidence.value }); return 'Attested.'; }, reload));
-        const review = h('form', { class: 'orie-inline', novalidate: true },
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'robots', checked: s.robots_allows === true }), ' robots.txt allows the pages'),
-          h('input', { name: 'robots_notes', maxlength: 1000, minlength: 10, required: true, value: s.robots_notes || '', placeholder: 'robots.txt review notes (min. 10 characters)', 'aria-label': 'robots.txt notes' }),
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'terms', checked: s.terms_allow === true }), ' terms of use allow automated reading'),
-          h('input', { name: 'terms_notes', maxlength: 1000, minlength: 10, required: true, value: s.terms_notes || '', placeholder: 'terms of use review notes (min. 10 characters)', 'aria-label': 'Terms notes' }),
-          h('button', { class: 'btn small ghost', type: 'submit' }, 'Record policy review'));
-        review.addEventListener('submit', action(review.querySelector('button'), smsg, async () => {
-          const f = review.elements;
-          await rpc('orie_review_source_policy', { p_source_id: s.id, p_robots_allows: f.robots.checked, p_robots_notes: f.robots_notes.value, p_terms_allow: f.terms.checked, p_terms_notes: f.terms_notes.value });
-          return 'Review recorded.';
-        }, reload));
-        const ready = sourceReady(s);
-        const toggle = h('button', { type: 'button', disabled: !s.enabled && !ready,
-          title: !s.enabled && !ready ? 'Complete official-source attestation and both policy reviews first.' : '',
-          class: 'btn small ' + (s.enabled ? 'danger-outline' : '') }, s.enabled ? 'Disable' : 'Enable');
-        toggle.addEventListener('click', action(toggle, smsg, async () => {
-          if (!s.enabled && !sourceReady(s)) throw new Error('Complete official-source attestation and both policy reviews before enabling.');
-          if (!s.enabled && !confirmFn('Enable this reviewed official source for controlled scanning?')) return false;
-          await q(client.from('orie_conference_sources').update({ enabled: !s.enabled }).eq('id', s.id));
-          return s.enabled ? 'Source disabled.' : 'Source enabled for controlled scanning.';
-        }, reload));
-        const scan = h('button', { type: 'button', class: 'btn small', disabled: !s.enabled || !ready || s.access_method === 'manual' }, 'Scan now');
-        scan.addEventListener('click', action(scan, smsg, async () => {
-          const r = await fn('orie-conference-scan', { action: 'scan', source_id: s.id });
-          return `Scan ${r.status}: ${r.urls_fetched} page(s), ${r.items_found} item(s)${r.unchanged_since_last_scan ? ', unchanged since the last scan' : ''}${(r.errors || []).length ? ', ' + r.errors.length + ' problem(s): ' + r.errors.map(e => e.code).join(', ') : ''}. Nothing was published.`;
-        }, reload));
-        const readiness = [];
-        if (!s.is_official || !s.official_verified_at || !s.official_verified_by) readiness.push('official-source attestation');
-        if (s.robots_allows !== true || !s.policy_reviewed_at || !s.policy_reviewed_by) readiness.push('robots.txt review');
-        if (s.terms_allow !== true || !s.policy_reviewed_at || !s.policy_reviewed_by) readiness.push('terms-of-use review');
-        return h('article', { class: 'orie-card' }, h('h4', null, `${s.name} (${s.short_code})`),
-          h('p', null, s.enabled ? badge('Enabled', 'ok') : badge('Disabled', 'none'), ' ', s.is_official ? badge('Official source attested', 'ok') : badge('Not attested', 'warn'), ' ',
-            s.robots_allows === null || s.terms_allow === null ? badge('Policy not reviewed', 'warn') : s.robots_allows && s.terms_allow ? badge('robots / terms allow', 'ok') : badge('robots / terms do not allow', 'bad'),
-            s.consecutive_failures ? [' ', badge(s.consecutive_failures + ' failed scans in a row', 'bad')] : null),
-          h('p', { class: 'muted' }, `${s.organisation} · ${s.scope} · ${s.access_method} · hosts: ${(s.allowed_hosts || []).join(', ')} · interval ${s.scan_interval || '7 days'} · last scan ${fmt(s.last_scan_at)}`),
-          readiness.length ? h('p', { class: 'hint' }, 'Still required: ' + [...new Set(readiness)].join('; ') + '.') : h('p', { class: 'hint' }, 'Source onboarding complete; eligible for controlled scanning.'),
-          h('p', null, link(s.base_url)),
-          h('details', null, h('summary', null, 'Attest and review'), attest, review),
-          h('div', { class: 'row-actions' }, toggle, scan), smsg);
+      const [sources, scans] = await Promise.all([
+        q(client.from('orie_conference_sources').select('id,name,short_code,enabled,is_official,robots_allows,terms_allow,last_scan_at,last_success_at,consecutive_failures,access_method,scan_interval').order('name')),
+        q(client.from('orie_conference_scan_logs').select('id,source_id,started_at,status,urls_fetched,items_found,discoveries_created,errors').order('started_at', { ascending: false }).limit(12)).catch(() => [])
+      ]);
+      const byId = new Map(sources.map(s => [s.id, s.name]));
+      const enabled = sources.filter(s => s.enabled).length;
+      const successful = sources.filter(s => s.last_success_at).length;
+      const failures = sources.reduce((n, s) => n + Number(s.consecutive_failures || 0), 0);
+      const sourceRows = sources.map(s => {
+        const blocked = [];
+        if (!s.is_official) blocked.push('Official source not confirmed');
+        if (s.robots_allows !== true) blocked.push('Robots access not cleared');
+        if (s.terms_allow !== true) blocked.push('Terms do not permit / not yet confirmed');
+        const stateLabel = s.enabled ? 'Scheduled monitoring active' : blocked.length ? 'Waiting for source eligibility' : 'Eligible, not enabled';
+        return h('tr', null,
+          h('td', null, h('strong', null, s.name), h('div', { class: 'muted' }, s.short_code || '')),
+          h('td', null, s.enabled ? badge(stateLabel, 'ok') : badge(stateLabel, 'warn')),
+          h('td', null, s.access_method || '—'),
+          h('td', null, fmt(s.last_scan_at)),
+          h('td', null, fmt(s.last_success_at)),
+          h('td', null, String(s.consecutive_failures || 0)),
+          h('td', null, blocked.length ? blocked.join(' · ') : 'No current eligibility issue'));
       });
-      return h('div', null, msg, h('div', { class: 'row-actions' }, batch),
-        h('p', { class: 'hint' }, 'Batch scans run sequentially and only for enabled sources whose scan interval has elapsed. Each source is still checked again by the database.'),
-        cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, 'No sources yet.'),
-        panel(null, h('details', null, h('summary', null, 'Add a source'), add)));
+      const scanRows = scans.map(x => h('tr', null,
+        h('td', null, fmt(x.started_at)),
+        h('td', null, byId.get(x.source_id) || short(x.source_id)),
+        h('td', null, words(x.status)),
+        h('td', null, String(x.urls_fetched || 0)),
+        h('td', null, String(x.items_found || 0)),
+        h('td', null, String(x.discoveries_created || 0)),
+        h('td', null, (Array.isArray(x.errors) ? x.errors : []).map(e => e.code || 'error').join(', ') || '—')));
+      return h('div', null,
+        panel('Conference monitoring', h('p', { class: 'muted' }, 'ORIE checks eligible conference feeds on its scheduled cycle, detects new events and changed details, and places findings into the review queue. It never publishes an unreviewed event to students.'),
+          h('div', { class: 'orie-stats' },
+            h('div', { class: 'orie-stat' }, h('strong', null, String(sources.length)), h('span', null, 'Sources registered')),
+            h('div', { class: 'orie-stat' }, h('strong', null, String(enabled)), h('span', null, 'Being monitored')),
+            h('div', { class: 'orie-stat' }, h('strong', null, String(successful)), h('span', null, 'Have scanned successfully')),
+            h('div', { class: 'orie-stat' }, h('strong', null, String(failures)), h('span', null, 'Consecutive failures'))),
+          enabled ? h('p', { class: 'hint' }, 'Monitoring is active for enabled sources. New discoveries and detected changes are shown under Records and Pending changes.') :
+            h('p', { class: 'notice' }, 'Automatic monitoring is configured, but no source is currently enabled. ORIE will not guess that a website permits automated access. Source eligibility checks must be completed by the system before a feed can be monitored.'),
+          table(['Conference source', 'Monitoring status', 'Feed type', 'Last scan', 'Last success', 'Failures', 'System status'], sourceRows)),
+        panel('Recent automatic scans', table(['When', 'Source', 'Result', 'Pages', 'Items', 'New discoveries', 'Issues'], scanRows)));
     }
 
     async function confRecords() {
