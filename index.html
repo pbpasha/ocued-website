@@ -1085,7 +1085,10 @@ input,select,textarea{
             <option value="Annexures">Annexures</option>
           </select>
           <button class="btn small" type="button" id="manualThesisAddChapter">Add selected chapter</button>
-          <p class="hint">The outline is configurable. Confirm the required order against the current university guidelines.</p>
+          <label for="manualThesisCustomChapter">Or add a custom chapter / section</label>
+          <input id="manualThesisCustomChapter" maxlength="250" placeholder="Enter a custom chapter title">
+          <button class="btn small ghost" type="button" id="manualThesisAddCustomChapter">Add custom chapter</button>
+          <p class="hint">The outline and order are configurable. Confirm the required order against current university guidelines.</p>
         </aside>
         <div class="manual-thesis-editor-main">
           <div class="form-grid manual-thesis-chapter-meta">
@@ -2843,8 +2846,8 @@ async function manualThesisLoadRevision(versionId) {
   byId('manualThesisChangeNote').value='Restored from saved version '+data.version_no+' (new revision on save)';
   manualThesisNotice('success','Historical revision loaded. Saving will create a new version; prior versions remain unchanged.');
 }
-async function manualThesisAddChapter() {
-  const title=byId('manualThesisNewChapter').value;
+async function manualThesisAddChapter(customTitle) {
+  const title=String(customTitle || byId('manualThesisNewChapter').value || '').trim();
   if(!title)return manualThesisNotice('error','Choose a chapter template first.');
   if(manualThesisEditorState.chapters.some(c=>c.chapter_key===manualThesisSlug(title)))return manualThesisNotice('error','This chapter already exists. Select it from the chapter list.');
   const {data,error}=await client.rpc('manual_thesis_save_chapter',{
@@ -2853,6 +2856,7 @@ async function manualThesisAddChapter() {
   });
   if(error)return manualThesisNotice('error','Could not create chapter. '+friendlyError(error));
   byId('manualThesisNewChapter').value='';
+  byId('manualThesisCustomChapter').value='';
   manualThesisEditorState.chapterId=data;
   await manualThesisLoadChapters();
   manualThesisNotice('success','Chapter created. Start writing and save your first revision.');
@@ -2891,6 +2895,7 @@ byId('manualThesisOpenEditor').addEventListener('click',async()=>{
 });
 byId('manualThesisCloseEditor').addEventListener('click',()=>{byId('manualThesisChapterEditor').hidden=true;});
 byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddChapter'),'Adding…',manualThesisAddChapter));
+byId('manualThesisAddCustomChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddCustomChapter'),'Adding…',()=>manualThesisAddChapter(byId('manualThesisCustomChapter').value)));
 byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
 byId('manualThesisSaveChapter').addEventListener('click',()=>withBusy(byId('manualThesisSaveChapter'),'Saving…',manualThesisSaveChapter));
 byId('manualThesisChapterBody').addEventListener('input',manualThesisUpdatePreview);
