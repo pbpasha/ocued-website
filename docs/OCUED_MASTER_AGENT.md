@@ -1,0 +1,143 @@
+# OcuEd Master Agent — extension of OcuEd Intelligence
+
+Status: Architecture approved; implementation must extend the existing OcuEd Intelligence work.
+Date: 2026-12-15
+
+## Non-duplication decision
+
+OcuEd already has an admin-only **OcuEd Intelligence** panel embedded in the existing Admin Dashboard and an open implementation in PR #38 (`work/ocued-intelligence-zero-cost`). Extend that panel and gateway. Do not create:
+- a second Admin Command Centre or a second admin sidebar destination;
+- a second login, role system, project tracker, notification system, or audit log;
+- a replacement ORIE research engine;
+- a second Thesis Production AI engine.
+
+The existing Intelligence gateway is intentionally read-only v1. Its three allowlisted actions are `dashboard_summary`, `conference_scan_status`, and `publication_pipeline_status`. Preserve these contracts and security properties.
+
+## Existing components to reuse
+
+| Existing component | Reuse |
+|---|---|
+| Admin Dashboard / OcuEd Intelligence panel in `index.html` | The single user-facing Master supervision area |
+| `assets/js/intelligence.js` | Extend the existing panel client; do not create another dashboard client |
+| `supabase/functions/ocued-intelligence` | Keep as the read-only status gateway; add only narrowly scoped status reads after review |
+| Existing Supabase Auth + `is_ocued_admin()` + RLS | Authoritative administrator authorization |
+| Existing GitHub repository and CI | Branches, commits, PRs, test results and deployment checks |
+| Existing audit/event patterns | Record agent activity and approval decisions without duplicating logs |
+| `docs/AI_ENGINE.md` and provider-neutral architecture | Preserve provider independence for Thesis Production |
+
+The Thesis Production AI provider registry remains empty and AI drafting remains disabled unless separately approved. The Master Agent is a distinct technical-operations capability; it must not silently enable or reuse thesis-drafting permissions.
+
+## Intended role
+
+The OcuEd Master Agent is a private, persistent technical director that:
+1. reads the approved roadmap and current repository state;
+2. identifies incomplete work and technical failures;
+3. proposes and executes allowlisted development tasks;
+4. creates isolated Git branches and pull requests;
+5. runs tests and reviews CI results;
+6. checks staging deployment and operational health;
+7. records durable progress and resumes unfinished work;
+8. reports completed work, blockers, failures and approvals required.
+
+It must not claim a task is complete until the relevant test/deployment evidence exists. It must never fabricate references, clinical facts, test results, deployment status or monitoring data.
+
+## Recommended runtime
+
+Use the OpenAI **Agents API** as the managed long-running agent runtime, with persistent sessions and scheduled automations where appropriate. Use the OpenAI API key only from server-side infrastructure. The application owns the tool permissions, audit trail, approvals and task state.
+
+Official references:
+- Agents API overview: https://developers.openai.com/api/docs/guides/agents-api/overview
+- Sessions: https://developers.openai.com/api/docs/guides/agents-api/sessions
+- Scheduled automations: https://developers.openai.com/api/docs/guides/agents-api/sessions/automations
+- Function calling: https://developers.openai.com/api/docs/guides/function-calling
+- Webhooks: https://developers.openai.com/api/docs/guides/webhooks
+
+Do not assume the user's ChatGPT subscription includes API usage. API billing is separate and must be budgeted.
+
+## Logical architecture
+
+- **Existing OcuEd Intelligence UI:** one admin-only place for agent status, work queue, activity, reports, errors and approvals.
+- **Master orchestration runtime:** durable agent session(s), roadmap context, bounded execution loops and scheduled follow-ups.
+- **OcuEd control plane:** server-side allowlisted tools for reading project health, creating tasks, recording events, and requesting approvals.
+- **Execution adapters:** GitHub branch/PR operations first; staging checks next; Cloudflare/Supabase operations only through narrowly scoped adapters.
+- **Persistent state:** OcuEd-owned task/run/event/approval records with RLS and immutable audit history. Reuse existing tables where suitable; do not add tables until schema inventory confirms no equivalent exists.
+- **Notifications:** extend existing notification channels where configured; avoid a parallel notification subsystem.
+
+## Permissions and release gates
+
+### Allowed without production approval
+- Read repository metadata, CI status, staging health and aggregate operational status.
+- Inspect logs that have been explicitly sanitized for secrets and personal data.
+- Create a task, propose a change, create a feature branch, commit code to that branch and open/update a PR.
+- Run tests and report results.
+- Deploy to an isolated staging environment only after staging credentials and guardrails are verified.
+
+### Always require explicit owner approval
+- Merge to the production branch.
+- Deploy to production or change production routing.
+- Run database migrations against production.
+- Modify RLS, grants, authentication, secrets, or security policy.
+- Delete or bulk-modify data, change billing, or incur spend beyond the configured budget.
+- Enable an AI provider for Thesis Production or send student/manuscript data to an external provider.
+
+The model must never receive service-role keys, raw API secrets, passwords, or unrestricted SQL access. Keep secrets in the hosting provider's secret store. Use narrowly scoped GitHub and Cloudflare credentials, separate staging from production, and log every privileged action.
+
+## API key and cost controls
+
+- The OpenAI API key is not committed to Git, browser JavaScript, HTML, logs or this document.
+- Store it as a server-side secret (for example, a Supabase Edge Function secret) only after the owner creates an API project/key and confirms the budget.
+- Apply per-run token limits, task limits, timeouts, retry ceilings, daily/monthly budget alerts and a kill switch.
+- Routine checks should use deterministic health checks before invoking a model. Call the model only when analysis or a decision is needed.
+- No paid API calls occur until the key is configured and the owner explicitly enables the agent.
+
+## Phased implementation
+
+### Phase 0 — inventory and reuse (current)
+- [x] Locate existing OcuEd Intelligence panel and read-only gateway in PR #38.
+- [x] Confirm the existing Admin Dashboard is the single intended UI location.
+- [x] Confirm the thesis AI provider remains disabled and provider-independent.
+- [ ] Review all existing task, notification, audit and scheduler tables before adding schema.
+
+### Phase 1 — secure control-plane foundation
+- [ ] Define task, run, event and approval contracts using existing schema where possible.
+- [ ] Add admin-only status views to the existing Intelligence gateway.
+- [ ] Add an explicit disabled/unconfigured state and owner-visible setup checklist.
+- [ ] Add authorization, RLS, input-size, idempotency and audit tests.
+- [ ] Keep all model execution disabled until API key and budget are configured.
+
+### Phase 2 — OpenAI runtime connection
+- [ ] Create an OpenAI API project and a restricted API key with only required Agents API/Responses permissions.
+- [ ] Store the key server-side; never paste it into chat or commit it.
+- [ ] Create the persistent Master Agent session and controlled tool definitions.
+- [ ] Verify webhook signatures and deduplicate webhook deliveries.
+- [ ] Add budget limits, kill switch, retries and failure reporting.
+
+### Phase 3 — supervised development
+- [ ] Enable read-only repository and CI inspection.
+- [ ] Enable isolated branch/PR creation through a least-privilege GitHub integration.
+- [ ] Require CI pass and review before any merge.
+- [ ] Enable staging-only deployment checks after separate staging credentials are verified.
+- [ ] Keep production operations approval-gated.
+
+### Phase 4 — scheduled supervision and reporting
+- [ ] Schedule bounded roadmap/health checks in the selected timezone.
+- [ ] Resume unfinished tasks from persisted task state, not from an assumed conversation memory.
+- [ ] Report daily progress and alert on critical failures.
+- [ ] Add monitoring for missed schedules, stale tasks, failed runs and exhausted budgets.
+
+## Acceptance criteria
+
+The system is not considered operational until:
+1. an administrator can see the Master Agent's configured/disabled state in the existing Intelligence panel;
+2. a scheduled run is recorded and can be resumed after a new session;
+3. the agent can inspect the repository and CI without production secrets;
+4. a code change is isolated to a branch and PR;
+5. tests and deployment evidence are attached to the task record;
+6. approval gates cannot be bypassed by a model-generated tool call;
+7. a kill switch stops new runs and external actions;
+8. the owner receives an accurate report of success, failure or blocker;
+9. student data and thesis manuscript contents are not exposed to the technical agent by default.
+
+## Current limitation
+
+PR #38 supplies a read-only operational dashboard and gateway; it is not yet a connected ChatGPT/OpenAI Master Agent. The OpenAI runtime, persistent agent sessions, execution tools, scheduler/webhooks, and API key configuration are not implemented by that read-only gateway. Do not describe OcuEd as autonomously managed until the acceptance criteria above are verified.
