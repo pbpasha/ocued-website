@@ -28,6 +28,17 @@ assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blocke
 assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
 console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
 
+assert.match(pageSource, /id="statsPreviewData"/, 'master chart preview control is present');
+const previewRows = Array.from({ length: 105 }, (_, i) => ['R' + (i + 1), String(i + 1)]);
+const preview = api.previewSlice({ headers: ['record_code', 'age'], rows: previewRows }, 2);
+assert.equal(preview.page, 2);
+assert.equal(preview.totalPages, 3);
+assert.equal(preview.start, 100);
+assert.equal(preview.end, 105);
+assert.equal(preview.rows.length, 5);
+assert.equal(api.previewSlice({ headers: ['x'], rows: previewRows }, 99).page, 2);
+console.log('PASS master chart preview: 50-row pagination bounds and final partial page are correct');
+
 
 const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
 const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
