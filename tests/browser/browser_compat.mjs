@@ -256,10 +256,9 @@ async function submitRequest(page, r) {
   await page.click('#requestForm button');
   return waitText(page, '#requestSuccess', ['Processing']);
 }
-async function adminSave(page, topic, status, quotation) {
+async function adminSave(page, topic, status, quotation, kind) {
   await nav(page, 'admin');
   // The current admin sidebar nests Thesis Requests under a collapsed group.
-  // The legacy live page keeps requests directly on its dashboard.
   const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
   if (await requestNav.count()) {
     if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
@@ -270,13 +269,28 @@ async function adminSave(page, topic, status, quotation) {
   }
   const form = page.locator('#adminRequestsList article', { hasText: topic }).locator('form.adminRequestForm');
   await form.waitFor({ timeout: 15000 });
-  await form.locator('select[name=status]').selectOption(status);
-  await form.locator('input[name=quotation]').fill(String(quotation));
   const before = page.dialogs.length;
-  await form.locator('button').click();
+  if (kind === 'new') {
+    // New workflow: admin first starts review; only then can a quotation be saved.
+    const review = page.locator('#adminRequestsList article', { hasText: topic }).locator('[data-req-action="review"]');
+    if (await review.count()) await review.click();
+    for (let i = 0; i < 75; i++) {
+      const current = sql(`select status from public.thesis_requests where thesis_topic = ${lit(topic)}`);
+      if (current === 'reviewing') break;
+      await page.waitForTimeout(200);
+    }
+    await page.locator('#adminRequestsList article', { hasText: topic }).locator('input[name=quotation]').fill(String(quotation));
+    await page.locator('#adminRequestsList article', { hasText: topic }).locator('button[type=submit]').click();
+  } else {
+    // Legacy page before deploy retains its old status dropdown.
+    await form.locator('select[name=status]').selectOption(status);
+    await form.locator('input[name=quotation]').fill(String(quotation));
+    await form.locator('button').click();
+  }
+  const expectedStatus = kind === 'new' ? 'quoted' : status;
   for (let i = 0; i < 75; i++) {
     const row = sql(`select status || '|' || coalesce(quotation::text, '') from public.thesis_requests where thesis_topic = ${lit(topic)}`);
-    if (row === `${status}|${Number(quotation).toFixed(2)}`) return { ok: true, row };
+    if (row === `${expectedStatus}|${Number(quotation).toFixed(2)}`) return { ok: true, row };
     if (page.dialogs.length > before) return { ok: false, row, dialog: page.dialogs.at(-1) };
     await page.waitForTimeout(200);
   }
@@ -334,7 +348,7 @@ async function adminFlow(kind, topics, expectCounts) {
   check(c.students === expectCounts.students && c.requests === expectCounts.requests,
     `${kind} page: admin dashboard lists every student and request`, JSON.stringify(c) + ' expected ' + JSON.stringify(expectCounts));
   for (const [topic, status, q] of topics) {
-    const r = await adminSave(page, topic, status, q);
+    const r = await adminSave(page, topic, status, q, kind);
     check(r.ok, `${kind} page: admin sets "${topic}" to ${status}, quotation ${q}`, JSON.stringify(r));
   }
   check(page.errors.length === 0, `${kind} page: no JavaScript errors (admin)`, page.errors.join(' | '));
