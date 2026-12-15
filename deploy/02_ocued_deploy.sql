@@ -2959,7 +2959,6 @@ comment on column public.thesis_selection_cases.inclusion_criteria is 'Proposed 
 comment on column public.thesis_selection_cases.exclusion_criteria is 'Proposed study exclusion criteria.';
 comment on column public.thesis_selection_cases.statistical_analysis_plan is 'Proposed statistical analysis plan, subject to statistician review.';
 
-
 -- ======================================================================
 -- 20261225_020_university_guidelines_production.sql
 -- ======================================================================
@@ -3024,4 +3023,5 @@ CREATE POLICY "admins manage guideline documents"
   FOR ALL TO authenticated
   USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
   WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
+
 commit;
