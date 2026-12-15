@@ -1673,7 +1673,7 @@ ALTER TABLE public.admin_users
   ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin',
   ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -1684,7 +1684,7 @@ BEGIN
       ADD CONSTRAINT admin_users_role_check CHECK (role IN ('admin'));
   END IF;
 END
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.is_ocued_admin()
 RETURNS boolean
