@@ -1391,6 +1391,8 @@ async function load(role, hash = '', opts = {}) {
     s2.enter();
     check('student home no longer carries the Thesis & research support promo', !s2.$('#home .home-services') && !!s2.$('#home .welcome-card') && !!s2.$('#home .tiles'));
     check('the promo is in the Thesis tab', /Thesis & research support/.test(s2.text('#submit .thesis-support')));
+    check('student document upload remains disabled until secure storage is ready', s2.$('#requestForm [name="attachment"]')?.disabled === true);
+    check('thesis intake explicitly warns students not to submit patient-identifiable records', /patient-identifiable records/.test(s2.text('#attachmentUnavailable')));
   }
 
   console.log('\n[Form handlers survive inputs that shadow form properties]');
