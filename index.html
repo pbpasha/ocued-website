@@ -1589,7 +1589,12 @@ function setAuthMode(mode, { keepMessage = false } = {}) {
   show('authForgot', mode === 'login' || mode === 'admin');
   show('authBack', mode === 'forgot' || mode === 'register');
   show('authResend', false);
+  // Hidden required inputs still block native form submission. Only require fields
+  // that are visible in the current auth mode (forgot: no password; recovery: no email).
   authName.required = mode === 'register';
+  authEmail.required = mode !== 'recovery';
+  authPassword.required = mode !== 'forgot';
+  byId('authConfirm').required = mode === 'register' || mode === 'recovery';
   const newPassword = mode === 'register' || mode === 'recovery';
   authPassword.autocomplete = newPassword ? 'new-password' : 'current-password';
   authPassword.placeholder = newPassword ? `At least ${MIN_NEW_PASSWORD} characters` : 'Your password';
