@@ -96,7 +96,7 @@ The model must never receive service-role keys, raw API secrets, passwords, or u
 - [x] Locate existing OcuEd Intelligence panel and read-only gateway in PR #38.
 - [x] Confirm the existing Admin Dashboard is the single intended UI location.
 - [x] Confirm the thesis AI provider remains disabled and provider-independent.
-- [ ] Review all existing task, notification, audit and scheduler tables before adding schema.
+- [x] Inventory existing public tables in both OcuEd-Staging (50 tables) and OcuEd-Production (49 tables). No dedicated Master Agent task, run, event, approval, notification or automation table exists. Existing `ocued_audit_log` is present in both projects; `orie_scheduler_ticks` is ORIE-specific and must not be repurposed as the Master scheduler.
 
 ### Phase 1 — secure control-plane foundation
 - [ ] Define task, run, event and approval contracts using existing schema where possible.
@@ -137,6 +137,10 @@ The system is not considered operational until:
 7. a kill switch stops new runs and external actions;
 8. the owner receives an accurate report of success, failure or blocker;
 9. student data and thesis manuscript contents are not exposed to the technical agent by default.
+
+## Schema inventory (2026-12-15)
+
+The connected staging and production projects were inspected read-only. Both contain `ocued_audit_log` and `orie_scheduler_ticks`; neither contains a dedicated Master Agent task/run/event/approval/notification/automation table. Do not reuse ORIE's scheduler tick table for a different workload. Before adding new tables, inspect the audit-log policies/trigger semantics and decide whether agent events can be represented safely there; add only the minimal task/run/approval state that cannot be represented by existing structures. No database schema was changed during this inventory.
 
 ## Current limitation
 
