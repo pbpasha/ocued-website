@@ -1,47 +1,73 @@
 # OcuEd Shared Brain — Current State
 
 **Last reviewed:** 2026-12-15  
-**Repository inspected:** `pbpasha/ocued-website`, default branch `main`  
-**Knowledge bootstrap branch:** `shared-brain/bootstrap`  
-**Status of this file:** Initial repository-based checkpoint. It is not a live production audit.
+**Repository:** `pbpasha/ocued-website`  
+**Default branch at inspection:** `main`  
+**Shared knowledge / monitoring branch:** `shared-brain/bootstrap`  
+**Status:** Evidence-based checkpoint; not a student-launch approval.
 
-## Verified from repository files during this review
+## Verified repository and CI state
 
-- Repository is accessible through the currently connected GitHub integration.
-- `README.md` identifies the single-page Supabase application and links to architecture, security, ORIE, deployment, testing and handover documentation.
-- `docs/ARCHITECTURE.md` documents Supabase Auth, PostgreSQL/RLS, admin workflows and the eight-stage Thesis Production model.
-- `docs/SECURITY.md` documents security findings and fixes in migrations 002–004, and explicitly distinguishes simulated/test evidence from live database verification.
-- `docs/orie/ARCHITECTURE.md` documents ORIE as admin-only, ₹0, rule-based, using free public literature APIs and no AI provider.
-- `docs/AUTHENTICATION.md` describes the admin allowlist via `admin_users` and `is_ocued_admin()`.
-- `docs/DEPLOYMENT.md` states that AI drafting is disabled without a provider and documents backup, preflight, deploy and verification procedures.
-- `docs/MIGRATIONS.md` lists core and ORIE migrations and separate deployment bundles.
+- Repository is accessible through the connected GitHub integration.
+- Default branch commit observed: `37ca91204a8273eee5e5bd1d881399b73cd81d13` (fix staging admin migration transaction wrapper).
+- Main contains an existing Cloudflare deploy workflow with verification, staging deployment and production deployment jobs. Production deploy runs after staging and uses a Cloudflare API token stored in GitHub Actions secrets.
+- Existing CI includes ORIE regression and ORIE PostgreSQL regression workflows.
+- Pull request #44, `shared-brain/bootstrap`, is open as a draft. The ORIE regression workflows for the current PR head completed successfully. This is not evidence of production deployment.
+- Repository metadata reports the repository is public and `main` branch protection is disabled. No required status checks are configured. Recommend owner-approved branch protection before enabling more autonomous changes.
+
+## Live Supabase Production inspection — read-only, 2026-12-15
+
+- Project status: `ACTIVE_HEALTHY`.
+- Region: `ap-northeast-1`.
+- Live migration history returned 19 entries, including core privileges, thesis production, ORIE research/conference/scheduler, thesis-selection workspace and handoff, and university-guidelines production.
+- Four Edge Functions reported active:
+  - `thesis-ai-draft` — platform JWT verification enabled.
+  - `orie-conference-scheduler` — platform JWT verification disabled; its database claim RPC checks an HMAC signature, timestamp window and Vault-held secret.
+  - `orie-literature` — platform JWT verification enabled.
+  - `orie-conference-scan` — platform JWT verification enabled.
+- The presence of an active `thesis-ai-draft` function does not establish that an AI provider is configured or enabled. Runtime provider configuration remains to be verified.
+- Supabase advisors returned warning-level findings:
+  - Seven anonymous-executable SECURITY DEFINER functions.
+  - 44 authenticated-executable SECURITY DEFINER functions.
+  - Leaked-password protection disabled.
+  - RLS initialization-plan and multiple-permissive-policy performance warnings.
+  - Informational unindexed foreign-key, unused-index, no-primary-key and RLS-without-policy findings.
+- Read-only function inspection found that `ocued_released_quiz` and `ocued_check_quiz_answer` provide public released-quiz functionality. The five scheduler RPCs use a time-bounded HMAC validation against a Vault secret. These explain some anonymous-execution warnings but do not replace a full function-by-function security review. Remaining authenticated SECURITY DEFINER functions require systematic review.
+- Last-24-hour log source counts included Edge, Postgres, PostgREST, Auth, PgBouncer and function logs. Auth events included invalid/expired refresh tokens, expired email links, unconfirmed email attempts and rate limiting; some had a localhost development referer. These need context before incident classification.
+- No Supabase database, migration, Auth setting, Edge Function or secret was changed during this inspection.
+
+## Phase 1 monitoring proposal
+
+- Added an hourly GitHub Actions homepage monitor in this PR proposal.
+- It checks the production Cloudflare Worker URL for HTTP 200 and the expected OcuEd page title.
+- It opens/updates a GitHub incident issue on failure and closes it after a successful check.
+- This monitor does not yet check login, student/admin workflows, Supabase database health, Edge Function errors, browser JavaScript errors or Cloudflare runtime metrics.
+- The workflow becomes active only after merge to `main`. It is not yet active.
 
 ## Important unresolved status conflicts
 
-The repository contains documents with different historical checkpoints and differing claims about what has been applied/deployed. For example:
-- `PROJECT_HANDOVER.md` and `OcuEd_PROJECT_LOG.md` contain earlier statements that particular migrations or releases were not yet applied.
-- Later migration documentation lists additional modules and deployment bundles.
-- Some docs include dates later than this checkpoint. Their current validity must be checked against actual Git history and live environments.
-
-Therefore, this initial checkpoint deliberately does **not** claim that all documented modules are live, that all migrations are applied, or that the student launch is production-ready.
+- Historical handover and project-log documents contain earlier deployment checkpoints and may be stale.
+- Current production migration history is more advanced than the original shared-brain checkpoint.
+- Current Cloudflare deployment commit and live browser-level student/admin flows still require independent verification.
+- Active Edge Function status does not prove the related feature works end-to-end.
 
 ## Required next verification
 
-1. Inspect all current branches, open PRs and latest commits; identify the actual release candidate.
-2. Reconcile `PROJECT_HANDOVER.md`, `OcuEd_PROJECT_LOG.md`, `docs/MIGRATIONS.md` and deployment scripts.
-3. Confirm which migrations exist on each environment using read-only schema/migration checks.
-4. Confirm Cloudflare production and staging deployment commit/build.
-5. Run the documented test suites and capture current results.
-6. Run student and admin end-to-end smoke tests on the live site, without using real student/patient data.
-7. Update this file with evidence, commit IDs, migration status, deployment URLs and remaining blockers.
+1. Reconcile live migrations against the canonical migration files and deployment bundle.
+2. Inspect the complete body and authorization of every authenticated SECURITY DEFINER function.
+3. Review and decide whether leaked-password protection can be enabled without disrupting intended user flows.
+4. Inspect Auth, Edge Function and Postgres logs by request ID/time window; distinguish expected test events from real errors.
+5. Verify Cloudflare production deployment version and staging/production workflow results.
+6. Run synthetic student and admin end-to-end tests using test identities only.
+7. Add browser-side runtime error monitoring and Supabase/Cloudflare operational checks.
+8. Enable main-branch protection and required CI checks after owner approval.
 
 ## Access and integration status
 
-- Current ChatGPT account: GitHub repository access verified.
-- Friend's ChatGPT Go account: not yet invited to a shared ChatGPT Project; no independent integrations authorised yet.
-- Supabase and Cloudflare access from the friend's account: not verified.
-- Cross-account control: not supported. Each account must authorise its own integrations. Shared knowledge and repository workflows provide continuity.
+- Current ChatGPT account: GitHub, Supabase and Cloudflare read access verified for the connected project.
+- Friend's ChatGPT Go account: independent access and integration authorisation not yet verified.
+- Each account must connect its own authorised integrations; shared project files do not transfer credentials.
 
 ## Launch decision
 
-**Do not use this file alone as a go-live approval.** Publishing to students requires a fresh production/staging audit and successful live smoke tests.
+**This checkpoint is not a go-live approval.** Student publication requires a fresh, successful production and staging audit plus live student/admin smoke tests.
