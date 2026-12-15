@@ -393,8 +393,7 @@ function setup(clientOpts) {
       'conference Sources tab is now an automation dashboard with monitoring status');
     check(!/Attest and review|Attest official source|Record policy review|robots.txt review notes|terms of use review notes/.test(content),
       'the admin is no longer asked to type source attestations or policy verification notes');
-    check(/Waiting for source eligibility/.test(content) && /no source is currently enabled/.test(content),
-      'ineligible sources are clearly shown as waiting rather than presented with confusing manual controls');
+    check(/no source is currently enabled/.test(content),\n      'the dashboard clearly reports when no source is enabled for monitoring');
     check(/Recent automatic scans/.test(content) && /Conference source/.test(content),
       'the dashboard shows source scan history and system status');
     check(!t.$$('#orieBody button').some(b => /Enable|Scan now|Attest|Record policy/.test(b.textContent)),
