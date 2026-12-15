@@ -1,4 +1,4 @@
-# OcuEd — Database deployment from a browser (migration 006 and everything before it)
+# OcuEd — Database deployment from a browser (migration 022 and everything before it)
 
 Everything here is done in a web browser (it works on an Android phone): the **Supabase Dashboard** and
 **GitHub**. No Termux, no terminal, no command line. Supabase project: `lnmkirecnigsybzbcqeg`.
@@ -7,20 +7,17 @@ What migration 006 adds and why: `docs/MIGRATION_006.md`. Migration 005: `docs/M
 ## Where things stand
 
 - **The website is already live.** `main` deploys automatically to the Cloudflare Worker `ocued-site`.
-  It works on the database as it is today: tested in a real browser against the database before the change
-  (sign-up, login, profile, thesis request, quotation, demo quiz). Migration 005 is already applied on
-  your project (you ran it and verify showed 23 PASS). Until 006 is applied, the Publication Studio's
-  approval summary shows "migration 006 not applied" and the server checks only placeholders and DOIs / PMIDs.
-- **Only the database step remains.** You run **one** file that changes anything:
-  `deploy/02_ocued_deploy.sql`. It contains migrations 001–006 in a single transaction, and is safe to run
-  whatever the database already has:
-  - **If 001–005 are already applied (your case)**, it leaves them and their data exactly as they are and
-    adds 006: seven functions and two triggers. No table, column, row, policy or permission changes.
-  - **If they are not**, it adds whatever is missing.
-
-  Step 2 tells you which case you are in.
-  - Tested on a disposable database for both cases.
-  - Nothing has been run on your Supabase project by me.
+  This development branch has not been merged or deployed. The Manual Thesis Production database changes
+  are additive: migrations 021–022 create separate admin-only project, source-document, chapter and
+  revision tables, plus a private Storage bucket and an admin-checked chapter-save function.
+- **No database change has been run by this implementation.** If and when the branch is approved for
+  deployment, use the generated `deploy/02_ocued_deploy.sql` only after reviewing the backup and
+  preflight results. It contains core migrations 001–006 and 011–022 in one transaction. It can be
+  re-run because the migrations use guarded creation/replacement; existing student records and existing
+  Thesis Production records are not intentionally changed. It does add the new Manual Thesis Production
+  schema and permissions when those migrations are not already present.
+- Run the preflight first and stop for any **STOP**. Do not run the deployment SQL until the owner has
+  explicitly approved the production database change. Nothing has been run on the live Supabase project by me.
 
 | Step | File (in `deploy/` on `main`) | Changes anything? |
 |---|---|---|
@@ -43,9 +40,9 @@ this is the result you need. To check that a paste is complete, look at its firs
 | File | Lines | First line starts | Last line |
 |---|---|---|---|
 | `00_backup_snapshot.sql` | 130 | `-- OcuEd deployment step 0: IN-DATABASE SNAPSHOT` | `select 'SNAPSHOT TAKEN' …` |
-| `01_preflight_check.sql` | 103 | `-- OcuEd deployment step 1: PREFLIGHT CHECK` | `select status, check_name, …` |
-| `02_ocued_deploy.sql` | 1,747 (96 KB) | `-- OcuEd deployment step 2: APPLY MIGRATIONS 001-006` | `commit;` |
-| `03_verify_deploy.sql` | 83 | `-- OcuEd deployment step 3: VERIFY` | `select case when ok then 'PASS' …` |
+| `01_preflight_check.sql` | Current generated file | `-- OcuEd deployment step 1: PREFLIGHT CHECK` | `select status, check_name, …` |
+| `02_ocued_deploy.sql` | Current generated file | `-- OcuEd deployment step 2: APPLY ALL CORE MIGRATIONS` | `commit;` |
+| `03_verify_deploy.sql` | Current generated file | `-- OcuEd deployment step 3: VERIFY` | `select case when ok then 'PASS' …` |
 
 ## Step 1 — Backup
 
@@ -59,20 +56,16 @@ this is the result you need. To check that a paste is complete, look at its firs
 
 ## Step 2 — Preflight (read-only)
 
-Run `01_preflight_check.sql`. Each row says **PASS**, **INFO**, **WARN** or **STOP**.
+Run `01_preflight_check.sql`. Each row says **PASS**, **INFO**, **WARN** or **STOP**. It is read-only.
 - Any **STOP**: do not continue; send me the table (it contains no personal data).
 - **WARN**: send it to me first. A WARN on "existing request statuses" only means an old request has a status
   the admin page does not list.
-- Read the row **"what the deploy step will do"**:
-  - *adds migration 006 only …*: 001–005 are already applied. **This is the expected answer for your project.**
-  - *adds migrations 005 and 006 …*: 001–004 are applied.
-  - *first OcuEd install: adds migrations 001-006 together*: none of them are applied yet.
-  - *001-006 already applied*: there is nothing to do; skip to step 4.
-- The row **"migration objects already present"** should end with `005` (and `006` only if already applied).
+- Read the row **"what the deploy step will do"** and confirm it describes the missing core migrations accurately. The preflight now also reports whether Manual Thesis Production migrations 021–022 are present.
+- The row **"Manual Thesis Production schema readiness"** is informational before deployment; it should become PASS after migrations 021–022 are applied.
 
 ## Step 3 — Deploy  ⚠ needs your approval
 
-Run `02_ocued_deploy.sql` (copy all 1,747 lines; the last line must be `commit;`).
+Run the complete `02_ocued_deploy.sql` file (the last line must be `commit;`).
 - The Dashboard will warn that the query contains **destructive operations**. That is expected: the file
   contains `drop policy if exists` / `drop function if exists` / `drop trigger if exists` lines that replace
   OcuEd's own objects. It deletes no row and drops no existing table. Confirm to run.
@@ -82,9 +75,7 @@ Run `02_ocued_deploy.sql` (copy all 1,747 lines; the last line must be `commit;`
 
 ## Step 4 — Verify (read-only)
 
-Run `03_verify_deploy.sql`. All **25** rows must say **PASS** (rows 21–23 check migration 005: administrators
-only, no deletes, verification and approval only through their functions; rows 24–25 check migration 006: the
-approval rules are in force and cannot be called by visitors). If any row says FAIL, send me the table.
+Run `03_verify_deploy.sql`. All **43** rows must say **PASS**. The final checks cover the admin-only Manual Thesis Production project tables, private storage bucket, chapter save function and append-only chapter revision history (migrations 021–022). If any row says FAIL, send me the table.
 
 ## Step 5 — Check the live site
 

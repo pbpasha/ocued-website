@@ -13,7 +13,7 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: core admin workspaces plus the Verified Publications, Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences', 'admin-manual-thesis'];
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
@@ -21,6 +21,7 @@ const ADMIN_NAV = [
   ['admin-selection', '', 'Help in Thesis Selection'],
   ['admin-thesis', '', 'Update Thesis'],
   ['admin-production', 'projects', 'Thesis Projects'],
+  ['admin-manual-thesis', '', 'Manual Thesis Production'],
   ['admin-orie', 'workspace', 'Project Management'],
   ['admin-orie', 'literature', 'Literature Intelligence'],
   ['admin-orie', 'workspace', 'Protocol Development'],
@@ -60,6 +61,10 @@ window.__db = {
     {id:'s2', full_name:'Ravi <b>K</b>', email:'ravi@example.test', mobile:'901', college:'AIIMS', course:'DNB'}
   ],
   thesis_selection_cases: [],
+  manual_thesis_projects: [],
+  manual_thesis_documents: [],
+  manual_thesis_chapters: [],
+  manual_thesis_chapter_versions: [],
   thesis_requests: [
     {id:'r1', student_id:'s1', service_type:'Full Thesis Support', thesis_topic:'Glaucoma', requirements:'', deadline:'2027-01-01', status:'submitted', quotation:null, created_at:'2026-12-01'},
     {id:'r2', student_id:'s2', service_type:'Statistics', thesis_topic:'Cornea', requirements:'x', deadline:null, status:'reviewing', quotation:5000, created_at:'2026-11-01'},
@@ -77,6 +82,7 @@ window.__db = {
       order(c,o){ q.ops.push(['order', c]); return b; },
       limit(n){ q.ops.push(['limit', n]); return b; },
       eq(c,v){ q.ops.push(['eq', c, v]); return b; },
+      in(c,v){ q.ops.push(['in', c, v]); return b; },
       update(v){ q.ops.push(['update', v]); return b; },
       maybeSingle(){ q.ops.push(['maybeSingle']); return b; },
       then(res, rej){
@@ -107,7 +113,8 @@ window.__db = {
       signUp: async () => ({data:{}, error:null})
     },
     rpc: async (name) => { window.__calls.push({rpc:name}); return {data: ROLE === 'admin', error:null}; },
-    from: builder
+    from: builder,
+    storage: { from(){ return { createSignedUrl: async () => ({data:{signedUrl:'https://example.test/private'},error:null}), upload: async()=>({error:null}), remove:async()=>({error:null}) }; } }
   }; } };
 })();
 </script>`;
@@ -163,7 +170,7 @@ async function load(role, hash = '') {
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),
       links.map(a => a.textContent.trim()).join(' | '));
-    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-illustrations','admin-tables-statistics','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
+    check('every admin page is reachable from the sidebar', ['admin','admin-selection','admin-thesis','admin-production','admin-manual-thesis','admin-illustrations','admin-tables-statistics','admin-verified-publications','admin-knowledge','admin-publication','admin-orie','admin-payments','admin-guidelines'].every(id => links.some(a => a.dataset.page === id)));
     check('published Thesis Selection recommendations use real paragraph breaks', /parts\.join\('\\n\\n'\)/.test(SELECTION_SRC));
     check('Thesis Selection captures title, literature gap, novelty, eligibility and statistical plan', ['proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan'].every(n => !!p.d.querySelector('#selectionForm [name="'+n+'"]')));
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
@@ -171,7 +178,10 @@ async function load(role, hash = '') {
     check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
     check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('statsUploadForm') && !!p.d.getElementById('statsAnalysisForm') && !!p.d.getElementById('statsDatasetList') && !!p.d.getElementById('statsHistory') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsTablesList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 4 && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
+    check('Manual Thesis Production has its own independent admin page and editor shell', !!p.d.getElementById('admin-manual-thesis') && !!p.d.getElementById('manualThesisChapterEditor') && !!p.d.getElementById('manualThesisChapterBody') && !!p.d.getElementById('manualThesisSaveChapter'));
+    check('Manual Thesis Production exposes chapter versioning and inline figure/table tools', ['manualThesisSaveChapter','manualThesisVersionHistory','manualThesisInsertFigure','manualThesisInsertTable','manualThesisPreviewPage','manualThesisCustomChapter','manualThesisAddCustomChapter'].every(id => !!p.d.getElementById(id)) && /manual_thesis_save_chapter/.test(SRC));
+    check('Manual Thesis Production exposes explicit chapter reorder controls and a revision-safe reorder RPC', ['manualThesisMoveChapterUp','manualThesisMoveChapterDown'].every(id => !!p.d.getElementById(id)) && /manual_thesis_reorder_chapter/.test(SRC));
+        check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 5 && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);

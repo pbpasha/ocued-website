@@ -608,6 +608,88 @@ async function layoutChecks(studentEmail) {
     await page.click('#admin .tabbar a[data-admin-tab=requests]');
     check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
 
+    // Manual Thesis Production: real browser + real Postgres after migrations 021/022.
+    if (PHASE === 'after') {
+    await nav(page, 'admin-manual-thesis');
+    // The workspace opens on its dashboard by design; switch to Projects before using its form.
+    await page.click('#admin-manual-thesis [data-manual-thesis-tab="projects"]');
+    await page.waitForFunction(() => {
+      const panel = document.getElementById('manualThesisProjectsPanel');
+      return panel && !panel.hidden && !!document.getElementById('manualThesisTitle')?.getClientRects().length;
+    }, null, { timeout: 10000 });
+    await page.fill('#manualThesisTitle', 'Manual editor integration test');
+    await page.check('#manualThesisPrivacyAck');
+    await page.click('#manualThesisProjectForm button[type=submit]');
+    await waitStatus(page, 'manualThesisNotice', /Manual thesis project created/);
+    const manualProject = sql(`select id from public.manual_thesis_projects where title = 'Manual editor integration test'`);
+    check(!!manualProject, 'manual thesis: project created and persisted in the dedicated project table');
+    await page.click('#manualThesisOpenEditor');
+    await page.selectOption('#manualThesisNewChapter', 'Introduction');
+    await page.click('#manualThesisAddChapter');
+    await waitStatus(page, 'manualThesisNotice', /Chapter created/);
+    check(sql(`select version_no from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '0',
+      'manual thesis: empty chapter placeholder starts at version 0');
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '0',
+      'manual thesis: empty chapter placeholder does not create a false content revision');
+    await page.fill('#manualThesisChapterTitle', 'Introduction');
+    await page.locator('#manualThesisChapterBody').fill('This is the first saved chapter paragraph.');
+    await page.fill('#manualThesisChangeNote', 'Initial browser integration test');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '1|Introduction|This is the first saved chapter paragraph.',
+      'manual thesis: chapter content saved with version 1 in PostgreSQL',
+      sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`));
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === '1',
+      'manual thesis: first content save creates exactly one immutable revision');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    const manualMobile = await page.evaluate(() => ({
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+      editorVisible: !!document.getElementById('manualThesisChapterEditor')?.getClientRects().length,
+      toolbarOverflow: (document.querySelector('.manual-thesis-toolbar')?.scrollWidth || 0) > (document.querySelector('.manual-thesis-toolbar')?.clientWidth || 0)
+    }));
+    check(!manualMobile.horizontalOverflow && manualMobile.editorVisible && !manualMobile.toolbarOverflow,
+      'manual thesis editor: 390px mobile viewport has no horizontal or toolbar overflow', JSON.stringify(manualMobile));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('#manualThesisChapterBody').fill('This is the revised chapter paragraph.');
+    await page.fill('#manualThesisChangeNote', 'Second revision');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select string_agg(v.version_no::text, ',' order by v.version_no) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '1,2',
+      'manual thesis: each save appends a new immutable revision');
+    check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
+      'manual thesis: earlier revision remains unchanged after a later save');
+    await page.locator('.manual-thesis-history summary').click();
+    await page.locator('[data-manual-thesis-restore]:visible').last().click();
+    await waitStatus(page, 'manualThesisNotice', /Historical revision loaded/);
+    check((await page.locator('#manualThesisChapterBody').innerText()).trim() === 'This is the first saved chapter paragraph.',
+      'manual thesis: historical revision restoration loads the selected content');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select version_no || '|' || content_html from public.manual_thesis_chapters where project_id=${lit(manualProject)}`) === '3|This is the first saved chapter paragraph.',
+      'manual thesis: saving a restored revision creates a new current version');
+    check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=2`) === 'This is the revised chapter paragraph.',
+      'manual thesis: restoring an older revision never overwrites the later revision');
+    await page.selectOption('#manualThesisNewChapter', 'Discussion');
+    await page.click('#manualThesisAddChapter');
+    await waitStatus(page, 'manualThesisNotice', /Chapter created/);
+    const revisionCountBeforeMove = sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`);
+    await page.click('#manualThesisMoveChapterUp');
+    await waitStatus(page, 'manualThesisNotice', /Chapter order updated/);
+    check(sql(`select title from public.manual_thesis_chapters where project_id=${lit(manualProject)} order by sort_order,created_at,id limit 1`) === 'Discussion',
+      'manual thesis: chapter reorder updates the outline position');
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === revisionCountBeforeMove,
+      'manual thesis: reordering chapters does not create content revisions');
+    const student = users[studentEmail];
+    const studentRead = await rest('GET', '/manual_thesis_projects?select=id', { user: student });
+    check(studentRead.status === 200 && Array.isArray(studentRead.json) && studentRead.json.length === 0,
+      'manual thesis: authenticated student cannot read administrator projects through PostgREST', studentRead.status + ' ' + studentRead.text);
+    const anonymousRead = await rest('GET', '/manual_thesis_projects?select=id');
+    check(anonymousRead.status >= 400,
+      'manual thesis: anonymous access to administrator projects is denied', anonymousRead.status + ' ' + anonymousRead.text);
+    check(page.errors.length === 0, 'manual thesis: project and chapter workflow has no browser JavaScript errors', page.errors.join(' | '));
+    }
+
     await nav(page, 'admin-production');
     const reqId = sql(`select id from public.thesis_requests where thesis_topic = 'Decision accepted'`);
     await page.waitForFunction(id => !!document.querySelector(`#prodStartRequest option[value="${id}"]`), reqId, { timeout: 15000 });
@@ -687,6 +769,8 @@ async function layoutChecks(studentEmail) {
     await page.selectOption('#kbEntrySub', 'glaucoma');
     await page.fill('#kbBody', 'Lowering IOP slows visual field progression.');
     await page.fill('#kbCitation', 'Example A, et al. Glaucoma trial. Ophthalmology. 2002.');
+    const kbSaveGeometry = await page.evaluate(() => { const button=document.querySelector('#kbSave'), sidebar=document.querySelector('#sidebar'), rect=button.getBoundingClientRect(), side=sidebar.getBoundingClientRect(), hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2); return {buttonLeft:rect.left,sidebarRight:side.right,hit:hit?.id||hit?.tagName}; });
+    check(kbSaveGeometry.buttonLeft >= kbSaveGeometry.sidebarRight && kbSaveGeometry.hit === 'kbSave', 'knowledge base: Save button is clear of the fixed sidebar after scroll', JSON.stringify(kbSaveGeometry));
     await page.click('#kbSave');
     await waitStatus(page, 'kbEntryStatus', /saved as unverified/);
     check(sql(`select verification_status from public.production_knowledge`) === 'unverified', 'knowledge base: entry stored unverified (migration 005)');

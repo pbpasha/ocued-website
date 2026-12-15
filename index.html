@@ -244,7 +244,9 @@ body.role-student .content{padding:20px 16px 32px}
 .home-services .btn{flex:none}
 /* Admin layout: navy sidebar with Thesis Production submenu, white top bar, page tabs */
 body.role-admin .sidebar{width:248px;padding:18px 12px}
-body.role-admin .main{margin-left:248px}
+body.role-admin .main{position:static;left:auto;margin-left:248px;width:auto;min-width:0}
+/* Admin workspace pages are direct appShell children, not descendants of .main. Keep them clear of the fixed sidebar. */
+body.role-admin #appShell > .page{margin-left:248px;width:calc(100% - 248px);min-width:0}
 .brand{padding:2px 6px 18px}
 .menu a,.nav-parent{gap:12px}
 .menu .i{width:20px;height:20px}
@@ -298,6 +300,48 @@ body.role-admin .main{margin-left:248px}
 .content-card:hover{border-color:var(--teal)}
 .content-card .i{width:28px;height:28px;stroke:var(--navy)}
 .content-card .i.gold{stroke:#c98a1a}
+
+/* Independent Manual Thesis Production workspace */
+#admin-manual-thesis .manual-thesis-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding-left:22px}
+#admin-manual-thesis .manual-thesis-steps li{padding:4px 0;color:var(--navy)}
+#admin-manual-thesis [hidden]{display:none!important}
+#admin-manual-thesis .item{align-items:center}
+@media(max-width:650px){#admin-manual-thesis .manual-thesis-steps{grid-template-columns:1fr}}
+
+/* Manual Thesis Production — chapter editor */
+#admin-manual-thesis .manual-thesis-editor-layout{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:18px}
+#admin-manual-thesis .manual-thesis-chapter-list{display:flex;flex-direction:column;gap:9px;align-self:start;position:sticky;top:12px}
+#admin-manual-thesis .manual-thesis-chapter-list select[size]{min-height:220px}
+#admin-manual-thesis .manual-thesis-editor-main{min-width:0}
+#admin-manual-thesis .manual-thesis-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface-secondary,#f6f8fa);margin:10px 0}
+#admin-manual-thesis .manual-thesis-toolbar button{min-width:38px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface,#fff);color:var(--navy);cursor:pointer}
+#admin-manual-thesis .manual-thesis-insert-tools{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:12px 0}
+#admin-manual-thesis .manual-thesis-insert-tools .field{flex:1 1 220px}
+#admin-manual-thesis .manual-thesis-editable{min-height:360px;max-height:65vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--text,#172b3a);line-height:1.7;outline-offset:2px}
+#admin-manual-thesis .manual-thesis-editable:focus{border-color:var(--teal)}
+#admin-manual-thesis .manual-thesis-editable:empty:before{content:attr(data-placeholder);color:var(--muted,#718096);pointer-events:none}
+#admin-manual-thesis .manual-thesis-editable figure{margin:18px auto;text-align:center;max-width:100%}
+#admin-manual-thesis .manual-thesis-editable figure img{max-width:100%;max-height:520px;object-fit:contain}
+#admin-manual-thesis .manual-thesis-editable figcaption{font-size:.9em;margin-top:6px}
+#admin-manual-thesis .manual-thesis-editable table{border-collapse:collapse;width:100%;margin:14px 0}
+#admin-manual-thesis .manual-thesis-editable th,#admin-manual-thesis .manual-thesis-editable td{border:1px solid #73808b;padding:7px;min-width:50px}
+#admin-manual-thesis .manual-thesis-preview-wrap{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;overflow:auto}
+#admin-manual-thesis .manual-thesis-preview-page{box-sizing:border-box;width:8.5in;min-height:11in;max-width:100%;margin:12px auto;padding:1in 1in 1in 1.5in;background:#fff;color:#111;box-shadow:0 2px 12px #0002;font-family:serif;font-size:12pt;line-height:2}
+#admin-manual-thesis .manual-thesis-preview-page header{font-size:9pt;text-align:center;color:#777;border-bottom:1px solid #ddd;line-height:1.2;padding-bottom:8px;margin-bottom:20px}
+#admin-manual-thesis .manual-thesis-preview-content h1,#admin-manual-thesis .manual-thesis-preview-content h2{text-align:center;text-transform:uppercase;font-size:14pt;margin:18px 0;font-weight:700}
+#admin-manual-thesis .manual-thesis-preview-content h3{font-size:12pt;font-weight:700}
+#admin-manual-thesis .manual-thesis-preview-content p{text-align:justify;margin:0 0 10pt}
+#admin-manual-thesis .manual-thesis-preview-content figure{text-align:center;margin:14pt 0}
+#admin-manual-thesis .manual-thesis-preview-content figure img{max-width:100%;max-height:4.8in;object-fit:contain}
+#admin-manual-thesis .manual-thesis-preview-content figcaption{text-align:center;font-size:10pt;line-height:1.3}
+#admin-manual-thesis .manual-thesis-preview-content table{border-collapse:collapse;width:100%;font-size:10pt;line-height:1.3}
+#admin-manual-thesis .manual-thesis-preview-content th,#admin-manual-thesis .manual-thesis-preview-content td{border:1px solid #333;padding:5px}
+#admin-manual-thesis .manual-thesis-preview-page footer{text-align:center;font-size:9pt;line-height:1;margin-top:28px}
+#admin-manual-thesis .manual-thesis-history{margin-top:18px}
+#admin-manual-thesis .manual-thesis-history summary{cursor:pointer;font-weight:700;padding:10px 0}
+@media(max-width:850px){#admin-manual-thesis .manual-thesis-editor-layout{grid-template-columns:1fr}#admin-manual-thesis .manual-thesis-chapter-list{position:static}#admin-manual-thesis .manual-thesis-preview-page{width:100%;min-height:900px;padding:55px 30px 55px 52px}}
+@media(max-width:650px){#admin-manual-thesis .manual-thesis-chapter-meta{grid-template-columns:1fr}}
+
 /* Thesis Production tabs: one workspace, each tab shows the parts it needs (elements stay in the page) */
 #admin-production .prod-dash,#admin-production .prod-list,#admin-production #prodWorkspace,.prod-help span{display:none}
 #admin-production[data-prod-tab=dashboard] .prod-dash{display:block}
@@ -314,9 +358,9 @@ body.role-admin .main{margin-left:248px}
 .progress-cell .prod-progress{min-width:60px}
 .progress-cell small{font-weight:700;color:var(--navy)}
 @media(max-width:900px){.overview-grid,.home-grid{grid-template-columns:1fr}.content-cards{grid-template-columns:1fr 1fr}}
-@media(max-width:850px){body.role-admin .sidebar{width:220px}body.role-admin .main{margin-left:220px}}
+@media(max-width:850px){body.role-admin .sidebar{width:220px}body.role-admin .main{left:auto;margin-left:220px;width:auto}body.role-admin #appShell > .page{margin-left:220px;width:calc(100% - 220px)}}
 @media(max-width:650px){
-  body.role-admin .sidebar{width:270px}body.role-admin .main{margin-left:0}
+  body.role-admin .sidebar{width:270px}body.role-admin .main{left:auto;margin-left:0;width:auto}body.role-admin #appShell > .page{margin-left:0;width:auto}
   .topbar{height:60px}
   body.role-student .topbar{height:60px;padding:0 12px}body.role-student .top-brand img{height:38px}
   .student-tabs{top:60px;padding:6px 10px}.student-tabs a{padding:8px 11px;font-size:13px;gap:6px}.student-tabs .i{width:18px;height:18px}
@@ -603,6 +647,7 @@ input,select,textarea{
         <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Help in Thesis Selection</span></a>
         <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Update Thesis</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Thesis Projects</span></a>
+        <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><span class="nav-text">Manual Thesis Production</span></a>
       </div>
     </div>
 
@@ -948,6 +993,166 @@ input,select,textarea{
     <div id="prodProjects" class="item-list"></div>
   </div>
   <div id="prodWorkspace"></div>
+</section>
+
+<section class="page" id="admin-manual-thesis">
+  <div class="page-head">
+    <div><h2>Manual Thesis Production</h2><p>Independent, administrator-only workspace for human-led thesis planning, source documents and chapter-wise production. AI drafting is not used here.</p></div>
+    <span class="tag">Manual workflow</span>
+  </div>
+  <nav class="tabbar" aria-label="Manual Thesis Production sections">
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="dashboard" class="active">Dashboard</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="projects">Thesis Projects</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="fot">Format of Thesis</a>
+    <a href="#admin-manual-thesis" data-manual-thesis-tab="images">Image Gallery</a>
+  </nav>
+  <div id="manualThesisNotice" class="status-msg" role="status" aria-live="polite"></div>
+  <div id="manualThesisDashboard" data-manual-panel="dashboard">
+    <div class="admin-stats stat-row">
+      <article class="card stat tint-teal"><h3>Total projects</h3><p id="manualThesisCount" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-blue"><h3>Planning</h3><p id="manualThesisPlanning" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-violet"><h3>In progress</h3><p id="manualThesisProgress" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-green"><h3>Completed</h3><p id="manualThesisCompleted" class="admin-stat-value">—</p></article>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h3>Manual production workflow</h3><button class="btn small" type="button" data-manual-thesis-tab="projects">Open projects</button></div>
+      <ol class="manual-thesis-steps">
+        <li>Planning and research-question review</li><li>Protocol and university requirements</li>
+        <li>Literature review and source organization</li><li>Methodology and data collection documentation</li>
+        <li>Statistical Analysis in its separate workspace</li><li>Chapter-wise manual writing and editing</li>
+        <li>Inline figures, tables and captions</li><li>Review, corrections and final compilation</li>
+      </ol>
+      <p class="hint">Statistical Analysis remains a separate Admin sidebar workspace. This manual workspace links the workflow but does not duplicate its calculations.</p>
+    </section>
+    <section class="panel"><h3 class="subhead">Recent manual thesis projects</h3><div id="manualThesisRecent" class="item-list"><div class="empty">Loading projects…</div></div></section>
+  </div>
+  <div id="manualThesisProjectsPanel" data-manual-panel="projects" hidden>
+    <section class="panel">
+      <h3 class="subhead">Create a manual thesis project</h3>
+      <p class="hint">Create a separate manual project. Existing Thesis Production projects and student request records are not modified.</p>
+      <form id="manualThesisProjectForm" class="admin-form" novalidate>
+        <div class="form-grid">
+          <div class="field full"><label for="manualThesisTitle">Thesis title / research topic *</label><input id="manualThesisTitle" name="title" maxlength="300" required placeholder="Enter the approved or proposed thesis title"></div>
+          <div class="field"><label for="manualThesisStudent">Student / project display name</label><input id="manualThesisStudent" name="student_name" maxlength="200" placeholder="Student name"></div>
+          <div class="field"><label for="manualThesisUniversity">University</label><input id="manualThesisUniversity" name="university" maxlength="200" placeholder="University name"></div>
+          <div class="field"><label for="manualThesisDegree">Course / degree</label><input id="manualThesisDegree" name="degree" maxlength="120" placeholder="e.g. MS Ophthalmology"></div>
+          <div class="field"><label for="manualThesisSpecialty">Specialty</label><input id="manualThesisSpecialty" value="Ophthalmology" disabled></div>
+          <div class="field"><label for="manualThesisDesign">Study design</label><input id="manualThesisDesign" name="study_design" maxlength="160" placeholder="e.g. Hospital-based cross-sectional"></div>
+          <div class="field"><label for="manualThesisDeadline">Target submission date</label><input id="manualThesisDeadline" name="target_date" type="date"></div>
+          <div class="field full"><label for="manualThesisNotes">Internal project notes</label><textarea id="manualThesisNotes" name="internal_notes" maxlength="10000" rows="3" placeholder="Planning notes, requirements and pending decisions"></textarea></div>
+        </div>
+        <label class="check"><input type="checkbox" id="manualThesisPrivacyAck" required> I confirm uploaded documents will be de-identified and any clinical images have appropriate consent/authorization.</label>
+        <div class="row-actions"><button class="btn" type="submit">Create manual project</button><button class="btn ghost" type="reset">Clear form</button></div>
+      </form>
+    </section>
+    <section class="panel"><h3 class="subhead">All manual thesis projects</h3><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
+    <section class="panel" id="manualThesisProjectDetail" hidden>
+      <div class="panel-head"><div><h3 id="manualThesisDetailTitle">Project documents</h3><p id="manualThesisDetailMeta" class="muted"></p></div><button class="btn ghost small" type="button" id="manualThesisCloseProject">Close</button></div>
+      <form id="manualThesisUploadForm" class="admin-form">
+        <div class="field"><label for="manualThesisDocumentType">Document type</label><select id="manualThesisDocumentType" name="document_type">
+          <option value="reference_thesis">Reference thesis</option><option value="university_guideline">University guideline</option><option value="source_document">Source document</option><option value="clinical_image">Clinical image (consent required)</option><option value="figure">Figure / illustration</option><option value="table_source">Table source</option><option value="other">Other</option>
+        </select></div>
+        <div class="field"><label for="manualThesisFile">Choose file (PDF, DOC, DOCX, JPG, PNG, WEBP; max 20 MB)</label><input id="manualThesisFile" name="file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required></div>
+        <div class="field"><label for="manualThesisDocumentCaption">Caption / figure title (optional)</label><input id="manualThesisDocumentCaption" maxlength="1000" placeholder="Figure title or document description"></div>
+        <div class="field"><label for="manualThesisSource">Source / provenance (optional)</label><input id="manualThesisSource" maxlength="1000" placeholder="Author, institution, journal or original hospital image"></div>
+        <div class="field"><label for="manualThesisSourceUrl">Source URL (optional)</label><input id="manualThesisSourceUrl" type="url" maxlength="2000" placeholder="https://..."></div>
+        <label class="check"><input type="checkbox" id="manualThesisRights"> I confirm I have permission or a lawful basis to use this image/document.</label>
+        <label class="check"><input type="checkbox" id="manualThesisConsent"> For clinical images: consent/authorization is documented and the image is de-identified.</label>
+        <p class="hint">Private administrator-only storage. Never upload identifiable patient information. Uploading a new source creates a separate document record; previous versions are retained.</p>
+        <button class="btn" type="submit">Upload private document</button>
+      </form>
+      <div id="manualThesisDocuments" class="item-list"><div class="empty">Select a project to view its documents.</div></div>
+      <div class="row-actions" style="margin-top:16px"><button class="btn" type="button" id="manualThesisOpenEditor">Open Chapter Editor</button></div>
+    </section>
+    <section class="panel" id="manualThesisChapterEditor" hidden>
+      <div class="panel-head"><div><h3 class="subhead">Chapter-wise Thesis Editor</h3><p class="hint">One continuous thesis, edited chapter by chapter. Every save creates an immutable revision.</p></div><button class="btn ghost small" type="button" id="manualThesisCloseEditor">Close editor</button></div>
+      <div class="manual-thesis-editor-layout">
+        <aside class="manual-thesis-chapter-list">
+          <label for="manualThesisChapterSelect">Chapters</label>
+          <select id="manualThesisChapterSelect" size="9" aria-label="Select thesis chapter"></select>
+          <div class="row-actions">
+            <button class="btn small ghost" type="button" id="manualThesisMoveChapterUp" disabled>Move up</button>
+            <button class="btn small ghost" type="button" id="manualThesisMoveChapterDown" disabled>Move down</button>
+          </div>
+          <p class="hint">Reordering changes the thesis outline only; it does not create a new content revision.</p>
+          <label for="manualThesisNewChapter">Add chapter / section</label>
+          <select id="manualThesisNewChapter">
+            <option value="">Choose a chapter template…</option>
+            <option value="Introduction">Introduction</option>
+            <option value="Aims and Objectives">Aims and Objectives</option>
+            <option value="Review of Literature">Review of Literature</option>
+            <option value="Materials and Methods">Materials and Methods</option>
+            <option value="Results">Results</option>
+            <option value="Discussion">Discussion</option>
+            <option value="Summary">Summary</option>
+            <option value="Conclusion">Conclusion</option>
+            <option value="References">References</option>
+            <option value="Written Informed Consent Form">Written Informed Consent Form</option>
+            <option value="Case Sheet Proforma">Case Sheet Proforma</option>
+            <option value="Annexures">Annexures</option>
+          </select>
+          <button class="btn small" type="button" id="manualThesisAddChapter">Add selected chapter</button>
+          <label for="manualThesisCustomChapter">Or add a custom chapter / section</label>
+          <input id="manualThesisCustomChapter" maxlength="250" placeholder="Enter a custom chapter title">
+          <button class="btn small ghost" type="button" id="manualThesisAddCustomChapter">Add custom chapter</button>
+          <p class="hint">The outline and order are configurable. Confirm the required order against current university guidelines.</p>
+        </aside>
+        <div class="manual-thesis-editor-main">
+          <div class="form-grid manual-thesis-chapter-meta">
+            <div class="field"><label for="manualThesisChapterTitle">Chapter title</label><input id="manualThesisChapterTitle" maxlength="250" placeholder="Chapter title"></div>
+            <div class="field"><label for="manualThesisChapterOrder">Order</label><input id="manualThesisChapterOrder" type="number" min="0" max="10000" value="0"></div>
+          </div>
+          <div class="manual-thesis-toolbar" role="toolbar" aria-label="Thesis formatting tools">
+            <button type="button" data-manual-command="bold" title="Bold"><strong>B</strong></button>
+            <button type="button" data-manual-command="italic" title="Italic"><em>I</em></button>
+            <button type="button" data-manual-command="underline" title="Underline"><u>U</u></button>
+            <button type="button" data-manual-command="formatBlock" data-manual-value="h2" title="Subheading">H2</button>
+            <button type="button" data-manual-command="formatBlock" data-manual-value="h3" title="Minor heading">H3</button>
+            <button type="button" data-manual-command="insertUnorderedList" title="Bulleted list">• List</button>
+            <button type="button" data-manual-command="insertOrderedList" title="Numbered list">1. List</button>
+            <button type="button" data-manual-command="justifyLeft" title="Align left">Left</button>
+            <button type="button" data-manual-command="justifyCenter" title="Centre">Centre</button>
+            <button type="button" data-manual-command="justifyFull" title="Justify">Justify</button>
+          </div>
+          <div class="manual-thesis-insert-tools">
+            <div class="field"><label for="manualThesisFigureSelect">Insert project figure / clinical image</label><select id="manualThesisFigureSelect"><option value="">Choose an approved project image…</option></select></div>
+            <button class="btn small" type="button" id="manualThesisInsertFigure">Insert figure at cursor</button>
+            <button class="btn small ghost" type="button" id="manualThesisInsertTable">Insert table at cursor</button>
+          </div>
+          <div id="manualThesisChapterBody" class="manual-thesis-editable" contenteditable="true" role="textbox" aria-label="Thesis chapter content" aria-multiline="true" data-placeholder="Start writing this chapter. Use the toolbar for headings, paragraphs and lists. Insert figures and tables exactly where they belong."></div>
+          <div class="form-grid manual-thesis-chapter-meta">
+            <div class="field"><label for="manualThesisChangeNote">Revision note (optional)</label><input id="manualThesisChangeNote" maxlength="500" placeholder="What changed in this revision?"></div>
+            <div class="field"><label for="manualThesisFont">Preview font family</label><select id="manualThesisFont"><option value="serif">Serif (reference does not specify a font)</option><option value="Georgia,serif">Georgia</option><option value="'Times New Roman',serif">Times New Roman</option><option value="Cambria,serif">Cambria</option></select></div>
+            <div class="field"><label for="manualThesisLineSpacing">Preview line spacing</label><select id="manualThesisLineSpacing"><option value="2">Double (2.0)</option><option value="1.5">1.5</option><option value="1.15">1.15</option></select></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" type="button" id="manualThesisSaveChapter">Save revision</button>
+            <span id="manualThesisVersionLabel" class="muted">Not saved yet</span>
+          </div>
+          <div class="manual-thesis-preview-wrap">
+            <div class="panel-head"><h4>Live FOT preview</h4><span class="muted">Letter · 1.5″ left / 1″ other margins · 12 pt</span></div>
+            <div class="manual-thesis-preview-page" id="manualThesisPreviewPage">
+              <header>OcuEd · Manual Thesis Preview</header>
+              <div class="manual-thesis-preview-content" id="manualThesisPreviewContent"></div>
+              <footer>1</footer>
+            </div>
+            <p class="hint">Preview applies the supplied reference thesis's observed page setup. Font family remains configurable because the reference DOCX does not explicitly specify one. This is a layout preview, not final paginated DOCX/PDF output.</p>
+          </div>
+          <details class="manual-thesis-history"><summary>Chapter revision history</summary><div id="manualThesisVersionHistory" class="item-list"><div class="empty">Save the first revision to start history.</div></div></details>
+        </div>
+      </div>
+    </section>
+    </section>
+  </div>
+  <div id="manualThesisFotPanel" data-manual-panel="fot" hidden>
+    <section class="panel"><h3 class="subhead">Format of Thesis (FOT)</h3><p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference for structure and presentation. Official university guidelines take precedence when provided and verified.</p>
+      <ul class="manual-thesis-steps"><li>Page size: Letter in the supplied file</li><li>Margins: left 1.5 inches; top, right and bottom 1 inch</li><li>Body: 12 pt serif appearance, predominantly justified and double-spaced</li><li>Chapter headings: uppercase and centred; subheadings bold</li><li>Page numbers: centred in footer</li><li>Figures: sequential caption, source/provenance and inline placement</li><li>Tables: sequential title, clear headings and bordered cells</li></ul>
+      <p class="hint">Font family and exact formatting remain configurable. This reference is not represented as an official RGUHS specification.</p>
+    </section>
+  </div>
+  <div id="manualThesisImagesPanel" data-manual-panel="images" hidden>
+    <section class="panel"><h3 class="subhead">Image Gallery and source register</h3><p>Images uploaded under a project appear here with their caption, source and authorization record. They remain private and can later be inserted at the intended paragraph position in the chapter editor.</p><div id="manualThesisGallery" class="item-list"><div class="empty">Loading project images…</div></div></section>
+  </div>
 </section>
 
 <section class="page" id="admin-knowledge" data-kb-tab="search">
@@ -1634,6 +1839,7 @@ const labels = {
   'admin-tables-statistics':'Administration / Thesis Production / Tables and Statistics',
   'admin-thesis':'Administration / Student Messages',
   'admin-production':'Administration / Thesis Production',
+  'admin-manual-thesis':'Administration / Manual Thesis Production',
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
   'admin-orie':'Administration / Research Intelligence (ORIE)',
@@ -1643,7 +1849,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
-  'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+  'admin-production', 'admin-manual-thesis', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -2313,6 +2519,504 @@ function loadOrie() {
   return task;
 }
 
+// Independent Manual Thesis Production workspace. This module uses its own tables and private bucket.
+let manualThesisState = { projects: [], projectId: null, loading: false };
+let manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false };
+const MANUAL_THESIS_BUCKET = 'ocued-manual-thesis';
+const MANUAL_THESIS_MAX_BYTES = 20 * 1024 * 1024;
+function manualThesisNotice(type, message) { setStatus(byId('manualThesisNotice'), type, message); }
+function manualThesisTab(tab) {
+  const allowed = ['dashboard','projects','fot','images'];
+  if (!allowed.includes(tab)) tab = 'dashboard';
+  document.querySelectorAll('#admin-manual-thesis [data-manual-panel]').forEach(el => { el.hidden = el.dataset.manualPanel !== tab; });
+  document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
+    const active = el.dataset.manualThesisTab === tab;
+    el.classList.toggle('active', active);
+    if (el.tagName === 'A') active ? el.setAttribute('aria-current','page') : el.removeAttribute('aria-current');
+  });
+}
+function renderManualThesisProjects() {
+  const projects = manualThesisState.projects;
+  const count = id => { const el = byId(id); if (el) el.textContent = countValue; };
+  const countValue = projects.length;
+  byId('manualThesisCount').textContent = countValue;
+  byId('manualThesisPlanning').textContent = projects.filter(p => p.status === 'planning').length;
+  byId('manualThesisProgress').textContent = projects.filter(p => p.status === 'in_progress').length;
+  byId('manualThesisCompleted').textContent = projects.filter(p => p.status === 'completed').length;
+  const html = projects.length ? projects.map(p => `<div class="item">
+    <div><strong>${esc(trunc(p.title,100))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(p.university || 'University not entered')} · ${esc(statusLabel(p.status))}</div></div>
+    <button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open project</button>
+  </div>`).join('') : '<div class="empty">No manual thesis projects yet. Create the first project below.</div>';
+  byId('manualThesisProjectList').innerHTML = html;
+  byId('manualThesisRecent').innerHTML = projects.slice(0,5).map(p => `<div class="item"><div><strong>${esc(trunc(p.title,90))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(statusLabel(p.status))}</div></div><button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open</button></div>`).join('') || '<div class="empty">No projects created yet.</div>';
+}
+async function loadManualThesis() {
+  if (!client || !currentUser || !isOcuEdAdmin) return;
+  manualThesisNotice(null, '');
+  const { data, error } = await client.from('manual_thesis_projects')
+    .select('id,title,student_name,university,degree,study_design,target_date,status,reference_profile,created_at,updated_at')
+    .order('updated_at', { ascending:false });
+  if (error) {
+    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migrations 021 and 022 first, then reload. ' + friendlyError(error));
+    return;
+  }
+  manualThesisState.projects = data || [];
+  renderManualThesisProjects();
+  await loadManualThesisGallery();
+  if (manualThesisState.projectId && manualThesisState.projects.some(p => p.id === manualThesisState.projectId)) {
+    await openManualThesisProject(manualThesisState.projectId);
+  } else {
+    manualThesisState.projectId = null;
+    byId('manualThesisProjectDetail').hidden = true;
+  }
+}
+async function createManualThesisProject(form) {
+  if (!requireAdmin()) return;
+  if (!byId('manualThesisPrivacyAck').checked) return manualThesisNotice('error','Please confirm de-identification and image authorization before creating the project.');
+  const fd = new FormData(form);
+  const title = String(fd.get('title') || '').trim();
+  if (!title) return manualThesisNotice('error','Enter the thesis title or research topic.');
+  const payload = {
+    title,
+    student_name: textOrNull(fd.get('student_name')),
+    university: textOrNull(fd.get('university')),
+    degree: textOrNull(fd.get('degree')),
+    study_design: textOrNull(fd.get('study_design')),
+    target_date: textOrNull(fd.get('target_date')),
+    internal_notes: textOrNull(fd.get('internal_notes')),
+    specialty: 'Ophthalmology',
+    reference_profile: 'THESIS AC -1.docx'
+  };
+  const { data, error } = await client.from('manual_thesis_projects').insert(payload).select('id').single();
+  if (error) return manualThesisNotice('error','Project could not be created. ' + friendlyError(error));
+  form.reset();
+  await loadManualThesis();
+  manualThesisTab('projects');
+  await openManualThesisProject(data.id);
+  // loadManualThesis clears prior notices while refreshing the workspace; report success afterwards.
+  manualThesisNotice('success','Manual thesis project created.');
+}
+async function openManualThesisProject(projectId) {
+  if (!requireAdmin()) return;
+  const project = manualThesisState.projects.find(p => p.id === projectId);
+  if (!project) return;
+  if (manualThesisState.projectId && manualThesisState.projectId !== projectId && manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Discard them and switch projects?')) return;
+  if (manualThesisState.projectId !== projectId) {
+    manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false };
+    byId('manualThesisChapterEditor').hidden = true;
+    byId('manualThesisChapterBody').innerHTML = '';
+    byId('manualThesisVersionHistory').innerHTML = '<div class="empty">Select a chapter to view its revisions.</div>';
+  }
+  manualThesisState.projectId = projectId;
+  byId('manualThesisProjectDetail').hidden = false;
+  byId('manualThesisDetailTitle').textContent = project.title;
+  byId('manualThesisDetailMeta').textContent = [project.student_name, project.university, project.degree, statusLabel(project.status)].filter(Boolean).join(' · ');
+  await loadManualThesisDocuments();
+}
+async function loadManualThesisDocuments() {
+  const projectId = manualThesisState.projectId;
+  if (!projectId) return;
+  const { data, error } = await client.from('manual_thesis_documents')
+    .select('id,document_type,original_name,mime_type,size_bytes,version_no,created_at')
+    .eq('project_id', projectId).order('created_at',{ascending:false});
+  if (error) {
+    byId('manualThesisDocuments').innerHTML = '<div class="empty">Could not load documents: ' + esc(friendlyError(error)) + '</div>';
+    return;
+  }
+  byId('manualThesisDocuments').innerHTML = (data || []).map(d => `<div class="item">
+    <div><strong>${esc(d.original_name)}</strong><div class="muted">${esc(statusLabel(d.document_type))} · v${d.version_no} · ${(d.size_bytes/1048576).toFixed(2)} MB · ${esc(fmtDateTime(d.created_at))}</div></div>
+    <button class="btn small ghost" type="button" data-manual-thesis-document="${esc(d.id)}">Open securely</button>
+  </div>`).join('') || '<div class="empty">No source documents uploaded for this project.</div>';
+  loadManualThesisGallery();
+}
+function manualThesisMime(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const map = {pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+  return map[ext] || '';
+}
+async function uploadManualThesisDocument(form) {
+  if (!requireAdmin() || !manualThesisState.projectId) return;
+  const file = byId('manualThesisFile').files[0];
+  if (!file) return manualThesisNotice('error','Choose a document to upload.');
+  const mime = manualThesisMime(file);
+  if (!mime || file.size < 1 || file.size > MANUAL_THESIS_MAX_BYTES) return manualThesisNotice('error','File type is not supported or the file exceeds 20 MB.');
+  const projectId = manualThesisState.projectId;
+  const type = byId('manualThesisDocumentType').value;
+  const isImage = ['clinical_image','figure'].includes(type);
+  const rights = byId('manualThesisRights').checked;
+  const consent = byId('manualThesisConsent').checked;
+  const sourceUrl = textOrNull(byId('manualThesisSourceUrl').value);
+  if (sourceUrl && !safeUrl(sourceUrl)) return manualThesisNotice('error','Enter a valid HTTP or HTTPS source URL.');
+  if (isImage && !rights) return manualThesisNotice('error','Confirm permission or a lawful basis before uploading an image.');
+  if (type === 'clinical_image' && !consent) return manualThesisNotice('error','Clinical images require documented consent/authorization and de-identification.');
+  const safeName = file.name.normalize('NFKC').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120) || 'source';
+  const path = projectId + '/' + crypto.randomUUID() + '-' + safeName;
+  const { error: uploadError } = await client.storage.from(MANUAL_THESIS_BUCKET).upload(path,file,{upsert:false,contentType:mime});
+  if (uploadError) return manualThesisNotice('error','Private upload failed. ' + friendlyError(uploadError));
+  const { data: prior, error: priorError } = await client.from('manual_thesis_documents')
+    .select('version_no').eq('project_id',projectId).eq('document_type',type).eq('original_name',file.name)
+    .order('version_no',{ascending:false}).limit(1);
+  if (priorError) {
+    await client.storage.from(MANUAL_THESIS_BUCKET).remove([path]);
+    return manualThesisNotice('error','Could not check document version. ' + friendlyError(priorError));
+  }
+  const version = (prior?.[0]?.version_no || 0) + 1;
+  const { error: insertError } = await client.from('manual_thesis_documents').insert({
+    project_id:projectId,document_type:type,original_name:file.name,storage_path:path,mime_type:mime,size_bytes:file.size,version_no:version,
+    caption:textOrNull(byId('manualThesisDocumentCaption').value),
+    source_description:textOrNull(byId('manualThesisSource').value),
+    source_url:sourceUrl,
+    rights_confirmed:rights,
+    consent_confirmed:consent
+  });
+  if (insertError) {
+    await client.storage.from(MANUAL_THESIS_BUCKET).remove([path]);
+    return manualThesisNotice('error','Document metadata could not be saved. ' + friendlyError(insertError));
+  }
+  form.reset();
+  manualThesisNotice('success','Document uploaded to private storage.');
+  await loadManualThesisDocuments();
+}
+async function loadManualThesisGallery() {
+  const gallery = byId('manualThesisGallery');
+  if (!gallery) return;
+  const { data, error } = await client.from('manual_thesis_documents')
+    .select('id,project_id,document_type,original_name,storage_path,caption,source_description,source_url,rights_confirmed,consent_confirmed,created_at')
+    .in('document_type',['clinical_image','figure']).order('created_at',{ascending:false}).limit(60);
+  if (error) { gallery.innerHTML = '<div class="empty">Could not load image gallery: '+esc(friendlyError(error))+'</div>'; return; }
+  const cards = [];
+  for (const d of (data || [])) {
+    const project = manualThesisState.projects.find(p => p.id === d.project_id);
+    const { data: signed, error: signError } = await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(d.storage_path,300);
+    if (signError || !signed?.signedUrl) continue;
+    const source = d.source_url && safeUrl(d.source_url) ? `<a href="${esc(d.source_url)}" target="_blank" rel="noopener noreferrer">Source link</a>` : esc(d.source_description || 'Source not recorded');
+    cards.push(`<article class="item"><img src="${esc(signed.signedUrl)}" alt="${esc(d.caption || d.original_name)}" style="width:112px;height:88px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff"><div style="flex:1;min-width:0"><strong>${esc(d.caption || d.original_name)}</strong><div class="muted">${esc(project?.title || 'Project')} · ${esc(statusLabel(d.document_type))}</div><div class="muted">${source}</div><small class="muted">Permission: ${d.rights_confirmed ? 'confirmed' : 'not confirmed'} · Clinical consent: ${d.consent_confirmed ? 'confirmed' : 'not applicable / not confirmed'}</small></div></article>`);
+  }
+  gallery.innerHTML = cards.join('') || '<div class="empty">No project images have been added yet. Upload a figure or clinical image from a project document panel.</div>';
+}
+// Chapter-wise manual editor. Stored HTML is allow-list sanitized; images persist by private document ID, never by expiring URL.
+const MANUAL_THESIS_CHAPTER_TEMPLATES = [
+  'Introduction','Aims and Objectives','Review of Literature','Materials and Methods','Results',
+  'Discussion','Summary','Conclusion','References','Written Informed Consent Form','Case Sheet Proforma','Annexures'
+];
+function manualThesisSlug(value) {
+  return String(value || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80) || 'chapter';
+}
+function manualThesisSanitizeHtml(input) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString('<div>'+String(input || '')+'</div>','text/html');
+  const root = doc.body.firstElementChild;
+  const allowed = new Set(['P','BR','STRONG','B','EM','I','U','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','FIGURE','FIGCAPTION','IMG','TABLE','CAPTION','THEAD','TBODY','TFOOT','TR','TH','TD','SUP','SUB','A']);
+  const walk = node => {
+    [...node.childNodes].forEach(child => {
+      if (child.nodeType === Node.TEXT_NODE) return;
+      if (child.nodeType !== Node.ELEMENT_NODE) { child.remove(); return; }
+      if (!allowed.has(child.tagName)) {
+        child.replaceWith(...child.childNodes);
+        return;
+      }
+      [...child.attributes].forEach(attr => {
+        const ok = (child.tagName === 'IMG' && ['data-manual-asset-id','alt'].includes(attr.name)) ||
+          (child.tagName === 'A' && attr.name === 'href' && safeUrl(attr.value)) ||
+          (['TH','TD'].includes(child.tagName) && ['colspan','rowspan'].includes(attr.name) && /^\d{1,2}$/.test(attr.value));
+        if (!ok) child.removeAttribute(attr.name);
+      });
+      if (child.tagName === 'IMG' && !child.getAttribute('data-manual-asset-id')) child.remove();
+      if (child.tagName === 'A') { child.setAttribute('target','_blank'); child.setAttribute('rel','noopener noreferrer'); }
+      walk(child);
+    });
+  };
+  walk(root);
+  return root.innerHTML;
+}
+function manualThesisRenumberElements(root) {
+  let n=0;
+  root.querySelectorAll('figure').forEach(fig => {
+    n++;
+    const cap=fig.querySelector('figcaption');
+    if(cap) {
+      const text=cap.textContent.replace(/^Figure\s+\d+\s*[—–:-]\s*/i,'');
+      cap.textContent='Figure '+n+' — '+text;
+    }
+  });
+  n=0;
+  root.querySelectorAll('table').forEach(table => {
+    n++;
+    let cap=table.querySelector('caption');
+    if(!cap){cap=document.createElement('caption');table.prepend(cap);}
+    const text=cap.textContent.replace(/^Table\s+\d+\s*[—–:-]\s*/i,'');
+    cap.textContent='Table '+n+' — '+(text || 'Title to be completed');
+  });
+}
+function manualThesisUpdatePreview() {
+  const editor=byId('manualThesisChapterBody');
+  const preview=byId('manualThesisPreviewContent');
+  if(!editor || !preview) return;
+  const html=manualThesisSanitizeHtml(editor.innerHTML);
+  preview.innerHTML=(byId('manualThesisChapterTitle').value.trim() ? '<h1>'+esc(byId('manualThesisChapterTitle').value.trim())+'</h1>' : '')+html;
+  const page=byId('manualThesisPreviewPage');
+  page.style.fontFamily=byId('manualThesisFont').value;
+  page.style.lineHeight=byId('manualThesisLineSpacing').value;
+  preview.querySelectorAll('img[data-manual-asset-id]').forEach(img=>{
+    const asset=manualThesisEditorState.assets.find(a=>a.id===img.dataset.manualAssetId);
+    if(asset?.signedUrl) img.src=asset.signedUrl;
+  });
+}
+async function manualThesisLoadAssets() {
+  const projectId=manualThesisState.projectId;
+  const select=byId('manualThesisFigureSelect');
+  manualThesisEditorState.assets=[];
+  select.innerHTML='<option value="">Choose an approved project image…</option>';
+  const {data,error}=await client.from('manual_thesis_documents')
+    .select('id,original_name,document_type,storage_path,caption,source_description,source_url,rights_confirmed,consent_confirmed')
+    .eq('project_id',projectId).in('document_type',['figure','clinical_image']).order('created_at',{ascending:false});
+  if(error){manualThesisNotice('error','Could not load project figures. '+friendlyError(error));return;}
+  for(const asset of (data||[])){
+    if(!asset.rights_confirmed || (asset.document_type==='clinical_image' && !asset.consent_confirmed)) continue;
+    const {data:signed,error:signError}=await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(asset.storage_path,300);
+    if(signError || !signed?.signedUrl) continue;
+    asset.signedUrl=signed.signedUrl;
+    manualThesisEditorState.assets.push(asset);
+    const opt=document.createElement('option');opt.value=asset.id;opt.textContent=(asset.caption||asset.original_name)+' ('+statusLabel(asset.document_type)+')';select.append(opt);
+  }
+  manualThesisRehydrateImages();
+}
+function manualThesisRehydrateImages() {
+  const editor=byId('manualThesisChapterBody');
+  editor.querySelectorAll('img[data-manual-asset-id]').forEach(img=>{
+    const asset=manualThesisEditorState.assets.find(a=>a.id===img.dataset.manualAssetId);
+    if(asset?.signedUrl) {img.src=asset.signedUrl;img.alt=asset.caption||asset.original_name;}
+    else {img.removeAttribute('src');img.alt='Private image unavailable — reselect from project gallery';}
+  });
+}
+function manualThesisInsertAtCursor(html) {
+  const editor=byId('manualThesisChapterBody');
+  manualThesisEditorState.dirty=true;
+  editor.focus();
+  const selection=window.getSelection();
+  if(selection && selection.rangeCount && editor.contains(selection.anchorNode)){
+    const range=selection.getRangeAt(0);range.deleteContents();
+    const fragment=range.createContextualFragment(html);
+    const last=fragment.lastChild;
+    range.insertNode(fragment);
+    if(last){range.setStartAfter(last);range.collapse(true);selection.removeAllRanges();selection.addRange(range);}
+  } else {
+    editor.insertAdjacentHTML('beforeend',html);
+  }
+  manualThesisRenumberElements(editor);
+  manualThesisUpdatePreview();
+}
+async function manualThesisLoadChapters() {
+  if(!manualThesisState.projectId) return;
+  const {data,error}=await client.from('manual_thesis_chapters').select('id,chapter_key,title,sort_order,content_html,version_no,status')
+    .eq('project_id',manualThesisState.projectId).order('sort_order',{ascending:true}).order('created_at',{ascending:true});
+  if(error){manualThesisNotice('error','Chapter editor is not ready. Apply migration 022, then reload. '+friendlyError(error));return;}
+  manualThesisEditorState.chapters=data||[];
+  const select=byId('manualThesisChapterSelect');select.innerHTML='';
+  manualThesisEditorState.chapters.forEach(ch=>{
+    const opt=document.createElement('option');opt.value=ch.id;opt.textContent=ch.title+' · v'+ch.version_no;select.append(opt);
+  });
+  if(manualThesisEditorState.chapterId && manualThesisEditorState.chapters.some(c=>c.id===manualThesisEditorState.chapterId)){
+    select.value=manualThesisEditorState.chapterId;
+    await manualThesisOpenChapter(manualThesisEditorState.chapterId);
+  } else if(manualThesisEditorState.chapters.length) {
+    await manualThesisOpenChapter(manualThesisEditorState.chapters[0].id);
+  } else {
+    manualThesisEditorState.chapterId=null;byId('manualThesisChapterTitle').value='';
+    byId('manualThesisChapterBody').innerHTML='';byId('manualThesisVersionLabel').textContent='No chapters yet';
+    byId('manualThesisVersionHistory').innerHTML='<div class="empty">Add your first chapter to begin.</div>';
+    manualThesisUpdatePreview();
+  }
+  const activeIndex=manualThesisEditorState.chapters.findIndex(ch=>ch.id===manualThesisEditorState.chapterId);
+  byId('manualThesisMoveChapterUp').disabled=activeIndex<=0;
+  byId('manualThesisMoveChapterDown').disabled=activeIndex<0 || activeIndex>=manualThesisEditorState.chapters.length-1;
+}
+async function manualThesisOpenChapter(chapterId) {
+  const chapter=manualThesisEditorState.chapters.find(c=>c.id===chapterId);
+  if(!chapter)return;
+  if(manualThesisEditorState.dirty && chapterId!==manualThesisEditorState.chapterId && !confirm('You have unsaved chapter changes. Discard them and open another chapter?')) {
+    byId('manualThesisChapterSelect').value=manualThesisEditorState.chapterId || '';
+    return;
+  }
+  manualThesisEditorState.chapterId=chapterId;
+  byId('manualThesisChapterSelect').value=chapterId;
+  byId('manualThesisChapterTitle').value=chapter.title;
+  byId('manualThesisChapterOrder').value=chapter.sort_order;
+  byId('manualThesisChapterBody').innerHTML=manualThesisSanitizeHtml(chapter.content_html);
+  manualThesisEditorState.versionNo=chapter.version_no||0;
+  manualThesisEditorState.dirty=false;
+  byId('manualThesisVersionLabel').textContent='Current saved revision: v'+manualThesisEditorState.versionNo+' · '+statusLabel(chapter.status);
+  await manualThesisLoadAssets();
+  await manualThesisLoadHistory(chapterId);
+  manualThesisRenumberElements(byId('manualThesisChapterBody'));
+  manualThesisUpdatePreview();
+}
+async function manualThesisLoadHistory(chapterId) {
+  const host=byId('manualThesisVersionHistory');
+  const {data,error}=await client.from('manual_thesis_chapter_versions')
+    .select('id,version_no,title,change_note,saved_by,saved_at').eq('chapter_id',chapterId).order('version_no',{ascending:false}).limit(30);
+  if(error){host.innerHTML='<div class="empty">Could not load revision history: '+esc(friendlyError(error))+'</div>';return;}
+  host.innerHTML=(data||[]).map(v=>'<div class="item"><div><strong>Version '+v.version_no+' · '+esc(v.title)+'</strong><div class="muted">'+esc(v.change_note||'No revision note')+' · '+esc(fmtDateTime(v.saved_at))+'</div></div><button class="btn small ghost" type="button" data-manual-thesis-restore="'+esc(v.id)+'">Load revision</button></div>').join('')||'<div class="empty">No saved revisions yet.</div>';
+}
+async function manualThesisLoadRevision(versionId) {
+  const {data,error}=await client.from('manual_thesis_chapter_versions').select('version_no,title,content_html')
+    .eq('id',versionId).single();
+  if(error)return manualThesisNotice('error','Could not load revision. '+friendlyError(error));
+  byId('manualThesisChapterTitle').value=data.title;
+  byId('manualThesisChapterBody').innerHTML=manualThesisSanitizeHtml(data.content_html);
+  manualThesisEditorState.dirty=true;
+  manualThesisRenumberElements(byId('manualThesisChapterBody'));
+  await manualThesisLoadAssets();
+  manualThesisUpdatePreview();
+  byId('manualThesisChangeNote').value='Restored from saved version '+data.version_no+' (new revision on save)';
+  manualThesisNotice('success','Historical revision loaded. Saving will create a new version; prior versions remain unchanged.');
+}
+async function manualThesisAddChapter(customTitle) {
+  const title=String(customTitle || byId('manualThesisNewChapter').value || '').trim();
+  if(!title)return manualThesisNotice('error','Choose a chapter template first.');
+  if(manualThesisEditorState.dirty && !confirm('Discard the unsaved changes in the current chapter and add another chapter?')) return;
+  if(manualThesisEditorState.chapters.some(c=>c.chapter_key===manualThesisSlug(title)))return manualThesisNotice('error','This chapter already exists. Select it from the chapter list.');
+  const {data,error}=await client.rpc('manual_thesis_save_chapter',{
+    p_project_id:manualThesisState.projectId,p_chapter_id:null,p_chapter_key:manualThesisSlug(title),
+    p_title:title,p_sort_order:manualThesisEditorState.chapters.length*10,p_content_html:'',p_change_note:'Initial chapter creation'
+  });
+  if(error)return manualThesisNotice('error','Could not create chapter. '+friendlyError(error));
+  byId('manualThesisNewChapter').value='';
+  byId('manualThesisCustomChapter').value='';
+  manualThesisEditorState.chapterId=data;
+  manualThesisEditorState.dirty=false;
+  await manualThesisLoadChapters();
+  manualThesisNotice('success','Chapter created. Start writing and save your first revision.');
+}
+async function manualThesisMoveChapter(direction) {
+  if(!requireAdmin() || !manualThesisState.projectId || !manualThesisEditorState.chapterId)return;
+  if(manualThesisEditorState.dirty) return manualThesisNotice('error','Save the current chapter changes before reordering the outline.');
+  const {data,error}=await client.rpc('manual_thesis_reorder_chapter',{
+    p_project_id:manualThesisState.projectId,
+    p_chapter_id:manualThesisEditorState.chapterId,
+    p_direction:direction
+  });
+  if(error)return manualThesisNotice('error','Chapter order could not be updated. '+friendlyError(error));
+  if(data===false)return manualThesisNotice('info',direction==='up'?'This chapter is already first.':'This chapter is already last.');
+  await manualThesisLoadChapters();
+  manualThesisNotice('success','Chapter order updated. Saved chapter content and revision history were not changed.');
+}
+async function manualThesisSaveChapter() {
+  if(!requireAdmin() || !manualThesisState.projectId)return;
+  const title=byId('manualThesisChapterTitle').value.trim();
+  if(!title)return manualThesisNotice('error','Enter a chapter title.');
+  const editor=byId('manualThesisChapterBody');
+  manualThesisRenumberElements(editor);
+  const html=manualThesisSanitizeHtml(editor.innerHTML);
+  if(new Blob([html]).size>1048576)return manualThesisNotice('error','Chapter content exceeds the 1 MB limit.');
+  const chapter=manualThesisEditorState.chapters.find(c=>c.id===manualThesisEditorState.chapterId);
+  const key=chapter?.chapter_key||manualThesisSlug(title);
+  const {data,error}=await client.rpc('manual_thesis_save_chapter',{
+    p_project_id:manualThesisState.projectId,p_chapter_id:manualThesisEditorState.chapterId,
+    p_chapter_key:key,p_title:title,p_sort_order:Number(byId('manualThesisChapterOrder').value)||0,
+    p_content_html:html,p_change_note:textOrNull(byId('manualThesisChangeNote').value)
+  });
+  if(error)return manualThesisNotice('error','Chapter could not be saved. '+friendlyError(error));
+  manualThesisEditorState.chapterId=data;manualThesisEditorState.dirty=false;byId('manualThesisChangeNote').value='';
+  await manualThesisLoadChapters();
+  manualThesisNotice('success','Chapter saved as a new immutable revision.');
+}
+function manualThesisEditorCommand(command,value) {
+  manualThesisEditorState.dirty=true;
+  byId('manualThesisChapterBody').focus();
+  document.execCommand(command,false,value||null);
+  manualThesisRenumberElements(byId('manualThesisChapterBody'));
+  manualThesisUpdatePreview();
+}
+byId('manualThesisOpenEditor').addEventListener('click',async()=>{
+  if(!requireAdmin())return;
+  byId('manualThesisChapterEditor').hidden=false;
+  await manualThesisLoadChapters();
+  byId('manualThesisChapterEditor').scrollIntoView({behavior:'smooth',block:'start'});
+});
+byId('manualThesisCloseEditor').addEventListener('click',()=>{
+  if(manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Close the editor and discard them?')) return;
+  byId('manualThesisChapterEditor').hidden=true;
+});
+byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddChapter'),'Adding…',manualThesisAddChapter));
+byId('manualThesisAddCustomChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddCustomChapter'),'Adding…',()=>manualThesisAddChapter(byId('manualThesisCustomChapter').value)));
+byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
+byId('manualThesisMoveChapterUp').addEventListener('click',()=>withBusy(byId('manualThesisMoveChapterUp'),'Moving…',()=>manualThesisMoveChapter('up')));
+byId('manualThesisMoveChapterDown').addEventListener('click',()=>withBusy(byId('manualThesisMoveChapterDown'),'Moving…',()=>manualThesisMoveChapter('down')));
+byId('manualThesisSaveChapter').addEventListener('click',()=>withBusy(byId('manualThesisSaveChapter'),'Saving…',manualThesisSaveChapter));
+byId('manualThesisChapterBody').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
+byId('manualThesisChapterTitle').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
+byId('manualThesisChapterOrder').addEventListener('input',()=>{manualThesisEditorState.dirty=true;});
+byId('manualThesisChapterBody').addEventListener('paste',e=>{
+  e.preventDefault();
+  const plain=(e.clipboardData||window.clipboardData).getData('text/plain');
+  document.execCommand('insertText',false,plain);
+});
+byId('manualThesisFont').addEventListener('change',manualThesisUpdatePreview);
+byId('manualThesisLineSpacing').addEventListener('change',manualThesisUpdatePreview);
+document.querySelectorAll('#admin-manual-thesis [data-manual-command]').forEach(btn=>btn.addEventListener('click',()=>{
+  manualThesisEditorCommand(btn.dataset.manualCommand,btn.dataset.manualValue);
+}));
+byId('manualThesisInsertFigure').addEventListener('click',()=>{
+  const asset=manualThesisEditorState.assets.find(a=>a.id===byId('manualThesisFigureSelect').value);
+  if(!asset)return manualThesisNotice('error','Choose a project image that has confirmed permission and, where applicable, clinical consent.');
+  const caption=asset.caption||asset.original_name;
+  const html='<figure><img data-manual-asset-id="'+esc(asset.id)+'" alt="'+esc(caption)+'"><figcaption>Figure 1 — '+esc(caption)+(asset.source_description?' · Source: '+esc(asset.source_description):'')+'</figcaption></figure><p></p>';
+  manualThesisInsertAtCursor(html);
+});
+byId('manualThesisInsertTable').addEventListener('click',()=>{
+  const html='<table><caption>Table 1 — Title to be completed</caption><thead><tr><th>Heading 1</th><th>Heading 2</th><th>Heading 3</th></tr></thead><tbody><tr><td>Enter data</td><td>Enter data</td><td>Enter data</td></tr><tr><td>Enter data</td><td>Enter data</td><td>Enter data</td></tr></tbody></table><p></p>';
+  manualThesisInsertAtCursor(html);
+});
+byId('manualThesisVersionHistory').addEventListener('click',e=>{
+  const b=e.target.closest('[data-manual-thesis-restore]');
+  if(b)manualThesisLoadRevision(b.dataset.manualThesisRestore);
+});
+
+async function openManualThesisDocument(documentId) {
+  if (!requireAdmin()) return;
+  const target = window.open('about:blank','_blank');
+  if (!target) return manualThesisNotice('error','Allow pop-ups to open a private thesis document.');
+  const { data, error } = await client.from('manual_thesis_documents').select('storage_path').eq('id',documentId).single();
+  if (error) { target.close(); return manualThesisNotice('error','Document record could not be opened. ' + friendlyError(error)); }
+  const { data: signed, error: signedError } = await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(data.storage_path,60);
+  if (signedError) { target.close(); return manualThesisNotice('error','Secure document link could not be created. ' + friendlyError(signedError)); }
+  target.opener = null;
+  target.location.replace(signed.signedUrl);
+}
+document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => el.addEventListener('click', e => {
+  e.preventDefault();
+  manualThesisTab(el.dataset.manualThesisTab);
+}));
+byId('manualThesisProjectForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const button = e.submitter;
+  await withBusy(button,'Creating…',() => createManualThesisProject(e.currentTarget));
+});
+byId('manualThesisUploadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  await withBusy(e.submitter,'Uploading…',() => uploadManualThesisDocument(e.currentTarget));
+});
+byId('manualThesisProjectList').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-open]');
+  if (b) openManualThesisProject(b.dataset.manualThesisOpen);
+});
+byId('manualThesisRecent').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-open]');
+  if (b) { manualThesisTab('projects'); openManualThesisProject(b.dataset.manualThesisOpen); }
+});
+byId('manualThesisDocuments').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-document]');
+  if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
+});
+byId('manualThesisCloseProject').addEventListener('click', () => {
+  if(manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Close this project and discard them?')) return;
+  manualThesisState.projectId = null;
+  manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+  byId('manualThesisChapterEditor').hidden = true;
+  byId('manualThesisProjectDetail').hidden = true;
+});
+
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
@@ -2329,6 +3033,7 @@ function onPageShown(id) {
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
   if (id === 'admin-production') return run(loadProduction);
+  if (id === 'admin-manual-thesis') return run(loadManualThesis);
   if (id === 'admin-knowledge') return run(loadKnowledge);
   if (id === 'admin-publication') return run(loadPublication);
   if (id === 'admin-orie') return run(loadOrie);
@@ -2339,6 +3044,10 @@ function onPageShown(id) {
 // Clears every piece of personal or admin data left in the page, so the next person
 // using a shared device sees nothing from the previous session.
 function resetSessionData() {
+  manualThesisState = { projects: [], projectId: null, loading: false };
+  manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+  byId('manualThesisChapterEditor').hidden = true;
+  byId('manualThesisChapterBody').innerHTML = '';
   if (window.resetThesisSelection) window.resetThesisSelection();
   if (window.resetVerifiedPublications) window.resetVerifiedPublications();
   if (window.resetThesisIllustrations) window.resetThesisIllustrations();
@@ -2364,6 +3073,11 @@ function resetSessionData() {
   for (const id of ['adminRecentRequests', 'prodDashList']) { const el = byId(id); if (el) el.innerHTML = ''; }
   // Production, Knowledge Base and Publication Studio state (drafts included) never outlives the session.
   Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual' });
+  manualThesisState = { projects: [], projectId: null, loading: false };
+  byId('manualThesisProjectDetail').hidden = true;
+  byId('manualThesisProjectList').innerHTML = '';
+  byId('manualThesisRecent').innerHTML = '';
+  byId('manualThesisDocuments').innerHTML = '';
   byId('admin-production').classList.remove('project-open');
   Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });

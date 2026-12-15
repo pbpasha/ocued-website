@@ -98,5 +98,8 @@ node "$HERE/browser_compat.mjs" before
 stop_pgrst
 "${PSQL[@]}" -f "$WORK/sql/deploy/02_ocued_deploy.sql" >/dev/null
 echo "  deploy/02_ocued_deploy.sql applied"
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261226_021_manual_thesis_production.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT/supabase/migrations/20261227_022_manual_thesis_chapter_editor.sql" >/dev/null
+echo "  manual thesis migrations 021/022 applied to the disposable test database"
 start_pgrst
 node "$HERE/browser_compat.mjs" after

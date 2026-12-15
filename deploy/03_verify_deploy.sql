@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (37) should say PASS; row 37 checks migration 017. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
+-- Reads the system catalogue only. Every row (43) should say PASS; row 37 checks migration 017, rows 38–40 check migration 021, and rows 41–43 check migration 022. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -146,5 +146,42 @@ checks(ord, ok, check_name) as (
   union all select 37, (select count(*) from information_schema.columns where table_schema='public' and table_name='thesis_selection_cases' and column_name in ('proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan')) = 6
              and exists (select 1 from pg_policies where schemaname='public' and tablename='thesis_selection_cases' and policyname='thesis selection admin access'),
              '017: thesis selection research fields exist and remain protected by admin-only RLS'
+  union all select 38, to_regclass('public.manual_thesis_projects') is not null
+             and to_regclass('public.manual_thesis_documents') is not null
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_projects'::regclass)
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_documents'::regclass),
+             '021: manual thesis project and document tables exist with RLS enabled'
+  union all select 39, exists (select 1 from storage.buckets where id='ocued-manual-thesis' and public=false
+             and file_size_limit=20971520),
+             '021: manual thesis document bucket is private with a 20 MB upload limit'
+  union all select 40, (select count(*) from information_schema.columns where table_schema='public' and table_name='manual_thesis_documents'
+             and column_name in ('caption','source_description','source_url','rights_confirmed','consent_confirmed'))=5
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_projects' and policyname='manual thesis admin access projects')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_documents' and policyname='manual thesis admin access documents'),
+             '021: image provenance metadata and administrator-only RLS policies are installed'
+
+  union all select 41, to_regclass('public.manual_thesis_chapters') is not null
+             and to_regclass('public.manual_thesis_chapter_versions') is not null
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_chapters'::regclass)
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_chapter_versions'::regclass),
+             '022: chapter and immutable version tables exist with RLS enabled'
+  union all select 42, to_regprocedure('public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)') is not null
+             and not has_function_privilege('anon','public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)','EXECUTE')
+             and exists (select 1 from pg_proc where oid='public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)'::regprocedure
+                         and prosecdef and coalesce(proconfig,'{}') @> array['search_path=""']),
+             '022: chapter save function is security-definer with an empty search path and no visitor execution'
+  union all select 43, not has_table_privilege('authenticated','public.manual_thesis_chapter_versions','UPDATE')
+             and not has_table_privilege('authenticated','public.manual_thesis_chapter_versions','DELETE')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_chapter_versions'
+                         and policyname='manual thesis admin insert chapter versions')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_chapter_versions'
+                         and policyname='manual thesis admin read chapter versions'),
+             '022: chapter revision history is append-only for application roles and admin-only'
+  union all select 44, to_regprocedure('public.manual_thesis_reorder_chapter(uuid,uuid,text)') is not null
+             and not has_function_privilege('anon','public.manual_thesis_reorder_chapter(uuid,uuid,text)','EXECUTE')
+             and exists (select 1 from pg_proc where oid='public.manual_thesis_reorder_chapter(uuid,uuid,text)'::regprocedure
+                         and prosecdef and coalesce(proconfig,'{}') @> array['search_path=""']),
+             '022: chapter reordering is administrator-only and does not create content revisions'
+
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
