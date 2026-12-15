@@ -2592,6 +2592,12 @@ async function openManualThesisProject(projectId) {
   if (!requireAdmin()) return;
   const project = manualThesisState.projects.find(p => p.id === projectId);
   if (!project) return;
+  if (manualThesisState.projectId !== projectId) {
+    manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+    byId('manualThesisChapterEditor').hidden = true;
+    byId('manualThesisChapterBody').innerHTML = '';
+    byId('manualThesisVersionHistory').innerHTML = '<div class="empty">Select a chapter to view its revisions.</div>';
+  }
   manualThesisState.projectId = projectId;
   byId('manualThesisProjectDetail').hidden = false;
   byId('manualThesisDetailTitle').textContent = project.title;
@@ -2964,6 +2970,8 @@ byId('manualThesisDocuments').addEventListener('click', e => {
 });
 byId('manualThesisCloseProject').addEventListener('click', () => {
   manualThesisState.projectId = null;
+  manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+  byId('manualThesisChapterEditor').hidden = true;
   byId('manualThesisProjectDetail').hidden = true;
 });
 
@@ -2996,6 +3004,8 @@ function onPageShown(id) {
 function resetSessionData() {
   manualThesisState = { projects: [], projectId: null, loading: false };
   manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+  byId('manualThesisChapterEditor').hidden = true;
+  byId('manualThesisChapterBody').innerHTML = '';
   if (window.resetThesisSelection) window.resetThesisSelection();
   if (window.resetVerifiedPublications) window.resetVerifiedPublications();
   if (window.resetThesisIllustrations) window.resetThesisIllustrations();
