@@ -31,7 +31,7 @@ The Cloudflare Worker `ocued-site` has a latest deployment using Worker version 
 
 ## Environment drift observed on 2026-12-15
 
-Production and staging are both healthy, but their migration histories are not identical. Production includes migration 020 (university guidelines production) and does not show staging-only 019/021; staging includes 019/021 and does not show production 020. Do not blindly replay or merge migrations. Inspect their SQL, dependencies, and live schema, then prepare a reviewed reconciliation plan.
+Production and staging are both healthy, but their migration histories and some tables are not identical. Production includes migration 020 (university guidelines production) and does not show staging-only 019/021; staging includes 019/021 and does not show production 020. Live read-only checks show that both environments already have the `admin_users.role` / `active` columns, the same active-admin check logic, and deny `anon` execution of `is_ocued_admin()`. However, `thesis_request_details` exists in staging and not production. The current student request form uses `thesis_requests` directly and does not call `thesis_request_details`. Do not blindly replay or merge migrations. Inspect their SQL, dependencies, and live schema, then prepare a reviewed reconciliation plan.
 
 Production currently has existing profile, thesis-request, update, and message rows. Treat them as real data and do not use production for dummy student workflow tests.
 
