@@ -1,6 +1,6 @@
 -- Production parity for the admin-only University Guidelines workspace.
 -- The table is intentionally created empty; no student or existing production rows are modified.
-BEGIN;
+begin;
 
 CREATE TABLE IF NOT EXISTS public.university_guidelines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -56,4 +56,4 @@ CREATE POLICY "admins manage guideline documents"
   USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
   WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
 
-COMMIT;
+commit;
