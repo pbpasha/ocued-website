@@ -575,7 +575,10 @@ async function load(role, hash = '', opts = {}) {
     df.elements.title.value = 'Update: anti-VEGF'; df.elements.body.value = 'Summary of evidence.'; df.elements.category.value = 'Ophthalmology Updates';
     await p.submit(df);
     const dp = p.db().digest_posts.find(x => x.title === 'Update: anti-VEGF');
-    check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');\n    df.elements.title.value = 'Journal highlight: corneal study'; df.elements.body.value = 'Design, findings and clinical takeaway.'; df.elements.source.value = 'https://example.test/cornea'; df.elements.category.value = 'Journal Highlights'; df.elements.published.checked = true;\n    await p.submit(df);\n    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');\n    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
+    check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
+    df.elements.title.value = 'Journal highlight: corneal study'; df.elements.body.value = 'Design, findings and clinical takeaway.'; df.elements.source.value = 'https://example.test/cornea'; df.elements.category.value = 'Journal Highlights'; df.elements.published.checked = true;
+    await p.submit(df);
+    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');\n    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
   }
 
   // ---------------- Student: Thesis Update ----------------
@@ -694,7 +697,10 @@ async function load(role, hash = '', opts = {}) {
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
     check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    p.db().quiz_questions.find(x => x.id === 'q1').question = 'Updated by administrator';\n    await p.go('dailyblog'); await p.go('quiz');\n    check('student quiz reloads administrator edits when the student returns to the page', /Updated by administrator/.test(p.text('#quizLive')));\n    await p.go('journals');\n    check('Journal Updates displays published Journal Highlights only', p.$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$('#journalList a').length === 1);
+    p.db().quiz_questions.find(x => x.id === 'q1').question = 'Updated by administrator';
+    await p.go('dailyblog'); await p.go('quiz');
+    check('student quiz reloads administrator edits when the student returns to the page', /Updated by administrator/.test(p.text('#quizLive')));
+    await p.go('journals');\n    check('Journal Updates displays published Journal Highlights only', p.$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$('#journalList a').length === 1);
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
