@@ -772,30 +772,57 @@
     // ---------- 5. Research workspace ----------
     async function renderWorkspace() {
       const msg = status();
-      const [projects, prodProjects, selectionCases] = await Promise.all([
+      const [projects, prodProjects] = await Promise.all([
         q(client.from('orie_research_projects').select('*').order('created_at', { ascending: false }).limit(200)),
-        q(client.from('production_projects').select('id,title').order('created_at', { ascending: false }).limit(200)).catch(() => []),
-        q(client.from('thesis_selection_cases').select('id,request_id,proposed_titles,research_question,pico,objectives,suggested_design,study_population,feasibility,recommendation,decision,statistical_analysis_plan,literature_gap,novelty_assessment,inclusion_criteria,exclusion_criteria,updated_at').eq('decision', 'recommended').order('updated_at', { ascending: false }).limit(100)).catch(() => [])
+        q(client.from('production_projects').select('id,title').order('created_at', { ascending: false }).limit(200)).catch(() => [])
       ]);
+
+      // Do not silently turn a failed selection lookup into an empty dropdown.
+      // Only an administrator's explicit "recommended" decision is eligible for handoff.
+      let selectionCases = [];
+      let selectionLoadError = null;
+      try {
+        selectionCases = await q(client.from('thesis_selection_cases')
+          .select('id,request_id,proposed_titles,research_question,pico,objectives,suggested_design,study_population,feasibility,recommendation,decision,statistical_analysis_plan,literature_gap,novelty_assessment,inclusion_criteria,exclusion_criteria,updated_at')
+          .eq('decision', 'recommended').order('updated_at', { ascending: false }).limit(100));
+      } catch (error) {
+        selectionLoadError = error;
+      }
+
       const requestIds = [...new Set(selectionCases.map(c => c.request_id).filter(Boolean))];
-      const requests = requestIds.length
-        ? await q(client.from('thesis_requests').select('id,thesis_topic,status').in('id', requestIds)).catch(() => [])
-        : [];
+      let requests = [];
+      let requestLoadError = null;
+      if (requestIds.length) {
+        try {
+          requests = await q(client.from('thesis_requests').select('id,thesis_topic,status').in('id', requestIds));
+        } catch (error) {
+          requestLoadError = error;
+        }
+      }
       const requestMap = new Map(requests.map(r => [r.id, r]));
       const imported = new Set(projects.map(p => p.source_selection_case_id).filter(Boolean));
       const available = selectionCases.filter(c => !imported.has(c.id));
+      const importOptions = [['', selectionLoadError ? 'Could not load approved assessments' :
+        available.length ? 'Choose an approved assessment' : 'No approved assessments yet']];
       const importForm = h('form', { class: 'admin-form orie-form', novalidate: true },
-        field('Recommended Thesis Selection assessment', select('selection_case',
-          [['', 'Choose an approved assessment']].concat(available.map(c => {
+        field('Approved Thesis Selection assessment', select('selection_case',
+          importOptions.concat(available.map(c => {
             const req = requestMap.get(c.request_id) || {};
             const title = Array.isArray(c.proposed_titles) && c.proposed_titles[0] ? c.proposed_titles[0] : req.thesis_topic || c.research_question || 'Thesis assessment';
-            return [c.id, title + (req.status ? ' · ' + words(req.status) : '')];
+            const stateLabel = req.status ? ' · Request ' + words(req.status) : '';
+            return [c.id, title + ' · Admin approved' + stateLabel];
           })), '')),
-        h('p', { class: 'hint' }, 'Only administrator-recommended assessments appear here. The import stores a source snapshot and links a Thesis Production project only when the student has accepted the quotation.'),
-        h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit', disabled: available.length === 0 }, 'Import approved assessment into ORIE')));
+        h('p', { class: 'hint' }, selectionLoadError
+          ? 'The approved-assessment list could not be loaded. Check administrator access to Thesis Selection assessments, then refresh. Details: ' + String(selectionLoadError.message || selectionLoadError)
+          : requestLoadError
+            ? 'Assessments loaded, but student request labels could not be loaded. Import remains available. Details: ' + String(requestLoadError.message || requestLoadError)
+            : available.length
+              ? 'Shows assessments explicitly marked “Recommended for supervisor review” by an OcuEd administrator. Import preserves a read-only source snapshot. Thesis Production is linked only after the student accepts the quotation.'
+              : 'No assessment is available yet. In Help in Thesis Selection, open a request, complete and save its assessment with status “Recommended for supervisor review”. It will appear here automatically after refresh.'),
+        h('div', { class: 'row-actions' }, h('button', { class: 'btn small', type: 'submit', disabled: available.length === 0 || !!selectionLoadError }, 'Import approved assessment into ORIE')));
       importForm.addEventListener('submit', action(importForm.querySelector('button'), msg, async () => {
         const caseId = importForm.elements.selection_case.value;
-        if (!caseId) throw new Error('Choose a recommended Thesis Selection assessment.');
+        if (!caseId) throw new Error('Choose an administrator-approved Thesis Selection assessment.');
         state.projectId = await rpc('orie_import_thesis_selection', { p_selection_case_id: caseId });
         return 'Assessment imported with a traceable source snapshot. Thesis Production is linked only when its acceptance gate is met.';
       }, reload));
