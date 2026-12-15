@@ -681,6 +681,7 @@ async function layoutChecks(studentEmail) {
     check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === revisionCountBeforeMove,
       'manual thesis: reordering chapters does not create content revisions');
     await page.click('#admin-manual-thesis [data-manual-thesis-tab="fot"]');
+    await page.waitForFunction(() => { const panel=document.getElementById('manualThesisFotPanel'); return panel && !panel.hidden && !!panel.getClientRects().length; }, null, { timeout: 5000 });
     await page.click('#manualThesisAssembleFot');
     await waitStatus(page, 'manualThesisFotStatus', /FOT assembled from saved chapter versions/);
     check(await page.locator('#manualThesisFotDocument').innerText().then(t => t.includes('INTRODUCTION') && t.includes('DISCUSSION')),
