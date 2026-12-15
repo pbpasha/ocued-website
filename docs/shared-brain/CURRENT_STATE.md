@@ -42,7 +42,8 @@
 - It checks the production Cloudflare Worker URL for HTTP 200 and the expected OcuEd page title.
 - It opens/updates a GitHub incident issue on failure and closes it after a successful check.
 - This monitor does not yet check login, student/admin workflows, Supabase database health, Edge Function errors, browser JavaScript errors or Cloudflare runtime metrics.
-- The workflow becomes active only after merge to `main`. It is not yet active.
+- Pull request validation for the current workflow commit completed successfully: the live homepage returned HTTP 200 and the expected OcuEd page title.
+- The hourly schedule becomes active only after merge to `main`; it is not yet active.
 
 ## Important unresolved status conflicts
 
