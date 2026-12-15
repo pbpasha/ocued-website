@@ -115,11 +115,10 @@ begin
              and not exists (select 1 from ocued_backup.constraints b where b.constraint_name = c.conname and b.table_name = c.conrelid::regclass::text) loop
     execute format('alter table %s drop constraint %I', r.rel, r.conname);
   end loop;
-  for r in select column_name from information_schema.columns
-           where table_schema = 'public' and table_name = 'thesis_requests'
-             and column_name in ('quotation_accepted_amount', 'quotation_responded_at')
-             and column_name not in (select b.column_name from ocued_backup.columns b where b.table_name = 'thesis_requests') loop
-    execute format('alter table public.thesis_requests drop column %I', r.column_name);
+  for r in select c.table_name, c.column_name from information_schema.columns c
+           where c.table_schema = 'public' and c.table_name in ('profiles', 'thesis_requests', 'admin_users')
+             and not exists (select 1 from ocued_backup.columns b where b.table_name = c.table_name and b.column_name = c.column_name) loop
+    execute format('alter table public.%I drop column %I', r.table_name, r.column_name);
   end loop;
 
   -- 6. Functions OcuEd added (only names OcuEd uses, and only ones absent from the snapshot).
@@ -128,6 +127,44 @@ begin
              and (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname = 'respond_to_quotation')
              and p.oid::regprocedure::text not in (select signature from ocued_backup.functions) loop
     execute format('drop function %s', r.sig);
+  end loop;
+
+  -- 6b. Restore definitions and execute grants for pre-existing functions replaced by migrations.
+  for r in
+    select b.signature, b.definition, b.acl
+    from ocued_backup.functions b
+    join pg_proc p on p.oid = to_regprocedure(b.signature)
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+      and pg_get_functiondef(p.oid) is distinct from b.definition
+  loop
+    execute r.definition;
+    -- Rebuild the function ACL from the pre-deploy snapshot (including PUBLIC).
+    execute format('revoke all on function %s from public', r.signature);
+    for t in
+      select distinct coalesce(grantee.rolname, 'PUBLIC') as role_name
+      from pg_proc p
+      cross join lateral aclexplode(coalesce(p.proacl, '{}'::aclitem[])) a
+      left join pg_roles grantee on grantee.oid = a.grantee
+      where p.oid = to_regprocedure(r.signature)
+    loop
+      if t.role_name <> 'PUBLIC' then
+        execute format('revoke all on function %s from %I', r.signature, t.role_name);
+      end if;
+    end loop;
+    if r.acl is not null then
+      for t in
+        select coalesce(grantee.rolname, 'PUBLIC') as role_name,
+               a.privilege_type, a.is_grantable
+        from unnest(r.acl) item
+        cross join lateral aclexplode(item) a
+        left join pg_roles grantee on grantee.oid = a.grantee
+      loop
+        execute format('grant %s on function %s to %s%s',
+          t.privilege_type, r.signature,
+          case when t.role_name = 'PUBLIC' then 'PUBLIC' else quote_ident(t.role_name) end,
+          case when t.is_grantable then ' WITH GRANT OPTION' else '' end);
+      end loop;
+    end if;
   end loop;
 
   -- 7. Permissions of the API roles on the existing tables, exactly as recorded.
