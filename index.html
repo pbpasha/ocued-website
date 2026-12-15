@@ -1146,10 +1146,10 @@ input,select,textarea{
   </div>
   <div id="manualThesisFotPanel" data-manual-panel="fot" hidden>
     <section class="panel">
-      <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document. This view never changes saved chapter content.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button></div></div>
+      <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document. This view never changes saved chapter content.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button><button class="btn ghost" id="manualThesisDocxExport" type="button">Export editable DOCX</button></div></div>
       <p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference. Official university guidelines take precedence when provided and verified.</p>
       <ul class="manual-thesis-steps"><li>Letter page · 1.5″ left and 1″ other margins</li><li>12 pt serif appearance · justified · double-spaced</li><li>Centred uppercase chapter headings</li><li>Sequential figure and table captions</li><li>Contents, List of Figures and List of Tables</li></ul>
-      <p class="hint">The browser print dialog can save a PDF. A true editable DOCX export and automatic page-numbered Word document are not yet implemented. This reference is not represented as an official RGUHS specification.</p>
+      <p class="hint">The browser print dialog can save a PDF, and the DOCX action creates an editable Word draft. Review page breaks and insert image files before submission. This reference is not represented as an official RGUHS specification.</p>
       <div id="manualThesisFotStatus" class="status-msg" role="status">Open a project, then assemble its saved chapters.</div>
       <div id="manualThesisFotChecks" class="item-list"></div>
       <article id="manualThesisFotDocument" class="manual-thesis-fot-document" aria-label="Complete assembled thesis" hidden></article>
@@ -5682,6 +5682,7 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/verified-publications.js" defer></script>
 <script src="assets/js/thesis-illustrations.js" defer></script>
 <script src="assets/js/thesis-statistics.js" defer></script>
+<script src="assets/js/manual-thesis-docx.js" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>
