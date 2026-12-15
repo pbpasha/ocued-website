@@ -365,7 +365,10 @@ async function load(role, hash = '', opts = {}) {
     // the link a user has: admin sidebar, or the student top tabs / Thesis sub-tabs / account menu
     clickNav: async id => {
       const admin = d.getElementById('adminNav').style.display !== 'none';
-      const link = admin ? $(`#sidebar nav a[data-page="${id}"]`) : $(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`);
+      const link = admin
+        ? ($(`#sidebar nav a[data-page="${id}"]`) || $(`#admin a[data-page="${id}"], #admin .content-cards a[data-page="${id}"]`))
+        : $(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`);
+      if (!link) throw new Error(`Navigation link not found for "${id}" (admin=${admin})`);
       link.click(); await tick(80);
     },
     submit: async form => { form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(80); },
