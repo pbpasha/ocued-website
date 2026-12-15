@@ -735,7 +735,7 @@ input,select,textarea{
     </section>
   </div>
 </section>
-<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" readonly aria-describedby="profileEmailHint" placeholder="name@example.com"><span class="hint" id="profileEmailHint">Your login email. It cannot be changed here.</span></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn">Save profile</button><div class="success" id="profileSuccess">Your profile has been saved securely.</div></form></div></section>
+<section class="page" id="profile"><div class="section-head"><div><h2>Student Profile</h2><p>Your academic and contact details.</p></div></div><div class="panel"><form id="profileForm"><div class="form-grid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your full name"></div><div class="field"><label>Email address</label><input name="email" type="email" readonly aria-describedby="profileEmailHint" placeholder="name@example.com"><span class="hint" id="profileEmailHint">Your login email. It cannot be changed here.</span></div><div class="field"><label>Mobile number</label><input name="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital</label><input name="college" placeholder="College name"></div><div class="field"><label>University</label><input name="university" placeholder="University name"></div></div><p class="hint">Your academic and contact details are saved securely to your OcuEd account.</p><button class="btn" type="submit">Save profile</button><div class="success" id="profileSuccess" role="status" aria-live="polite">Your profile has been saved securely.</div></form></div></section>
 <section class="page" id="submit"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav>
   <section class="panel home-services thesis-support">
     <div><h2 class="panel-title">Thesis &amp; research support</h2>
@@ -2060,33 +2060,44 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
   }
 
   const form = e.currentTarget;
+  const userId = currentUser.id;
   const d = Object.fromEntries(new FormData(form));
 
   const profile = {
-    full_name: d.name.trim(),
+    full_name: String(d.name || '').trim(),
     email: currentUser.email,
-    mobile: d.phone.trim(),
+    mobile: String(d.phone || '').trim(),
     course: d.course,
-    college: d.college.trim(),
-    university: d.university.trim()
+    college: String(d.college || '').trim(),
+    university: String(d.university || '').trim()
   };
 
   const message = document.getElementById('profileSuccess');
-  if (!profile.full_name) {
+  const showProfileMessage = text => {
     message.style.display = 'block';
-    message.textContent = 'Please enter your full name.';
+    message.textContent = text;
+    message.classList.toggle('error', !/^Your profile has been saved securely\.$/.test(text));
+  };
+  if (!profile.full_name) {
+    showProfileMessage('Please enter your full name.');
     return;
   }
-  await withBusy(form.querySelector('button'), 'Saving…', async () => {
-    const error = await saveOwnProfile(profile);
-
-    message.style.display = 'block';
+  const phoneDigits = profile.mobile.replace(/\D/g, '');
+  if (profile.mobile && (phoneDigits.length < 7 || phoneDigits.length > 15)) {
+    showProfileMessage('Please enter a valid mobile number (7–15 digits).');
+    return;
+  }
+  await withBusy(form.querySelector('button[type="submit"]'), 'Saving…', async () => {
+    const error = await saveOwnProfile(profile, userId);
+    if (currentUser?.id !== userId || isOcuEdAdmin) return;
     if (error) {
-      message.textContent = 'Could not save profile: ' + friendlyError(error);
+      showProfileMessage('Could not save profile: ' + friendlyError(error));
       return;
     }
     lastProfile = { ...profile };
-    message.textContent = 'Your profile has been saved securely.';
+    prefillRequestForm(lastProfile);
+    showWelcome(lastProfile);
+    showProfileMessage('Your profile has been saved securely.');
   });
 });
 
@@ -2097,7 +2108,7 @@ async function saveOwnProfile(profile) {
   const upd = await client.from('profiles').update(profile).eq('id', currentUser.id).select('id');
   if (upd.error) return upd.error;
   if (upd.data && upd.data.length) return null;
-  const ins = await client.from('profiles').insert({ id: currentUser.id, ...profile });
+  const ins = await client.from('profiles').insert({ id: userId, ...profile });
   return ins.error || null;
 }
 
