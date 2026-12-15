@@ -28,6 +28,43 @@ assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blocke
 assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
 console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
 
+assert.match(pageSource, /id="statsPreviewData"/, 'master chart preview control is present');
+const previewRows = Array.from({ length: 105 }, (_, i) => ['R' + (i + 1), String(i + 1)]);
+const preview = api.previewSlice({ headers: ['record_code', 'age'], rows: previewRows }, 2);
+assert.equal(preview.page, 2);
+assert.equal(preview.totalPages, 3);
+assert.equal(preview.start, 100);
+assert.equal(preview.end, 105);
+assert.equal(preview.rows.length, 5);
+assert.equal(api.previewSlice({ headers: ['x'], rows: previewRows }, 99).page, 2);
+console.log('PASS master chart preview: 50-row pagination bounds and final partial page are correct');
+
+const pasted = api.parsePastedMasterChart('study_code\tage\tsex\tvalue\nS001\t42\tF\t12.5\nS002\t35\tM\t"13,2"');
+assert.deepEqual(Array.from(pasted.headers), ['study_code', 'age', 'sex', 'value']);
+assert.equal(pasted.rows.length, 2);
+assert.match(api.csvFromRows(pasted.headers, pasted.rows), /"13,2"/);
+assert.throws(() => api.parsePastedMasterChart('age\tage\n42\tF'), /Duplicate column headings/);
+assert.throws(() => api.parsePastedMasterChart('age\tsex\n42'), /expected 2/);
+const quotedPasted = api.parsePastedMasterChart('code\tnote\nA1\t"line one\nline two"');
+assert.equal(quotedPasted.rows[0][1], 'line one\nline two');
+console.log('PASS master chart data entry: Excel tab-paste validation and CSV quoting are correct');
+
+const reviewedDictionary = [
+  { variable_name: 'age', validation_status: 'reviewed', role: 'covariate', invalid_count: 0, out_of_range_count: 0 },
+  { variable_name: 'sex', validation_status: 'reviewed', role: 'exposure', invalid_count: 0, out_of_range_count: 0 },
+  { variable_name: 'study_code', validation_status: 'excluded', role: 'identifier', invalid_count: 0, out_of_range_count: 0 }
+];
+assert.deepEqual(
+  JSON.parse(JSON.stringify(api.validateDictionaryForAnalysis(reviewedDictionary, 3))),
+  { reviewed: 2, excluded: 1 }
+);
+assert.throws(() => api.validateDictionaryForAnalysis(reviewedDictionary.slice(0, 2), 3), /dictionary is incomplete/);
+assert.throws(() => api.validateDictionaryForAnalysis([{ ...reviewedDictionary[0], validation_status: 'needs_review' }, ...reviewedDictionary.slice(1)], 3), /Review every variable/);
+assert.throws(() => api.validateDictionaryForAnalysis([{ ...reviewedDictionary[0], invalid_count: 2 }, ...reviewedDictionary.slice(1)], 3), /Add review notes/);
+assert.throws(() => api.validateDictionaryForAnalysis(reviewedDictionary.map(v => ({ ...v, validation_status: 'excluded' })), 3), /At least one reviewed analysis variable/);
+console.log('PASS master chart validation: source integrity, complete dictionary review, exclusions and documented exceptions are enforced');
+
+
 
 const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
 const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
@@ -35,6 +72,21 @@ assert.equal(mw.results.groups[0].median, 2);
 assert.equal(mw.results.groups[1].median, 5);
 assert.equal(mw.results.u, 0);
 assert.ok(mw.results.p_value > 0 && mw.results.p_value < 1);
+
+
+const clusteredPairs = api.parseCsv('study_code,before,after\nS001,5,4\nS001,7,5\nS002,9,7\nS002,12,8\n');
+const clustered = api.analyse(clusteredPairs, 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' });
+assert.equal(clustered.results.n_pairs, 4);
+assert.equal(clustered.results.n_clusters, 2);
+assert.ok(Math.abs(clustered.results.mean_difference - 2.25) < 1e-12);
+assert.ok(Math.abs(clustered.results.cluster_robust_se - 0.75) < 1e-12);
+assert.equal(clustered.results.df, 1);
+assert.match(clustered.assumptions.join(' '), /correlated clusters/);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\n,5,4\nS001,7,5\n'), 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /no patient\/cluster key/
+);
+console.log('PASS eye-level pairing: clustered paired t-test retains row pairs and uses patient-cluster robust standard errors');
 
 const paired = api.parseCsv('before,after\n5,4\n7,5\n9,8\n12,8\n');
 const wx = api.analyse(paired, 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after' });
@@ -59,6 +111,17 @@ assert.equal(element('statsSaveRun').disabled, false);
 
 console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
 console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
+
+assert.throws(
+  () => api.analyse(api.parseCsv('group,outcome\nA,X\nA,Y\nB,\nB,\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  /Each selected category must have at least one complete observation/
+);
+assert.throws(
+  () => api.analyse(api.parseCsv('group,outcome\nA,\nB,\n,X\n,Y\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  /No complete observations remain/
+);
+console.log('PASS contingency analysis: empty complete-case margins and zero complete observations are rejected safely');
+
 
 const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 assert.match(page, /function renderApprovedResearchHandoff/);

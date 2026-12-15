@@ -1225,12 +1225,21 @@ input,select,textarea{
           <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this CSV is de-identified and contains no direct patient identifiers.</label>
           <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
         </form>
+        <details class="stats-paste-panel">
+          <summary>Enter data or paste directly from Excel</summary>
+          <p class="hint">Copy the full table from Excel, including the first-row column headings, and paste it here. OcuEd will prepare a CSV for the same privacy and validation checks. You can also download a blank template.</p>
+          <label class="field"><span>Paste master chart (tab-separated)</span><textarea id="statsPasteGrid" rows="7" maxlength="20000000" placeholder="study_code&#9;age_years&#9;sex&#9;group&#9;outcome&#10;S001&#9;42&#9;F&#9;A&#9;12.4"></textarea></label>
+          <div class="row-actions"><button class="btn small" id="statsPreparePaste" type="button">Prepare CSV upload</button><button class="btn ghost small" id="statsDownloadTemplate" type="button">Download blank template</button></div>
+          <p class="hint">Preparing data does not upload it. Review the selected project and dataset name, confirm de-identification, then press Upload CSV. Corrections should be uploaded as a new dataset so the original file and its hash remain unchanged.</p>
+        </details>
         <h3 class="stats-subhead">Project datasets</h3>
         <div id="statsDatasetList" class="stats-dataset-list"><div class="empty">Select a project to view datasets.</div></div>
       </div>
       <div class="stats-section panel">
         <h3>2. Dataset integrity and data dictionary</h3>
         <div id="statsDatasetMeta" class="stats-dataset-meta"><p class="muted">Select a dataset to inspect its file hash and metadata.</p></div>
+        <div class="row-actions"><button class="btn ghost small" id="statsPreviewData" type="button" disabled>Preview master chart</button></div>
+        <div id="statsDataPreview" class="stats-output" aria-live="polite"><p class="muted">A verified, read-only preview of the uploaded master chart will appear here.</p></div>
         <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download private CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
         <form id="statsDictionaryForm" class="stack">
           <div id="statsDictionary"><div class="empty">The data dictionary will appear after you select a dataset.</div></div>

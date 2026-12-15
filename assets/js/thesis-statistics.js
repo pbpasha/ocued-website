@@ -8,7 +8,8 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const missing=v=>['','na','n/a','null','none','.','nan'].includes(String(v??'').trim().toLowerCase());
   const safeNumber=v=>{if(missing(v))return null;const n=Number(String(v).trim());return Number.isFinite(n)?n:null;};
-  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false,researchTables=[],editingResearchTableId='';
+  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false,researchTables=[],editingResearchTableId='',previewPage=0;
+  const PREVIEW_PAGE_SIZE=50;
   const status=(kind,msg)=>{const e=$('statsStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}};
   const runStatus={draft:'Draft',pending_review:'Pending review',approved:'Approved',changes_requested:'Changes requested',rejected:'Rejected'};
   const methods={
@@ -71,6 +72,60 @@
     for(let i=0;i<rows.length;i++)if(rows[i].length!==headers.length)throw new Error('Row '+(i+2)+' has '+rows[i].length+' cells; expected '+headers.length+'.');
     return {headers,rows};
   }
+  function parsePastedMasterChart(text){
+    const source=String(text||'').replace(/^\uFEFF/,'');
+    if(source.length>20*1024*1024)throw new Error('Pasted data exceeds the 20 MB limit.');
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<source.length;i++){
+      const c=source[i];
+      if(quoted){
+        if(c==='"'&&source[i+1]==='"'){cell+='"';i++;}
+        else if(c==='"')quoted=false;
+        else cell+=c;
+      }else if(c==='"'&&cell==='')quoted=true;
+      else if(c==='\t'){row.push(cell);cell='';}
+      else if(c==='\n'||c==='\r'){
+        if(c==='\r'&&source[i+1]==='\n')i++;
+        row.push(cell);cell='';
+        if(row.some(value=>String(value).trim()!==''))rows.push(row);
+        row=[];
+        if(rows.length>MAX_ROWS+1)throw new Error('Pasted data exceeds 100,000 rows.');
+      }else cell+=c;
+    }
+    if(quoted)throw new Error('Pasted data contains an unclosed quoted cell.');
+    if(cell.length||row.length){row.push(cell);if(row.some(value=>String(value).trim()!==''))rows.push(row);}
+    if(rows.length<2)throw new Error('Paste a heading row and at least one data row.');
+    const headers=rows.shift().map(value=>String(value).trim());
+    if(!headers.length||headers.length>MAX_COLS||headers.some(value=>!value))throw new Error('Use between 1 and 250 non-empty column headings.');
+    if(new Set(headers.map(value=>value.toLowerCase())).size!==headers.length)throw new Error('Duplicate column headings are not allowed.');
+    for(let i=0;i<rows.length;i++){
+      if(rows[i].length!==headers.length)throw new Error('Pasted row '+(i+2)+' has '+rows[i].length+' cells; expected '+headers.length+'.');
+      if(rows[i].some(value=>value.length>20000))throw new Error('A pasted cell exceeds the 20,000-character limit.');
+    }
+    if(rows.length>MAX_ROWS)throw new Error('Pasted data exceeds 100,000 rows.');
+    return {headers,rows};
+  }
+  function csvFromRows(headers,rows){
+    const quote=value=>{const s=String(value??'');return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    return [headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
+  }
+  function preparePastedUpload(){
+    try{
+      const parsed=parsePastedMasterChart($('statsPasteGrid').value);
+      if(typeof DataTransfer==='undefined'||typeof File==='undefined')throw new Error('This browser cannot prepare a local file from pasted data. Use Download template and upload a CSV instead.');
+      const file=new File([csvFromRows(parsed.headers,parsed.rows)],'pasted-master-chart.csv',{type:'text/csv'});
+      const transfer=new DataTransfer();transfer.items.add(file);
+      $('statsUploadForm').elements.file.files=transfer.files;
+      if(!$('statsUploadForm').elements.display_name.value.trim())$('statsUploadForm').elements.display_name.value='Pasted master chart';
+      status('success','Prepared '+parsed.rows.length+' rows and '+parsed.headers.length+' variables. Review the upload form, confirm de-identification and press Upload CSV.');
+    }catch(err){status('error',err.message||'Could not prepare pasted data.');}
+  }
+  function downloadMasterChartTemplate(){
+    const headers=['study_code','age_years','sex','group','outcome'];
+    const blob=new Blob([csvFromRows(headers,[])],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download='ocued-master-chart-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    status('success','Blank CSV template downloaded. Replace the example headings with your study variables and add data rows.');
+  }
   function detectType(values){
     const v=values.filter(x=>!missing(x)).map(x=>String(x).trim());
     if(!v.length)return 'text';
@@ -122,7 +177,7 @@
   }
   async function loadDatasets(){
     const projectId=$('statsProject').value;
-    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
+    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;previewPage=0;$('statsPreviewData').disabled=true;$('statsDataPreview').innerHTML='<p class="muted">Select a dataset to preview its verified rows.</p>';$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     if(!projectId){$('statsDatasetList').innerHTML='<div class="empty">Select a production project.</div>';return;}
     const {data,error}=await client.from('production_datasets').select('*').eq('project_id',projectId).order('created_at',{ascending:false});
     if(error)throw error;
@@ -133,7 +188,7 @@
   }
   async function selectDataset(id){
     const d=datasets.find(x=>x.id===id);if(!d)return;
-    selectedDataset=d;parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
+    selectedDataset=d;parsedCache=null;currentResult=null;previewPage=0;$('statsPreviewData').disabled=false;$('statsDataPreview').innerHTML='<p class="muted">Select “Preview master chart” to inspect the verified CSV values.</p>';$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',id).order('variable_name');
     if(error)throw error;
     dictionary=data||[];
@@ -150,7 +205,24 @@
     $('statsValidate').disabled=d.status!=='uploaded';
     $('statsValidate').textContent=d.status==='validated'?'Dataset validated':(d.status==='archived'?'Dataset archived':'Validate dictionary');
     $('statsValidate').disabled=d.status!=='uploaded';
+    $('statsPreviewData').disabled=false;
     $('statsDownload').disabled=false;
+  }
+  function previewSlice(parsed,page){
+    const totalPages=Math.max(1,Math.ceil(parsed.rows.length/PREVIEW_PAGE_SIZE));
+    const current=Math.min(Math.max(0,Number.isInteger(Number(page))?Number(page):0),totalPages-1);
+    const start=current*PREVIEW_PAGE_SIZE;
+    return {page:current,totalPages,start,end:Math.min(start+PREVIEW_PAGE_SIZE,parsed.rows.length),rows:parsed.rows.slice(start,start+PREVIEW_PAGE_SIZE)};
+  }
+  function renderDataPreview(parsed,page=0){
+    const root=$('statsDataPreview');if(!root||!parsed)return;
+    const view=previewSlice(parsed,page);previewPage=view.page;
+    const head='<thead><tr><th scope="col">Source row</th>'+parsed.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead>';
+    const body=view.rows.map((row,i)=>'<tr><th scope="row">'+(view.start+i+2)+'</th>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('');
+    root.innerHTML='<div class="stats-preview-toolbar"><span>'+view.start+'–'+view.end+' of '+parsed.rows.length+' data rows · '+parsed.headers.length+' variables</span><span>Page '+(view.page+1)+' of '+view.totalPages+'</span></div>'+
+      '<div class="stats-table-wrap" tabindex="0" aria-label="Scrollable master chart preview"><table class="stats-table">'+head+'<tbody>'+body+'</tbody></table></div>'+
+      '<div class="row-actions"><button class="btn ghost small" type="button" data-stats-preview-page="'+(view.page-1)+'" '+(view.page===0?'disabled':'')+'>Previous 50</button><button class="btn ghost small" type="button" data-stats-preview-page="'+(view.page+1)+'" '+(view.page>=view.totalPages-1?'disabled':'')+'>Next 50</button></div>'+
+      '<p class="hint">Read-only preview from the private CSV. Values are verified against the saved SHA-256 hash and are not copied into database records.</p>';
   }
   function renderDictionary(){
     const root=$('statsDictionary');if(!root)return;
@@ -191,14 +263,28 @@
     renderDataset();renderDictionary();renderDatasetList();await renderAnalysisFields();
     status('success','Data dictionary saved. Review every variable before validating the dataset.');
   }
+  function validateDictionaryForAnalysis(variables,expectedCount){
+    if(!Array.isArray(variables)||variables.length!==expectedCount)throw new Error('The data dictionary is incomplete. Reload the dataset and review every column.');
+    const names=variables.map(v=>String(v.variable_name||'').trim().toLowerCase());
+    if(names.some(name=>!name)||new Set(names).size!==names.length)throw new Error('The data dictionary contains blank or duplicate variable names.');
+    const pending=variables.filter(v=>!['reviewed','excluded'].includes(v.validation_status));
+    if(pending.length)throw new Error('Review every variable before validation. Still pending: '+pending.map(v=>v.variable_name).join(', '));
+    const invalid=variables.filter(v=>v.validation_status==='reviewed'&&((Number(v.invalid_count)||0)>0||(Number(v.out_of_range_count)||0)>0)&&!String(v.validation_notes||'').trim());
+    if(invalid.length)throw new Error('Add review notes for invalid or out-of-range values: '+invalid.map(v=>v.variable_name).join(', '));
+    const eligible=variables.filter(v=>v.validation_status==='reviewed'&&!['identifier','ignore'].includes(v.role));
+    if(!eligible.length)throw new Error('At least one reviewed analysis variable is required.');
+    return {reviewed:eligible.length,excluded:variables.length-eligible.length};
+  }
   async function validateDataset(){
     if(!selectedDataset)return;
     currentResult=null;$('statsSaveRun').disabled=true;$('statsAnalysisOutput').innerHTML='';
+    await getData();
+    const summary=validateDictionaryForAnalysis(dictionary,selectedDataset.column_count);
     const {error}=await client.rpc('prod_dataset_set_status',{p_id:selectedDataset.id,p_status:'validated'});
     if(error)throw error;
     const {data, error:readError}=await client.from('production_datasets').select('*').eq('id',selectedDataset.id).single();
     if(readError)throw readError;selectedDataset=data;renderDataset();renderDatasetList();await renderAnalysisFields();
-    status('success','Dataset validated. Statistical analysis is now enabled for this exact file hash.');
+    status('success','Dataset validated after file-integrity and dictionary review. '+summary.reviewed+' analysis variable(s) reviewed; '+summary.excluded+' excluded.');
   }
   async function uploadDataset(e){
     e.preventDefault();if(busy)return;
@@ -347,7 +433,11 @@
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2)root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
+    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
+      const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
+      const clusterSelect='<div class="field"><label>Patient / cluster key (optional for paired t-test)</label><select name="cluster_id"><option value="">Treat each row as independent</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Use a de-identified study code when multiple eyes or observations belong to one participant. The key is used locally and is never saved with results.</p></div>';
+      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+(method==='paired_t'?clusterSelect:'');
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -430,12 +520,35 @@
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='paired_t'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
-      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)diff.push(x-y);}
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null)continue;
+        diff.push(x-y);
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete paired measurement has no patient/cluster key at source row '+(i+2)+'.');
+          clusters.push(String(clusterColumn[i]).trim());
+        }
+      }
       if(diff.length<2)throw new Error('At least two complete pairs are required.');
-      const sd=Math.sqrt(variance(diff)),df=diff.length-1,t=sd===0?(mean(diff)===0?0:Math.sign(mean(diff))*Infinity):mean(diff)/(sd/Math.sqrt(diff.length));
-      return {results:{n_pairs:diff.length,mean_difference:mean(diff),sd_difference:sd,t,df,p_value:tP(t,df)},
-        warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      const differenceMean=mean(diff),sd=Math.sqrt(variance(diff));
+      if(clusterColumn){
+        const ids=[...new Set(clusters)],g=ids.length;
+        if(g<2)throw new Error('Cluster-adjusted paired t-test requires at least two distinct patient/cluster keys.');
+        const sums=new Map(ids.map(id=>[id,0]));
+        diff.forEach((value,i)=>sums.set(clusters[i],sums.get(clusters[i])+value-differenceMean));
+        const meat=[...sums.values()].reduce((total,value)=>total+value*value,0);
+        const varianceMean=(g/(g-1))*meat/(diff.length*diff.length);
+        const se=Math.sqrt(varianceMean),df=g-1;
+        const t=se===0?(differenceMean===0?0:Math.sign(differenceMean)*Infinity):differenceMean/se;
+        return {results:{n_pairs:diff.length,n_clusters:g,mean_difference:differenceMean,sd_difference:sd,cluster_robust_se:se,t,df,p_value:tP(t,df)},
+          warnings:['Cluster-robust CR1 standard error uses the number of distinct patient/cluster keys for degrees of freedom.','Small numbers of clusters can make sandwich inference unreliable; interpret cautiously.','Normality of paired differences is not tested automatically.'],
+          assumptions:['Paired measures are matched within each row.','Rows sharing a patient/cluster key are treated as correlated clusters.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b,vars.cluster_id]};
+      }
+      const df=diff.length-1,t=sd===0?(differenceMean===0?0:Math.sign(differenceMean)*Infinity):differenceMean/(sd/Math.sqrt(diff.length));
+      return {results:{n_pairs:diff.length,mean_difference:differenceMean,sd_difference:sd,t,df,p_value:tP(t,df)},
+        warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.','No patient-level clustering adjustment was applied; use a reviewed de-identified cluster key if multiple rows belong to one participant.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='mann_whitney_u'){
       const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
@@ -488,10 +601,12 @@
       if(method==='chi_square'&&(ra.length>10||cb.length>10))throw new Error('Chi-square output is limited to 10 categories per variable; combine categories only with a documented rationale.');
       const table=ra.map(()=>cb.map(()=>0));let n=0;
       for(let i=0;i<a.length;i++){if(missing(a[i])||missing(b[i]))continue;table[ra.indexOf(String(a[i]).trim())][cb.indexOf(String(b[i]).trim())]++;n++;}
+      if(n===0)throw new Error('No complete observations remain for the selected contingency table.');
+      const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));
+      if(rt.some(x=>x===0)||ct.some(x=>x===0))throw new Error('Each selected category must have at least one complete observation.');
       if(method==='fisher_exact'){const [x,y]=table;const f=fisher(x[0],x[1],y[0],y[1]);return {results:{n,rows:ra,columns:cb,...f},warnings:[],assumptions:['Two-sided Fisher exact test for a 2×2 table.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};}
-      const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));let chi=0,low=0;
+      let chi=0,low=0;
       for(let i=0;i<ra.length;i++)for(let j=0;j<cb.length;j++){const e=rt[i]*ct[j]/n;if(e<5)low++;chi+=(table[i][j]-e)**2/e;}
-      if(n===0||rt.some(x=>x===0)||ct.some(x=>x===0))throw new Error('No usable paired categories remain for a contingency table.');
       const df=(ra.length-1)*(cb.length-1),cramer=Math.sqrt(chi/(n*Math.min(ra.length-1,cb.length-1)));
       return {results:{n,rows:ra,columns:cb,table,chi_square:chi,df,p_value:chiP(chi,df),cramers_v:cramer,expected_cells_below_5:low},
         warnings:low?low+' expected cell(s) are below 5; consider Fisher exact for a 2×2 table or a justified alternative.':[],assumptions:['Independent observations.','Expected cell counts should be inspected.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};
@@ -660,6 +775,10 @@
     const ds=e.target.closest('[data-stats-dataset]');if(ds){selectDataset(ds.dataset.statsDataset).catch(err=>status('error',err.message));return;}
     const rv=e.target.closest('[data-stat-review]');if(rv)reviewRun(rv.dataset.statId,rv.dataset.statReview).catch(err=>status('error',err.message));
     if(e.target.closest('#statsValidate'))validateDataset().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsPreviewData'))getData().then(parsed=>{renderDataPreview(parsed,0);status('success','Verified master chart preview loaded.');}).catch(err=>status('error',err.message));
+    if(e.target.closest('#statsPreparePaste'))preparePastedUpload();
+    if(e.target.closest('#statsDownloadTemplate'))downloadMasterChartTemplate();
+    const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
     if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
@@ -675,10 +794,10 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
-    if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
+    if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
     if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableStatus'))tableStatus(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
