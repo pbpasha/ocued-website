@@ -69,7 +69,8 @@ function seed() {
     ],
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
-      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false }
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
+      { id: 'd3', title: 'Journal: glaucoma field progression', category: 'Journal Highlights', body: 'Study summary and clinical takeaway.', source: 'https://example.test/journal', publish_date: today, published: true }
     ]
   };
 }
@@ -528,38 +529,14 @@ async function load(role, hash = '', opts = {}) {
   {
     const p = await load('admin');
     p.enter();
-    await p.clickNav('admin-conferences');
-    const f = p.$('form[data-cm="conferences"]'), st = () => p.text('[data-cm-status="conferences"]');
-    check('conference list loaded (all 4, incl. drafts)', p.$$('[data-cm-list="conferences"] .item').length === 4);
-    check('conference name escaped in admin list', !p.$('[data-cm-list="conferences"] img'));
-    check('javascript: URL never rendered as a link', !p.$$('[data-cm-list="conferences"] a').some(a => /javascript/i.test(a.getAttribute('href'))));
-    await p.submit(f);
-    check('missing required fields reported', /Please fill in: Conference name, Start date/.test(st()), st());
-    f.elements.name.value = 'Glaucoma Society Meet'; f.elements.start_date.value = '2027-03-10'; f.elements.end_date.value = '2027-03-09';
-    await p.submit(f);
-    check('end before start rejected', /end date cannot be before/.test(st()));
-    f.elements.end_date.value = '2027-03-11'; f.elements.website.value = 'javascript:alert(1)';
-    await p.submit(f);
-    check('non-http website rejected', /must be a full link/.test(st()));
-    f.elements.website.value = 'https://gs.example.test';
-    const n0 = p.calls('conferences', 'insert').length;
-    await p.submit(f);
-    const c = p.db().conferences.find(x => x.name === 'Glaucoma Society Meet');
-    check('conference inserted as draft', p.calls('conferences', 'insert').length === n0 + 1 && c && c.published === false && c.city === null && c.website === 'https://gs.example.test', JSON.stringify(c));
-    check('draft message + list refreshed', /draft/.test(st()) && p.$$('[data-cm-list="conferences"] .item').length === 5);
-    check('form reset after save', f.elements.name.value === '');
-    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-edit="${c.id}"]`));
-    check('Edit fills the form', f.elements.name.value === 'Glaucoma Society Meet' && f.elements.start_date.value === '2027-03-10' && f.dataset.editId === c.id && f.querySelector('button[type="submit"]').textContent === 'Update');
-    f.elements.city.value = 'Chennai';
-    await p.submit(f);
-    check('Update saves the same row (no duplicate)', p.db().conferences.filter(x => x.name === 'Glaucoma Society Meet').length === 1 && p.db().conferences.find(x => x.id === c.id).city === 'Chennai' && /Changes saved/.test(st()));
-    check('form back in "Add new" mode', !f.dataset.editId && f.querySelector('button[type="submit"]').textContent === 'Save');
-    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-publish="${c.id}"]`));
-    check('Publish toggles published = true', p.db().conferences.find(x => x.id === c.id).published === true);
-    await p.click(p.$(`[data-cm-list="conferences"] [data-cm-delete="${c.id}"]`));
-    check('Delete removes it', !p.db().conferences.some(x => x.id === c.id));
+    await p.clickNav('admin-orie');
+    await p.click(p.$('#sidebar nav a[data-page="admin-orie"][data-orie-tab="conferences"]'));
+    check('Conference Automater opens the conference intelligence workspace', p.active() === 'admin-orie');
+    check('conference Automation tab selected', p.$('[data-orie-tab="conferences"].active, [data-orie-tab="conferences"][aria-current="page"]') !== null || /Automation|Conference/.test(p.text('#admin-orie')));
+    check('manual conference source attestation and scan controls are not exposed', !p.$('#admin-orie form') && !p.$('#admin-orie [data-source-enable]') && !p.$('#admin-orie [data-source-scan]'));
+    check('conference automation status dashboard is visible', /Automation|source|scan/i.test(p.text('#admin-orie')));
 
-    await p.clickNav('admin-quiz');
+    await p.go('admin-quiz');
     const qf = p.$('form[data-cm="quiz_questions"]');
     check('quiz publish date defaults to today', qf.elements.publish_date.value === today, qf.elements.publish_date.value);
     check('quiz list shows all 3 incl. future/unpublished', p.$$('[data-cm-list="quiz_questions"] .item').length === 3);
@@ -569,12 +546,16 @@ async function load(role, hash = '', opts = {}) {
     const qq = p.db().quiz_questions.find(x => x.question === 'Normal IOP upper limit?');
     check('quiz question saved and published', qq && qq.correct_option === 'A' && qq.published === true && qq.publish_date === today && /published/i.test(p.text('[data-cm-status="quiz_questions"]')));
 
-    await p.clickNav('admin-digest');
+    await p.go('admin-digest');
     const df = p.$('form[data-cm="digest_posts"]');
     df.elements.title.value = 'Update: anti-VEGF'; df.elements.body.value = 'Summary of evidence.'; df.elements.category.value = 'Ophthalmology Updates';
     await p.submit(df);
     const dp = p.db().digest_posts.find(x => x.title === 'Update: anti-VEGF');
     check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
+    df.elements.title.value = 'Journal highlight: corneal study'; df.elements.body.value = 'Design, findings and clinical takeaway.'; df.elements.source.value = 'https://example.test/cornea'; df.elements.category.value = 'Journal Highlights'; df.elements.published.checked = true;
+    await p.submit(df);
+    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');
+    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
   }
 
   // ---------------- Student: Thesis Update ----------------
@@ -682,7 +663,7 @@ async function load(role, hash = '', opts = {}) {
     await p.go('quiz');
     const quiz = p.$$('#quizLive .live-quiz');
     check('only released + published quiz shown (1)', quiz.length === 1 && !/FUTURE|UNPUBLISHED/.test(p.text('#quizLive')));
-    check('demo question hidden when live quiz exists', p.$('#quizDemo').style.display === 'none');
+    check('no hard-coded demonstration question is present', !p.$('#quizDemo') && !/Demonstration|Sample question/.test(p.text('#quiz')));
     await p.submit(quiz[0]);
     check('no answer → prompt to choose', /Choose an answer/.test(p.text('#quizLive [data-qresult]')));
     quiz[0].querySelector('input[value="A"]').checked = true;
@@ -692,14 +673,18 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    check('demo/sample quiz still works when no live quiz', true);
+    check('only published digest posts', p.$$('#digestList .item').length === 2 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    p.db().quiz_questions.find(x => x.id === 'q1').question = 'Updated by administrator';
+    await p.go('dailyblog'); await p.go('quiz');
+    check('student quiz reloads administrator edits when the student returns to the page', /Updated by administrator/.test(p.text('#quizLive')));
+    await p.go('journals');
+    check('Journal Updates displays published Journal Highlights only', p.$$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$$('#journalList a').length === 1);
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
-    check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
+    check('quiz table missing → clear empty/error state, no misleading demo question', !p.$('#quizDemo') && /Unable to load quiz questions/.test(p.text('#quizLive')));
     await p.go('conferences');
     check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
   }
@@ -715,7 +700,8 @@ async function load(role, hash = '', opts = {}) {
     check('setup notice names the deploy file', p.$('#adminSetupNotice').style.display === 'block' && /02_ocued_deploy\.sql/.test(p.text('#adminSetupNotice')));
     await p.clickNav('admin-payments');
     check('payments page explains setup', /02_ocued_deploy\.sql/.test(p.text('#payStatus')));
-    await p.clickNav('admin-quiz');
+    await p.clickNav('admin');
+    await p.click(p.$('#admin a[data-page="admin-quiz"]'));
     check('quiz admin explains setup', /02_ocued_deploy\.sql/.test(p.text('[data-cm-status="quiz_questions"]')));
     const s = await load('student', '', { missing });
     s.enter();

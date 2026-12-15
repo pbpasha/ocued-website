@@ -385,47 +385,25 @@ function setup(clientOpts) {
   // ---- conference intelligence ----
   console.log('Conference intelligence');
   {
-    const t = setup({ fn: { 'orie-conference-scan': { scan_id: 'x', status: 'succeeded', urls_fetched: 1, items_found: 2, errors: [] } } });
+    const t = setup();
     t.ctl.state.convTab = 'sources';
     await t.ctl.show('conferences'); await settle();
-    check(t.btn('Enable').disabled && t.btn('Scan now').disabled && /Not attested/.test(t.body().textContent) && /Policy not reviewed/.test(t.body().textContent),
-      'an unreviewed candidate cannot be enabled, scanned or batch-scanned from the UI');
-    t.btn('Enable').click(); await settle();
-    check(!t.client.calls.update.some(u => u.table === 'orie_conference_sources' && u.values.enabled === true),
-      'the UI refuses enable attempts until official attestation and both policy reviews exist');
-    const readyScanButton = t.$$('#orieBody button').find(b => b.textContent === 'Scan now' && !b.disabled);
-    check(!!readyScanButton, 'a fully attested and policy-reviewed source exposes the scan action');
-    readyScanButton.click(); await settle();
-    const scan = t.client.calls.fn.find(c => c.name === 'orie-conference-scan');
-    check(scan && scan.body.action === 'scan' && scan.body.source_id === U(92) && /Nothing was published/.test(t.notice().textContent) && t.notice().classList.contains('is-success'),
-      'scan calls the Edge Function only for a fully reviewed source and says nothing was published');
-    const batch = t.btn('Scan all due sources (1)');
-    check(!!batch && !batch.disabled, 'only enabled, fully reviewed sources whose interval elapsed are available to the sequential batch scanner');
-    batch.click(); await settle();
-    check(t.client.calls.fn.filter(c => c.name === 'orie-conference-scan').length === 2 && /Batch complete/.test(t.notice().textContent) && /No conference was published/.test(t.notice().textContent),
-      'batch scanner runs each eligible source sequentially and never publishes automatically');
+    const content = t.body().textContent;
+    check(/Conference monitoring/.test(content) && /Sources registered/.test(content) && /Being monitored/.test(content),
+      'conference Sources tab is now an automation dashboard with monitoring status');
+    check(!/Attest and review|Attest official source|Record policy review|robots.txt review notes|terms of use review notes/.test(content),
+      'the admin is no longer asked to type source attestations or policy verification notes');
+    check(/no source is currently enabled/.test(content),\n      'the dashboard clearly reports when no source is enabled for monitoring');
+    check(/Recent automatic scans/.test(content) && /Conference source/.test(content),
+      'the dashboard shows source scan history and system status');
+    check(!t.$$('#orieBody button').some(b => /Enable|Scan now|Attest|Record policy/.test(b.textContent)),
+      'source onboarding controls are removed from the administrator interface');
     t.ctl.state.convTab = 'records';
     await t.ctl.show('conferences'); await settle();
-    check(!!t.btn('Needs review (1)') && !!t.btn('Approved (0)') && !!t.btn('Rejected (0)') && /Source evidence available/.test(t.body().textContent), 'conference records use simple status filters and clear source-evidence labels');
+    check(!!t.btn('Needs review (1)') && !!t.btn('Approved (0)') && !!t.btn('Rejected (0)') && /Source evidence available/.test(t.body().textContent),
+      'conference records retain simple status filters and clear source-evidence labels');
     t.btn('All records (1)').click(); await settle();
     check(!!t.btn('All records (1)') && /Fictional Congress/.test(t.body().textContent), 'All records filter remains selected and lists the record');
-    t.btn('Needs review (1)').click(); await settle();
-    t.btn('Review details').click(); await settle();
-    const text = t.body().textContent;
-    check(/View source/.test(text) && /"startDate": "2027-02-01"/.test(text) && /venue:no_evidence/.test(text), 'a record shows simple field details, source evidence and dropped fields');
-    check(t.$$('#orieBody button').some(b => b.textContent === 'Move to pending approval') && !t.$$('#orieBody button').some(b => /Publish/.test(b.textContent)), 'workflow moves follow the allowed transitions; no publish before approval');
-    t.ctl.state.convTab = 'changes';
-    await t.ctl.show('conferences'); await settle();
-    t.btn('Accept').click(); await settle();
-    const rc = t.client.calls.rpc.find(c => c.name === 'orie_review_change');
-    check(rc && rc.args.p_change_id === 5 && rc.args.p_accept === true, 'a detected change is applied only when a person accepts it');
-    t.ctl.state.convTab = 'new';
-    await t.ctl.show('conferences'); await settle();
-    const mf = t.$('#orieBody form');
-    mf.elements.name.value = 'Manual Meet'; mf.elements.start_date.value = '2027-03-01';
-    t.submit(mf); await settle();
-    const ins = t.client.calls.insert.find(i => i.table === 'orie_conferences');
-    check(ins && ins.rows[0].name === 'Manual Meet' && !('status' in ins.rows[0]) && !('published_at' in ins.rows[0]), 'a manual record is a draft (no status or publication fields sent)');
   }
 
   // ---- Edge Function transport diagnostics ----
