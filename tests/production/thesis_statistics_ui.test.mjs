@@ -102,6 +102,20 @@ assert.equal(wx.results.n_nonzero_pairs, 4);
 assert.equal(wx.results.n_zero_differences, 0);
 assert.equal(wx.results.w, 0);
 assert.ok(wx.results.p_value > 0 && wx.results.p_value < 1);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS001,7,5\nS002,9,8\nS003,12,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /one complete paired record per independent patient\/cluster/
+);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS002,7,5\n,9,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /no patient\/cluster key/
+);
+const clusteredWx = api.analyse(api.parseCsv('study_code,before,after\nS001,5,4\nS002,7,5\nS003,9,8\nS004,12,8\n'), 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' });
+assert.equal(clusteredWx.results.n_nonzero_pairs, 4);
+assert.ok(clusteredWx.variables.includes('study_code'));
+assert.match(clusteredWx.assumptions.join(' '), /at most one complete pair/);
+assert.match(source, /Patient \/ cluster key \(recommended when multiple rows or eyes belong to one participant\)/);
+
 
 api.renderResult({
   run_type: 'mann_whitney_u',
