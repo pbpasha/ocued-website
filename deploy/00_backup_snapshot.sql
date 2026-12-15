@@ -104,7 +104,8 @@ where not t.tgisinternal
                     where n.nspname in ('public', 'auth'));
 
 create table ocued_backup.functions as
-select p.oid::regprocedure::text as signature, pg_get_functiondef(p.oid) as definition
+select p.oid::regprocedure::text as signature, pg_get_functiondef(p.oid) as definition,
+       coalesce(p.proacl, acldefault('f', p.proowner)) as acl
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prokind = 'f';
 

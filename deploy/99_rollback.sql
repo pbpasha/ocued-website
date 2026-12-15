@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-006, 011-014) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (the core OcuEd deployment bundle) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
@@ -8,7 +8,7 @@
 --   * the confirmation below is not changed to YES;
 --   * there is no snapshot (deploy/00_backup_snapshot.sql was not run before the deploy);
 --   * any new OcuEd table holds data (thesis updates, messages, payments, conferences, quiz,
---     digest, thesis production). That data would be lost, so export it first and empty
+--     digest, thesis production, university guidelines). That data would be lost, so export it first and empty
 --     the tables yourself; this script will not delete it for you.
 -- The audit log and any accepted-quotation amounts are copied into ocued_backup first.
 --
@@ -25,10 +25,11 @@ declare
   t text;
   r record;
   v_rows bigint;
+  acl_row record;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
   v_new_tables text[] := array['production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
-    'conferences', 'quiz_questions', 'digest_posts'];
+    'conferences', 'quiz_questions', 'digest_posts', 'university_guidelines'];
 begin
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
@@ -115,11 +116,10 @@ begin
              and not exists (select 1 from ocued_backup.constraints b where b.constraint_name = c.conname and b.table_name = c.conrelid::regclass::text) loop
     execute format('alter table %s drop constraint %I', r.rel, r.conname);
   end loop;
-  for r in select column_name from information_schema.columns
-           where table_schema = 'public' and table_name = 'thesis_requests'
-             and column_name in ('quotation_accepted_amount', 'quotation_responded_at')
-             and column_name not in (select b.column_name from ocued_backup.columns b where b.table_name = 'thesis_requests') loop
-    execute format('alter table public.thesis_requests drop column %I', r.column_name);
+  for r in select c.table_name, c.column_name from information_schema.columns c
+           where c.table_schema = 'public' and c.table_name in ('profiles', 'thesis_requests', 'admin_users')
+             and not exists (select 1 from ocued_backup.columns b where b.table_name = c.table_name and b.column_name = c.column_name) loop
+    execute format('alter table public.%I drop column %I', r.table_name, r.column_name);
   end loop;
 
   -- 6. Functions OcuEd added (only names OcuEd uses, and only ones absent from the snapshot).
@@ -128,6 +128,44 @@ begin
              and (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname = 'respond_to_quotation')
              and p.oid::regprocedure::text not in (select signature from ocued_backup.functions) loop
     execute format('drop function %s', r.sig);
+  end loop;
+
+  -- 6b. Restore definitions and execute grants for pre-existing functions replaced by migrations.
+  for r in
+    select b.signature, b.definition, b.acl
+    from ocued_backup.functions b
+    join pg_proc p on p.oid = to_regprocedure(b.signature)
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+      and pg_get_functiondef(p.oid) is distinct from b.definition
+  loop
+    execute r.definition;
+    -- Rebuild the function ACL from the pre-deploy snapshot (including PUBLIC).
+    execute format('revoke all on function %s from public', r.signature);
+    -- The loop target is scalar text (role name), not a record.
+    for t in
+      select distinct coalesce(grantee.rolname, 'PUBLIC') as role_name
+      from pg_proc p
+      cross join lateral aclexplode(coalesce(p.proacl, '{}'::aclitem[])) a
+      left join pg_roles grantee on grantee.oid = a.grantee
+      where p.oid = to_regprocedure(r.signature)
+    loop
+      if t <> 'PUBLIC' then
+        execute format('revoke all on function %s from %I', r.signature, t);
+      end if;
+    end loop;
+    if r.acl is not null then
+      for acl_row in
+        select coalesce(grantee.rolname, 'PUBLIC') as role_name,
+               a.privilege_type, a.is_grantable
+        from aclexplode(r.acl) a
+        left join pg_roles grantee on grantee.oid = a.grantee
+      loop
+        execute format('grant %s on function %s to %s%s',
+          acl_row.privilege_type, r.signature,
+          case when acl_row.role_name = 'PUBLIC' then 'PUBLIC' else quote_ident(acl_row.role_name) end,
+          case when acl_row.is_grantable then ' WITH GRANT OPTION' else '' end);
+      end loop;
+    end if;
   end loop;
 
   -- 7. Permissions of the API roles on the existing tables, exactly as recorded.
