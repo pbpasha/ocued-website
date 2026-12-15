@@ -2440,7 +2440,7 @@ async function loadManualThesis() {
     .select('id,title,student_name,university,degree,study_design,target_date,status,reference_profile,created_at,updated_at')
     .order('updated_at', { ascending:false });
   if (error) {
-    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migration 015 first, then reload. ' + friendlyError(error));
+    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migration 021 first, then reload. ' + friendlyError(error));
     return;
   }
   manualThesisState.projects = data || [];
