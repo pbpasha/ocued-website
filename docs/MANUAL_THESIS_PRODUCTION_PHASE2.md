@@ -41,6 +41,8 @@ Phase 2 adds a chapter-wise manual editor to the separate admin-only Manual Thes
 - `manual_thesis_chapter_versions`
 - Admin-only RLS policies and least-privilege grants
 - The admin-checked atomic chapter save function
+- The admin-only chapter reorder function (does not alter chapter content or revision history)
+- Empty chapter placeholders remain at version 0 until their first non-empty content save
 
 Migration 022 depends on migration 021, which creates the separate Manual Thesis Production project and private source-document foundation. The generated core deployment bundle and read-only verification checks include both.
 
@@ -48,7 +50,7 @@ Migration 022 depends on migration 021, which creates the separate Manual Thesis
 
 - Pagination-accurate multi-page preview and configurable page-break handling.
 - Whole-thesis compilation and final DOCX/PDF export.
-- Chapter drag-and-drop reordering.
+- Explicit Move up / Move down chapter controls backed by an admin-only reorder RPC; reordering changes outline positions without creating content revisions. Drag-and-drop remains a later UX enhancement.
 - Cross-chapter global figure/table numbering and renumbering after moving items between chapters.
 - Automated reference validation, literature retrieval or AI drafting.
 - Full browser/mobile, RLS, Storage and database regression sign-off.
