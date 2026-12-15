@@ -143,7 +143,7 @@
       const vals=parsed.rows.map(r=>r[i]),present=vals.filter(v=>!missing(v)),type=detectType(vals);
       const nums=type==='numeric'?present.map(safeNumber).filter(v=>v!==null):[];
       const unique=new Set(present.map(v=>String(v).trim())).size;
-      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record)/i.test(name);
+      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record|^(?:study|subject|participant|case|record|patient|cluster)_?code$|^(?:study|subject|participant|case|record|patient|cluster)_?number$)/i.test(name);
       return {variable_name:name,display_label:labelFor(name),data_type:type,
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
@@ -794,7 +794,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
