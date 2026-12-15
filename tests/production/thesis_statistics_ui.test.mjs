@@ -73,6 +73,21 @@ assert.equal(mw.results.groups[1].median, 5);
 assert.equal(mw.results.u, 0);
 assert.ok(mw.results.p_value > 0 && mw.results.p_value < 1);
 
+
+const clusteredPairs = api.parseCsv('study_code,before,after\\nS001,5,4\\nS001,7,5\\nS002,9,7\\nS002,12,8\\n');
+const clustered = api.analyse(clusteredPairs, 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' });
+assert.equal(clustered.results.n_pairs, 4);
+assert.equal(clustered.results.n_clusters, 2);
+assert.ok(Math.abs(clustered.results.mean_difference - 2.25) < 1e-12);
+assert.ok(Math.abs(clustered.results.cluster_robust_se - 0.375) < 1e-12);
+assert.equal(clustered.results.df, 1);
+assert.match(clustered.assumptions.join(' '), /correlated clusters/);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,before,after\\n,5,4\\nS001,7,5\\n'), 'paired_t', { variable_a: 'before', variable_b: 'after', cluster_id: 'study_code' }),
+  /no patient\/cluster key/
+);
+console.log('PASS eye-level pairing: clustered paired t-test retains row pairs and uses patient-cluster robust standard errors');
+
 const paired = api.parseCsv('before,after\n5,4\n7,5\n9,8\n12,8\n');
 const wx = api.analyse(paired, 'wilcoxon_signed_rank', { variable_a: 'before', variable_b: 'after' });
 assert.equal(wx.results.n_nonzero_pairs, 4);
