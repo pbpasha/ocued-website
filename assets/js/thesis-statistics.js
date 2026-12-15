@@ -574,10 +574,12 @@
       if(method==='chi_square'&&(ra.length>10||cb.length>10))throw new Error('Chi-square output is limited to 10 categories per variable; combine categories only with a documented rationale.');
       const table=ra.map(()=>cb.map(()=>0));let n=0;
       for(let i=0;i<a.length;i++){if(missing(a[i])||missing(b[i]))continue;table[ra.indexOf(String(a[i]).trim())][cb.indexOf(String(b[i]).trim())]++;n++;}
+      if(n===0)throw new Error('No complete observations remain for the selected contingency table.');
+      const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));
+      if(rt.some(x=>x===0)||ct.some(x=>x===0))throw new Error('Each selected category must have at least one complete observation.');
       if(method==='fisher_exact'){const [x,y]=table;const f=fisher(x[0],x[1],y[0],y[1]);return {results:{n,rows:ra,columns:cb,...f},warnings:[],assumptions:['Two-sided Fisher exact test for a 2×2 table.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};}
-      const rt=table.map(row=>row.reduce((s,x)=>s+x,0)),ct=cb.map((_,j)=>table.reduce((s,row)=>s+row[j],0));let chi=0,low=0;
+      let chi=0,low=0;
       for(let i=0;i<ra.length;i++)for(let j=0;j<cb.length;j++){const e=rt[i]*ct[j]/n;if(e<5)low++;chi+=(table[i][j]-e)**2/e;}
-      if(n===0||rt.some(x=>x===0)||ct.some(x=>x===0))throw new Error('No usable paired categories remain for a contingency table.');
       const df=(ra.length-1)*(cb.length-1),cramer=Math.sqrt(chi/(n*Math.min(ra.length-1,cb.length-1)));
       return {results:{n,rows:ra,columns:cb,table,chi_square:chi,df,p_value:chiP(chi,df),cramers_v:cramer,expected_cells_below_5:low},
         warnings:low?low+' expected cell(s) are below 5; consider Fisher exact for a 2×2 table or a justified alternative.':[],assumptions:['Independent observations.','Expected cell counts should be inspected.','Complete-case analysis.'],variables:[vars.variable_a,vars.variable_b]};
