@@ -915,6 +915,8 @@ async function load(role, hash = '', opts = {}) {
     const p = await load('anon');
     p.$('[data-auth-open="login"]').click(); await tick(20);
     p.$('#authForgot').click(); await tick(20);
+    check('forgot-password mode does not require the hidden password field', p.$('#authPassword').required === false);
+    check('forgot-password mode still requires the email field', p.$('#authEmail').required === true);
     await fillAuth(p, null, { email: 'student@example.test' });
     const r = p.w.__authCalls.find(c => c.reset);
     check('forgot password sends a reset email back to this site', r && r.reset === 'student@example.test' && r.redirectTo === 'http://localhost/index.html');
@@ -923,6 +925,8 @@ async function load(role, hash = '', opts = {}) {
   {
     const p = await load('student', '#access_token=t&refresh_token=r&type=recovery&expires_in=3600&token_type=bearer');
     check('password-reset link shows the new-password form, not the dashboard', landing(p) && p.$('#authConfirmWrap').style.display !== 'none' && /new password/i.test(p.text('#authTitle')), p.text('#authTitle'));
+    check('recovery mode does not require the hidden email field', p.$('#authEmail').required === false);
+    check('recovery mode requires the new password and confirmation', p.$('#authPassword').required === true && p.$('#authConfirm').required === true);
     await fillAuth(p, null, { password: 'newpassword1', confirm: 'newpassword1' });
     check('new password saved with updateUser', p.w.__authCalls.some(c => c.updateUser && c.updateUser.includes('password')));
     check('after the reset the student enters the dashboard', entered(p) && /password has been changed/i.test(p.text('#authMessage')));
