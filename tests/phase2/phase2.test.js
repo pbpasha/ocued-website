@@ -577,6 +577,26 @@ async function load(role, hash = '', opts = {}) {
     check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
   }
 
+  // ---------------- Student Home Dashboard ----------------
+  console.log('\n[Student Home Dashboard: private activity overview]');
+  {
+    const p = await load('student');
+    p.enter();
+    await tick(120);
+    check('home dashboard shows the private thesis activity summary', !!p.$('#studentOverview'));
+    check('summary counts only the signed-in student requests (2 / 2 / 1)',
+      p.text('#studentRequestCount') === '2' && p.text('#studentActiveCount') === '2' && p.text('#studentQuoteCount') === '1',
+      [p.text('#studentRequestCount'), p.text('#studentActiveCount'), p.text('#studentQuoteCount')].join('/'));
+    const summaryQuery = p.calls('thesis_requests').find(c => c.ops.some(o => o[0] === 'select' && /service_type/.test(o[1] || '')));
+    check('dashboard summary query is restricted by authenticated student_id',
+      summaryQuery && summaryQuery.ops.some(o => o[0] === 'eq' && o[1] === 'student_id' && o[2] === 's1'));
+    check('dashboard shows latest own request, not another student data',
+      /Glaucoma/.test(p.text('#studentLatestActivity')) && !/Cornea|Uvea/.test(p.text('#studentLatestActivity')));
+    check('dashboard shows latest student-visible progress update',
+      /Synopsis approved/.test(p.text('#studentLatestActivity')) && !/INTERNAL draft|Other student/.test(p.text('#studentLatestActivity')));
+    check('dashboard offers direct thesis tracking shortcut', !!p.$('#studentLatestActivity a[data-page="updates"]'));
+  }
+
   // ---------------- Student: Thesis Update ----------------
   console.log('\n[Student Thesis Update: requests, quotation, progress, payments, messages]');
   {
