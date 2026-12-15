@@ -28,6 +28,14 @@ Existing security and workflow invariants to preserve:
 - Academic drafts and publication material require the existing human review/approval steps.
 - Existing student data and production records must not be migrated or rewritten for the command layer.
 
+### Live environment inventory (read-only inspection, 2026-12-15)
+
+Both the OcuEd staging and production Supabase projects are reachable and report healthy status. Each currently has the same four Edge Function slugs: `orie-conference-scan`, `orie-conference-scheduler`, `orie-literature`, and `thesis-ai-draft`. The three interactive functions have JWT verification enabled; the scheduler has gateway JWT verification disabled and uses its own scheduled-tick authentication flow. **Do not reuse the scheduler endpoint as an admin command endpoint.** The existing ORIE Edge Function shared helper `supabase/functions/_shared/orie/edge.ts` provides a tested pattern for origin checks, bearer authentication, caller-JWT forwarding, and an `is_ocued_admin()` check before data access.
+
+The existing `ocued_audit_log` is a database row-change audit table (old/new row snapshots); it is not automatically a suitable general-purpose command audit stream. The command gateway must not write directly to it or treat it as a generic log. A dedicated minimal command-event audit design should be tested before any write-capable tools are released.
+
+The staging Supabase security advisor currently reports several callable `SECURITY DEFINER` functions for anon/authenticated roles. This is not, by itself, proof of an exploitable issue: some functions intentionally perform their own authorization or expose constrained public operations. Review each function's body, grants and intended caller before changing privileges. The new gateway will independently authenticate and authorize every request and will not expose raw database RPC execution.
+
 ## 3. Target architecture
 
 ```
