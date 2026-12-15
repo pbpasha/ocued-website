@@ -96,6 +96,11 @@ begin
     values
       (p_project_id, btrim(p_chapter_key), btrim(p_title), greatest(0,least(10000,coalesce(p_sort_order,0))), p_content_html, 0, auth.uid())
     returning id into v_id;
+    -- A newly added, empty chapter is an outline placeholder, not a saved content revision.
+    -- Keep version_no at 0 until the administrator first saves actual chapter content.
+    if btrim(p_content_html) = '' then
+      return v_id;
+    end if;
   else
     select id, version_no into v_id, v_version
       from public.manual_thesis_chapters
