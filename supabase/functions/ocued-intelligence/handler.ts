@@ -2,7 +2,7 @@
 // Authorization order: origin/method -> caller JWT -> is_ocued_admin -> action validation -> read-only queries.
 // All reads run with the caller's JWT and existing RLS. No service-role key, AI provider, arbitrary SQL,
 // arbitrary RPC, external fetch, write operation, or student contact field is exposed.
-import { adminGate, readJson, type EdgeDeps } from '../_shared/orie/edge.ts';
+import { adminGate, readJson, type EdgeDeps } from './_shared/orie/edge.ts';
 
 type DbResult<T = any> = { data: T | null; error: { message: string; code?: string } | null; count?: number | null };
 interface Query {
