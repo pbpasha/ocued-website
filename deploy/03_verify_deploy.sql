@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (37) should say PASS; row 37 checks migration 017. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
+-- Reads the system catalogue only. Every row (43) should say PASS; row 37 checks migration 017, rows 38–40 check migration 021, and rows 41–43 check migration 022. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
