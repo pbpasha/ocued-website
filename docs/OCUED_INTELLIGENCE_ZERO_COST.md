@@ -208,6 +208,16 @@ The function uses a function-local copy of the tested `adminGate` helper at `sup
 
 Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, an admin aggregate response, and generic flat database-read failure responses. The ORIE regression and PostgreSQL regression workflows passed for the preceding gateway implementation. The latest helper-bundling path adjustment has a fresh CI run pending.
 
+### Admin dashboard connection — implemented in the feature branch
+
+The Admin Command Centre overview now includes an OcuEd Intelligence panel backed by `assets/js/intelligence.js`. It uses the signed-in Supabase browser client, which forwards the current user's JWT to the `ocued-intelligence` Edge Function. The panel requests all three allowlisted actions in parallel and renders aggregate dashboard counts, conference scan metadata, and publication pipeline statuses. It contains no write controls and never renders manuscript text or student contact fields.
+
+The UI is guarded by the existing admin state, while the Edge Function independently rechecks the caller JWT and `is_ocued_admin()` for every action. A non-admin cannot gain access by calling the endpoint directly. The browser code follows the existing `SUPABASE_URL` environment selection: the panel can connect only when the page is served from the staging environment that points to OcuEd-Staging. It deliberately does not redirect a production page to the staging project.
+
+The admin sidebar regression now asserts the panel exists and is labelled read-only/admin-only. CI also runs `node --check assets/js/intelligence.js`.
+
+**Deployment boundary:** the Edge Function v2 is already deployed to staging, but this frontend integration is only committed to the feature branch until its CI and staging-browser test pass. No Cloudflare frontend deployment, production change, migration, or data write is included yet.
+
 ### Remaining staging verification
 
 1. Invoke the deployed endpoint with no JWT and confirm the Supabase gateway rejects the request.
