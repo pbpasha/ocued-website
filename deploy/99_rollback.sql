@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-006, 011-014) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (the core OcuEd deployment bundle) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
@@ -8,7 +8,7 @@
 --   * the confirmation below is not changed to YES;
 --   * there is no snapshot (deploy/00_backup_snapshot.sql was not run before the deploy);
 --   * any new OcuEd table holds data (thesis updates, messages, payments, conferences, quiz,
---     digest, thesis production). That data would be lost, so export it first and empty
+--     digest, thesis production, university guidelines). That data would be lost, so export it first and empty
 --     the tables yourself; this script will not delete it for you.
 -- The audit log and any accepted-quotation amounts are copied into ocued_backup first.
 --
@@ -29,7 +29,7 @@ declare
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
   v_new_tables text[] := array['production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
-    'conferences', 'quiz_questions', 'digest_posts'];
+    'conferences', 'quiz_questions', 'digest_posts', 'university_guidelines'];
 begin
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';
