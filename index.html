@@ -2321,6 +2321,7 @@ function onPageShown(id) {
   if (id === 'updates') return run(loadMyRequests);
   if (id === 'conferences') return run(loadPublicConferences);
   if (id === 'quiz') return run(loadPublicQuiz);
+  if (id === 'journals') return run(loadJournalHighlights);
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
   if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
