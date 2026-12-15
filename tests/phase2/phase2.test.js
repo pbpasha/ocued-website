@@ -731,13 +731,13 @@ async function load(role, hash = '', opts = {}) {
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
     check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    check('demo/sample quiz still works when no live quiz', true);
+    check('no demonstration question is presented as live educational content', /No quiz published yet/.test(p.text('#quizDemo')));
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
-    check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
+    check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
     check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
   }
