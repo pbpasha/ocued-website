@@ -536,7 +536,7 @@ async function load(role, hash = '', opts = {}) {
     check('manual conference source attestation and scan controls are not exposed', !p.$('#admin-orie form') && !p.$('#admin-orie [data-source-enable]') && !p.$('#admin-orie [data-source-scan]'));
     check('conference automation status dashboard is visible', /Automation|source|scan/i.test(p.text('#admin-orie')));
 
-    await p.clickNav('admin-quiz');
+    await p.go('admin-quiz');
     const qf = p.$('form[data-cm="quiz_questions"]');
     check('quiz publish date defaults to today', qf.elements.publish_date.value === today, qf.elements.publish_date.value);
     check('quiz list shows all 3 incl. future/unpublished', p.$$('[data-cm-list="quiz_questions"] .item').length === 3);
@@ -546,7 +546,7 @@ async function load(role, hash = '', opts = {}) {
     const qq = p.db().quiz_questions.find(x => x.question === 'Normal IOP upper limit?');
     check('quiz question saved and published', qq && qq.correct_option === 'A' && qq.published === true && qq.publish_date === today && /published/i.test(p.text('[data-cm-status="quiz_questions"]')));
 
-    await p.clickNav('admin-digest');
+    await p.go('admin-digest');
     const df = p.$('form[data-cm="digest_posts"]');
     df.elements.title.value = 'Update: anti-VEGF'; df.elements.body.value = 'Summary of evidence.'; df.elements.category.value = 'Ophthalmology Updates';
     await p.submit(df);
