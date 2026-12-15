@@ -437,6 +437,15 @@ async function call(handler, { body, db = fakeDb(), net = providerNet(), auth = 
   let json = null; try { json = await res.clone().json(); } catch {}
   return { res, json, db, net, clientArgs };
 }
+// CORS: the deployed Cloudflare Worker is trusted explicitly; unrelated origins remain refused.
+{
+  const allowed = await call(handleLiterature, { method: 'OPTIONS', origin: 'https://ocued-site.eeyeboizz.workers.dev' });
+  check('CORS: deployed OcuEd Workers origin receives a valid preflight response',
+    allowed.res.status === 204 && allowed.res.headers.get('access-control-allow-origin') === 'https://ocued-site.eeyeboizz.workers.dev');
+  const refused = await call(handleLiterature, { method: 'OPTIONS', origin: 'https://untrusted.example' });
+  check('CORS: an unlisted origin is refused before a POST can be sent',
+    refused.res.status === 403 && refused.json?.error?.includes('exact site origin'));
+}
 const SEARCH = { action: 'search', query: { kind: 'title', q: 'Glaucoma trial of a new drop' } };
 {
   const r = await call(handleLiterature, { body: SEARCH, db: fakeDb({ admin: false }) });

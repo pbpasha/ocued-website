@@ -135,6 +135,7 @@ function fakeClient(opts = {}) {
         const h = (opts.fn || {})[name];
         const r = typeof h === 'function' ? h(body) : h;
         if (r && r.httpStatus) return Promise.resolve({ data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { status: r.httpStatus, json: async () => r.body } } });
+        if (r && r.fetchError) return Promise.resolve({ data: null, error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function', context: null } });
         return Promise.resolve({ data: r || {}, error: null });
       }
     }
@@ -425,6 +426,20 @@ function setup(clientOpts) {
     t.submit(mf); await settle();
     const ins = t.client.calls.insert.find(i => i.table === 'orie_conferences');
     check(ins && ins.rows[0].name === 'Manual Meet' && !('status' in ins.rows[0]) && !('published_at' in ins.rows[0]), 'a manual record is a draft (no status or publication fields sent)');
+  }
+
+  // ---- Edge Function transport diagnostics ----
+  {
+    const t = setup({ fn: { 'orie-literature': () => ({ fetchError: true }) } });
+    await t.ctl.show('queue'); await settle();
+    t.btn('Open').click(); await settle();
+    t.btn('Run ORIE-RVP-001 checks').click(); await settle();
+    check(/could not reach orie-literature/.test(t.body().textContent)
+      && /https:\/\/ocued\.example/.test(t.body().textContent)
+      && /CORS allowlist/.test(t.body().textContent),
+      'a fetch/CORS failure explains the function, exact app origin and likely allowlist issue');
+    check(t.client.calls.rpc.every(c => c.name !== 'orie_record_attempt' && c.name !== 'orie_decide'),
+      'a failed Edge Function request cannot create an attempt or decision');
   }
 
   // ---- audit ----

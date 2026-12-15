@@ -25,7 +25,8 @@ function publishableKey(env) {
   return env.get("OCUED_SUPABASE_PUBLISHABLE_KEY") || null;
 }
 async function adminGate(req, deps) {
-  const allowed = (deps.env.get("OCUED_ALLOWED_ORIGINS") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const configured = (deps.env.get("OCUED_ALLOWED_ORIGINS") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const allowed = [...new Set(["https://ocued-site.eeyeboizz.workers.dev", ...configured])];
   const origin = req.headers.get("origin");
   const cors = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -38,9 +39,12 @@ async function adminGate(req, deps) {
     headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
   });
   const no = (r) => ({ ok: false, response: r });
-  if (req.method === "OPTIONS") return no(new Response(null, { status: 204, headers: cors }));
+  if (req.method === "OPTIONS") {
+    if (origin && !allowed.includes(origin)) return no(json(403, { error: "Origin not allowed. Add this exact site origin to OCUED_ALLOWED_ORIGINS." }));
+    return no(new Response(null, { status: 204, headers: cors }));
+  }
   if (req.method !== "POST") return no(json(405, { error: "Method not allowed" }));
-  if (origin && !allowed.includes(origin)) return no(json(403, { error: allowed.length ? "Origin not allowed." : "OCUED_ALLOWED_ORIGINS is not configured for this function." }));
+  if (origin && !allowed.includes(origin)) return no(json(403, { error: "Origin not allowed. Add this exact site origin to OCUED_ALLOWED_ORIGINS." }));
   const auth = req.headers.get("authorization") || "";
   if (!/^Bearer\s+\S+/.test(auth)) return no(json(401, { error: "Sign in as an OcuEd administrator." }));
   const url = deps.env.get("SUPABASE_URL");
