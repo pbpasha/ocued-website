@@ -1,3 +1,4 @@
+// Regression coverage includes the admin review -> quotation -> student decision sequence.
 // Real-browser compatibility checks, driven by tests/browser/run_browser_tests.sh.
 //   node browser_compat.mjs before   -> live-like database, before the OcuEd deploy
 //   node browser_compat.mjs after    -> the same database after deploy/02_ocued_deploy.sql
