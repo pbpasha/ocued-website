@@ -26,8 +26,13 @@ assert.ok(api, 'test-only statistics API is available when explicitly enabled');
 const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number','patientid','recordid','subjectId','hospitalid','patientNumber','ABHAID'];
 assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
 assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
-const autoRoles = api.dictionaryFrom({ headers: ['study_code','age_years','iop_mmHg','group'], rows: [['S001','42','18','A'],['S002','35','21','B']] });
-assert.equal(autoRoles.find(v => v.variable_name === 'study_code').role, 'identifier', 'pseudonymous study codes default to identifier role');
+const pseudonymousCodes = ['study_code','subject_code','participant_code','case_code','record_code','patient_code','cluster_code','Subject Code','participantCode'];
+assert.deepEqual(Array.from(api.directIdentifierHeaders(pseudonymousCodes)), [], 'explicit pseudonymous code headers are not mistaken for direct identifiers');
+assert.deepEqual(Array.from(api.directIdentifierHeaders(['patient_id','subject_number','record_no','MRN'])), ['patient_id','subject_number','record_no','MRN'], 'direct identifiers remain blocked');
+const autoRoles = api.dictionaryFrom({ headers: ['study_code','subject-code','participantCode','case code','record_code','patient_code','cluster_code','age_years','iop_mmHg','group'], rows: [['S001','U001','P001','C001','R001','PT001','CL001','42','18','A'],['S002','U002','P002','C002','R002','PT002','CL002','35','21','B']] });
+for (const name of ['study_code','subject-code','participantCode','case code','record_code','patient_code','cluster_code']) {
+  assert.equal(autoRoles.find(v => v.variable_name === name).role, 'identifier', name+' defaults to identifier role');
+}
 assert.equal(autoRoles.find(v => v.variable_name === 'age_years').role, 'covariate');
 console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
 
