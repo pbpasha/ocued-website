@@ -439,8 +439,8 @@ function setup(clientOpts) {
   }
 
   // ---- responsive table layout ----
-  check(/#admin-orie\\s+\\.orie-table\\s*\\{[^}]*min-width:\\s*760px/s.test(ORIE_CSS), 'ORIE tables retain a readable minimum width on narrow screens');
-  check(/#admin-orie\\s+\\.orie-table\\s+th\\s*\\{[^}]*word-break:\\s*normal[^}]*overflow-wrap:\\s*normal/s.test(ORIE_CSS), 'ORIE table headings wrap at word boundaries instead of splitting into vertical letters');
+  check(/#admin-orie\s+\.orie-table\s*\\{[^}]*min-width:\s*760px/s.test(ORIE_CSS), 'ORIE tables retain a readable minimum width on narrow screens');
+  check(/#admin-orie\s+\.orie-table\s+th\s*\\{[^}]*word-break:\s*normal[^}]*overflow-wrap:\s*normal/s.test(ORIE_CSS), 'ORIE table headings wrap at word boundaries instead of splitting into vertical letters');
 
   console.log(`RESULT orie ui: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
