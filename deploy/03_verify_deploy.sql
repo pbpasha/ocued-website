@@ -160,5 +160,23 @@ checks(ord, ok, check_name) as (
              and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_documents' and policyname='manual thesis admin access documents'),
              '021: image provenance metadata and administrator-only RLS policies are installed'
 
+  union all select 41, to_regclass('public.manual_thesis_chapters') is not null
+             and to_regclass('public.manual_thesis_chapter_versions') is not null
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_chapters'::regclass)
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_chapter_versions'::regclass),
+             '022: chapter and immutable version tables exist with RLS enabled'
+  union all select 42, to_regprocedure('public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)') is not null
+             and not has_function_privilege('anon','public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)','EXECUTE')
+             and exists (select 1 from pg_proc where oid='public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text)'::regprocedure
+                         and prosecdef and coalesce(proconfig,'{}') @> array['search_path=""']),
+             '022: chapter save function is security-definer with an empty search path and no visitor execution'
+  union all select 43, not has_table_privilege('authenticated','public.manual_thesis_chapter_versions','UPDATE')
+             and not has_table_privilege('authenticated','public.manual_thesis_chapter_versions','DELETE')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_chapter_versions'
+                         and policyname='manual thesis admin insert chapter versions')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_chapter_versions'
+                         and policyname='manual thesis admin read chapter versions'),
+             '022: chapter revision history is append-only for application roles and admin-only'
+
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
