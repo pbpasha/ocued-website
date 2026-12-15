@@ -117,7 +117,7 @@ assert.throws(
   /Each selected category must have at least one complete observation/
 );
 assert.throws(
-  () => api.analyse(api.parseCsv('group,outcome\nA,\nB,X\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  () => api.analyse(api.parseCsv('group,outcome\nA,\nB,\n,X\n,Y\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
   /No complete observations remain/
 );
 console.log('PASS contingency analysis: empty complete-case margins and zero complete observations are rejected safely');
