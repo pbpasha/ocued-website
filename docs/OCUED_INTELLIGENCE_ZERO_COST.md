@@ -196,7 +196,7 @@ Do not store access tokens, API keys, full prompts, full thesis text, student me
 
 ## 11. Read-only gateway v1 — implemented in the feature branch
 
-The first gateway implementation is present at `supabase/functions/ocued-intelligence/` and is deployed as `ocued-intelligence` version 1 to **OcuEd-Staging** (`wkmzwmhwmbzmztktnuhq`) only. Supabase reports the function as `ACTIVE` with `verify_jwt=true`. OcuEd-Production is unchanged.
+The first gateway implementation is present at `supabase/functions/ocued-intelligence/` and is deployed as `ocued-intelligence` version 2 to **OcuEd-Staging** (`wkmzwmhwmbzmztktnuhq`) only. Supabase reports the function as `ACTIVE` with `verify_jwt=true`. OcuEd-Production is unchanged.
 
 Endpoint contract: authenticated `POST` with a JSON body containing exactly one field, `action`, and one of:
 
@@ -204,9 +204,9 @@ Endpoint contract: authenticated `POST` with a JSON body containing exactly one 
 - `conference_scan_status` — enabled source counts, discoveries, conferences awaiting approval, recent scan metadata, and recent scheduled scan metadata. It does not query the scheduler tick ledger, whose table privileges are intentionally revoked.
 - `publication_pipeline_status` — aggregate project, publication, and stage counts/statuses.
 
-The function reuses `adminGate` from `_shared/orie/edge.ts`, forwards the caller JWT, checks `is_ocued_admin()` before queries, uses existing RLS, caps request bodies at 4 KB, rejects unknown fields/actions, returns generic database errors, and sets `Cache-Control: no-store`. It has no write action, no arbitrary RPC/SQL, no AI provider, and no service-role key.
+The function uses a function-local copy of the tested `adminGate` helper at `supabase/functions/ocued-intelligence/_shared/orie/edge.ts`, forwards the caller JWT, checks `is_ocued_admin()` before queries, uses existing RLS, caps request bodies at 4 KB, rejects unknown fields/actions, returns generic database errors, and sets `Cache-Control: no-store`. It has no write action, no arbitrary RPC/SQL, no AI provider, and no service-role key.
 
-Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, an admin aggregate response, and generic flat database-read failure responses. The branch's latest ORIE regression and PostgreSQL regression workflows passed after the final code changes.
+Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, an admin aggregate response, and generic flat database-read failure responses. The ORIE regression and PostgreSQL regression workflows passed for the preceding gateway implementation. The latest helper-bundling path adjustment has a fresh CI run pending.
 
 ### Remaining staging verification
 
