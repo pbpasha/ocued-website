@@ -218,7 +218,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       },
       resetPasswordForEmail: async (email, o) => { window.__authCalls.push({reset:email, redirectTo:o && o.redirectTo}); return {data:{}, error:null}; },
       updateUser: async (a) => { window.__authCalls.push({updateUser:Object.keys(a)}); return {data:{user}, error: user ? null : {message:'Auth session missing'}}; },
-      resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return {data:{}, error:null}; }
+      resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return OPTS.resendError ? {data:null, error:{message:OPTS.resendError}} : {data:{}, error:null}; }
     },
     rpc: async (name, args) => {
       window.__calls.push({rpc:name, args});
@@ -893,6 +893,13 @@ async function load(role, hash = '', opts = {}) {
     check('resend confirmation offered', p.$('#authResend').style.display !== 'none');
     await p.click(p.$('#authResend'));
     check('resend sends a signup confirmation email', p.w.__authCalls.some(c => c.resend === 'new@example.test' && c.type === 'signup') && /sent again/.test(p.text('#authMessage')));
+  }
+  {
+    const p = await load('anon', '', { resendError: 'Email rate limit exceeded' });
+    p.$('#authEmail').value = 'new@example.test';
+    p.$('#authResend').style.display = '';
+    await p.click(p.$('#authResend'));
+    check('confirmation resend rate-limit errors are shown without an unhandled rejection', /rate limit|too many/i.test(p.text('#authMessage')) && !/sent again/i.test(p.text('#authMessage')));
   }
   {
     const p = await load('anon', '', { autoConfirm: true });
