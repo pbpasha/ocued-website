@@ -31,6 +31,7 @@ const ADMIN_NAV = [
   ['admin-production', 'ai', 'Thesis Writing'],
   ['admin-production', 'review', 'Final Delivery'],
   ['admin-production', 'ai', 'Thesis Content'],
+  ['admin-production', 'manual', 'Manual Thesis Production'],
   ['admin-verified-publications', '', 'Verified Publications'],
   ['admin-illustrations', '', 'Images and Illustrations'],
   ['admin-tables-statistics', '', 'Tables and Statistics'],
@@ -171,7 +172,7 @@ async function load(role, hash = '') {
     check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
     check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('statsUploadForm') && !!p.d.getElementById('statsAnalysisForm') && !!p.d.getElementById('statsDatasetList') && !!p.d.getElementById('statsHistory') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsTablesList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
-    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 4 && p.d.querySelectorAll('#prodNavChildren a').length === 6 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
+    check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} > button.nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length === 4 && p.d.querySelectorAll('#prodNavChildren a').length === 7 && p.d.querySelectorAll('#orieNavChildren a').length === 9);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);
