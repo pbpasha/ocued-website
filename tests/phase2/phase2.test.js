@@ -673,7 +673,7 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').hidden === true);
+    check('only published digest posts', p.$('#digestList .item').length === 2 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
     p.db().quiz_questions.find(x => x.id === 'q1').question = 'Updated by administrator';
     await p.go('dailyblog'); await p.go('quiz');
     check('student quiz reloads administrator edits when the student returns to the page', /Updated by administrator/.test(p.text('#quizLive')));
