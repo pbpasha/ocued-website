@@ -25,6 +25,7 @@ const ACTIONS = new Set([
   'dashboard_summary',
   'conference_scan_status',
   'publication_pipeline_status',
+  'master_agent_status',
 ]);
 
 function fail(status: number, error: string, kind = 'request') {
@@ -114,6 +115,42 @@ async function publicationPipelineStatus(db: IntelligenceDb) {
   };
 }
 
+
+async function masterAgentStatus(db: IntelligenceDb) {
+  const [taskTotal, taskStatuses, runTotal, runStatuses, pendingApprovals, recentApprovals] = await Promise.all([
+    countRows(db, 'ocued_agent_tasks'),
+    statusCounts(db, 'ocued_agent_tasks'),
+    countRows(db, 'ocued_agent_runs'),
+    statusCounts(db, 'ocued_agent_runs'),
+    countRows(db, 'ocued_agent_approvals', 'pending'),
+    db.from('ocued_agent_approvals')
+      .select('id,action_type,status,requested_at,expires_at')
+      .eq('status', 'pending')
+      .order('requested_at', { ascending: false }).limit(10),
+  ]);
+  if (recentApprovals.error || !Array.isArray(recentApprovals.data)) throw new Error('read_failed');
+  return {
+    runtime: {
+      state: 'disabled',
+      enabled: false,
+      external_model_calls: false,
+      message: 'Phase 1 control plane is ready on staging. The OpenAI runtime is not connected or enabled.',
+    },
+    tasks: { total: taskTotal, by_status: taskStatuses },
+    runs: { total: runTotal, by_status: runStatuses },
+    approvals: {
+      pending: pendingApprovals,
+      recent_pending: recentApprovals.data,
+    },
+    setup_checklist: [
+      'Create a separate OpenAI API project and choose a spending limit.',
+      'Store the API key only as a server-side secret.',
+      'Implement and verify the bounded runtime, approval enforcement, and kill switch before enabling execution.',
+    ],
+    data_note: 'Operational metadata only. No task descriptions, student records, manuscript text, credentials, or model prompts are returned.',
+  };
+}
+
 export async function handleIntelligence(req: Request, deps: IntelligenceDeps): Promise<Response> {
   const gate = await adminGate(req, deps);
   if (!gate.ok) return gate.response;
@@ -124,14 +161,15 @@ export async function handleIntelligence(req: Request, deps: IntelligenceDeps): 
   if (!body) return json(400, fail(400, 'Send a valid JSON object no larger than 4 KB.').body);
   if (Object.keys(body).some(key => key !== 'action')) return json(400, fail(400, 'Only the action field is accepted.').body);
   if (typeof body.action !== 'string' || !ACTIONS.has(body.action)) {
-    return json(400, fail(400, 'Unknown action. Supported actions: dashboard_summary, conference_scan_status, publication_pipeline_status.').body);
+    return json(400, fail(400, 'Unknown action. Supported actions: dashboard_summary, conference_scan_status, publication_pipeline_status, master_agent_status.').body);
   }
 
   try {
     let data: unknown;
     if (body.action === 'dashboard_summary') data = await dashboardSummary(db);
     else if (body.action === 'conference_scan_status') data = await conferenceScanStatus(db);
-    else data = await publicationPipelineStatus(db);
+    else if (body.action === 'publication_pipeline_status') data = await publicationPipelineStatus(db);
+    else data = await masterAgentStatus(db);
     return json(200, { ok: true, action: body.action, data });
   } catch {
     // Do not return database error text, SQL details, or schema information to the caller.
