@@ -25,6 +25,7 @@ declare
   t text;
   r record;
   v_rows bigint;
+  acl_row record;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
   v_new_tables text[] := array['production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
@@ -152,17 +153,16 @@ begin
       end if;
     end loop;
     if r.acl is not null then
-      for t in
+      for acl_row in
         select coalesce(grantee.rolname, 'PUBLIC') as role_name,
                a.privilege_type, a.is_grantable
-        from unnest(r.acl) item
-        cross join lateral aclexplode(item) a
+        from aclexplode(r.acl) a
         left join pg_roles grantee on grantee.oid = a.grantee
       loop
         execute format('grant %s on function %s to %s%s',
-          t.privilege_type, r.signature,
-          case when t.role_name = 'PUBLIC' then 'PUBLIC' else quote_ident(t.role_name) end,
-          case when t.is_grantable then ' WITH GRANT OPTION' else '' end);
+          acl_row.privilege_type, r.signature,
+          case when acl_row.role_name = 'PUBLIC' then 'PUBLIC' else quote_ident(acl_row.role_name) end,
+          case when acl_row.is_grantable then ' WITH GRANT OPTION' else '' end);
       end loop;
     end if;
   end loop;
