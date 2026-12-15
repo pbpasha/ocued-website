@@ -3024,4 +3024,12 @@ CREATE POLICY "admins manage guideline documents"
   USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
   WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
 
+-- ======================================================================
+-- 20261215_021_restrict_admin_probe_anon.sql
+-- ======================================================================
+-- The admin predicate is used by signed-in application sessions only.
+-- Remove any explicit legacy anon grant left by earlier deployments.
+REVOKE ALL ON FUNCTION public.is_ocued_admin() FROM anon;
+GRANT EXECUTE ON FUNCTION public.is_ocued_admin() TO authenticated;
+
 commit;
