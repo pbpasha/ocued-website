@@ -97,6 +97,17 @@ assert.equal(element('statsSaveRun').disabled, false);
 console.log('PASS statistics UI: Mann–Whitney groups render medians without mean/SD errors');
 console.log('PASS statistics math: Mann–Whitney U and tie-corrected Wilcoxon execute with finite p-values');
 
+assert.throws(
+  () => api.analyse(api.parseCsv('group,outcome\\nA,X\\nA,Y\\nB,\\nB,\\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  /Each selected category must have at least one complete observation/
+);
+assert.throws(
+  () => api.analyse(api.parseCsv('group,outcome\\nA,\\nB,X\\n'), 'chi_square', { variable_a: 'group', variable_b: 'outcome' }),
+  /No complete observations remain/
+);
+console.log('PASS contingency analysis: empty complete-case margins and zero complete observations are rejected safely');
+
+
 const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 assert.match(page, /function renderApprovedResearchHandoff/);
 assert.ok(page.includes(".from('production_research_tables')") && page.includes(".eq('status', 'approved')"));
