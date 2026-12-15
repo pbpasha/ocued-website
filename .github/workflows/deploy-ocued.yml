@@ -66,9 +66,9 @@ jobs:
       - name: Verify staging website serves the corrected student intake
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://ocued-staging.eeyeboizz.workers.dev/ -o /tmp/ocued-staging.html
-          grep -q 'Secure document upload is not available yet' /tmp/ocued-staging.html
-          grep -q 'Approve assessment' /tmp/ocued-staging.html
+          curl --location --fail --silent --show-error https://ocued-staging.eeyeboizz.workers.dev/ -o /tmp/ocued-staging.html
+          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-staging.html || { echo 'Student intake marker missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
+          grep -Fq 'Approve assessment' /tmp/ocued-staging.html || { echo 'Thesis Selection marker missing from staging response'; exit 1; }
 
   deploy-production:
     needs: deploy-staging
@@ -90,6 +90,6 @@ jobs:
       - name: Verify production website serves the corrected student intake
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://ocued-site.eeyeboizz.workers.dev/ -o /tmp/ocued-production.html
-          grep -q 'Secure document upload is not available yet' /tmp/ocued-production.html
-          grep -q 'Approve assessment' /tmp/ocued-production.html
+          curl --location --fail --silent --show-error https://ocued-site.eeyeboizz.workers.dev/ -o /tmp/ocued-production.html
+          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-production.html || { echo 'Student intake marker missing from production response'; exit 1; }
+          grep -Fq 'Approve assessment' /tmp/ocued-production.html || { echo 'Thesis Selection marker missing from production response'; exit 1; }
