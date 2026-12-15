@@ -1,6 +1,6 @@
 -- OcuEd EMERGENCY ROLLBACK (only if the deploy must be undone)
 --
--- Undoes deploy/02_ocued_deploy.sql (migrations 001-006, 011-014) and puts back the permissions,
+-- Undoes deploy/02_ocued_deploy.sql (including the Master Agent control-plane migration) and puts back the permissions,
 -- policies, triggers and table settings recorded by deploy/00_backup_snapshot.sql.
 -- The existing rows in profiles, thesis_requests and admin_users are kept.
 --
@@ -26,7 +26,7 @@ declare
   r record;
   v_rows bigint;
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
-  v_new_tables text[] := array['production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
+  v_new_tables text[] := array['ocued_agent_approvals','ocued_agent_events','ocued_agent_runs','ocued_agent_tasks','production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts'];
 begin
