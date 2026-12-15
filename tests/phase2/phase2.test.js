@@ -485,6 +485,8 @@ async function load(role, hash = '', opts = {}) {
     const sent = p.db().thesis_messages.find(m => m.body === 'Please share your data sheet.');
     check('admin message inserted with sender_role admin', sent && sent.sender_role === 'admin' && sent.request_id === 'r1' && sent.sender_id === 'a1');
     check('thread refreshed with the new message', /Please share your data sheet/.test(p.text('#atThread')) && /Message sent/.test(p.text('#atMessageStatus')));
+    check('admin reply is recorded against the selected request and signed-in admin',
+      sent && sent.request_id === 'r1' && sent.sender_id === 'a1' && sent.sender_role === 'admin');
 
     p.$('#atRequest').value = 'r2'; p.$('#atRequest').dispatchEvent(new p.w.Event('change')); await tick(80);
     check('switching request loads its thread (escaped)', /Other student <script>x<\/script>/.test(p.text('#atThread')) && !p.$('#atThread script'));
