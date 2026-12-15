@@ -1068,6 +1068,11 @@ input,select,textarea{
         <aside class="manual-thesis-chapter-list">
           <label for="manualThesisChapterSelect">Chapters</label>
           <select id="manualThesisChapterSelect" size="9" aria-label="Select thesis chapter"></select>
+          <div class="row-actions">
+            <button class="btn small ghost" type="button" id="manualThesisMoveChapterUp" disabled>Move up</button>
+            <button class="btn small ghost" type="button" id="manualThesisMoveChapterDown" disabled>Move down</button>
+          </div>
+          <p class="hint">Reordering changes the thesis outline only; it does not create a new content revision.</p>
           <label for="manualThesisNewChapter">Add chapter / section</label>
           <select id="manualThesisNewChapter">
             <option value="">Choose a chapter template…</option>
@@ -2820,6 +2825,9 @@ async function manualThesisLoadChapters() {
     byId('manualThesisVersionHistory').innerHTML='<div class="empty">Add your first chapter to begin.</div>';
     manualThesisUpdatePreview();
   }
+  const activeIndex=manualThesisEditorState.chapters.findIndex(ch=>ch.id===manualThesisEditorState.chapterId);
+  byId('manualThesisMoveChapterUp').disabled=activeIndex<=0;
+  byId('manualThesisMoveChapterDown').disabled=activeIndex<0 || activeIndex>=manualThesisEditorState.chapters.length-1;
 }
 async function manualThesisOpenChapter(chapterId) {
   const chapter=manualThesisEditorState.chapters.find(c=>c.id===chapterId);
@@ -2878,6 +2886,19 @@ async function manualThesisAddChapter(customTitle) {
   await manualThesisLoadChapters();
   manualThesisNotice('success','Chapter created. Start writing and save your first revision.');
 }
+async function manualThesisMoveChapter(direction) {
+  if(!requireAdmin() || !manualThesisState.projectId || !manualThesisEditorState.chapterId)return;
+  if(manualThesisEditorState.dirty) return manualThesisNotice('error','Save the current chapter changes before reordering the outline.');
+  const {data,error}=await client.rpc('manual_thesis_reorder_chapter',{
+    p_project_id:manualThesisState.projectId,
+    p_chapter_id:manualThesisEditorState.chapterId,
+    p_direction:direction
+  });
+  if(error)return manualThesisNotice('error','Chapter order could not be updated. '+friendlyError(error));
+  if(data===false)return manualThesisNotice('info',direction==='up'?'This chapter is already first.':'This chapter is already last.');
+  await manualThesisLoadChapters();
+  manualThesisNotice('success','Chapter order updated. Saved chapter content and revision history were not changed.');
+}
 async function manualThesisSaveChapter() {
   if(!requireAdmin() || !manualThesisState.projectId)return;
   const title=byId('manualThesisChapterTitle').value.trim();
@@ -2918,6 +2939,8 @@ byId('manualThesisCloseEditor').addEventListener('click',()=>{
 byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddChapter'),'Adding…',manualThesisAddChapter));
 byId('manualThesisAddCustomChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddCustomChapter'),'Adding…',()=>manualThesisAddChapter(byId('manualThesisCustomChapter').value)));
 byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
+byId('manualThesisMoveChapterUp').addEventListener('click',()=>withBusy(byId('manualThesisMoveChapterUp'),'Moving…',()=>manualThesisMoveChapter('up')));
+byId('manualThesisMoveChapterDown').addEventListener('click',()=>withBusy(byId('manualThesisMoveChapterDown'),'Moving…',()=>manualThesisMoveChapter('down')));
 byId('manualThesisSaveChapter').addEventListener('click',()=>withBusy(byId('manualThesisSaveChapter'),'Saving…',manualThesisSaveChapter));
 byId('manualThesisChapterBody').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
 byId('manualThesisChapterTitle').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
