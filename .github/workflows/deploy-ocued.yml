@@ -6,6 +6,8 @@ on:
     paths:
       - 'index.html'
       - 'assets/**'
+      - 'supabase/functions/ocued-intelligence/**'
+      - 'tests/production/ocued_intelligence_gateway_test.ts'
       - 'favicon.ico'
       - 'site.webmanifest'
       - 'wrangler.jsonc'
@@ -41,6 +43,12 @@ jobs:
           node --check assets/js/verified-publications.js
           node --check assets/js/thesis-illustrations.js
           node --check assets/js/thesis-statistics.js
+          node --check assets/js/intelligence.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run OcuEd Intelligence gateway authorization tests
+        run: deno test tests/production/ocued_intelligence_gateway_test.ts
       - name: Run admin navigation and thesis workflow regression tests
         run: |
           npm ci --prefix tests/admin-sidebar
