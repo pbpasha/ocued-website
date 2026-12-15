@@ -1017,6 +1017,11 @@ input,select,textarea{
           <option value="reference_thesis">Reference thesis</option><option value="university_guideline">University guideline</option><option value="source_document">Source document</option><option value="clinical_image">Clinical image (consent required)</option><option value="figure">Figure / illustration</option><option value="table_source">Table source</option><option value="other">Other</option>
         </select></div>
         <div class="field"><label for="manualThesisFile">Choose file (PDF, DOC, DOCX, JPG, PNG, WEBP; max 20 MB)</label><input id="manualThesisFile" name="file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required></div>
+        <div class="field"><label for="manualThesisDocumentCaption">Caption / figure title (optional)</label><input id="manualThesisDocumentCaption" maxlength="1000" placeholder="Figure title or document description"></div>
+        <div class="field"><label for="manualThesisSource">Source / provenance (optional)</label><input id="manualThesisSource" maxlength="1000" placeholder="Author, institution, journal or original hospital image"></div>
+        <div class="field"><label for="manualThesisSourceUrl">Source URL (optional)</label><input id="manualThesisSourceUrl" type="url" maxlength="2000" placeholder="https://..."></div>
+        <label class="check"><input type="checkbox" id="manualThesisRights"> I confirm I have permission or a lawful basis to use this image/document.</label>
+        <label class="check"><input type="checkbox" id="manualThesisConsent"> For clinical images: consent/authorization is documented and the image is de-identified.</label>
         <p class="hint">Private administrator-only storage. Never upload identifiable patient information. Uploading a new source creates a separate document record; previous versions are retained.</p>
         <button class="btn" type="submit">Upload private document</button>
       </form>
@@ -1030,7 +1035,7 @@ input,select,textarea{
     </section>
   </div>
   <div id="manualThesisImagesPanel" data-manual-panel="images" hidden>
-    <section class="panel"><h3 class="subhead">Image Gallery and source register</h3><p>Project-linked figures and clinical images will be stored privately with source, caption, permission/provenance and version metadata. Images must be inserted at the intended paragraph position during chapter editing—not collected only at the end.</p><p class="hint">The secure project document upload is available under Thesis Projects. Dedicated in-editor image placement and FOT controls are the next implementation stage.</p></section>
+    <section class="panel"><h3 class="subhead">Image Gallery and source register</h3><p>Images uploaded under a project appear here with their caption, source and authorization record. They remain private and can later be inserted at the intended paragraph position in the chapter editor.</p><div id="manualThesisGallery" class="item-list"><div class="empty">Loading project images…</div></div></section>
   </div>
 </section>
 
@@ -2440,6 +2445,7 @@ async function loadManualThesis() {
   }
   manualThesisState.projects = data || [];
   renderManualThesisProjects();
+  await loadManualThesisGallery();
   if (manualThesisState.projectId && manualThesisState.projects.some(p => p.id === manualThesisState.projectId)) {
     await openManualThesisProject(manualThesisState.projectId);
   } else {
@@ -2496,6 +2502,7 @@ async function loadManualThesisDocuments() {
     <div><strong>${esc(d.original_name)}</strong><div class="muted">${esc(statusLabel(d.document_type))} · v${d.version_no} · ${(d.size_bytes/1048576).toFixed(2)} MB · ${esc(fmtDateTime(d.created_at))}</div></div>
     <button class="btn small ghost" type="button" data-manual-thesis-document="${esc(d.id)}">Open securely</button>
   </div>`).join('') || '<div class="empty">No source documents uploaded for this project.</div>';
+  loadManualThesisGallery();
 }
 function manualThesisMime(file) {
   const ext = file.name.split('.').pop().toLowerCase();
@@ -2510,6 +2517,13 @@ async function uploadManualThesisDocument(form) {
   if (!mime || file.size < 1 || file.size > MANUAL_THESIS_MAX_BYTES) return manualThesisNotice('error','File type is not supported or the file exceeds 20 MB.');
   const projectId = manualThesisState.projectId;
   const type = byId('manualThesisDocumentType').value;
+  const isImage = ['clinical_image','figure'].includes(type);
+  const rights = byId('manualThesisRights').checked;
+  const consent = byId('manualThesisConsent').checked;
+  const sourceUrl = textOrNull(byId('manualThesisSourceUrl').value);
+  if (sourceUrl && !safeUrl(sourceUrl)) return manualThesisNotice('error','Enter a valid HTTP or HTTPS source URL.');
+  if (isImage && !rights) return manualThesisNotice('error','Confirm permission or a lawful basis before uploading an image.');
+  if (type === 'clinical_image' && !consent) return manualThesisNotice('error','Clinical images require documented consent/authorization and de-identification.');
   const safeName = file.name.normalize('NFKC').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120) || 'source';
   const path = projectId + '/' + crypto.randomUUID() + '-' + safeName;
   const { error: uploadError } = await client.storage.from(MANUAL_THESIS_BUCKET).upload(path,file,{upsert:false,contentType:mime});
@@ -2523,7 +2537,12 @@ async function uploadManualThesisDocument(form) {
   }
   const version = (prior?.[0]?.version_no || 0) + 1;
   const { error: insertError } = await client.from('manual_thesis_documents').insert({
-    project_id:projectId,document_type:type,original_name:file.name,storage_path:path,mime_type:mime,size_bytes:file.size,version_no:version
+    project_id:projectId,document_type:type,original_name:file.name,storage_path:path,mime_type:mime,size_bytes:file.size,version_no:version,
+    caption:textOrNull(byId('manualThesisDocumentCaption').value),
+    source_description:textOrNull(byId('manualThesisSource').value),
+    source_url:sourceUrl,
+    rights_confirmed:rights,
+    consent_confirmed:consent
   });
   if (insertError) {
     await client.storage.from(MANUAL_THESIS_BUCKET).remove([path]);
@@ -2532,6 +2551,23 @@ async function uploadManualThesisDocument(form) {
   form.reset();
   manualThesisNotice('success','Document uploaded to private storage.');
   await loadManualThesisDocuments();
+}
+async function loadManualThesisGallery() {
+  const gallery = byId('manualThesisGallery');
+  if (!gallery) return;
+  const { data, error } = await client.from('manual_thesis_documents')
+    .select('id,project_id,document_type,original_name,storage_path,caption,source_description,source_url,rights_confirmed,consent_confirmed,created_at')
+    .in('document_type',['clinical_image','figure']).order('created_at',{ascending:false}).limit(60);
+  if (error) { gallery.innerHTML = '<div class="empty">Could not load image gallery: '+esc(friendlyError(error))+'</div>'; return; }
+  const cards = [];
+  for (const d of (data || [])) {
+    const project = manualThesisState.projects.find(p => p.id === d.project_id);
+    const { data: signed, error: signError } = await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(d.storage_path,300);
+    if (signError || !signed?.signedUrl) continue;
+    const source = d.source_url && safeUrl(d.source_url) ? `<a href="${esc(d.source_url)}" target="_blank" rel="noopener noreferrer">Source link</a>` : esc(d.source_description || 'Source not recorded');
+    cards.push(`<article class="item"><img src="${esc(signed.signedUrl)}" alt="${esc(d.caption || d.original_name)}" style="width:112px;height:88px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff"><div style="flex:1;min-width:0"><strong>${esc(d.caption || d.original_name)}</strong><div class="muted">${esc(project?.title || 'Project')} · ${esc(statusLabel(d.document_type))}</div><div class="muted">${source}</div><small class="muted">Permission: ${d.rights_confirmed ? 'confirmed' : 'not confirmed'} · Clinical consent: ${d.consent_confirmed ? 'confirmed' : 'not applicable / not confirmed'}</small></div></article>`);
+  }
+  gallery.innerHTML = cards.join('') || '<div class="empty">No project images have been added yet. Upload a figure or clinical image from a project document panel.</div>';
 }
 async function openManualThesisDocument(documentId) {
   if (!requireAdmin()) return;
