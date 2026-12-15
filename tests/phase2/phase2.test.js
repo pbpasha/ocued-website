@@ -700,7 +700,8 @@ async function load(role, hash = '', opts = {}) {
     check('setup notice names the deploy file', p.$('#adminSetupNotice').style.display === 'block' && /02_ocued_deploy\.sql/.test(p.text('#adminSetupNotice')));
     await p.clickNav('admin-payments');
     check('payments page explains setup', /02_ocued_deploy\.sql/.test(p.text('#payStatus')));
-    await p.clickNav('admin-quiz');
+    await p.clickNav('admin');
+    await p.click(p.$('#admin a[data-page="admin-quiz"]'));
     check('quiz admin explains setup', /02_ocued_deploy\.sql/.test(p.text('[data-cm-status="quiz_questions"]')));
     const s = await load('student', '', { missing });
     s.enter();
