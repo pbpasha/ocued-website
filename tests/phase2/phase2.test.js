@@ -610,7 +610,7 @@ async function load(role, hash = '', opts = {}) {
     const p = await load('student');
     p.enter();
     await p.clickNav('journals');
-    check('journal page loads published Journal Highlights', p.$('#journalList .item').length === 1 && /Retinal gene therapy review/.test(p.text('#journalList')));
+    check('journal page loads published Journal Highlights', p.$$('#journalList .item').length === 1 && /Retinal gene therapy review/.test(p.text('#journalList')));
     check('journal drafts remain hidden', !/Draft Journal update|Not for students/.test(p.text('#journalList')));
     check('journal feed filters by category and published flag',
       p.calls('digest_posts').some(c => c.ops.some(o => o[0] === 'eq' && o[1] === 'category' && o[2] === 'Journal Highlights')
@@ -733,14 +733,14 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('only published digest posts', p.$$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
     check('no demonstration question is presented as live educational content', /No quiz published yet/.test(p.text('#quizDemo')));
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
-    check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$('#quizLive .live-quiz').length === 0);
+    check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
     check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
   }
