@@ -137,11 +137,10 @@ create policy "ocued admins update agent approvals" on public.ocued_agent_approv
   for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
 
 revoke all on public.ocued_agent_tasks, public.ocued_agent_runs,
-  public.ocued_agent_events, public.ocued_agent_approvals from anon, authenticated;
+  public.ocued_agent_events, public.ocued_agent_approvals from public, anon, authenticated;
 grant select, insert, update on public.ocued_agent_tasks,
   public.ocued_agent_runs, public.ocued_agent_approvals to authenticated;
 grant select, insert on public.ocued_agent_events to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
 revoke delete on public.ocued_agent_tasks, public.ocued_agent_runs,
   public.ocued_agent_events, public.ocued_agent_approvals from anon, authenticated;
 
