@@ -1672,7 +1672,11 @@ function showPage(id) {
   onPageShown(id);
 }
 
-// State used by navigation callbacks must be initialized before listeners can run.\nlet orieCtl = null;\nlet pendingOrieTab = 'overview';\n\n// Tabs inside the Command Centre and Thesis Production pages. Switching tabs on the open page
+// State used by navigation callbacks must be initialized before listeners can run.
+let orieCtl = null;
+let pendingOrieTab = 'overview';
+
+// Tabs inside the Command Centre and Thesis Production pages. Switching tabs on the open page
 // changes what is shown without reloading; showPage() still guards every page change.
 const ADMIN_TABS = ['overview', 'requests', 'students', 'content'];
 const PROD_TABS = ['dashboard', 'projects', 'ai', 'manual', 'review'];
@@ -2301,7 +2305,8 @@ function renderThread(messages, { markUnread = false } = {}) {
   }).join('');
 }
 
-// ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.\nfunction loadOrie() {
+// ORIE workspace (assets/js/orie.js): created once per login, then each visit reloads the open section.
+function loadOrie() {
   if (!window.OcuOrie || !client) { setStatus(byId('orieNotice'), 'error', 'The ORIE workspace could not load. Reload the page.'); return; }
   if (!orieCtl) orieCtl = window.OcuOrie.create({ client, root: byId('admin-orie'), body: byId('orieBody'), notice: byId('orieNotice'), friendlyError });
   const tab = pendingOrieTab || orieCtl.state.tab;
