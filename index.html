@@ -4729,17 +4729,20 @@ async function loadStudentOverview() {
     return;
   }
   const latest = requests[0];
-  let latestUpdate = null;
+  let latestUpdate = null, latestReply = null;
   const ids = requests.map(r => r.id);
   if (ids.length) {
-    const updateResult = await client.from('thesis_updates')
-      .select('title,created_at')
-      .in('request_id', ids)
-      .eq('visible_to_student', true)
-      .order('created_at', { ascending: false })
-      .limit(1);
+    const [updateResult, messageResult] = await Promise.all([
+      client.from('thesis_updates').select('title,created_at')
+        .in('request_id', ids).eq('visible_to_student', true)
+        .order('created_at', { ascending: false }).limit(1),
+      client.from('thesis_messages').select('body,created_at')
+        .in('request_id', ids).eq('sender_role', 'admin')
+        .order('created_at', { ascending: false }).limit(1)
+    ]);
     if (currentUser?.id !== user.id || isOcuEdAdmin) return;
     if (!updateResult.error && updateResult.data?.length) latestUpdate = updateResult.data[0];
+    if (!messageResult.error && messageResult.data?.length) latestReply = messageResult.data[0];
   }
   const quoteNote = awaiting.length
     ? '<span class="tag">' + awaiting.length + ' quotation' + (awaiting.length === 1 ? '' : 's') + ' need your response</span>'
@@ -4747,6 +4750,7 @@ async function loadStudentOverview() {
   latestBox.innerHTML = '<div><strong>Latest request:</strong> ' + esc(latest.thesis_topic || latest.service_type || 'Thesis support request') + ' · ' + esc(statusLabel(latest.status)) + ' · ' + esc(fmtDate(latest.created_at)) + '</div>'
     + (latest.quotation != null && ['quoted', ...ACCEPTED_STATUSES].includes(latest.status) ? '<div class="meta">Quotation: ' + esc(fmtINR(Number(latest.quotation))) + '</div>' : '')
     + (latestUpdate ? '<div class="meta">Latest progress update: ' + esc(latestUpdate.title || 'Progress updated') + ' · ' + esc(fmtDate(latestUpdate.created_at)) + '</div>' : '')
+    + (latestReply ? '<div class="meta">Latest reply from OcuEd: ' + esc(String(latestReply.body || '').slice(0, 160)) + ' · ' + esc(fmtDate(latestReply.created_at)) + '</div>' : '')
     + '<div class="row-actions" style="margin-top:10px">' + quoteNote + '<a class="btn ghost small" href="#updates" data-page="updates">Open thesis tracking →</a></div>';
 }
 
