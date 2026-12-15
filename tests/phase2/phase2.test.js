@@ -730,6 +730,11 @@ async function load(role, hash = '', opts = {}) {
     await p.click(p.$('#confRefresh'));
     check('refresh reloads only published conference records', p.calls('conferences').length === conferenceQueries + 1 && p.calls('conferences').pop().ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true));
     check('conference name escaped', !p.$('#confList img') && /<img src=x/.test(p.text('#confList')));
+    check('conference query failure is not disguised as an empty calendar', await (async () => {
+      const broken = await load('student', '', { missing: ['conferences'] });
+      broken.enter(); await broken.go('conferences');
+      return /not set up yet|not available/i.test(broken.text('#confStatus')) && broken.$('#confEmpty').style.display !== 'none';
+    })());
     check('official https link rendered safely', p.$$('#confList a').length === 1 && p.$('#confList a').getAttribute('href') === 'https://aioc.example.test' && p.$('#confList a').rel.includes('noopener'));
     await p.go('quiz');
     const quiz = p.$$('#quizLive .live-quiz');
