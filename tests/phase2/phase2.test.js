@@ -749,7 +749,11 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('only published digest posts', p.$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('published digest count and refresh control are visible', /2 published updates available/.test(p.text('#digestStatus')) && !!p.$('#digestRefresh'));
+    const digestQueries = p.calls('digest_posts').length;
+    await p.click(p.$('#digestRefresh'));
+    check('digest refresh reloads only published posts', p.calls('digest_posts').length === digestQueries + 1 && p.calls('digest_posts').pop().ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true));
     check('no demonstration question is presented as live educational content', /No quiz published yet/.test(p.text('#quizDemo')));
   }
   {
@@ -758,7 +762,9 @@ async function load(role, hash = '', opts = {}) {
     await p.go('quiz');
     check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
-    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
+    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$('#confList .item').length);
+    await p.go('dailyblog');
+    check('digest service failure is clearly distinguished from no published posts', /could not be loaded|not set up yet|not available/i.test(p.text('#digestStatus')) && p.$('#digestEmpty').style.display !== 'none');
   }
 
   // ---------------- Migration not yet applied ----------------
