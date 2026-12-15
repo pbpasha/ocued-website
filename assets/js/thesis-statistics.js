@@ -72,6 +72,43 @@
     for(let i=0;i<rows.length;i++)if(rows[i].length!==headers.length)throw new Error('Row '+(i+2)+' has '+rows[i].length+' cells; expected '+headers.length+'.');
     return {headers,rows};
   }
+  function parsePastedMasterChart(text){
+    const source=String(text||'');if(source.length>20*1024*1024)throw new Error('Pasted data exceeds the 20 MB limit.');
+    const lines=source.replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(line=>line.trim()!=='');
+    if(lines.length<2)throw new Error('Paste a heading row and at least one data row.');
+    const headers=lines[0].split('\\t').map(x=>x.trim());
+    if(!headers.length||headers.length>MAX_COLS||headers.some(x=>!x))throw new Error('Use between 1 and 250 non-empty column headings.');
+    if(new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw new Error('Duplicate column headings are not allowed.');
+    const rows=lines.slice(1).map((line,i)=>{
+      const cells=line.split('\\t');
+      if(cells.length!==headers.length)throw new Error('Pasted row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');
+      if(cells.some(cell=>cell.length>20000))throw new Error('A pasted cell exceeds the 20,000-character limit.');
+      return cells;
+    });
+    if(rows.length>MAX_ROWS)throw new Error('Pasted data exceeds 100,000 rows.');
+    return {headers,rows};
+  }
+  function csvFromRows(headers,rows){
+    const quote=value=>{const s=String(value??'');return /[\\",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    return [headers,...rows].map(row=>row.map(quote).join(',')).join('\\r\\n')+'\\r\\n';
+  }
+  function preparePastedUpload(){
+    try{
+      const parsed=parsePastedMasterChart($('statsPasteGrid').value);
+      if(typeof DataTransfer==='undefined'||typeof File==='undefined')throw new Error('This browser cannot prepare a local file from pasted data. Use Download template and upload a CSV instead.');
+      const file=new File([csvFromRows(parsed.headers,parsed.rows)],'pasted-master-chart.csv',{type:'text/csv'});
+      const transfer=new DataTransfer();transfer.items.add(file);
+      $('statsUploadForm').elements.file.files=transfer.files;
+      if(!$('statsUploadForm').elements.display_name.value.trim())$('statsUploadForm').elements.display_name.value='Pasted master chart';
+      status('success','Prepared '+parsed.rows.length+' rows and '+parsed.headers.length+' variables. Review the upload form, confirm de-identification and press Upload CSV.');
+    }catch(err){status('error',err.message||'Could not prepare pasted data.');}
+  }
+  function downloadMasterChartTemplate(){
+    const headers=['study_code','age_years','sex','group','outcome'];
+    const blob=new Blob([csvFromRows(headers,[])],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download='ocued-master-chart-template.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    status('success','Blank CSV template downloaded. Replace the example headings with your study variables and add data rows.');
+  }
   function detectType(values){
     const v=values.filter(x=>!missing(x)).map(x=>String(x).trim());
     if(!v.length)return 'text';
@@ -679,6 +716,8 @@
     const rv=e.target.closest('[data-stat-review]');if(rv)reviewRun(rv.dataset.statId,rv.dataset.statReview).catch(err=>status('error',err.message));
     if(e.target.closest('#statsValidate'))validateDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsPreviewData'))getData().then(parsed=>{renderDataPreview(parsed,0);status('success','Verified master chart preview loaded.');}).catch(err=>status('error',err.message));
+    if(e.target.closest('#statsPreparePaste'))preparePastedUpload();
+    if(e.target.closest('#statsDownloadTemplate'))downloadMasterChartTemplate();
     const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
     if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
@@ -695,7 +734,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
