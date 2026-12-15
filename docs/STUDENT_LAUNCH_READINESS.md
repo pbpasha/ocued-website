@@ -163,6 +163,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added a dedicated **Manual Thesis Production** entry under the admin Thesis Production Studio sidebar, opening the manual stage editor.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
+- [x] Added student intake regression checks confirming document upload remains disabled and the form warns against patient-identifiable records.
 - [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.
 - [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
 - [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
