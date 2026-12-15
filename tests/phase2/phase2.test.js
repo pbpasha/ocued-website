@@ -69,7 +69,7 @@ function seed() {
     ],
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
-      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false }
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },\n      { id: 'd3', title: 'Journal: glaucoma field progression', category: 'Journal Highlights', body: 'Study summary and clinical takeaway.', source: 'https://example.test/journal', publish_date: today, published: true }
     ]
   };
 }
@@ -574,7 +574,7 @@ async function load(role, hash = '', opts = {}) {
     df.elements.title.value = 'Update: anti-VEGF'; df.elements.body.value = 'Summary of evidence.'; df.elements.category.value = 'Ophthalmology Updates';
     await p.submit(df);
     const dp = p.db().digest_posts.find(x => x.title === 'Update: anti-VEGF');
-    check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
+    check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');\n    df.elements.title.value = 'Journal highlight: corneal study'; df.elements.body.value = 'Design, findings and clinical takeaway.'; df.elements.source.value = 'https://example.test/cornea'; df.elements.category.value = 'Journal Highlights'; df.elements.published.checked = true;\n    await p.submit(df);\n    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');\n    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
   }
 
   // ---------------- Student: Thesis Update ----------------
@@ -682,7 +682,7 @@ async function load(role, hash = '', opts = {}) {
     await p.go('quiz');
     const quiz = p.$$('#quizLive .live-quiz');
     check('only released + published quiz shown (1)', quiz.length === 1 && !/FUTURE|UNPUBLISHED/.test(p.text('#quizLive')));
-    check('demo question hidden when live quiz exists', p.$('#quizDemo').style.display === 'none');
+    check('no hard-coded demonstration question is present', !p.$('#quizDemo') && !/Demonstration|Sample question/.test(p.text('#quiz')));
     await p.submit(quiz[0]);
     check('no answer → prompt to choose', /Choose an answer/.test(p.text('#quizLive [data-qresult]')));
     quiz[0].querySelector('input[value="A"]').checked = true;
@@ -693,13 +693,13 @@ async function load(role, hash = '', opts = {}) {
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
     check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    check('demo/sample quiz still works when no live quiz', true);
+    check('student dashboard refreshes published quiz data on each visit', p.calls().filter(x => x.name === 'ocued_released_quiz').length >= 1);\n    await p.go('journals');\n    check('Journal Updates displays published Journal Highlights only', p.$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$('#journalList a').length === 1);
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
-    check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
+    check('quiz table missing → clear empty/error state, no misleading demo question', !p.$('#quizDemo') && /Unable to load quiz questions/.test(p.text('#quizLive')));
     await p.go('conferences');
     check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
   }
