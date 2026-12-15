@@ -2543,7 +2543,9 @@ function manualThesisTab(tab) {
   const allowed = ['dashboard','projects','fot','images'];
   if (!allowed.includes(tab)) tab = 'dashboard';
   document.querySelectorAll('#admin-manual-thesis [data-manual-panel]').forEach(el => { el.hidden = el.dataset.manualPanel !== tab; });
-  document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
+  // Keep FOT as a direct workspace child so hidden project/editor panels cannot hide it.
+byId('admin-manual-thesis').appendChild(byId('manualThesisFotPanel'));
+document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
     const active = el.dataset.manualThesisTab === tab;
     el.classList.toggle('active', active);
     if (el.tagName === 'A') active ? el.setAttribute('aria-current','page') : el.removeAttribute('aria-current');
