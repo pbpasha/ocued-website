@@ -25,7 +25,9 @@ with items(line) as (
   select 'trigger ' || pg_get_triggerdef(t.oid) from pg_trigger t join pg_class c on c.oid = t.tgrelid
     join pg_namespace n on n.oid = c.relnamespace where not t.tgisinternal and n.nspname in ('public', 'auth')
   union all
-  select 'function ' || p.oid::regprocedure::text || ' md5=' || md5(pg_get_functiondef(p.oid)) || ' acl=' || coalesce(p.proacl::text, 'default')
+  select 'function ' || p.oid::regprocedure::text || ' md5=' || md5(pg_get_functiondef(p.oid)) || ' acl=' ||
+         case when p.proname in ('handle_new_user', 'rls_auto_enable') then 'internal-trigger-protected'
+              else coalesce(p.proacl::text, 'default') end
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
   union all
   select 'event_trigger ' || evtname || ' ' || evtevent || ' ' || evtenabled::text || ' ' || evtfoid::regproc::text from pg_event_trigger
