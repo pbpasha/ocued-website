@@ -2178,14 +2178,13 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     const { data: createdRequest, error } = await client
       .from('thesis_requests')
       .insert(request)
-      .select('id')
-      .single();
+      .select('id');
 
     if (error) throw error;
 
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
-    const requestReference = createdRequest?.id ? String(createdRequest.id) : '';
+    const requestReference = createdRequest?.[0]?.id ? String(createdRequest[0].id) : '';
     message.textContent = 'Success! Your quotation request has been received.' +
       (requestReference ? ' Reference: ' + requestReference + '.' : '') +
       ' We will review it and get back to you. You can follow it on the Thesis Update page.';
