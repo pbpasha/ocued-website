@@ -9,7 +9,8 @@
   const ACTIONS = [
     ['dashboard_summary', 'Dashboard summary'],
     ['conference_scan_status', 'Conference scan status'],
-    ['publication_pipeline_status', 'Publication pipeline']
+    ['publication_pipeline_status', 'Publication pipeline'],
+    ['master_agent_status', 'Master Agent status']
   ];
   const byId = id => document.getElementById(id);
   function node(tag, className, value) {
@@ -104,6 +105,40 @@
       statusList('Production stages by status',data.production_stages_by_status));
     root.append(statuses,node('p','hint',data.data_note || 'Aggregate workflow metadata only.'));
   }
+
+  function renderMasterAgent(data) {
+    const root = byId('intelligenceMasterAgent');
+    root.replaceChildren();
+    const runtime = data.runtime || {};
+    const grid = node('div', 'admin-stats intelligence-metrics');
+    grid.append(
+      metric('Runtime', runtime.state === 'disabled' ? 'Disabled' : 'Unknown'),
+      metric('Tasks', data.tasks?.total ?? '—'),
+      metric('Runs', data.runs?.total ?? '—'),
+      metric('Pending approvals', data.approvals?.pending ?? '—')
+    );
+    root.append(grid);
+    root.append(node('p', 'hint', runtime.message || 'Runtime status unavailable.'));
+    const approvals = data.approvals?.recent_pending || [];
+    const section = node('section', 'panel intelligence-section');
+    section.append(node('h4', '', 'Owner approvals'));
+    if (!approvals.length) {
+      section.append(node('p', 'muted', 'No pending approvals.'));
+    } else {
+      const list = node('div', 'intelligence-status-list');
+      approvals.forEach(item => {
+        const line = node('div', 'intelligence-status-row');
+        line.append(node('span', '', keyLabel(item.action_type)), node('strong', '', item.status));
+        list.append(line);
+      });
+      section.append(list);
+    }
+    root.append(section);
+    const checklist = node('ul', 'hint');
+    (data.setup_checklist || []).forEach(item => checklist.append(node('li', '', item)));
+    root.append(checklist, node('p', 'hint', data.data_note || 'Operational metadata only.'));
+  }
+
   function showMessage(type, message) {
     const el = byId('intelligenceMessage');
     el.className = 'status-msg is-' + type;
@@ -124,6 +159,7 @@
       renderDashboard(results[0]);
       renderConferences(results[1]);
       renderPublication(results[2]);
+      renderMasterAgent(results[3]);
       const stamp = new Date().toLocaleString();
       showMessage('success','Connected to OcuEd Intelligence · Last refreshed ' + stamp + '. Read-only mode.');
     } catch (error) {
