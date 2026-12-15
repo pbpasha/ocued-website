@@ -443,8 +443,8 @@
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
-      const clusterSelect='<div class="field"><label>Patient / cluster key (optional for paired t-test)</label><select name="cluster_id"><option value="">Treat each row as independent</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Use a de-identified study code when multiple eyes or observations belong to one participant. The key is used locally and is never saved with results.</p></div>';
-      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+(method==='paired_t'?clusterSelect:'');
+      const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
+      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
@@ -578,8 +578,19 @@
         assumptions:['Independent groups.','Ordinal or continuous outcome.','Similar distribution shapes are needed to interpret this as a median comparison.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='wilcoxon_signed_rank'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];let zeroPairs=0,missingPairs=0;
-      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x===null||y===null)missingPairs++;else if(x===y)zeroPairs++;else diff.push(x-y);}
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],pairedClusters=[];let zeroPairs=0,missingPairs=0;
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null){missingPairs++;continue;}
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete paired measurement has no patient/cluster key at source row '+(i+2)+'.');
+          pairedClusters.push(String(clusterColumn[i]).trim());
+        }
+        if(x===y)zeroPairs++;else diff.push(x-y);
+      }
+      if(clusterColumn&&new Set(pairedClusters).size!==pairedClusters.length)
+        throw new Error('Wilcoxon signed-rank requires one complete paired record per independent patient/cluster. Repeated eyes or observations were found for the selected key; prepare one patient-level paired summary per participant or use the cluster-adjusted paired t-test when appropriate.');
       if(diff.length<2)throw new Error('At least two non-zero complete paired differences are required.');
       const ranked=rankValues(diff.map(Math.abs));let wPositive=0,wNegative=0;
       ranked.ranks.forEach((rank,i)=>{if(diff[i]>0)wPositive+=rank;else wNegative+=rank;});
@@ -589,7 +600,7 @@
       const delta=wPositive-mu,z=(delta-Math.sign(delta)*0.5)/Math.sqrt(variance);
       return {results:{n_nonzero_pairs:n,n_zero_differences:zeroPairs,n_missing_pairs:missingPairs,w_positive:wPositive,w_negative:wNegative,w:Math.min(wPositive,wNegative),z,p_value:Math.min(1,2*(1-normalCdf(Math.abs(z))))},
         warnings:[n<20?'Small sample: p-value uses a normal approximation, not an exact distribution.':'P-value uses a tie-corrected normal approximation.'],
-        assumptions:['Paired observations are correctly matched by row.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b]};
+        assumptions:['Paired observations are correctly matched by row.','Each selected patient/cluster key contributes at most one complete pair; without a key, rows are assumed independent.','Distribution of paired differences is approximately symmetric.','Zero differences are excluded.'],variables:[vars.variable_a,vars.variable_b,...(vars.cluster_id?[vars.cluster_id]:[])]};
     }
     if(method==='pearson_correlation'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
