@@ -393,7 +393,7 @@ function setup(clientOpts) {
       'conference Sources tab is now an automation dashboard with monitoring status');
     check(!/Attest and review|Attest official source|Record policy review|robots.txt review notes|terms of use review notes/.test(content),
       'the admin is no longer asked to type source attestations or policy verification notes');
-    check(/Waiting for source eligibility/.test(content) && /not currently enabled/.test(content),
+    check(/Waiting for source eligibility/.test(content) && /no source is currently enabled/.test(content),
       'ineligible sources are clearly shown as waiting rather than presented with confusing manual controls');
     check(/Recent automatic scans/.test(content) && /Conference source/.test(content),
       'the dashboard shows source scan history and system status');
