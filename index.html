@@ -544,7 +544,7 @@ input,select,textarea{
     <ul class="lp-features" aria-label="What OcuEd offers">
       <li><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Thesis Support</li>
       <li><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Research Guidance</li>
-      <li><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg>AI Assisted Production</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg>Learning &amp; Research</li>
       <li><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Journals &amp; Updates</li>
       <li><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Academic Community</li>
     </ul>
@@ -4712,7 +4712,7 @@ async function loadStudentOverview() {
     .select('id,service_type,thesis_topic,status,quotation,created_at')
     .eq('student_id', user.id)
     .order('created_at', { ascending: false })
-    .limit(50);
+    ;
   if (currentUser?.id !== user.id || isOcuEdAdmin) return;
   if (error) {
     latestBox.textContent = 'We could not load your thesis activity. Please open Thesis Update to try again.';
