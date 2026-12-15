@@ -52,7 +52,8 @@
     const children=[...node.childNodes].map(nodeXml).join('');
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
     if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
-    if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';\n    if (['div','section','header','footer'].includes(tag)) return children || (node.innerText?paragraph(node.innerText):'');
+    if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
+    if (['div','section','header','footer'].includes(tag)) return children || (node.innerText?paragraph(node.innerText):'');
     if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='span') return children || run(node.textContent);
     return children;
   }
