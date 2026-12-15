@@ -1,4 +1,4 @@
-# OcuEd — Database deployment from a browser (migration 021 and everything before it)
+# OcuEd — Database deployment from a browser (migration 022 and everything before it)
 
 Everything here is done in a web browser (it works on an Android phone): the **Supabase Dashboard** and
 **GitHub**. No Termux, no terminal, no command line. Supabase project: `lnmkirecnigsybzbcqeg`.
@@ -12,7 +12,7 @@ What migration 006 adds and why: `docs/MIGRATION_006.md`. Migration 005: `docs/M
   your project (you ran it and verify showed 23 PASS). Until 006 is applied, the Publication Studio's
   approval summary shows "migration 006 not applied" and the server checks only placeholders and DOIs / PMIDs.
 - **Only the database step remains.** You run **one** file that changes anything:
-  `deploy/02_ocued_deploy.sql`. It contains migrations 001–006 and 011–021 in a single transaction, and is safe to run
+  `deploy/02_ocued_deploy.sql`. It contains migrations 001–006 and 011–022 in a single transaction, and is safe to run
   whatever the database already has:
   - **If 001–005 are already applied (your case)**, it leaves them and their data exactly as they are and
     adds 006: seven functions and two triggers. No table, column, row, policy or permission changes.
