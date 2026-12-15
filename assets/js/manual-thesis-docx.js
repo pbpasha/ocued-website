@@ -37,7 +37,7 @@
   function nodeXml(node) {
     if (node.nodeType===Node.TEXT_NODE) {
       const value=node.nodeValue.replace(/\s+/g,' ').trim();
-      return value ? paragraph(value) : '';
+      return value ? run(value) : '';
     }
     if (node.nodeType!==Node.ELEMENT_NODE) return '';
     const tag=node.tagName.toLowerCase();
