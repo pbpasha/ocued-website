@@ -1,7 +1,7 @@
 # OcuEd — Database migrations
 
 Migrations live in `supabase/migrations/` and must be applied **in filename order**. None has been applied to the
-live project from this branch. **Use the deploy files** (`deploy/`), which apply core migrations 001–006 and 011–015 in one transaction;
+live project from this branch. **Use the deploy files** (`deploy/`), which apply core migrations 001–006 and 011–021 in one transaction;
 step-by-step browser instructions are in `docs/DEPLOY_BROWSER.md`.
 
 | File | Purpose | Requires |
