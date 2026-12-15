@@ -17,6 +17,7 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 | [docs/SECURITY.md](docs/SECURITY.md) | Security review (F1–F14), RLS model, open items needing the live database |
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | How to apply the SQL migrations safely |
 | [docs/AI_ENGINE.md](docs/AI_ENGINE.md) | Thesis Production AI engine, configuration, cost |
+| [docs/OCUED_INTELLIGENCE_ZERO_COST.md](docs/OCUED_INTELLIGENCE_ZERO_COST.md) | Zero-cost OcuEd Intelligence architecture, admin tool policy, security boundaries and delivery plan |
 | [docs/TESTING.md](docs/TESTING.md) | Test suites and how to run them |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | **Start here: state, evidence, your next steps** |
 | [docs/DEPLOY_BROWSER.md](docs/DEPLOY_BROWSER.md) | **Step-by-step deployment from a browser (no Termux)** |
