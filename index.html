@@ -4686,8 +4686,8 @@ async function loadJournalHighlights() {
   }).join('');
 }
 
-byId('quizRefresh').addEventListener('click', () => loadPublicQuiz().catch(console.error));
-byId('journalRefresh').addEventListener('click', () => loadJournalHighlights().catch(console.error));
+byId('quizRefresh')?.addEventListener('click', () => loadPublicQuiz().catch(console.error));
+byId('journalRefresh')?.addEventListener('click', () => loadJournalHighlights().catch(console.error));
 window.addEventListener('focus', () => {
   const active = document.querySelector('.page.active')?.id;
   if (active === 'quiz') loadPublicQuiz().catch(console.error);
@@ -4700,7 +4700,7 @@ document.addEventListener('visibilitychange', () => {
   if (active === 'journals') loadJournalHighlights().catch(console.error);
 });
 
-byId('quizLive').addEventListener('submit', async e => {
+byId('quizLive')?.addEventListener('submit', async e => {
   const form = e.target.closest('.live-quiz');
   if (!form) return;
   e.preventDefault();
