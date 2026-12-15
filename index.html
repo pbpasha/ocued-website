@@ -1145,9 +1145,14 @@ input,select,textarea{
     </section>
   </div>
   <div id="manualThesisFotPanel" data-manual-panel="fot" hidden>
-    <section class="panel"><h3 class="subhead">Format of Thesis (FOT)</h3><p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference for structure and presentation. Official university guidelines take precedence when provided and verified.</p>
-      <ul class="manual-thesis-steps"><li>Page size: Letter in the supplied file</li><li>Margins: left 1.5 inches; top, right and bottom 1 inch</li><li>Body: 12 pt serif appearance, predominantly justified and double-spaced</li><li>Chapter headings: uppercase and centred; subheadings bold</li><li>Page numbers: centred in footer</li><li>Figures: sequential caption, source/provenance and inline placement</li><li>Tables: sequential title, clear headings and bordered cells</li></ul>
-      <p class="hint">Font family and exact formatting remain configurable. This reference is not represented as an official RGUHS specification.</p>
+    <section class="panel">
+      <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document. This view never changes saved chapter content.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button></div></div>
+      <p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference. Official university guidelines take precedence when provided and verified.</p>
+      <ul class="manual-thesis-steps"><li>Letter page · 1.5″ left and 1″ other margins</li><li>12 pt serif appearance · justified · double-spaced</li><li>Centred uppercase chapter headings</li><li>Sequential figure and table captions</li><li>Contents, List of Figures and List of Tables</li></ul>
+      <p class="hint">The browser print dialog can save a PDF. A true editable DOCX export and automatic page-numbered Word document are not yet implemented. This reference is not represented as an official RGUHS specification.</p>
+      <div id="manualThesisFotStatus" class="status-msg" role="status">Open a project, then assemble its saved chapters.</div>
+      <div id="manualThesisFotChecks" class="item-list"></div>
+      <article id="manualThesisFotDocument" class="manual-thesis-fot-document" aria-label="Complete assembled thesis" hidden></article>
     </section>
   </div>
   <div id="manualThesisImagesPanel" data-manual-panel="images" hidden>
@@ -2860,6 +2865,95 @@ async function manualThesisOpenChapter(chapterId) {
   manualThesisRenumberElements(byId('manualThesisChapterBody'));
   manualThesisUpdatePreview();
 }
+function manualThesisFotStatus(type,message) {
+  setStatus(byId('manualThesisFotStatus'),type,message);
+}
+function manualThesisFotRenumber(root) {
+  let figureNo=0,tableNo=0;
+  const figures=[],tables=[];
+  root.querySelectorAll('figure').forEach(fig=>{
+    figureNo++;
+    const cap=fig.querySelector('figcaption');
+    const label=(cap?.textContent||'Caption required').replace(/^Figure\\s+\\d+\\s*[—–:-]\\s*/i,'').trim();
+    if(cap)cap.textContent='Figure '+figureNo+' — '+label;
+    figures.push({number:figureNo,label});
+  });
+  root.querySelectorAll('table').forEach(table=>{
+    tableNo++;
+    let cap=table.querySelector('caption');
+    if(!cap){cap=document.createElement('caption');table.prepend(cap);}
+    const label=(cap.textContent||'Title required').replace(/^Table\\s+\\d+\\s*[—–:-]\\s*/i,'').trim();
+    cap.textContent='Table '+tableNo+' — '+label;
+    tables.push({number:tableNo,label});
+  });
+  return {figures,tables};
+}
+async function manualThesisAssembleFot() {
+  if(!requireAdmin() || !manualThesisState.projectId)return manualThesisFotStatus('error','Open a manual thesis project first.');
+  if(manualThesisEditorState.dirty)return manualThesisFotStatus('error','Save or discard the unsaved chapter before assembling FOT.');
+  manualThesisFotStatus(null,'Assembling saved chapters and resolving private figure links…');
+  const {data:chapters,error}=await client.from('manual_thesis_chapters')
+    .select('id,title,sort_order,content_html,version_no,status')
+    .eq('project_id',manualThesisState.projectId)
+    .order('sort_order',{ascending:true}).order('created_at',{ascending:true});
+  if(error)return manualThesisFotStatus('error','Could not assemble chapters. '+friendlyError(error));
+  if(!chapters?.length)return manualThesisFotStatus('error','No chapters exist yet. Add and save chapters before assembling.');
+  const {data:assets,error:assetError}=await client.from('manual_thesis_documents')
+    .select('id,storage_path,document_type,caption,original_name,source_description,rights_confirmed,consent_confirmed')
+    .eq('project_id',manualThesisState.projectId).in('document_type',['figure','clinical_image']);
+  if(assetError)return manualThesisFotStatus('error','Could not load figure permissions. '+friendlyError(assetError));
+  const signedAssets=new Map();
+  for(const asset of (assets||[])){
+    if(!asset.rights_confirmed || (asset.document_type==='clinical_image'&&!asset.consent_confirmed))continue;
+    const {data:signed,error:signError}=await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(asset.storage_path,300);
+    if(!signError&&signed?.signedUrl)signedAssets.set(asset.id,{...asset,url:signed.signedUrl});
+  }
+  const project=manualThesisState.projects.find(p=>p.id===manualThesisState.projectId);
+  const doc=document.createElement('div');
+  doc.className='manual-thesis-fot-inner';
+  let missingContent=0,unavailableImages=0;
+  const chapterMarkup=chapters.map((chapter,index)=>{
+    const body=document.createElement('div');
+    body.innerHTML=manualThesisSanitizeHtml(chapter.content_html);
+    if(!body.textContent.trim()&&!body.querySelector('img,table'))missingContent++;
+    body.querySelectorAll('img[data-manual-asset-id]').forEach(img=>{
+      const asset=signedAssets.get(img.dataset.manualAssetId);
+      if(asset){img.src=asset.url;img.alt=asset.caption||asset.original_name;}
+      else{unavailableImages++;img.replaceWith(document.createTextNode('[Figure unavailable: permission/consent not confirmed or file missing]'));}
+    });
+    return '<section class="manual-thesis-fot-chapter"><h1>'+esc(chapter.title.toUpperCase())+'</h1>'+body.innerHTML+'</section>';
+  }).join('');
+  doc.innerHTML='<header class="manual-thesis-fot-cover"><h1>'+esc(project?.title||'Thesis')+'</h1><p>'+esc([project?.student_name,project?.university,project?.degree].filter(Boolean).join(' · '))+'</p></header><nav class="manual-thesis-fot-toc"><h1>TABLE OF CONTENTS</h1><ol>'+chapters.map(c=>'<li>'+esc(c.title)+'</li>').join('')+'</ol></nav><div class="manual-thesis-fot-chapters">'+chapterMarkup+'</div>';
+  const numbering=manualThesisFotRenumber(doc);
+  const figureList=numbering.figures.length?numbering.figures.map(f=>'<li>'+esc('Figure '+f.number+' — '+f.label)+'</li>').join(''):'<li>No figures inserted.</li>';
+  const tableList=numbering.tables.length?numbering.tables.map(t=>'<li>'+esc('Table '+t.number+' — '+t.label)+'</li>').join(''):'<li>No tables inserted.</li>';
+  const lists=document.createElement('div');
+  lists.innerHTML='<section class="manual-thesis-fot-list"><h1>LIST OF FIGURES</h1><ol>'+figureList+'</ol></section><section class="manual-thesis-fot-list"><h1>LIST OF TABLES</h1><ol>'+tableList+'</ol></section>';
+  doc.querySelector('.manual-thesis-fot-chapters').prepend(lists);
+  const host=byId('manualThesisFotDocument');
+  host.innerHTML='';host.append(doc);host.hidden=false;
+  const checks=[
+    chapters.length+' saved chapter(s) assembled',
+    missingContent+' empty chapter(s) need content',
+    unavailableImages+' figure(s) unavailable or not authorized',
+    numbering.figures.length+' figure(s) numbered',
+    numbering.tables.length+' table(s) numbered',
+    chapters.filter(c=>c.version_no===0).length+' chapter(s) have no saved revision'
+  ];
+  byId('manualThesisFotChecks').innerHTML=checks.map((x,i)=>'<div class="item"><span>'+esc(x)+'</span><span class="muted">'+(i===1&&missingContent||i===2&&unavailableImages||i===5&&chapters.some(c=>c.version_no===0)?'Review required':'Included')+'</span></div>').join('');
+  byId('manualThesisPrintFot').disabled=false;
+  manualThesisFotStatus(missingContent||unavailableImages?'warning':'success','FOT assembled from saved chapter versions. Review the quality checks before printing; no content or approvals were changed.');
+}
+function manualThesisPrintFot() {
+  if(!requireAdmin())return;
+  const host=byId('manualThesisFotDocument');
+  if(host.hidden||!host.innerHTML)return manualThesisFotStatus('error','Assemble the thesis first.');
+  const style='@page{size:letter;margin:1in 1in 1in 1.5in}body{font:12pt Georgia,serif;line-height:2;color:#111}h1{text-align:center;font-size:14pt;page-break-after:avoid}p{text-align:justify}figure{text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:8in}figcaption,caption{font-size:10pt;text-align:center}table{width:100%;border-collapse:collapse;break-inside:auto}th,td{border:1px solid #333;padding:5px}tr{break-inside:avoid}.manual-thesis-fot-cover{min-height:8in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.manual-thesis-fot-chapter{break-before:page}.manual-thesis-fot-list{break-after:page}';
+  const w=window.open('','_blank');
+  if(!w)return manualThesisFotStatus('error','Allow pop-ups to open the print view.');
+  w.document.open();w.document.write('<!doctype html><html><head><title>OcuEd Thesis</title><style>'+style+'</style></head><body>'+host.innerHTML+'</body></html>');w.document.close();w.focus();
+  setTimeout(()=>w.print(),400);
+}
 async function manualThesisLoadHistory(chapterId) {
   const host=byId('manualThesisVersionHistory');
   const {data,error}=await client.from('manual_thesis_chapter_versions')
@@ -2937,6 +3031,8 @@ function manualThesisEditorCommand(command,value) {
   manualThesisRenumberElements(byId('manualThesisChapterBody'));
   manualThesisUpdatePreview();
 }
+byId('manualThesisAssembleFot').addEventListener('click',()=>withBusy(byId('manualThesisAssembleFot'),'Assembling…',manualThesisAssembleFot));
+byId('manualThesisPrintFot').addEventListener('click',manualThesisPrintFot);
 byId('manualThesisOpenEditor').addEventListener('click',async()=>{
   if(!requireAdmin())return;
   byId('manualThesisChapterEditor').hidden=false;
