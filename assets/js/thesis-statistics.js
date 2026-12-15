@@ -17,6 +17,7 @@
     frequency:'Frequency table (categorical)',
     welch_t:'Welch independent-samples t-test',
     paired_t:'Paired t-test',
+    bland_altman:'Bland–Altman analysis (method agreement)',
     pearson_correlation:'Pearson correlation',
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
@@ -441,7 +442,7 @@
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
+    else if((method==='paired_t'||method==='wilcoxon_signed_rank'||method==='bland_altman')&&nums.length>=2){
       const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -526,6 +527,20 @@
       const df=(va/a.length+vb/b.length)**2/((va/a.length)**2/(a.length-1)+(vb/b.length)**2/(b.length-1));
       return {results:{groups:[{label:levels[0],n:a.length,mean:mean(a),sd:Math.sqrt(va)},{label:levels[1],n:b.length,mean:mean(b),sd:Math.sqrt(vb)}],mean_difference:mean(a)-mean(b),t,df,p_value:tP(t,df)},
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
+    }
+    if(method==='bland_altman'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[];
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null)continue;
+        differences.push(x-y);averages.push((x+y)/2);
+      }
+      if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
+      const bias=mean(differences),sd=Math.sqrt(variance(differences));
+      const lower=bias-1.96*sd,upper=bias+1.96*sd;
+      return {results:{n_pairs:differences.length,mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+        warnings:['The 95% limits of agreement use the conventional bias ± 1.96 SD estimate; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'],
+        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Rows are assumed independent; repeated measurements or two eyes per participant require a suitable clustered agreement method not provided here.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
