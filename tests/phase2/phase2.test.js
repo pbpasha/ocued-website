@@ -698,7 +698,7 @@ async function load(role, hash = '', opts = {}) {
     check('request inserted for the student', nr && nr.student_id === 's1' && nr.service_type === 'Statistical Analysis');
     check('profile fields kept after reset', f.elements.name.value === 'Asha Rao' && f.elements.topic.value === '');
     check('success mentions Thesis Update page', /Thesis Update page/.test(p.text('#requestSuccess')));
-    check('submission confirmation displays the database-generated request reference', /Reference: n\\d+/.test(p.text('#requestSuccess')));
+    check('submission confirmation displays the database-generated request reference', /Reference: n\d+/.test(p.text('#requestSuccess')));
     check('request insert asks the database to return its generated reference', p.calls('thesis_requests','insert').some(c => c.ops.some(o => o[0] === 'select' && o[1] === 'id')));
     await p.clickNav('updates');
     check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
