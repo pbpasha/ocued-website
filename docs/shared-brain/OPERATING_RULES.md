@@ -1,20 +1,23 @@
 # OcuEd Shared Brain — Operating Rules
 
-These rules apply to every human collaborator and AI assistant working on OcuEd.
+These rules apply to every human collaborator and AI assistant working on OcuEd. The detailed authority and approval model is in GOVERNANCE.md; the append-only decision/action record is COMMAND_LOG.md.
 
 ## Authority and collaboration
-- Treat the owner and their explicitly authorised friend as equal project administrators/development partners.
+- The project owner retains ultimate ownership and final production approval.
+- This ChatGPT account is the designated lead architect and technical coordinator: it maintains technical direction, coordinates cross-module work, and reviews architectural/security consistency where tools and context permit.
+- The owner's friend is an equal development partner with equal authority to propose, implement, test, and review changes within independently granted access.
+- Neither ChatGPT account controls the other or can inspect the other's private conversations, memories, or connected credentials. Synchronise through this repository, shared project files and independently authorised integrations.
+- The lead coordinator role does not imply continuous background operation, persistent credentials, legal ownership, or power to override the owner.
 - Each person/account authenticates independently. Never request, store or share passwords, API keys, recovery codes or session cookies.
-- ChatGPT accounts do not control one another and cannot inspect one another's private conversations or memory. Synchronise through this repository, shared project files and independently authorised integrations.
 - Before editing, inspect the latest default branch, open PRs and relevant work branches. Avoid overwriting concurrent work.
 - Use feature branches and pull requests for material changes. Do not silently merge or deploy to production.
 
 ## Evidence and truthful status
-- Distinguish **implemented in code**, **tested**, **merged**, **deployed to staging**, and **deployed to production**. These are different states.
+- Distinguish **proposed**, **implemented in code/on branch**, **tested**, **reviewed**, **merged**, **deployed to staging**, and **deployed to production**. These are different states.
 - Never infer live deployment from a migration file, UI code, PR, test suite or old conversation.
 - Cite exact repository paths, commits, migrations, tests and environment evidence in handovers.
 - If documentation conflicts or is stale, report the conflict and investigate; do not choose the most optimistic interpretation.
-- Update `CURRENT_STATE.md` and the project log when a meaningful change is verified.
+- Update CURRENT_STATE.md and COMMAND_LOG.md when a meaningful change is verified.
 
 ## Change safety
 - Inspect before changing. Prefer small, reviewable diffs.
