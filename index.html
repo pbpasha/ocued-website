@@ -2583,10 +2583,11 @@ async function createManualThesisProject(form) {
   const { data, error } = await client.from('manual_thesis_projects').insert(payload).select('id').single();
   if (error) return manualThesisNotice('error','Project could not be created. ' + friendlyError(error));
   form.reset();
-  manualThesisNotice('success','Manual thesis project created.');
   await loadManualThesis();
   manualThesisTab('projects');
   await openManualThesisProject(data.id);
+  // loadManualThesis clears prior notices while refreshing the workspace; report success afterwards.
+  manualThesisNotice('success','Manual thesis project created.');
 }
 async function openManualThesisProject(projectId) {
   if (!requireAdmin()) return;
