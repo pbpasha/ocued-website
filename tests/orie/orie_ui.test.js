@@ -9,6 +9,7 @@ const { JSDOM } = require(path.join(__dirname, '../admin-sidebar/node_modules/js
 const ROOT = path.join(__dirname, '../..');
 const SRC = fs.readFileSync(path.join(ROOT, 'assets/js/orie.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const ORIE_CSS = fs.readFileSync(path.join(ROOT, 'assets/css/orie.css'), 'utf8');
 let pass = 0, fail = 0;
 const check = (ok, name, detail) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${name}${!ok && detail !== undefined ? ' — ' + detail : ''}`); };
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -436,6 +437,10 @@ function setup(clientOpts) {
     input.value = 'nothing-matches'; input.dispatchEvent(new t.w.Event('input'));
     check(!/Checked both records/.test(t.body().textContent), 'the audit filter narrows the list');
   }
+
+  // ---- responsive table layout ----
+  check(/#admin-orie\s+\.orie-table\s*\{[^}]*min-width:\s*760px/s.test(ORIE_CSS), 'ORIE tables retain a readable minimum width on narrow screens');
+  check(/#admin-orie\s+\.orie-table\s+th\s*\{[^}]*word-break:\s*normal[^}]*overflow-wrap:\s*normal/s.test(ORIE_CSS), 'ORIE table headings wrap at word boundaries instead of splitting into vertical letters');
 
   console.log(`RESULT orie ui: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
