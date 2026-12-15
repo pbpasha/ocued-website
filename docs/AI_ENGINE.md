@@ -8,6 +8,22 @@
 > provider is installed**: no AI SDK, adapter or API key is part of OcuEd (zero-cost policy). A future provider must
 > be approved first (see "Adding a provider").
 
+## Foundational architecture decision
+
+OcuEd is **provider-independent and AI-optional**. The production workflow belongs to OcuEd, not to Gemini, Anthropic, OpenAI or any other model provider. The complete project lifecycle must continue in manual-only mode if no provider is configured, a provider is unavailable, or every provider is removed.
+
+- Projects, the eight stage keys, briefs, manual drafts, version history, reviews, approvals and delivery remain provider-neutral OcuEd data.
+- Providers are isolated adapters implementing the shared `AIProvider` contract. Provider SDKs, credentials, API formats and error handling stay inside their adapter.
+- There is no default provider. Enabling a provider requires an explicit administrator configuration and a per-request opt-in.
+- Provider switching/removal must not require a database migration or alter existing projects, versions, review history or approvals.
+- Provider failures may fail only the AI-draft action; manual edit, review and all non-AI features must remain available.
+- Human review and approval, verified-reference restrictions and data minimisation apply to every provider.
+- No paid service or automatic billing is enabled by default. Review price, quotas, retention and data-use terms before enabling any provider.
+
+The accepted architecture decision and release acceptance tests are recorded in [ADR-001: Provider-independent AI and workflow continuity](architecture/ADR-001-provider-independent-ai.md).
+
+For the temporary zero-cost operating mode, keep AI disabled and use Manual Edit / Review / Approval. Research and reference verification remain separate, provider-neutral ORIE functions. An administrator may use an existing consumer AI subscription manually outside OcuEd, but must independently verify all output and must not paste student identifiers or confidential data into an external consumer service.
+
 The AI engine helps **OcuEd administrators** draft thesis stages. It never talks to students, never
 approves anything and never publishes anything. Every output is an unapproved version that a qualified
 person must check and approve in the admin workspace.
