@@ -609,6 +609,7 @@ async function layoutChecks(studentEmail) {
     check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
 
     // Manual Thesis Production: real browser + real Postgres after migrations 021/022.
+    if (PHASE === 'after') {
     await nav(page, 'admin-manual-thesis');
     await page.fill('#manualThesisTitle', 'Manual editor integration test');
     await page.check('#manualThesisPrivacyAck');
@@ -644,6 +645,7 @@ async function layoutChecks(studentEmail) {
     check(anonymousRead.status >= 400,
       'manual thesis: anonymous access to administrator projects is denied', anonymousRead.status + ' ' + anonymousRead.text);
     check(page.errors.length === 0, 'manual thesis: project and chapter workflow has no browser JavaScript errors', page.errors.join(' | '));
+    }
 
     await nav(page, 'admin-production');
     const reqId = sql(`select id from public.thesis_requests where thesis_topic = 'Decision accepted'`);
