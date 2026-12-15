@@ -2139,7 +2139,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     requestSubmitting = false;
     return;
   }
-  const phoneDigits = d.phone.replace(/\\D/g, '');
+  const phoneDigits = d.phone.replace(/\D/g, '');
   if (phoneDigits.length < 7 || phoneDigits.length > 15) {
     message.style.color = '#8b2525';
     message.style.background = '#fff0f0';
