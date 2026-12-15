@@ -743,7 +743,7 @@ input,select,textarea{
   </section>
 <div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" disabled aria-describedby="attachmentUnavailable"><span class="hint" id="attachmentUnavailable">Secure document upload is not available yet. Please do not email or submit patient-identifiable records. You can submit your request now and share non-sensitive requirements in the text fields.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
-<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><span class="tag">Conference updates</span></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>No verified conferences are published right now.</strong><br>Events approved through OcuEd's admin-only Conference Automater will appear here with dates, registration deadlines, fees (when available) and official links.</div></div></section>
+<section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><button class="btn ghost small" type="button" id="confRefresh">Refresh conferences</button></div><div id="confStatus" class="status-msg" role="status"></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>No verified conferences are published right now.</strong><br>Conferences published by the OcuEd team appear here with dates, registration deadlines, fees (when available) and official links.</div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div id="journalStatus" class="status-msg" role="status"></div><div id="journalList" class="item-list"></div><div class="panel"><div class="empty" id="journalEmpty"><strong>No journal highlights published yet.</strong><br>Verified journal updates will appear here when published by the OcuEd team.</div></div><div class="notice">Each highlight should include its original publication or abstract link, publication date and a concise evidence-based summary. Summaries must distinguish authors’ findings from editorial interpretation. Full text is linked only where legally available.</div></section>
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Daily quiz</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel empty" id="quizDemo"><strong>No quiz published yet.</strong><br>New questions will appear here after the OcuEd team reviews and publishes them.</div></section>
 <section class="page" id="telegram"><div class="section-head"><div><h2>Telegram Community</h2><p>PG announcements, learning resources and community updates.</p></div></div><div class="panel"><div class="ico">✈️</div><h3 style="color:var(--navy)">Ophthalmology PG Telegram Channel</h3><p class="muted">A place for thesis notices, conference updates, academic discussions and links to legally accessible learning resources.</p><div class="notice">We can share textbooks and study materials only where distribution is authorised, such as open-access books, publisher-approved resources and public-domain materials. We cannot host or link to unauthorised copyrighted textbook PDFs.</div><p class="hint">The official OcuEd Telegram community link will be published here when it is ready.</p></div></section>
@@ -4670,13 +4670,24 @@ for (const table of Object.keys(CM)) {
 /* ---------- student: published conferences, quiz and digest ---------- */
 
 async function loadPublicConferences() {
-  if (!client) return;
-  const list = byId('confList'), empty = byId('confEmpty');
+  const list = byId('confList'), empty = byId('confEmpty'), status = byId('confStatus');
+  if (!client) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    return setStatus(status, 'error', SERVICE_UNAVAILABLE_MESSAGE);
+  }
+  setStatus(status, null);
   const { data, error } = await client.from('conferences').select('*').eq('published', true).order('start_date', { ascending: true });
-  if (error) { console.error('Conferences load error:', error); list.innerHTML = ''; empty.style.display = ''; return; }
+  if (error) {
+    console.error('Conferences load error:', error);
+    list.innerHTML = '';
+    empty.style.display = '';
+    return setStatus(status, 'error', 'Conference updates could not be loaded: ' + friendlyError(error));
+  }
   const today = localISODate();
   const rows = (data || []).filter(c => String(c.end_date || c.start_date) >= today);
   empty.style.display = rows.length ? 'none' : '';
+  setStatus(status, 'success', rows.length ? rows.length + ' upcoming conference' + (rows.length === 1 ? '' : 's') + ' published.' : 'No upcoming conferences are currently published.');
   list.innerHTML = rows.map(c => {
     const link = safeUrl(c.website);
     return `<article class="item">
@@ -4687,6 +4698,7 @@ async function loadPublicConferences() {
     </article>`;
   }).join('');
 }
+byId('confRefresh').addEventListener('click', () => loadPublicConferences());
 
 let quizRows = [];
 async function loadPublicQuiz() {
