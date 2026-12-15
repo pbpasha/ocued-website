@@ -9,7 +9,7 @@ Phase 2 adds a chapter-wise manual editor to the separate admin-only Manual Thes
 
 ## Chapter workspace
 
-- Configurable outline templates based on the structure observed in the supplied `THESIS AC -1.docx`.
+- Configurable outline templates and custom chapter titles based on the structure observed in the supplied `THESIS AC -1.docx`.
 - Each chapter has a title, key, order, draft/review/approved state and current revision number.
 - Rich-text editing for headings, bold, italic, underline, bulleted and numbered lists, and paragraph alignment.
 - Inline insertion of project figures/clinical images at the active cursor position.
