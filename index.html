@@ -5038,7 +5038,9 @@ byId('myRequests').addEventListener('click', async e => {
 setAuthMode('login');
 applyNavRole();
 if (AUTH_REDIRECT.error) {
-  showAuthMessage('That email link could not be used (' + AUTH_REDIRECT.error + '). It may have expired: log in, or request a new link.', true);
+  // Email links can fail before Supabase creates a session. Keep the explanation visible
+  // by opening the sign-in card instead of leaving the visitor on an unexplained homepage.
+  openAuth('login', 'That email link could not be used (' + AUTH_REDIRECT.error + '). It may have expired: log in, or request a new link.', true);
 }
 
 (async () => {
