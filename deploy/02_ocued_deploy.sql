@@ -1664,10 +1664,10 @@ grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.rls_auto_enable() from public, anon, authenticated;
 
-
 -- ======================================================================
 -- 20261215_019_staging_admin_auth_hardening.sql
 -- ======================================================================
+
 -- Align staging admin authorization with the production security model.
 -- Existing staging membership rows represent the currently authorized admin roster.
 ALTER TABLE public.admin_users
