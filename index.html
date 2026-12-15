@@ -2398,6 +2398,179 @@ function loadOrie() {
   return task;
 }
 
+// Independent Manual Thesis Production workspace. This module uses its own tables and private bucket.
+let manualThesisState = { projects: [], projectId: null, loading: false };
+const MANUAL_THESIS_BUCKET = 'ocued-manual-thesis';
+const MANUAL_THESIS_MAX_BYTES = 20 * 1024 * 1024;
+function manualThesisNotice(type, message) { setStatus(byId('manualThesisNotice'), type, message); }
+function manualThesisTab(tab) {
+  const allowed = ['dashboard','projects','fot','images'];
+  if (!allowed.includes(tab)) tab = 'dashboard';
+  document.querySelectorAll('#admin-manual-thesis [data-manual-panel]').forEach(el => { el.hidden = el.dataset.manualPanel !== tab; });
+  document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
+    const active = el.dataset.manualThesisTab === tab;
+    el.classList.toggle('active', active);
+    if (el.tagName === 'A') active ? el.setAttribute('aria-current','page') : el.removeAttribute('aria-current');
+  });
+}
+function renderManualThesisProjects() {
+  const projects = manualThesisState.projects;
+  const count = id => { const el = byId(id); if (el) el.textContent = countValue; };
+  const countValue = projects.length;
+  byId('manualThesisCount').textContent = countValue;
+  byId('manualThesisPlanning').textContent = projects.filter(p => p.status === 'planning').length;
+  byId('manualThesisProgress').textContent = projects.filter(p => p.status === 'in_progress').length;
+  byId('manualThesisCompleted').textContent = projects.filter(p => p.status === 'completed').length;
+  const html = projects.length ? projects.map(p => `<div class="item">
+    <div><strong>${esc(trunc(p.title,100))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(p.university || 'University not entered')} · ${esc(statusLabel(p.status))}</div></div>
+    <button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open project</button>
+  </div>`).join('') : '<div class="empty">No manual thesis projects yet. Create the first project below.</div>';
+  byId('manualThesisProjectList').innerHTML = html;
+  byId('manualThesisRecent').innerHTML = projects.slice(0,5).map(p => `<div class="item"><div><strong>${esc(trunc(p.title,90))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(statusLabel(p.status))}</div></div><button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open</button></div>`).join('') || '<div class="empty">No projects created yet.</div>';
+}
+async function loadManualThesis() {
+  if (!client || !currentUser || !isOcuEdAdmin) return;
+  manualThesisNotice(null, '');
+  const { data, error } = await client.from('manual_thesis_projects')
+    .select('id,title,student_name,university,degree,study_design,target_date,status,reference_profile,created_at,updated_at')
+    .order('updated_at', { ascending:false });
+  if (error) {
+    manualThesisNotice('error', 'Could not load Manual Thesis Production. Apply migration 005 first, then reload. ' + friendlyError(error));
+    return;
+  }
+  manualThesisState.projects = data || [];
+  renderManualThesisProjects();
+  if (manualThesisState.projectId && manualThesisState.projects.some(p => p.id === manualThesisState.projectId)) {
+    await openManualThesisProject(manualThesisState.projectId);
+  } else {
+    manualThesisState.projectId = null;
+    byId('manualThesisProjectDetail').hidden = true;
+  }
+}
+async function createManualThesisProject(form) {
+  if (!requireAdmin()) return;
+  if (!byId('manualThesisPrivacyAck').checked) return manualThesisNotice('error','Please confirm de-identification and image authorization before creating the project.');
+  const fd = new FormData(form);
+  const title = String(fd.get('title') || '').trim();
+  if (!title) return manualThesisNotice('error','Enter the thesis title or research topic.');
+  const payload = {
+    title,
+    student_name: textOrNull(fd.get('student_name')),
+    university: textOrNull(fd.get('university')),
+    degree: textOrNull(fd.get('degree')),
+    study_design: textOrNull(fd.get('study_design')),
+    target_date: textOrNull(fd.get('target_date')),
+    internal_notes: textOrNull(fd.get('internal_notes')),
+    specialty: 'Ophthalmology',
+    reference_profile: 'THESIS AC -1.docx'
+  };
+  const { data, error } = await client.from('manual_thesis_projects').insert(payload).select('id').single();
+  if (error) return manualThesisNotice('error','Project could not be created. ' + friendlyError(error));
+  form.reset();
+  manualThesisNotice('success','Manual thesis project created.');
+  await loadManualThesis();
+  manualThesisTab('projects');
+  await openManualThesisProject(data.id);
+}
+async function openManualThesisProject(projectId) {
+  if (!requireAdmin()) return;
+  const project = manualThesisState.projects.find(p => p.id === projectId);
+  if (!project) return;
+  manualThesisState.projectId = projectId;
+  byId('manualThesisProjectDetail').hidden = false;
+  byId('manualThesisDetailTitle').textContent = project.title;
+  byId('manualThesisDetailMeta').textContent = [project.student_name, project.university, project.degree, statusLabel(project.status)].filter(Boolean).join(' · ');
+  await loadManualThesisDocuments();
+}
+async function loadManualThesisDocuments() {
+  const projectId = manualThesisState.projectId;
+  if (!projectId) return;
+  const { data, error } = await client.from('manual_thesis_documents')
+    .select('id,document_type,original_name,mime_type,size_bytes,version_no,created_at')
+    .eq('project_id', projectId).order('created_at',{ascending:false});
+  if (error) {
+    byId('manualThesisDocuments').innerHTML = '<div class="empty">Could not load documents: ' + esc(friendlyError(error)) + '</div>';
+    return;
+  }
+  byId('manualThesisDocuments').innerHTML = (data || []).map(d => `<div class="item">
+    <div><strong>${esc(d.original_name)}</strong><div class="muted">${esc(statusLabel(d.document_type))} · v${d.version_no} · ${(d.size_bytes/1048576).toFixed(2)} MB · ${esc(fmtDateTime(d.created_at))}</div></div>
+    <button class="btn small ghost" type="button" data-manual-thesis-document="${esc(d.id)}">Open securely</button>
+  </div>`).join('') || '<div class="empty">No source documents uploaded for this project.</div>';
+}
+function manualThesisMime(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const map = {pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+  return map[ext] || '';
+}
+async function uploadManualThesisDocument(form) {
+  if (!requireAdmin() || !manualThesisState.projectId) return;
+  const file = byId('manualThesisFile').files[0];
+  if (!file) return manualThesisNotice('error','Choose a document to upload.');
+  const mime = manualThesisMime(file);
+  if (!mime || file.size < 1 || file.size > MANUAL_THESIS_MAX_BYTES) return manualThesisNotice('error','File type is not supported or the file exceeds 20 MB.');
+  const projectId = manualThesisState.projectId;
+  const type = byId('manualThesisDocumentType').value;
+  const safeName = file.name.normalize('NFKC').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120) || 'source';
+  const path = projectId + '/' + crypto.randomUUID() + '-' + safeName;
+  const { error: uploadError } = await client.storage.from(MANUAL_THESIS_BUCKET).upload(path,file,{upsert:false,contentType:mime});
+  if (uploadError) return manualThesisNotice('error','Private upload failed. ' + friendlyError(uploadError));
+  const { data: prior, error: priorError } = await client.from('manual_thesis_documents')
+    .select('version_no').eq('project_id',projectId).eq('document_type',type).eq('original_name',file.name)
+    .order('version_no',{ascending:false}).limit(1);
+  if (priorError) {
+    await client.storage.from(MANUAL_THESIS_BUCKET).remove([path]);
+    return manualThesisNotice('error','Could not check document version. ' + friendlyError(priorError));
+  }
+  const version = (prior?.[0]?.version_no || 0) + 1;
+  const { error: insertError } = await client.from('manual_thesis_documents').insert({
+    project_id:projectId,document_type:type,original_name:file.name,storage_path:path,mime_type:mime,size_bytes:file.size,version_no:version
+  });
+  if (insertError) {
+    await client.storage.from(MANUAL_THESIS_BUCKET).remove([path]);
+    return manualThesisNotice('error','Document metadata could not be saved. ' + friendlyError(insertError));
+  }
+  form.reset();
+  manualThesisNotice('success','Document uploaded to private storage.');
+  await loadManualThesisDocuments();
+}
+async function openManualThesisDocument(documentId) {
+  if (!requireAdmin()) return;
+  const { data, error } = await client.from('manual_thesis_documents').select('storage_path').eq('id',documentId).single();
+  if (error) return manualThesisNotice('error','Document record could not be opened. ' + friendlyError(error));
+  const { data: signed, error: signedError } = await client.storage.from(MANUAL_THESIS_BUCKET).createSignedUrl(data.storage_path,60);
+  if (signedError) return manualThesisNotice('error','Secure document link could not be created. ' + friendlyError(signedError));
+  window.open(signed.signedUrl,'_blank','noopener,noreferrer');
+}
+document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => el.addEventListener('click', e => {
+  e.preventDefault();
+  manualThesisTab(el.dataset.manualThesisTab);
+}));
+byId('manualThesisProjectForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const button = e.submitter;
+  await withBusy(button,'Creating…',() => createManualThesisProject(e.currentTarget));
+});
+byId('manualThesisUploadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  await withBusy(e.submitter,'Uploading…',() => uploadManualThesisDocument(e.currentTarget));
+});
+byId('manualThesisProjectList').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-open]');
+  if (b) openManualThesisProject(b.dataset.manualThesisOpen);
+});
+byId('manualThesisRecent').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-open]');
+  if (b) { manualThesisTab('projects'); openManualThesisProject(b.dataset.manualThesisOpen); }
+});
+byId('manualThesisDocuments').addEventListener('click', e => {
+  const b = e.target.closest('[data-manual-thesis-document]');
+  if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
+});
+byId('manualThesisCloseProject').addEventListener('click', () => {
+  manualThesisState.projectId = null;
+  byId('manualThesisProjectDetail').hidden = true;
+});
+
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
@@ -2450,6 +2623,11 @@ function resetSessionData() {
   for (const id of ['adminRecentRequests', 'prodDashList']) { const el = byId(id); if (el) el.innerHTML = ''; }
   // Production, Knowledge Base and Publication Studio state (drafts included) never outlives the session.
   Object.assign(prodState, { projectId: null, stageId: null, projects: [], stages: [], refs: [], drafts: {}, researchOutputs: { tables: [], statistics: [] }, mode: 'manual' });
+  manualThesisState = { projects: [], projectId: null, loading: false };
+  byId('manualThesisProjectDetail').hidden = true;
+  byId('manualThesisProjectList').innerHTML = '';
+  byId('manualThesisRecent').innerHTML = '';
+  byId('manualThesisDocuments').innerHTML = '';
   byId('admin-production').classList.remove('project-open');
   Object.assign(kbState, { entries: [], refs: [], projects: [], loaded: false, tab: 'search' });
   Object.assign(pubState, { projects: [], packages: [], refs: [], current: null, step: 'manuscript' });
