@@ -94,8 +94,8 @@ Production currently has existing profile, thesis-request, update, and message r
 - [x] Daily Quiz retrieves released questions without exposing answer keys before submission; an honest empty state is shown when no quiz is published (no demo question).
 - [ ] Quiz answer checking and explanation work through the server RPC.
 - [x] Journal Updates is connected to the existing published `Journal Highlights` category in Daily Digest; only published, released posts are shown. Admins must verify each source and summary before publication.
-- [x] Removed the inactive placeholder Telegram link; official channel link remains a launch detail to supply.
-- [x] Removed unconfigured email/WhatsApp support claims; contact page clearly states that official details are pending.
+- [x] Removed the inactive placeholder Telegram link; the official Telegram channel remains a separate launch detail.
+- [x] Added the verified official WhatsApp contact to the Contact Us page and a persistent floating WhatsApp shortcut; no unconfigured email or Telegram links are shown.
 - [ ] Remove or clearly label demonstration content so students cannot mistake it for live service content.
 - [ ] Seed a small set of accurate, reviewed public content before promoting those sections.
 
@@ -151,7 +151,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [ ] Prepare student registration/how-to-use guide.
 - [ ] Prepare launch announcement for PG/DNB ophthalmology students.
 - [ ] Publish clear service scope, quotation-before-commitment policy, and academic-integrity statement.
-- [ ] Publish verified support/contact channel.
+- [x] Publish verified WhatsApp support channel.\n- [ ] Publish the official Telegram community link (optional; only when verified).
 - [ ] Onboard a small pilot group and collect feedback.
 - [ ] Fix launch-blocking feedback before wider promotion.
 - [ ] Begin wider student publicity.
@@ -174,7 +174,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (341 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
 
 - Journal Updates now has a working feed backed by the existing `digest_posts` / `Journal Highlights` category; production still needs verified posts to populate it.
-- Official Telegram and support contact details still need to be supplied before onboarding.
+- WhatsApp support is configured. The official Telegram community link remains optional and unpublished until verified.
 - Production currently has no published conference, digest, or quiz records, so those live content paths need real reviewed content and validation.
 - The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
