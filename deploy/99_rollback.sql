@@ -149,7 +149,7 @@ begin
       where p.oid = to_regprocedure(r.signature)
     loop
       if t <> 'PUBLIC' then
-        execute format('revoke all on function %s from %I', r.signature, t.role_name);
+        execute format('revoke all on function %s from %I', r.signature, t);
       end if;
     end loop;
     if r.acl is not null then
