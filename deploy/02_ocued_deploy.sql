@@ -1657,6 +1657,14 @@ grant execute on function public.prod_pub_set_status(uuid, text, text, boolean) 
 grant execute on function public.prod_pub_validate(uuid, text) to authenticated;
 
 -- ======================================================================
+-- 20261215_019_internal_trigger_function_privileges.sql
+-- ======================================================================
+-- Internal trigger and event-trigger functions are invoked by PostgreSQL, not through PostgREST.
+-- Keep their execution privileges away from API roles while preserving trigger execution.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+
+-- ======================================================================
 -- 20261216_006_publication_approval_rules.sql
 -- ======================================================================
 -- OcuEd migration 006: stricter server-side rules for publication approval and reference verification
