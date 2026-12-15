@@ -2995,6 +2995,11 @@ CREATE INDEX IF NOT EXISTS university_guidelines_lookup_idx
 
 ALTER TABLE public.university_guidelines ENABLE ROW LEVEL SECURITY;
 
+-- Keep API-role grants narrow even when default privileges change.
+REVOKE ALL ON TABLE public.university_guidelines FROM anon;
+REVOKE TRUNCATE ON TABLE public.university_guidelines FROM authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.university_guidelines TO authenticated;
+
 DROP POLICY IF EXISTS "admins manage university guidelines" ON public.university_guidelines;
 CREATE POLICY "admins manage university guidelines"
   ON public.university_guidelines
