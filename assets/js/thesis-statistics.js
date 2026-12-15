@@ -8,7 +8,8 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const missing=v=>['','na','n/a','null','none','.','nan'].includes(String(v??'').trim().toLowerCase());
   const safeNumber=v=>{if(missing(v))return null;const n=Number(String(v).trim());return Number.isFinite(n)?n:null;};
-  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false,researchTables=[],editingResearchTableId='';
+  let projects=[],datasets=[],dictionary=[],selectedDataset=null,parsedCache=null,currentResult=null,busy=false,researchTables=[],editingResearchTableId='',previewPage=0;
+  const PREVIEW_PAGE_SIZE=50;
   const status=(kind,msg)=>{const e=$('statsStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}};
   const runStatus={draft:'Draft',pending_review:'Pending review',approved:'Approved',changes_requested:'Changes requested',rejected:'Rejected'};
   const methods={
@@ -133,7 +134,7 @@
   }
   async function selectDataset(id){
     const d=datasets.find(x=>x.id===id);if(!d)return;
-    selectedDataset=d;parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
+    selectedDataset=d;parsedCache=null;currentResult=null;previewPage=0;$('statsPreviewData').disabled=false;$('statsDataPreview').innerHTML='<p class="muted">Select “Preview master chart” to inspect the verified CSV values.</p>';$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     const {data,error}=await client.from('production_dataset_variables').select('*').eq('dataset_id',id).order('variable_name');
     if(error)throw error;
     dictionary=data||[];
@@ -150,7 +151,24 @@
     $('statsValidate').disabled=d.status!=='uploaded';
     $('statsValidate').textContent=d.status==='validated'?'Dataset validated':(d.status==='archived'?'Dataset archived':'Validate dictionary');
     $('statsValidate').disabled=d.status!=='uploaded';
+    $('statsPreviewData').disabled=false;
     $('statsDownload').disabled=false;
+  }
+  function previewSlice(parsed,page){
+    const totalPages=Math.max(1,Math.ceil(parsed.rows.length/PREVIEW_PAGE_SIZE));
+    const current=Math.min(Math.max(0,Number.isInteger(Number(page))?Number(page):0),totalPages-1);
+    const start=current*PREVIEW_PAGE_SIZE;
+    return {page:current,totalPages,start,end:Math.min(start+PREVIEW_PAGE_SIZE,parsed.rows.length),rows:parsed.rows.slice(start,start+PREVIEW_PAGE_SIZE)};
+  }
+  function renderDataPreview(parsed,page=0){
+    const root=$('statsDataPreview');if(!root||!parsed)return;
+    const view=previewSlice(parsed,page);previewPage=view.page;
+    const head='<thead><tr><th scope="col">Source row</th>'+parsed.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead>';
+    const body=view.rows.map((row,i)=>'<tr><th scope="row">'+(view.start+i+2)+'</th>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('');
+    root.innerHTML='<div class="stats-preview-toolbar"><span>'+view.start+'–'+view.end+' of '+parsed.rows.length+' data rows · '+parsed.headers.length+' variables</span><span>Page '+(view.page+1)+' of '+view.totalPages+'</span></div>'+
+      '<div class="stats-table-wrap" tabindex="0" aria-label="Scrollable master chart preview"><table class="stats-table">'+head+'<tbody>'+body+'</tbody></table></div>'+
+      '<div class="row-actions"><button class="btn ghost small" type="button" data-stats-preview-page="'+(view.page-1)+'" '+(view.page===0?'disabled':'')+'>Previous 50</button><button class="btn ghost small" type="button" data-stats-preview-page="'+(view.page+1)+'" '+(view.page>=view.totalPages-1?'disabled':'')+'>Next 50</button></div>'+
+      '<p class="hint">Read-only preview from the private CSV. Values are verified against the saved SHA-256 hash and are not copied into database records.</p>';
   }
   function renderDictionary(){
     const root=$('statsDictionary');if(!root)return;
@@ -660,6 +678,8 @@
     const ds=e.target.closest('[data-stats-dataset]');if(ds){selectDataset(ds.dataset.statsDataset).catch(err=>status('error',err.message));return;}
     const rv=e.target.closest('[data-stat-review]');if(rv)reviewRun(rv.dataset.statId,rv.dataset.statReview).catch(err=>status('error',err.message));
     if(e.target.closest('#statsValidate'))validateDataset().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsPreviewData'))getData().then(parsed=>{renderDataPreview(parsed,0);status('success','Verified master chart preview loaded.');}).catch(err=>status('error',err.message));
+    const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
     if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
@@ -675,10 +695,10 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
-    if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';
+    if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
     if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableStatus'))tableStatus(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
