@@ -659,6 +659,7 @@ async function layoutChecks(studentEmail) {
       'manual thesis: each save appends a new immutable revision');
     check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
       'manual thesis: earlier revision remains unchanged after a later save');
+    await page.locator('.manual-thesis-history summary').click();
     await page.locator('[data-manual-thesis-restore]:visible').last().click();
     await waitStatus(page, 'manualThesisNotice', /Historical revision loaded/);
     check((await page.locator('#manualThesisChapterBody').innerText()).trim() === 'This is the first saved chapter paragraph.',
