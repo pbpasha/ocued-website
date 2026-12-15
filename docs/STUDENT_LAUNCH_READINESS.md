@@ -160,7 +160,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
 - [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.\n- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
-- [ ] Run the full automated test suites; no GitHub Actions run is currently configured for this branch.
+- [x] Add GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.\n- [ ] Confirm the new GitHub Actions workflow completes successfully on this branch.
 
 ## Baseline gaps to close
 
