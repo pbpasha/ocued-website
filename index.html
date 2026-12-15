@@ -2592,6 +2592,7 @@ async function openManualThesisProject(projectId) {
   if (!requireAdmin()) return;
   const project = manualThesisState.projects.find(p => p.id === projectId);
   if (!project) return;
+  if (manualThesisState.projectId && manualThesisState.projectId !== projectId && manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Discard them and switch projects?')) return;
   if (manualThesisState.projectId !== projectId) {
     manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false };
     byId('manualThesisChapterEditor').hidden = true;
@@ -2782,6 +2783,7 @@ function manualThesisRehydrateImages() {
 }
 function manualThesisInsertAtCursor(html) {
   const editor=byId('manualThesisChapterBody');
+  manualThesisEditorState.dirty=true;
   editor.focus();
   const selection=window.getSelection();
   if(selection && selection.rangeCount && editor.contains(selection.anchorNode)){
@@ -2896,6 +2898,7 @@ async function manualThesisSaveChapter() {
   manualThesisNotice('success','Chapter saved as a new immutable revision.');
 }
 function manualThesisEditorCommand(command,value) {
+  manualThesisEditorState.dirty=true;
   byId('manualThesisChapterBody').focus();
   document.execCommand(command,false,value||null);
   manualThesisRenumberElements(byId('manualThesisChapterBody'));
@@ -2907,7 +2910,10 @@ byId('manualThesisOpenEditor').addEventListener('click',async()=>{
   await manualThesisLoadChapters();
   byId('manualThesisChapterEditor').scrollIntoView({behavior:'smooth',block:'start'});
 });
-byId('manualThesisCloseEditor').addEventListener('click',()=>{byId('manualThesisChapterEditor').hidden=true;});
+byId('manualThesisCloseEditor').addEventListener('click',()=>{
+  if(manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Close the editor and discard them?')) return;
+  byId('manualThesisChapterEditor').hidden=true;
+});
 byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddChapter'),'Adding…',manualThesisAddChapter));
 byId('manualThesisAddCustomChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddCustomChapter'),'Adding…',()=>manualThesisAddChapter(byId('manualThesisCustomChapter').value)));
 byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
@@ -2978,6 +2984,7 @@ byId('manualThesisDocuments').addEventListener('click', e => {
   if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
 });
 byId('manualThesisCloseProject').addEventListener('click', () => {
+  if(manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Close this project and discard them?')) return;
   manualThesisState.projectId = null;
   manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
   byId('manualThesisChapterEditor').hidden = true;
