@@ -53,7 +53,7 @@ Production currently has existing profile, thesis-request, update, and message r
 - [x] Show the student's own active thesis requests and current statuses (home overview; full details in Thesis Update).
 - [x] Show quotation awaiting response, if any (home overview).
 - [x] Show latest student-visible progress update (home overview).
-- [ ] Show unread/recent messages or a clear message shortcut.
+- [x] Show the latest OcuEd reply on the student's own request, with a clear Thesis Update shortcut (unread tracking is not currently available).
 - [x] Provide quick links to Submit Thesis, Thesis Update, Conferences, Digest, Quiz, Journals, and Profile (existing student navigation).
 - [ ] All pages and navigation work on Android mobile, tablet, and desktop.
 - [ ] Empty states, loading states, and recoverable errors are clear and helpful.
@@ -157,7 +157,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 
 - [x] Created branch `feature/student-dashboard-launch` from `main`.
 - [x] Added the phased launch checklist and documented production/staging migration drift.
-- [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, and latest student-visible progress update.
+- [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
 - [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
 - [ ] Run the full automated test suites; no GitHub Actions run is currently configured for this branch.
