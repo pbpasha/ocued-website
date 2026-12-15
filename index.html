@@ -742,7 +742,7 @@ input,select,textarea{
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
 <div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" disabled aria-describedby="attachmentUnavailable"><span class="hint" id="attachmentUnavailable">Secure document upload is not available yet. Please do not email or submit patient-identifiable records. You can submit your request now and share non-sensitive requirements in the text fields.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
-<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
+<section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div><button class="btn ghost small" id="myRequestsRefresh" type="button">Refresh</button></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences"><div class="section-head"><div><h2>Ophthalmology Conferences</h2><p>State, national and speciality meetings with dates, registration information and official links.</p></div><button class="btn ghost small" type="button" id="confRefresh">Refresh conferences</button></div><div id="confStatus" class="status-msg" role="status"></div><div id="confList" class="item-list" style="margin:0 0 16px"></div><div class="panel"><div class="empty" id="confEmpty"><strong>No verified conferences are published right now.</strong><br>Conferences published by the OcuEd team appear here with dates, registration deadlines, fees (when available) and official links.</div></div></section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div id="journalStatus" class="status-msg" role="status"></div><div id="journalList" class="item-list"></div><div class="panel"><div class="empty" id="journalEmpty"><strong>No journal highlights published yet.</strong><br>Verified journal updates will appear here when published by the OcuEd team.</div></div><div class="notice">Each highlight should include its original publication or abstract link, publication date and a concise evidence-based summary. Summaries must distinguish authors’ findings from editorial interpretation. Full text is linked only where legally available.</div></section>
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Daily quiz</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel empty" id="quizDemo"><strong>No quiz published yet.</strong><br>New questions will appear here after the OcuEd team reviews and publishes them.</div></section>
@@ -4882,9 +4882,16 @@ async function loadMyRequests() {
   }
   if (!client) { box.innerHTML = ''; return setStatus(st, 'error', SERVICE_UNAVAILABLE_MESSAGE); }
   const uid = currentUser.id;
-  const rr = await client.from('thesis_requests')
-    .select('id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
-    .eq('student_id', uid).order('created_at', { ascending: false });
+  let rr;
+  try {
+    rr = await client.from('thesis_requests')
+      .select('id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
+      .eq('student_id', uid).order('created_at', { ascending: false });
+  } catch (error) {
+    if (currentUser?.id !== uid) return;
+    box.innerHTML = '';
+    return setStatus(st, 'error', 'Unable to load your requests: ' + friendlyError(error));
+  }
   if (currentUser?.id !== uid) return;
   if (rr.error) { box.innerHTML = ''; return setStatus(st, 'error', 'Unable to load your requests: ' + friendlyError(rr.error)); }
   const requests = rr.data || [];
@@ -4951,24 +4958,30 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
   </article>`;
 }
 
+byId('myRequestsRefresh').addEventListener('click', () => loadMyRequests());
+
 byId('myRequests').addEventListener('submit', async e => {
   const form = e.target.closest('.student-message-form');
   if (!form) return;
   e.preventDefault();
   const out = form.querySelector('.status-msg');
-  if (!currentUser) return setStatus(out, 'error', 'Please log in again.');
+  if (!currentUser || !client) return setStatus(out, 'error', 'Please log in again and retry.');
+  const senderId = currentUser.id;
+  const requestId = form.dataset.request;
   const body = form.elements.body.value.trim();
   const kind = form.elements.kind.value === 'change_request' ? 'change_request' : 'message';
   if (!body) return setStatus(out, 'error', 'Write a message first.');
   let ok = false;
   await withBusy(form.querySelector('button[type="submit"]'), 'Sending…', async () => {
     const { error } = await client.from('thesis_messages')
-      .insert({ request_id: form.dataset.request, sender_role: 'student', sender_id: currentUser.id, kind, body });
+      .insert({ request_id: requestId, sender_role: 'student', sender_id: senderId, kind, body });
     if (error) return setStatus(out, 'error', 'Message not sent: ' + friendlyError(error));
+    if (currentUser?.id !== senderId) return;
     ok = true;
   });
-  if (!ok) return;
+  if (!ok || currentUser?.id !== senderId) return;
   await loadMyRequests();
+  if (currentUser?.id !== senderId) return;
   setStatus(byId('myRequestsStatus'), 'success', kind === 'change_request' ? 'Change request sent to the OcuEd team.' : 'Message sent to the OcuEd team.');
 });
 
