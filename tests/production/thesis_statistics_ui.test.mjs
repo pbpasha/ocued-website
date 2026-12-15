@@ -39,6 +39,14 @@ assert.equal(preview.rows.length, 5);
 assert.equal(api.previewSlice({ headers: ['x'], rows: previewRows }, 99).page, 2);
 console.log('PASS master chart preview: 50-row pagination bounds and final partial page are correct');
 
+const pasted = api.parsePastedMasterChart('study_code\\tage\\tsex\\tvalue\\nS001\\t42\\tF\\t12.5\\nS002\\t35\\tM\\t"13.2"');
+assert.deepEqual(Array.from(pasted.headers), ['study_code', 'age', 'sex', 'value']);
+assert.equal(pasted.rows.length, 2);
+assert.match(api.csvFromRows(pasted.headers, pasted.rows), /"13\.2"/);
+assert.throws(() => api.parsePastedMasterChart('age\\tage\\n42\\tF'), /Duplicate column headings/);
+assert.throws(() => api.parsePastedMasterChart('age\\tsex\\n42'), /expected 2/);
+console.log('PASS master chart data entry: Excel tab-paste validation and CSV quoting are correct');
+
 
 const parsed = api.parseCsv('group,value\nA,1\nA,2\nA,3\nB,4\nB,5\nB,6\n');
 const mw = api.analyse(parsed, 'mann_whitney_u', { outcome: 'value', group: 'group' });
