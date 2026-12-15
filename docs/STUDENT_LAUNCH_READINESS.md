@@ -167,11 +167,11 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.
 - [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
 - [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
-- [x] GitHub Actions student-launch regression passed on commit `f7aff77e55e98b02c9d49714f416b7fe8035594e`: Phase 2 student/admin tests 339 passed, 0 failed; draft navigation/access suite 210 passed, 0 failed; PostgreSQL RLS and deploy/rollback safety passed.
+- [x] GitHub Actions student-launch regression passed on commit `5d3dcdd39dc3226755aba5af51b902207f8f3f0a`: Phase 2 student/admin tests 341 passed, 0 failed (including disabled-upload and patient-data warning checks); draft navigation/access suite 210 passed, 0 failed; PostgreSQL RLS and deploy/rollback safety passed.
 
 ## Baseline gaps to close
 
-The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (339 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
+The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (341 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
 
 - Journal Updates now has a working feed backed by the existing `digest_posts` / `Journal Highlights` category; production still needs verified posts to populate it.
 - Official Telegram and support contact details still need to be supplied before onboarding.
