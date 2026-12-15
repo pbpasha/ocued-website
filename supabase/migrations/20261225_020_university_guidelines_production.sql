@@ -31,6 +31,11 @@ CREATE INDEX IF NOT EXISTS university_guidelines_lookup_idx
 
 ALTER TABLE public.university_guidelines ENABLE ROW LEVEL SECURITY;
 
+-- Supabase default table grants must not expose writes to anonymous visitors.
+REVOKE ALL ON TABLE public.university_guidelines FROM anon;
+REVOKE TRUNCATE ON TABLE public.university_guidelines FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.university_guidelines TO authenticated;
+
 DROP POLICY IF EXISTS "admins manage university guidelines" ON public.university_guidelines;
 CREATE POLICY "admins manage university guidelines"
   ON public.university_guidelines
