@@ -639,9 +639,9 @@ async function layoutChecks(studentEmail) {
     await page.fill('#manualThesisChangeNote', 'Second revision');
     await page.click('#manualThesisSaveChapter');
     await waitStatus(page, 'manualThesisNotice', /immutable revision/);
-    check(sql(`select string_agg(version_no::text, ',' order by version_no) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '1,2',
+    check(sql(`select string_agg(v.version_no::text, ',' order by v.version_no) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '1,2',
       'manual thesis: each save appends a new immutable revision');
-    check(sql(`select content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
+    check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
       'manual thesis: earlier revision remains unchanged after a later save');
     const student = users[studentEmail];
     const studentRead = await rest('GET', '/manual_thesis_projects?select=id', { user: student });
