@@ -1528,8 +1528,8 @@ function closeAuthModal() {
   byId('authOverlay').classList.remove('open');
   document.body.classList.remove('modal-open');
 }
-byId('authClose').addEventListener('click', closeAuthModal);
-byId('authOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
+byId('authClose')?.addEventListener('click', closeAuthModal);
+byId('authOverlay')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
 
 const AUTH_MODES = {
   login: { title: 'Student login', sub: 'Access your profile, thesis requests and learning resources.', submit: 'Login', tab: 'authLoginTab' },
@@ -1565,11 +1565,11 @@ function setAuthMode(mode, { keepMessage = false } = {}) {
   if (!keepMessage) showAuthMessage('');
 }
 
-document.getElementById('authLoginTab').addEventListener('click', () => setAuthMode('login'));
-document.getElementById('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
-document.getElementById('authAdminTab').addEventListener('click', () => setAuthMode('admin'));
-document.getElementById('authForgot').addEventListener('click', () => setAuthMode('forgot'));
-document.getElementById('authBack').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('authLoginTab')?.addEventListener('click', () => setAuthMode('login'));
+document.getElementById('authRegisterTab')?.addEventListener('click', () => setAuthMode('register'));
+document.getElementById('authAdminTab')?.addEventListener('click', () => setAuthMode('admin'));
+document.getElementById('authForgot')?.addEventListener('click', () => setAuthMode('forgot'));
+document.getElementById('authBack')?.addEventListener('click', () => setAuthMode('login'));
 
 // Landing page buttons: Student Login / Student Registration / Admin Login open the sign-in card.
 function openAuth(mode, message, isError = false) {
@@ -1609,7 +1609,7 @@ function enterOcuEd(page = 'home') {
   return true;
 }
 
-document.getElementById('enterOcuEd').addEventListener('click', () => enterOcuEd(pendingPage));
+document.getElementById('enterOcuEd')?.addEventListener('click', () => enterOcuEd(pendingPage));
 
 const pages = [...document.querySelectorAll('.page')];
 const sidebar = document.getElementById('sidebar');
@@ -1762,7 +1762,7 @@ function closeUserMenu() {
   m.classList.remove('open');
   byId('userMenuBtn').setAttribute('aria-expanded', 'false');
 }
-byId('userMenuBtn').addEventListener('click', e => {
+byId('userMenuBtn')?.addEventListener('click', e => {
   e.stopPropagation();
   const open = !byId('userMenu').classList.contains('open');
   byId('userMenu').classList.toggle('open', open);
@@ -1778,11 +1778,11 @@ function setSidebarOpen(open) {
 }
 
 setSidebarOpen(false);
-document.getElementById('menuToggle').addEventListener('click', () =>
+document.getElementById('menuToggle')?.addEventListener('click', () =>
   setSidebarOpen(!sidebar.classList.contains('open'))
 );
-document.getElementById('sidebarBackdrop').addEventListener('click', () => setSidebarOpen(false));
-document.getElementById('sidebarClose').addEventListener('click', () => { setSidebarOpen(false); document.getElementById('menuToggle').focus(); });
+document.getElementById('sidebarBackdrop')?.addEventListener('click', () => setSidebarOpen(false));
+document.getElementById('sidebarClose')?.addEventListener('click', () => { setSidebarOpen(false); document.getElementById('menuToggle').focus(); });
 
 // Scroll rails (student tabs, page tabs, sub-tabs): fade the edge that has more tabs behind it.
 function updateRail(rail) {
@@ -1968,7 +1968,7 @@ authForm.addEventListener('submit', async e => {
   });
 });
 
-byId('authResend').addEventListener('click', async () => {
+byId('authResend')?.addEventListener('click', async () => {
   const email = authEmail.value.trim();
   if (!client || !validEmail(email)) return showAuthMessage('Enter your email address above first.', true);
   const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
@@ -1983,7 +1983,7 @@ async function logout() {
   showSignedOut('You have been logged out.');
 }
 authLogout.addEventListener('click', logout);
-byId('appLogout').addEventListener('click', logout);
+byId('appLogout')?.addEventListener('click', logout);
 
 if (client) client.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
@@ -2011,7 +2011,7 @@ if (client) client.auth.onAuthStateChange((event, session) => {
   }, 0);
 });
 
-document.getElementById('profileForm').addEventListener('submit', async e => {
+document.getElementById('profileForm')?.addEventListener('submit', async e => {
   e.preventDefault();
 
   if (!currentUser) {
@@ -2063,7 +2063,7 @@ async function saveOwnProfile(profile) {
   return ins.error || null;
 }
 
-document.getElementById('requestForm').addEventListener('submit', async e => {
+document.getElementById('requestForm')?.addEventListener('submit', async e => {
   e.preventDefault();
 
   const form = e.currentTarget;
@@ -2144,7 +2144,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 });
 
-document.getElementById('quizForm').addEventListener('submit', e => {
+document.getElementById('quizForm')?.addEventListener('submit', e => {
   e.preventDefault();
   const v = new FormData(e.currentTarget).get('answer');
   const r = document.getElementById('quizResult');
@@ -2196,9 +2196,9 @@ async function loadAdminDashboard() {
   }
 }
 
-document.getElementById('adminRefresh').addEventListener('click', loadAdminDashboard);
+document.getElementById('adminRefresh')?.addEventListener('click', loadAdminDashboard);
 
-document.getElementById('adminRequestsList').addEventListener('submit', async e => {
+document.getElementById('adminRequestsList')?.addEventListener('submit', async e => {
   const form = e.target.closest('.adminRequestForm');
   if (!form) return;
   e.preventDefault();
@@ -2431,7 +2431,7 @@ function requestDecisionButtons(r) {
     .map(([k, d]) => `<button type="button" class="btn ${d.danger ? 'ghost danger' : 'ghost'} small" data-req-action="${k}" data-req-id="${esc(r.id)}">${esc(d.label)}</button>`).join('');
 }
 
-document.getElementById('adminRequestsList').addEventListener('click', async e => {
+document.getElementById('adminRequestsList')?.addEventListener('click', async e => {
   const b = e.target.closest('[data-req-action]');
   if (!b || !requireAdmin()) return;
   const d = REQUEST_DECISIONS[b.dataset.reqAction];
@@ -2639,9 +2639,9 @@ function renderAdminStudents() {
   }).join('');
 }
 
-byId('adminRequestSearch').addEventListener('input', renderAdminRequests);
-byId('adminStatusFilter').addEventListener('change', renderAdminRequests);
-byId('adminStudentSearch').addEventListener('input', renderAdminStudents);
+byId('adminRequestSearch')?.addEventListener('input', renderAdminRequests);
+byId('adminStatusFilter')?.addEventListener('change', renderAdminRequests);
+byId('adminStudentSearch')?.addEventListener('input', renderAdminStudents);
 
 let atPendingId = null;
 function openRequestWorkspace(id) { atPendingId = id; goTo('admin-thesis'); }
@@ -2738,7 +2738,7 @@ function renderProdDashboard() {
       <td><button class="btn small ghost" type="button" data-prod-dash-open="${esc(p.id)}">Open</button></td></tr>`;
   }).join('') : '<tr><td colspan="3" class="muted">No active production projects.</td></tr>';
 }
-byId('prodDashList').addEventListener('click', e => {
+byId('prodDashList')?.addEventListener('click', e => {
   const b = e.target.closest('[data-prod-dash-open]');
   if (!b || !currentUser || !isOcuEdAdmin) return;
   prodTab = 'projects';
@@ -3445,8 +3445,8 @@ const kbHandlers = {
     e.preventDefault();
     if (e.target === byId('kbEntryForm')) kbHandlers.save();
   });
-  byId('kbSearchForm').addEventListener('input', () => { if (kbState.loaded) renderKbResults(); });
-  byId('kbSearchForm').addEventListener('change', () => { if (kbState.loaded) renderKbResults(); });
+  byId('kbSearchForm')?.addEventListener('input', () => { if (kbState.loaded) renderKbResults(); });
+  byId('kbSearchForm')?.addEventListener('change', () => { if (kbState.loaded) renderKbResults(); });
 })();
 
 /* ---------- admin: Publication Studio ---------- */
@@ -3963,9 +3963,9 @@ const pubHandlers = {
     if (e.target.id === 'pubIndependentForm') { e.preventDefault(); if (isOcuEdAdmin) pubCreateIndependentProject().catch(err => setStatus(byId('pubIndependentStatus'), 'error', friendlyError(err))); return; }
     e.preventDefault();
   });
-  byId('pubProject').addEventListener('change', e => { if (isOcuEdAdmin) pubSelectProject(e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
-  byId('pubPackage').addEventListener('change', e => { if (isOcuEdAdmin) pubOpenPackage(byId('pubProject').value, e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
-  byId('pubType').addEventListener('change', () => { if (pubState.step === 'journal') renderPubJournals(); });
+  byId('pubProject')?.addEventListener('change', e => { if (isOcuEdAdmin) pubSelectProject(e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
+  byId('pubPackage')?.addEventListener('change', e => { if (isOcuEdAdmin) pubOpenPackage(byId('pubProject').value, e.target.value).catch(err => pubNotice('error', friendlyError(err))); });
+  byId('pubType')?.addEventListener('change', () => { if (pubState.step === 'journal') renderPubJournals(); });
   // Keep the approval summary in step with the boxes as they are ticked.
   root.addEventListener('change', e => { if (e.target.matches('[data-pub-check]') && pubState.current) renderPubApproval(); });
 })();
@@ -4057,7 +4057,7 @@ function renderAtInbox() {
     `<button type="button" class="inbox-row" data-at-open="${esc(r.id)}"><span>${esc(studentOf(r).full_name || 'Student')} <span class="muted">— ${esc(trunc(r.thesis_topic || r.service_type || 'Request', 50))}</span></span><span class="unread-badge">${adminData.unread.get(r.id)} new</span></button>`).join('')
     : '<p class="muted">No unread student messages.</p>';
 }
-byId('atInbox').addEventListener('click', e => {
+byId('atInbox')?.addEventListener('click', e => {
   const b = e.target.closest('[data-at-open]');
   if (!b || !requireAdmin()) return;
   byId('atRequest').value = b.dataset.atOpen;
@@ -4086,7 +4086,7 @@ byId('atWorkspace').querySelector('.seg').addEventListener('click', e => {
   const b = e.target.closest('[data-at-tab]');
   if (b) setAtTab(b.dataset.atTab);
 });
-byId('atUpdateForm').addEventListener('change', e => { if (e.target.name === 'visibility') syncAtVisibility(); });
+byId('atUpdateForm')?.addEventListener('change', e => { if (e.target.name === 'visibility') syncAtVisibility(); });
 
 function renderAdminUpdates(list) {
   const card = u => `<article class="item">
@@ -4106,10 +4106,10 @@ function renderAdminUpdates(list) {
   byId('atCountInternal').textContent = String(internal.length);
 }
 
-byId('atRequest').addEventListener('change', e => loadThesisWorkspace(e.target.value).catch(console.error));
-byId('atRefresh').addEventListener('click', () => openAdminThesis().catch(console.error));
+byId('atRequest')?.addEventListener('change', e => loadThesisWorkspace(e.target.value).catch(console.error));
+byId('atRefresh')?.addEventListener('click', () => openAdminThesis().catch(console.error));
 
-byId('atUpdateForm').addEventListener('submit', async e => {
+byId('atUpdateForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   if (!requireAdmin()) return;
   const form = e.currentTarget, st = byId('atUpdateStatus'), id = atState.requestId;
@@ -4135,7 +4135,7 @@ byId('atUpdateForm').addEventListener('submit', async e => {
   setStatus(st, 'success', visible ? 'Update published to the student.' : 'Internal note saved (not visible to the student).');
 });
 
-byId('atWorkspace').addEventListener('click', async e => {
+byId('atWorkspace')?.addEventListener('click', async e => {
   const b = e.target.closest('[data-upd-toggle],[data-upd-delete]');
   if (!b || !requireAdmin()) return;
   const st = byId('atUpdateStatus'), id = atState.requestId;
@@ -4154,7 +4154,7 @@ byId('atWorkspace').addEventListener('click', async e => {
   setStatus(st, 'success', visible ? 'Update published to the student.' : 'Update hidden from the student (now an internal note).');
 });
 
-byId('atMessageForm').addEventListener('submit', async e => {
+byId('atMessageForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   if (!requireAdmin()) return;
   const form = e.currentTarget, st = byId('atMessageStatus'), id = atState.requestId;
@@ -4240,7 +4240,7 @@ function guidelineUuid() {
   return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
 }
 
-byId('guidelineForm').addEventListener('submit', async e => {
+byId('guidelineForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.currentTarget, button = byId('guidelineSave'), status = byId('guidelineStatus');
   if (!isOcuEdAdmin || !client) return setStatus(status, 'error', 'Administrator access required.');
@@ -4297,8 +4297,8 @@ byId('guidelineForm').addEventListener('submit', async e => {
   }
 });
 
-byId('guidelinesRefresh').addEventListener('click', loadGuidelines);
-byId('guidelinesList').addEventListener('click', async e => {
+byId('guidelinesRefresh')?.addEventListener('click', loadGuidelines);
+byId('guidelinesList')?.addEventListener('click', async e => {
   const card = e.target.closest('[data-guideline-id]');
   if (!card || !isOcuEdAdmin) return;
   const id = card.dataset.guidelineId;
@@ -4375,9 +4375,9 @@ async function loadPayments() {
     </article>`).join('') : '<div class="empty">No payments recorded yet.</div>';
 }
 
-byId('payRefresh').addEventListener('click', () => { setStatus(byId('payStatus'), null); loadPayments().catch(console.error); });
+byId('payRefresh')?.addEventListener('click', () => { setStatus(byId('payStatus'), null); loadPayments().catch(console.error); });
 
-byId('payForm').addEventListener('submit', async e => {
+byId('payForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   if (!requireAdmin()) return;
   const form = e.currentTarget, f = form.elements, st = byId('payStatus');
@@ -4398,7 +4398,7 @@ byId('payForm').addEventListener('submit', async e => {
   setStatus(st, 'success', 'Payment recorded.');
 });
 
-byId('payList').addEventListener('click', async e => {
+byId('payList')?.addEventListener('click', async e => {
   // Payments are never deleted (migration 002, F7): a mistaken record is voided with a reason,
   // stays visible in the history and the audit log, and is excluded from totals.
   const b = e.target.closest('[data-pay-void]');
@@ -4818,7 +4818,7 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
   </article>`;
 }
 
-byId('myRequests').addEventListener('submit', async e => {
+byId('myRequests')?.addEventListener('submit', async e => {
   const form = e.target.closest('.student-message-form');
   if (!form) return;
   e.preventDefault();
@@ -4839,7 +4839,7 @@ byId('myRequests').addEventListener('submit', async e => {
   setStatus(byId('myRequestsStatus'), 'success', kind === 'change_request' ? 'Change request sent to the OcuEd team.' : 'Message sent to the OcuEd team.');
 });
 
-byId('myRequests').addEventListener('click', async e => {
+byId('myRequests')?.addEventListener('click', async e => {
   const link = e.target.closest('[data-goto]');
   if (link) { e.preventDefault(); return goTo(link.dataset.goto); }
   const b = e.target.closest('[data-quote-accept],[data-quote-decline]');
