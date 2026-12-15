@@ -2735,7 +2735,7 @@ function manualThesisUpdatePreview() {
   const preview=byId('manualThesisPreviewContent');
   if(!editor || !preview) return;
   const html=manualThesisSanitizeHtml(editor.innerHTML);
-  preview.innerHTML=html;
+  preview.innerHTML=(byId('manualThesisChapterTitle').value.trim() ? '<h1>'+esc(byId('manualThesisChapterTitle').value.trim())+'</h1>' : '')+html;
   const page=byId('manualThesisPreviewPage');
   page.style.fontFamily=byId('manualThesisFont').value;
   page.style.lineHeight=byId('manualThesisLineSpacing').value;
@@ -2894,6 +2894,7 @@ byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manua
 byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
 byId('manualThesisSaveChapter').addEventListener('click',()=>withBusy(byId('manualThesisSaveChapter'),'Saving…',manualThesisSaveChapter));
 byId('manualThesisChapterBody').addEventListener('input',manualThesisUpdatePreview);
+byId('manualThesisChapterTitle').addEventListener('input',manualThesisUpdatePreview);
 byId('manualThesisChapterBody').addEventListener('paste',e=>{
   e.preventDefault();
   const plain=(e.clipboardData||window.clipboardData).getData('text/plain');
