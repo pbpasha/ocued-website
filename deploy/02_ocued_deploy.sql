@@ -3291,7 +3291,7 @@ create or replace function public.manual_thesis_reorder_chapter(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $manual_thesis_reorder$
 declare
   v_current bigint;
   v_target bigint;
@@ -3348,7 +3348,7 @@ begin
 
   return true;
 end;
-$;
+$manual_thesis_reorder$;
 
 revoke all on function public.manual_thesis_reorder_chapter(uuid,uuid,text) from public, anon;
 grant execute on function public.manual_thesis_reorder_chapter(uuid,uuid,text) to authenticated;
