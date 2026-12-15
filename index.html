@@ -2008,9 +2008,20 @@ authForm.addEventListener('submit', async e => {
 
 byId('authResend').addEventListener('click', async () => {
   const email = authEmail.value.trim();
-  if (!client || !validEmail(email)) return showAuthMessage('Enter your email address above first.', true);
-  const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
-  showAuthMessage(error ? authErrorText(error) : 'Confirmation email sent again to ' + email + '.', !!error);
+  if (!client) return showAuthMessage(SERVICE_UNAVAILABLE_MESSAGE, true);
+  if (!validEmail(email)) return showAuthMessage('Enter your email address above first.', true);
+  showAuthMessage('Sending confirmation email…');
+  await withBusy(byId('authResend'), null, async () => {
+    try {
+      const { error } = await client.auth.resend({
+        type: 'signup', email, options: { emailRedirectTo: AUTH_REDIRECT_URL }
+      });
+      if (error) throw error;
+      showAuthMessage('Confirmation email sent again to ' + email + '. Check your inbox and spam folder.');
+    } catch (error) {
+      showAuthMessage(authErrorText(error), true);
+    }
+  });
 });
 
 async function logout() {
