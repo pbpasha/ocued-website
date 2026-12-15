@@ -594,6 +594,8 @@ async function load(role, hash = '', opts = {}) {
       /Glaucoma/.test(p.text('#studentLatestActivity')) && !/Cornea|Uvea/.test(p.text('#studentLatestActivity')));
     check('dashboard shows latest student-visible progress update',
       /Synopsis approved/.test(p.text('#studentLatestActivity')) && !/INTERNAL draft|Other student/.test(p.text('#studentLatestActivity')));
+    check('dashboard surfaces the latest admin reply from the student’s own request',
+      /This week/.test(p.text('#studentLatestActivity')) && !/Other student/.test(p.text('#studentLatestActivity')));
     check('dashboard offers direct thesis tracking shortcut', !!p.$('#studentLatestActivity a[data-page="updates"]'));
   }
 
