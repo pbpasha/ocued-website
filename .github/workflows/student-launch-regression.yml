@@ -1,0 +1,50 @@
+name: Student launch regression
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/student-dashboard-launch"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-regression:
+    name: Student and admin browser regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/admin-sidebar/package-lock.json
+      - name: Install isolated test dependencies
+        run: npm ci --prefix tests/admin-sidebar
+      - name: Run student and admin workflow tests
+        run: node tests/phase2/phase2.test.js
+      - name: Run navigation and access regression tests
+        run: node tests/admin-sidebar/regression.test.js index.html draft
+
+  postgres-rls:
+    name: Real PostgreSQL RLS regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up PostgreSQL server binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+      - name: Run isolated migration and RLS suite
+        run: tests/rls/run_rls_tests.sh
+      - name: Verify deploy file and rollback safety
+        run: tests/rls/run_rls_tests.sh --deploy-file
