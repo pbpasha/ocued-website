@@ -639,6 +639,8 @@ async function layoutChecks(studentEmail) {
     check(sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '1|Introduction|This is the first saved chapter paragraph.',
       'manual thesis: chapter content saved with version 1 in PostgreSQL',
       sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`));
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === '1',
+      'manual thesis: first content save creates exactly one immutable revision');
     await page.locator('#manualThesisChapterBody').fill('This is the revised chapter paragraph.');
     await page.fill('#manualThesisChangeNote', 'Second revision');
     await page.click('#manualThesisSaveChapter');
