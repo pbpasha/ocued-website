@@ -121,10 +121,10 @@ export async function handleIntelligence(req: Request, deps: IntelligenceDeps): 
   const { json } = gate;
 
   const body = await readJson(req, 4_000);
-  if (!body) return json(400, fail(400, 'Send a valid JSON object no larger than 4 KB.'));
-  if (Object.keys(body).some(key => key !== 'action')) return json(400, fail(400, 'Only the action field is accepted.'));
+  if (!body) return json(400, fail(400, 'Send a valid JSON object no larger than 4 KB.').body);
+  if (Object.keys(body).some(key => key !== 'action')) return json(400, fail(400, 'Only the action field is accepted.').body);
   if (typeof body.action !== 'string' || !ACTIONS.has(body.action)) {
-    return json(400, fail(400, 'Unknown action. Supported actions: dashboard_summary, conference_scan_status, publication_pipeline_status.'));
+    return json(400, fail(400, 'Unknown action. Supported actions: dashboard_summary, conference_scan_status, publication_pipeline_status.').body);
   }
 
   try {
