@@ -91,7 +91,7 @@ Production currently has existing profile, thesis-request, update, and message r
 - [ ] Daily Digest page loads only published/released posts.
 - [ ] Daily Quiz retrieves released questions without exposing answer keys before submission.
 - [ ] Quiz answer checking and explanation work through the server RPC.
-- [ ] Journal Updates is either connected to a verified published-content source or clearly marked as not yet available; no fabricated article summaries.
+- [x] Journal Updates is connected to the existing published `Journal Highlights` category in Daily Digest; only published, released posts are shown. Admins must verify each source and summary before publication.
 - [ ] Telegram link is added only after the official channel/invite is confirmed.
 - [ ] Contact page contains verified support email/WhatsApp details, or clearly states the available support channel.
 - [ ] Remove or clearly label demonstration content so students cannot mistake it for live service content.
@@ -159,14 +159,14 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added the phased launch checklist and documented production/staging migration drift.
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
-- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
+- [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.\n- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
 - [ ] Run the full automated test suites; no GitHub Actions run is currently configured for this branch.
 
 ## Baseline gaps to close
 
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. However, the following need attention before promotion:
 
-- Journal Updates currently shows a placeholder rather than a working feed.
+- Journal Updates now has a working feed backed by the existing `digest_posts` / `Journal Highlights` category; production still needs verified posts to populate it.
 - Telegram invite and contact details are placeholders.
 - Production currently has no published conference, digest, or quiz records, so those live content paths need real reviewed content and validation.
 - The quiz page contains a demonstration fallback when no published quiz exists; ensure it is unmistakably labelled or replace it with a neutral empty state.
