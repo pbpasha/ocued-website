@@ -1,7 +1,7 @@
 /* OcuEd Manual Thesis DOCX export — dependency-free OOXML package writer.
  * Exports the assembled, admin-visible FOT as an editable Word document.
- * Text, headings, paragraphs and tables are native Word content. Images are
- * represented by explicit placeholders until binary media embedding is added.
+ * Text, headings, paragraphs, tables and authorized project images are native Word content.
+ * Images are fetched from the short-lived private signed URLs already present in the assembled FOT.
  */
 (() => {
   'use strict';
@@ -19,7 +19,7 @@
   function zipStore(files) {
     const local=[], central=[]; let offset=0;
     for (const [name, content] of Object.entries(files)) {
-      const nameBytes=encoder.encode(name), data=encoder.encode(content), crc=crc32(data);
+      const nameBytes=encoder.encode(name), data=content instanceof Uint8Array ? content : encoder.encode(content), crc=crc32(data);
       const localHeader=[...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nameBytes.length),...u16(0)];
       local.push(new Uint8Array([...localHeader,...nameBytes]),data);
       const centralHeader=[...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nameBytes.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)];
@@ -34,7 +34,13 @@
   function paragraph(text, style) {
     return '<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+run(text)+'</w:p>';
   }
-  function nodeXml(node) {
+  const imageDrawing = image => {
+    const maxW=6*914400,maxH=7.5*914400,scale=Math.min(maxW/image.width,maxH/image.height,1);
+    const cx=Math.max(1,Math.round(image.width*scale*9525)),cy=Math.max(1,Math.round(image.height*scale*9525));
+    const name=xml(image.path.split('/').pop()),alt=xml(image.alt||'Thesis figure');
+    return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+image.relId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  };
+  function nodeXml(node, imageMap) {
     if (node.nodeType===Node.TEXT_NODE) {
       const value=node.nodeValue.replace(/\s+/g,' ').trim();
       return value ? run(value) : '';
@@ -42,14 +48,14 @@
     if (node.nodeType!==Node.ELEMENT_NODE) return '';
     const tag=node.tagName.toLowerCase();
     if (tag==='script'||tag==='style'||tag==='button') return '';
-    if (tag==='img') return paragraph('[Image: '+(node.getAttribute('alt')||'figure')+' — image embedding is not yet supported in DOCX export.]');
+    if (tag==='img') { const image=imageMap.get(node); return image ? imageDrawing(image) : paragraph('[Image unavailable for DOCX export: '+(node.getAttribute('alt')||'figure')+']'); }
     if (tag==='br') return '<w:r><w:br/></w:r>';
     if (tag==='table') {
       const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tr')];
       const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>'<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>'+paragraph(cell.innerText||cell.textContent)+'</w:tc>').join('')+'</w:tr>').join('');
       return '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
-    const children=[...node.childNodes].map(nodeXml).join('');
+    const children=[...node.childNodes].map(child=>nodeXml(child,imageMap)).join('');
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
     if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
@@ -57,32 +63,70 @@
     if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='span') return children || run(node.textContent);
     return children;
   }
-  function buildDocument(host) {
-    const content=[...host.children].map(nodeXml).join('') || paragraph('No assembled thesis content.');
+  function buildDocument(host, imageMap) {
+    const content=[...host.children].map(node=>nodeXml(node,imageMap)).join('') || paragraph('No assembled thesis content.');
     const sect='<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="2160" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>';
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+content+sect+'</w:body></w:document>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+sect+'</w:body></w:document>';
   }
-  function exportDocx() {
+  async function prepareImages(host) {
+    const map=new Map(), files={}, relationships=[];
+    const images=[...host.querySelectorAll('img')];
+    for(let i=0;i<images.length;i++) {
+      const img=images[i], src=img.currentSrc||img.src;
+      if(!src) continue;
+      try {
+        const response=await fetch(src,{mode:'cors',credentials:'omit'});
+        if(!response.ok) throw new Error('Image request failed ('+response.status+').');
+        const sourceBlob=await response.blob();
+        if(sourceBlob.size>20*1024*1024) throw new Error('Image exceeds 20 MB.');
+        const bitmap=await createImageBitmap(sourceBlob);
+        const canvas=document.createElement('canvas');
+        canvas.width=bitmap.width;canvas.height=bitmap.height;
+        const ctx=canvas.getContext('2d');
+        if(!ctx) throw new Error('Image conversion is unavailable.');
+        ctx.drawImage(bitmap,0,0);bitmap.close?.();
+        const png=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG conversion failed.')),'image/png'));
+        const bytes=new Uint8Array(await png.arrayBuffer()),id=i+1,path='word/media/image'+id+'.png',relId='rIdImage'+id;
+        const image={id,path,relId,bytes,width:canvas.width,height:canvas.height,alt:img.alt||'Thesis figure'};
+        map.set(img,image);files[path]=bytes;
+        relationships.push('<Relationship Id="'+relId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image'+id+'.png"/>');
+      } catch(error) {
+        map.set(img,null);
+        console.warn('OcuEd DOCX image omitted:',error);
+      }
+    }
+    return {map,files,relationships,embedded:relationships.length,omitted:images.length-relationships.length};
+  }
+  async function exportDocx() {
     const host=document.getElementById('manualThesisFotDocument');
     if (!host || host.hidden || !host.innerHTML.trim()) {
       const status=document.getElementById('manualThesisFotStatus');
       if(status){status.className='status-msg error';status.textContent='Assemble the thesis first, then export the DOCX.';}
       return;
     }
+    const button=document.getElementById(buttonId);if(button)button.disabled=true;
+    const status=document.getElementById('manualThesisFotStatus');
+    if(status){status.className='status-msg is-info';status.textContent='Preparing editable Word document and embedding authorized project images…';}
+    try {
     const title=host.querySelector('.manual-thesis-fot-cover h1')?.textContent?.trim()||'OcuEd Thesis';
+    const prepared=await prepareImages(host);
     const files={
-      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
       '_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-      'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>',
-      'word/document.xml':buildDocument(host),
+      'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+prepared.relationships.join('')+'</Relationships>',
+      'word/document.xml':buildDocument(host,prepared.map),
       'word/styles.xml':'<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="480" w:lineRule="auto" w:after="0"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:pPr><w:jc w:val="center"/><w:keepNext/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style></w:styles>',
       'docProps/core.xml':'<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+xml(title)+'</dc:title><dc:creator>OcuEd</dc:creator></cp:coreProperties>'
     };
+    Object.assign(files,prepared.files);
     const blob=zipStore(files), url=URL.createObjectURL(blob), a=document.createElement('a');
     a.href=url; a.download=(title.replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'')||'OcuEd_Thesis')+'.docx';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
-    const status=document.getElementById('manualThesisFotStatus');
-    if(status){status.className='status-msg success';status.textContent='Editable DOCX exported. Text, headings and tables are editable; image files are represented by placeholders and should be inserted manually before submission.';}
+    if(status){status.className='status-msg is-success';status.textContent='Editable DOCX exported with '+prepared.embedded+' embedded image(s). '+(prepared.omitted?prepared.omitted+' image(s) could not be embedded and remain labelled placeholders.':'All assembled images were embedded.');}
+    } catch(error) {
+      console.error('OcuEd DOCX export failed:',error);
+      if(status){status.className='status-msg is-error';status.textContent='DOCX export failed: '+(error.message||'Unexpected browser error')+'. Your saved thesis chapters are unchanged.';}
+    } finally {if(button)button.disabled=false;}
   }
   function install() {
     const button=document.getElementById(buttonId);
