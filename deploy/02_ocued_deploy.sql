@@ -3024,13 +3024,11 @@ CREATE POLICY "admins manage guideline documents"
   USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
   WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
 
-
 -- ======================================================================
 -- 20261226_021_manual_thesis_production.sql
 -- ======================================================================
 -- OcuEd migration 021: independent ADMIN-ONLY Manual Thesis Production foundation.
 -- Additive only: does not alter existing Thesis Production or student records.
-begin;
 
 create table if not exists public.manual_thesis_projects (
   id uuid primary key default gen_random_uuid(),
@@ -3147,7 +3145,6 @@ create policy "manual thesis admin deletes private files" on storage.objects
 -- ======================================================================
 -- OcuEd migration 022: chapter-wise Manual Thesis Production editor and immutable revisions.
 -- Additive and isolated from Thesis Production Studio and Statistical Analysis.
-begin;
 
 create table if not exists public.manual_thesis_chapters (
   id uuid primary key default gen_random_uuid(),
