@@ -1101,28 +1101,32 @@ input,select,textarea{
       <input type="hidden" name="asset_id">
       <div class="form-grid">
         <div class="field"><label>Item type</label><select name="item_type"><option value="figure">Figure</option><option value="table">Table</option></select></div>
-        <div class="field"><label>Asset type</label><select name="asset_kind"><option value="clinical_image">Clinical image</option><option value="diagram">Diagram</option><option value="illustration">Illustration</option><option value="graph">Graph</option><option value="bar_chart">Bar chart</option><option value="pie_chart">Pie chart</option><option value="flowchart">Flowchart</option><option value="table_image">Table image</option><option value="other">Other</option></select></div>
+        <div class="field"><label>Asset type</label><select name="asset_kind"><option value="diagram" selected>Diagram</option><option value="illustration">Illustration</option><option value="graph">Graph</option><option value="bar_chart">Bar chart</option><option value="pie_chart">Pie chart</option><option value="flowchart">Flowchart</option><option value="table_image">Table image</option><option value="clinical_image">Clinical image</option><option value="other">Other</option></select></div>
         <div class="field full"><label>Title *</label><input name="title" maxlength="300" required placeholder="Short descriptive title"></div>
         <div class="field full"><label>Caption *</label><textarea name="caption" maxlength="3000" required placeholder="Caption placed below the figure or table"></textarea></div>
         <div class="field full"><label>Legend / explanatory notes</label><textarea name="legend" maxlength="5000" placeholder="Define abbreviations, symbols, scale bars and relevant details"></textarea></div>
-        <div class="field full"><label>Accessibility description (alt text) *</label><textarea name="alt_text" maxlength="1000" required placeholder="Describe what the figure communicates without adding unsupported findings"></textarea></div>
+        <div class="field full"><label>Accessibility description (optional)</label><textarea name="alt_text" maxlength="1000" placeholder="Optional — OcuEd can use your caption as the description"></textarea></div>
       </div>
-      <h4 class="subhead">Source and usage rights</h4>
-      <div class="form-grid">
-        <div class="field"><label>Source type</label><select name="source_type"><option value="original">Original OcuEd / author-created</option><option value="licensed">Licensed / publisher source</option><option value="public_domain">Public domain</option><option value="ai_generated">AI-generated illustration</option><option value="patient_image">Patient clinical image</option></select></div>
-        <div class="field"><label>Rights status</label><select name="rights_status"><option value="unknown">Not established</option><option value="original_work">Original work</option><option value="public_domain">Public domain</option><option value="cc_by">Creative Commons BY</option><option value="cc_by_sa">Creative Commons BY-SA</option><option value="cc_by_nc">Creative Commons BY-NC</option><option value="permission_granted">Permission granted</option><option value="ai_generated">AI-generated</option></select></div>
-        <div class="field"><label>Source URL (https)</label><input name="source_url" type="url" maxlength="1000" placeholder="https://…"></div>
-        <div class="field"><label>Rights / licence evidence URL</label><input name="rights_evidence_url" type="url" maxlength="1000" placeholder="https://…"></div>
-        <div class="field full"><label>Source citation / attribution</label><textarea name="source_citation" maxlength="2000" placeholder="Author, publication, year, figure number or attribution"></textarea></div>
-        <div class="field full"><label>Rights notes * (minimum 10 characters)</label><textarea name="rights_notes" maxlength="3000" required placeholder="Explain who created it and why OcuEd has the right to use it"></textarea></div>
-      </div>
-      <h4 class="subhead">Patient privacy and consent</h4>
-      <div class="form-grid">
-        <div class="field"><label>Consent status</label><select name="consent_status"><option value="not_applicable">Not applicable</option><option value="documented">Documented</option><option value="pending">Pending</option><option value="not_obtained">Not obtained</option></select></div>
-        <div class="field"><label class="check"><input type="checkbox" name="deidentified"> Patient image is de-identified</label></div>
-        <div class="field full"><label>Consent / de-identification notes</label><textarea name="consent_notes" maxlength="2000" placeholder="Record consent evidence or why consent is not applicable"></textarea></div>
-      </div>
-      <div class="field"><label>Image file (PNG, JPEG or WebP; maximum 20 MB)</label><input name="file" type="file" accept="image/png,image/jpeg,image/webp"><p id="illFileHint" class="hint">A file is required for a new asset. Replacements create a new immutable version and reset approval.</p></div>
+      <details class="ill-advanced" style="border:1px solid var(--line);border-radius:10px;padding:12px">
+        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">Advanced: source and usage rights</summary>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label>Source type</label><select name="source_type"><option value="original">Original OcuEd / author-created</option><option value="licensed">Licensed / publisher source</option><option value="public_domain">Public domain</option><option value="ai_generated">AI-generated illustration</option><option value="patient_image">Patient clinical image</option></select></div>
+          <div class="field"><label>Rights status</label><select name="rights_status"><option value="unknown">Not established</option><option value="original_work">Original work</option><option value="public_domain">Public domain</option><option value="cc_by">Creative Commons BY</option><option value="cc_by_sa">Creative Commons BY-SA</option><option value="cc_by_nc">Creative Commons BY-NC</option><option value="permission_granted">Permission granted</option><option value="ai_generated">AI-generated</option></select></div>
+          <div class="field"><label>Source URL (https)</label><input name="source_url" type="url" maxlength="1000" placeholder="https://…"></div>
+          <div class="field"><label>Rights / licence evidence URL</label><input name="rights_evidence_url" type="url" maxlength="1000" placeholder="https://…"></div>
+          <div class="field full"><label>Source citation / attribution</label><textarea name="source_citation" maxlength="2000" placeholder="Author, publication, year, figure number or attribution"></textarea></div>
+          <div class="field full"><label>Rights notes (optional while drafting)</label><textarea name="rights_notes" maxlength="3000" placeholder="Record who created it and the basis for use. Required before approval."></textarea></div>
+        </div>
+      </details>
+      <details class="ill-advanced" style="border:1px solid var(--line);border-radius:10px;padding:12px">
+        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">Patient privacy and consent (only for clinical images)</summary>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="field"><label>Consent status</label><select name="consent_status"><option value="not_applicable">Not applicable</option><option value="documented">Documented</option><option value="pending">Pending</option><option value="not_obtained">Not obtained</option></select></div>
+          <div class="field"><label class="check"><input type="checkbox" name="deidentified"> Patient image is de-identified</label></div>
+          <div class="field full"><label>Consent / de-identification notes</label><textarea name="consent_notes" maxlength="2000" placeholder="Record consent evidence or why consent is not applicable"></textarea></div>
+        </div>
+      </details>
+      <div class="field"><label>Image file (PNG, JPEG or WebP; maximum 20 MB)</label><input name="file" type="file" accept="image/png,image/jpeg,image/webp"><p id="illFileHint" class="hint">Choose an image for a new figure or table. PNG, JPEG or WebP · maximum 20 MB.</p></div>
       <div class="field"><label>Version change note</label><input name="change_note" maxlength="1000" placeholder="e.g. Replaced with de-identified, higher-resolution image"></div>
       <div class="row-actions"><button class="btn" id="illSave" type="submit">Save asset</button><button class="btn ghost" id="illClear" type="button">Clear form</button></div>
     </form>
