@@ -102,8 +102,8 @@ The model must never receive service-role keys, raw API secrets, passwords, or u
 - [x] Define task, run, event and approval contracts; add a dedicated control-plane migration. Existing `ocued_audit_log` is retained for its current application audit purpose because it stores full old/new row JSON and is not suitable as a generic agent event stream.
 - [x] Add RLS policies and least-privilege grants: admin-only task/run/approval reads and writes; event records are append-only; anon has no access; authenticated users cannot delete.
 - [x] Add a staging SQL regression test for RLS and table privileges.
-- [ ] Apply and verify the migration on staging, then add admin-only status views to the existing Intelligence gateway.
-- [ ] Add an explicit disabled/unconfigured state and owner-visible setup checklist.
+- [x] Apply and verify the migration on staging; add the `master_agent_status` read-only action to the existing Intelligence gateway.
+- [x] Add an explicit disabled runtime state and owner-visible setup checklist in the existing Intelligence panel.
 - [x] Keep all model execution disabled; no API key, runtime, scheduler, or external action is enabled.
 
 ### Phase 2 — OpenAI runtime connection
@@ -141,8 +141,13 @@ The system is not considered operational until:
 
 ## Schema inventory (2026-12-15)
 
-The connected staging and production projects were inspected read-only. Both contain `ocued_audit_log` and `orie_scheduler_ticks`; neither contains a dedicated Master Agent task/run/event/approval/notification/automation table. Do not reuse ORIE's scheduler tick table for a different workload. Before adding new tables, inspect the audit-log policies/trigger semantics and decide whether agent events can be represented safely there; add only the minimal task/run/approval state that cannot be represented by existing structures. No database schema was changed during the initial inventory. The Phase 1 migration is now prepared in the feature branch and is intended for staging only; production remains untouched.
+The connected staging and production projects were inspected read-only. Both contain `ocued_audit_log` and `orie_scheduler_ticks`; neither contains a dedicated Master Agent task/run/event/approval/notification/automation table. Do not reuse ORIE's scheduler tick table for a different workload. Before adding new tables, inspect the audit-log policies/trigger semantics and decide whether agent events can be represented safely there; add only the minimal task/run/approval state that cannot be represented by existing structures. No database schema was changed during the initial inventory. The Phase 1 migration is committed in the feature branch and applied to OcuEd-Staging only; production remains untouched.
 
 ## Current limitation
 
 PR #38 supplies a read-only operational dashboard and gateway; it is not yet a connected ChatGPT/OpenAI Master Agent. The OpenAI runtime, persistent agent sessions, execution tools, scheduler/webhooks, and API key configuration are not implemented by that read-only gateway. Do not describe OcuEd as autonomously managed until the acceptance criteria above are verified.
+
+
+### Phase 1 implementation note (2026-12-15)
+
+The staging control-plane schema is applied and its RLS/privilege regression SQL check passed. The existing gateway now has a read-only `master_agent_status` action, and the existing dashboard panel shows the disabled runtime state, task/run/pending-approval counts, pending approval action types, and setup checklist. This is status visibility only: no OpenAI request, agent run, webhook, scheduler, or write action is enabled. CI is still required before treating the branch as verified.
