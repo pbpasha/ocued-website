@@ -33,7 +33,7 @@
     $('selectionRequestMeta').textContent=r?'Request received '+(r.created_at?new Date(r.created_at).toLocaleDateString('en-IN'):''):'';
     const v=c||{};
     form.elements.research_question.value=v.research_question||'';
-    form.elements.proposed_titles.value=Array.isArray(v.proposed_titles)?v.proposed_titles.join('\\n'):'';
+    form.elements.proposed_titles.value=Array.isArray(v.proposed_titles)?v.proposed_titles.join('\n'):'';
     form.elements.literature_gap.value=v.literature_gap||'';
     form.elements.novelty_assessment.value=v.novelty_assessment||'';
     form.elements.inclusion_criteria.value=v.inclusion_criteria||'';
@@ -115,7 +115,7 @@
     const payload={
       request_id:activeRequest,
       research_question:f.elements.research_question.value.trim(),
-      proposed_titles:f.elements.proposed_titles.value.split('\\n').map(x=>x.trim()).filter(Boolean),
+      proposed_titles:f.elements.proposed_titles.value.split('\n').map(x=>x.trim()).filter(Boolean),
       literature_gap:f.elements.literature_gap.value.trim(),
       novelty_assessment:f.elements.novelty_assessment.value.trim(),
       inclusion_criteria:f.elements.inclusion_criteria.value.trim(),
