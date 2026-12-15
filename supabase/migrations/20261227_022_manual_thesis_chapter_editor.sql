@@ -153,8 +153,13 @@ begin
   if not public.is_ocued_admin() then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
-  if p_direction not in ('up','down') then
-    raise exception 'Direction must be up or down' using errcode = '22023';
+  if p_project_id is null or p_direction is null or p_direction not in ('up','down') then
+    raise exception 'A project and direction (up or down) are required' using errcode = '22023';
+  end if;
+  -- Serialize outline edits for this project so simultaneous reorder actions cannot interleave.
+  perform 1 from public.manual_thesis_projects where id = p_project_id for update;
+  if not found then
+    raise exception 'Manual thesis project not found' using errcode = 'P0002';
   end if;
 
   select position, total into v_current, v_count
