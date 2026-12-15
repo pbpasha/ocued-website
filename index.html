@@ -748,7 +748,7 @@ input,select,textarea{
 <section class="page" id="quiz"><div class="section-head"><div><h2>Daily Ophthalmology Quiz</h2><p>Short knowledge checks for ophthalmology residents.</p></div><span class="tag">Daily quiz</span></div><div id="quizLive" class="item-list" style="margin:0 0 16px"></div><div class="panel empty" id="quizDemo"><strong>No quiz published yet.</strong><br>New questions will appear here after the OcuEd team reviews and publishes them.</div></section>
 <section class="page" id="telegram"><div class="section-head"><div><h2>Telegram Community</h2><p>PG announcements, learning resources and community updates.</p></div></div><div class="panel"><div class="ico">✈️</div><h3 style="color:var(--navy)">Ophthalmology PG Telegram Channel</h3><p class="muted">A place for thesis notices, conference updates, academic discussions and links to legally accessible learning resources.</p><div class="notice">We can share textbooks and study materials only where distribution is authorised, such as open-access books, publisher-approved resources and public-domain materials. We cannot host or link to unauthorised copyrighted textbook PDFs.</div><p class="hint">The official OcuEd Telegram community link will be published here when it is ready.</p></div></section>
 <section class="page" id="contact"><div class="section-head"><div><h2>Contact Us</h2><p>Questions about services, quotations or conference listings?</p></div></div><div class="panel"><strong>OcuEd — Ocular Education & Research</strong><p class="muted" style="margin-top:8px">Connect with the OcuEd team directly on WhatsApp for assistance with services, quotations and general enquiries.</p><a class="btn" href="https://wa.me/918073658401?text=Hello%20OcuEd%20team%2C%20I%20need%20assistance." target="_blank" rel="noopener noreferrer" aria-label="Contact OcuEd on WhatsApp">Chat with OcuEd on WhatsApp</a><p class="hint" style="margin-top:10px">WhatsApp support · +91 80736 58401</p></div></section>
-<section class="page" id="dailyblog"><div class="section-head"><div><h2>Daily Ophthalmology Digest</h2><p>Short ophthalmology learning posts, clinical discussions and important updates.</p></div><span class="tag">Knowledge hub</span></div><div class="grid"><article class="card"><div class="ico">🧠</div><h3>Clinical Pearls</h3><p>Short, high-yield examination and clinical points for ophthalmology residents.</p></article><article class="card"><div class="ico">👁️</div><h3>Case Discussions</h3><p>De-identified clinical cases with discussion questions, differential diagnoses and learning points.</p></article><article class="card"><div class="ico">📢</div><h3>Ophthalmology Updates</h3><p>Guideline updates, new evidence, journal highlights and important announcements.</p></article></div><div class="section"><div class="panel"><strong>Latest posts</strong><div id="digestList" class="item-list"></div><div class="empty" id="digestEmpty" style="margin-top:12px">No posts published yet. New posts will appear here, newest first.</div></div></div><div class="notice">Case discussions must be educational and de-identified. Do not publish patient names, hospital numbers, identifiable photographs or other private clinical information without appropriate consent and authorisation.</div></section>
+<section class="page" id="dailyblog"><div class="section-head"><div><h2>Daily Ophthalmology Digest</h2><p>Short ophthalmology learning posts, clinical discussions and important updates.</p></div><span class="tag">Knowledge hub</span></div><div class="grid"><article class="card"><div class="ico">🧠</div><h3>Clinical Pearls</h3><p>Short, high-yield examination and clinical points for ophthalmology residents.</p></article><article class="card"><div class="ico">👁️</div><h3>Case Discussions</h3><p>De-identified clinical cases with discussion questions, differential diagnoses and learning points.</p></article><article class="card"><div class="ico">📢</div><h3>Ophthalmology Updates</h3><p>Guideline updates, new evidence, journal highlights and important announcements.</p></article></div><div class="section"><div class="panel"><div class="section-head"><strong>Latest posts</strong><button class="btn ghost small" type="button" id="digestRefresh">Refresh digest</button></div><div id="digestStatus" class="status-msg" role="status"></div><div id="digestList" class="item-list"></div><div class="empty" id="digestEmpty" style="margin-top:12px">No posts published yet. New posts will appear here, newest first.</div></div></div><div class="notice">Case discussions must be educational and de-identified. Do not publish patient names, hospital numbers, identifiable photographs or other private clinical information without appropriate consent and authorisation.</div></section>
 
 <section class="page" id="admin" data-tab="overview">
   <div class="page-head">
@@ -4770,14 +4770,26 @@ async function loadJournalUpdates() {
 /* ---------- student: daily digest ---------- */
 
 async function loadDigest() {
-  if (!client) return;
-  const list = byId('digestList'), empty = byId('digestEmpty');
+  const list = byId('digestList'), empty = byId('digestEmpty'), status = byId('digestStatus');
+  setStatus(status, null);
+  if (!client) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    return setStatus(status, 'error', SERVICE_UNAVAILABLE_MESSAGE);
+  }
+  setStatus(status, 'info', 'Loading the latest published updates…');
   const { data, error } = await client.from('digest_posts')
     .select('id,title,category,body,source,publish_date')
     .eq('published', true).lte('publish_date', localISODate()).order('publish_date', { ascending: false }).limit(20);
-  if (error) console.error('Digest load error:', error);
-  const rows = error ? [] : (data || []);
+  if (error) {
+    console.error('Digest load error:', error);
+    list.innerHTML = '';
+    empty.style.display = '';
+    return setStatus(status, 'error', 'Daily Digest could not be loaded: ' + friendlyError(error));
+  }
+  const rows = data || [];
   empty.style.display = rows.length ? 'none' : '';
+  setStatus(status, 'success', rows.length ? rows.length + ' published update' + (rows.length === 1 ? '' : 's') + ' available.' : 'No digest posts are currently published.');
   list.innerHTML = rows.map(p => {
     const link = safeUrl(p.source);
     return `<article class="item">
@@ -4788,6 +4800,7 @@ async function loadDigest() {
     </article>`;
   }).join('');
 }
+byId('digestRefresh').addEventListener('click', () => loadDigest());
 
 /* ---------- student: Home dashboard overview ---------- */
 
