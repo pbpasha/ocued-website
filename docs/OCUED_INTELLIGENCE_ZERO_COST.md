@@ -1,6 +1,6 @@
 # OcuEd Intelligence — Zero-Cost Architecture
 
-- **Status:** Proposed implementation baseline
+- **Status:** Read-only gateway v1 deployed to staging; admin end-to-end validation pending
 - **Date:** 2026-12-15
 - **Repository:** `pbpasha/ocued-website`
 - **Budget invariant:** ₹0 additional recurring or usage-based spend
@@ -196,7 +196,7 @@ Do not store access tokens, API keys, full prompts, full thesis text, student me
 
 ## 11. Read-only gateway v1 — implemented in the feature branch
 
-The first gateway implementation is present at `supabase/functions/ocued-intelligence/` (not deployed to either Supabase project).
+The first gateway implementation is present at `supabase/functions/ocued-intelligence/` and is deployed as `ocued-intelligence` version 1 to **OcuEd-Staging** (`wkmzwmhwmbzmztktnuhq`) only. Supabase reports the function as `ACTIVE` with `verify_jwt=true`. OcuEd-Production is unchanged.
 
 Endpoint contract: authenticated `POST` with a JSON body containing exactly one field, `action`, and one of:
 
@@ -206,13 +206,15 @@ Endpoint contract: authenticated `POST` with a JSON body containing exactly one 
 
 The function reuses `adminGate` from `_shared/orie/edge.ts`, forwards the caller JWT, checks `is_ocued_admin()` before queries, uses existing RLS, caps request bodies at 4 KB, rejects unknown fields/actions, returns generic database errors, and sets `Cache-Control: no-store`. It has no write action, no arbitrary RPC/SQL, no AI provider, and no service-role key.
 
-Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, and an admin aggregate response. GitHub Actions results must pass before the function is deployed to staging.
+Tests are in `tests/production/ocued_intelligence_gateway_test.ts` and are wired into `.github/workflows/orie-regression.yml`. They cover anonymous denial, non-admin denial, unknown action/extra field rejection, oversized bodies, an admin aggregate response, and generic flat database-read failure responses. The branch's latest ORIE regression and PostgreSQL regression workflows passed after the final code changes.
 
-### Remaining before staging deployment
+### Remaining staging verification
 
-1. Wait for the branch CI suite and fix any failures.
-2. Add a real Supabase staging Edge Function test using a non-admin user and an admin session; verify every read query is allowed by existing RLS and does not touch revoked tables.
-3. Verify the endpoint's JWT verification setting is enabled in the deployed function configuration.
-4. Deploy only to staging after review; test all three actions and verify anonymous/student denial. Production deployment remains a separate explicit approval.
+1. Invoke the deployed endpoint with no JWT and confirm the Supabase gateway rejects the request.
+2. Invoke with a signed-in non-admin user and confirm `is_ocued_admin()` denies access before any data query.
+3. Invoke with an admin session and test all three read-only actions; confirm existing RLS permits the intended aggregates and no revoked scheduler ledger is queried.
+4. Verify browser-origin/CORS configuration for the deployed staging URL. The Supabase deployment is active with `verify_jwt=true`; a full admin end-to-end test still requires an authenticated staging admin session.
+
+Production deployment remains a separate explicit approval.
 
 No database migration is required for this read-only v1. Do not apply migrations, alter live data, enable a provider, or deploy to production as part of this phase.
