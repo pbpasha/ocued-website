@@ -85,3 +85,38 @@ Deno.test('returns a flat generic error when a database read fails', async () =>
     throw new Error('database failure response was not flat and generic');
   }
 });
+
+Deno.test('Master Agent status is admin-only, metadata-only, and remains disabled', async () => {
+  const queried: string[] = [];
+  const db = {
+    rpc: async () => ({ data: true, error: null }),
+    from: (table: string) => {
+      queried.push(table);
+      const query: any = {
+        select: () => query,
+        eq: () => query,
+        order: () => query,
+        limit: () => query,
+        then: (resolve: any) => Promise.resolve(resolve({
+          data: table === 'ocued_agent_approvals'
+            ? [{ id: 'approval-1', action_type: 'production_deploy', status: 'pending', requested_at: '2026-01-01T00:00:00Z', expires_at: '2026-01-08T00:00:00Z' }]
+            : [{ status: 'queued' }],
+          count: 1,
+          error: null,
+        })),
+      };
+      return query;
+    },
+  };
+  const { deps } = makeDeps(true, db);
+  const response = await handleIntelligence(request({ action: 'master_agent_status' }), deps as any);
+  const body = await response.json();
+  if (response.status !== 200 || body.data.runtime.enabled !== false || body.data.runtime.external_model_calls !== false) {
+    throw new Error('Master Agent must remain disabled in Phase 1');
+  }
+  if (body.data.approvals.pending !== 1 || !body.data.setup_checklist.length) throw new Error('control-plane status missing');
+  if (queried.some(name => !['ocued_agent_tasks','ocued_agent_runs','ocued_agent_approvals'].includes(name))) {
+    throw new Error('Master Agent status queried an unapproved table');
+  }
+  if ('description' in body.data || 'student_email' in body.data || 'manuscript' in body.data) throw new Error('sensitive content returned');
+});
