@@ -29,13 +29,19 @@
     sample_size_paired_mean:'Paired mean difference',
     sample_size_correlation:'Correlation'
   };
+  function normalizedHeaderName(header){
+    return String(header||'').trim().replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase()
+      .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+  }
+  function isPseudonymousCodeHeader(header){
+    return /^(?:study|subject|participant|case|record|patient|cluster)_code$/.test(normalizedHeaderName(header));
+  }
   function directIdentifierHeaders(headers){
     const tokens=new Set(['id','patient','subject','record','case','mrn','uhid','name','phone','mobile','email','address','dob','passport','ssn','aadhaar','aadhar','abha','healthid','contact']);
     const compound=/^(?:dateofbirth|birthdate|patientnumber|subjectnumber|recordnumber|casenumber|hospitalnumber|hospitalid)$/;
     return headers.filter(header=>{
-      const raw=String(header||'').trim().replace(/([a-z0-9])([A-Z])/g,'$1_$2').toLowerCase();
-      const normalized=raw.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
-      const compact=normalized.replace(/_/g,'');
+      const normalized=normalizedHeaderName(header),compact=normalized.replace(/_/g,'');
+      if(isPseudonymousCodeHeader(header))return false;
       return compound.test(compact)||normalized.split('_').some(token=>tokens.has(token))
         ||/(patient|subject|record|case|hospital)(?:id|number|no)$/.test(compact)
         ||/(?:mrn|uhid|aadhaar|aadhar|abha|healthid)/.test(compact);
@@ -143,7 +149,9 @@
       const vals=parsed.rows.map(r=>r[i]),present=vals.filter(v=>!missing(v)),type=detectType(vals);
       const nums=type==='numeric'?present.map(safeNumber).filter(v=>v!==null):[];
       const unique=new Set(present.map(v=>String(v).trim())).size;
-      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record|^(?:study|subject|participant|case|record|patient|cluster)_?code$|^(?:study|subject|participant|case|record|patient|cluster)_?number$)/i.test(name);
+      const normalizedName=normalizedHeaderName(name);
+      const identifier=/(^id$|_id$|mrn|uhid|patient|serial|name|record)/i.test(name)
+        ||/^(?:study|subject|participant|case|record|patient|cluster)_code$/.test(normalizedName);
       return {variable_name:name,display_label:labelFor(name),data_type:type,
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
