@@ -442,11 +442,12 @@
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if((method==='paired_t'||method==='wilcoxon_signed_rank'||method==='bland_altman')&&nums.length>=2){
+    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
+    else if(method==='bland_altman'&&nums.length>=2)root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+'<p class="hint">Bland–Altman limits assume independent paired rows. The analysis reports method A minus method B; repeated eyes or measurements per participant need a clustered agreement method not currently available.</p>';
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
