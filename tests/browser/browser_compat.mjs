@@ -647,6 +647,26 @@ async function layoutChecks(studentEmail) {
       'manual thesis: each save appends a new immutable revision');
     check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
       'manual thesis: earlier revision remains unchanged after a later save');
+    await page.locator('[data-manual-thesis-restore]').nth(1).click();
+    await waitStatus(page, 'manualThesisNotice', /Historical revision loaded/);
+    check((await page.locator('#manualThesisChapterBody').innerText()).trim() === 'This is the first saved chapter paragraph.',
+      'manual thesis: historical revision restoration loads the selected content');
+    await page.click('#manualThesisSaveChapter');
+    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    check(sql(`select version_no || '|' || content_html from public.manual_thesis_chapters where project_id=${lit(manualProject)}`) === '3|This is the first saved chapter paragraph.',
+      'manual thesis: saving a restored revision creates a new current version');
+    check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=2`) === 'This is the revised chapter paragraph.',
+      'manual thesis: restoring an older revision never overwrites the later revision');
+    await page.selectOption('#manualThesisNewChapter', 'Discussion');
+    await page.click('#manualThesisAddChapter');
+    await waitStatus(page, 'manualThesisNotice', /Chapter created/);
+    const revisionCountBeforeMove = sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`);
+    await page.click('#manualThesisMoveChapterUp');
+    await waitStatus(page, 'manualThesisNotice', /Chapter order updated/);
+    check(sql(`select title from public.manual_thesis_chapters where project_id=${lit(manualProject)} order by sort_order,created_at,id limit 1`) === 'Discussion',
+      'manual thesis: chapter reorder updates the outline position');
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === revisionCountBeforeMove,
+      'manual thesis: reordering chapters does not create content revisions');
     const student = users[studentEmail];
     const studentRead = await rest('GET', '/manual_thesis_projects?select=id', { user: student });
     check(studentRead.status === 200 && Array.isArray(studentRead.json) && studentRead.json.length === 0,
