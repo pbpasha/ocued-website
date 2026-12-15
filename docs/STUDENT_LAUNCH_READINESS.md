@@ -89,11 +89,11 @@ Production currently has existing profile, thesis-request, update, and message r
 
 - [ ] Conferences page loads only published, current events with safe official links.
 - [ ] Daily Digest page loads only published/released posts.
-- [ ] Daily Quiz retrieves released questions without exposing answer keys before submission.
+- [x] Daily Quiz retrieves released questions without exposing answer keys before submission; an honest empty state is shown when no quiz is published (no demo question).
 - [ ] Quiz answer checking and explanation work through the server RPC.
 - [x] Journal Updates is connected to the existing published `Journal Highlights` category in Daily Digest; only published, released posts are shown. Admins must verify each source and summary before publication.
-- [ ] Telegram link is added only after the official channel/invite is confirmed.
-- [ ] Contact page contains verified support email/WhatsApp details, or clearly states the available support channel.
+- [x] Removed the inactive placeholder Telegram link; official channel link remains a launch detail to supply.
+- [x] Removed unconfigured email/WhatsApp support claims; contact page clearly states that official details are pending.
 - [ ] Remove or clearly label demonstration content so students cannot mistake it for live service content.
 - [ ] Seed a small set of accurate, reviewed public content before promoting those sections.
 
@@ -167,9 +167,9 @@ Use a dedicated test account on staging (never a real student's account and neve
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. However, the following need attention before promotion:
 
 - Journal Updates now has a working feed backed by the existing `digest_posts` / `Journal Highlights` category; production still needs verified posts to populate it.
-- Telegram invite and contact details are placeholders.
+- Official Telegram and support contact details still need to be supplied before onboarding.
 - Production currently has no published conference, digest, or quiz records, so those live content paths need real reviewed content and validation.
-- The quiz page contains a demonstration fallback when no published quiz exists; ensure it is unmistakably labelled or replace it with a neutral empty state.
+- The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
 - The home page is a quick-access landing page; assess adding live request status, pending quotation, latest update, and message summary to make it a useful student dashboard.
