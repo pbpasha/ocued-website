@@ -69,7 +69,8 @@ function seed() {
     ],
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
-      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },\n      { id: 'd3', title: 'Journal: glaucoma field progression', category: 'Journal Highlights', body: 'Study summary and clinical takeaway.', source: 'https://example.test/journal', publish_date: today, published: true }
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
+      { id: 'd3', title: 'Journal: glaucoma field progression', category: 'Journal Highlights', body: 'Study summary and clinical takeaway.', source: 'https://example.test/journal', publish_date: today, published: true }
     ]
   };
 }
