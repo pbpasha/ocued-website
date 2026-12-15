@@ -135,6 +135,6 @@ export async function handleIntelligence(req: Request, deps: IntelligenceDeps): 
     return json(200, { ok: true, action: body.action, data });
   } catch {
     // Do not return database error text, SQL details, or schema information to the caller.
-    return json(503, fail(503, 'The requested status is temporarily unavailable.', 'read_failed'));
+    return json(503, fail(503, 'The requested status is temporarily unavailable.', 'read_failed').body);
   }
 }
