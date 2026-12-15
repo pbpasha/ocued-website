@@ -69,7 +69,9 @@ function seed() {
     ],
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
-      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false }
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
+      { id: 'd3', title: 'Retinal gene therapy review', category: 'Journal Highlights', body: 'Evidence summary with limitations and clinical context.', source: 'https://journal.example.test/article', publish_date: today, published: true },
+      { id: 'd4', title: 'Draft Journal update', category: 'Journal Highlights', body: 'Not for students.', source: 'https://journal.example.test/draft', publish_date: today, published: false }
     ]
   };
 }
@@ -597,6 +599,20 @@ async function load(role, hash = '', opts = {}) {
     check('dashboard surfaces the latest admin reply from the student’s own request',
       /This week/.test(p.text('#studentLatestActivity')) && !/Other student/.test(p.text('#studentLatestActivity')));
     check('dashboard offers direct thesis tracking shortcut', !!p.$('#studentLatestActivity a[data-page="updates"]'));
+  }
+
+  // ---------------- Student Journal Updates ----------------
+  console.log('\n[Student Journal Updates: published journal highlights]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('journals');
+    check('journal page loads published Journal Highlights', p.$('#journalList .item').length === 1 && /Retinal gene therapy review/.test(p.text('#journalList')));
+    check('journal drafts remain hidden', !/Draft Journal update|Not for students/.test(p.text('#journalList')));
+    check('journal feed filters by category and published flag',
+      p.calls('digest_posts').some(c => c.ops.some(o => o[0] === 'eq' && o[1] === 'category' && o[2] === 'Journal Highlights')
+        && c.ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true)));
+    check('journal source link is retained', p.$('#journalList a')?.href === 'https://journal.example.test/article');
   }
 
   // ---------------- Student: Thesis Update ----------------
