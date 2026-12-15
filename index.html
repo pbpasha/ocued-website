@@ -2514,7 +2514,7 @@ function loadOrie() {
 
 // Independent Manual Thesis Production workspace. This module uses its own tables and private bucket.
 let manualThesisState = { projects: [], projectId: null, loading: false };
-let manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+let manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false };
 const MANUAL_THESIS_BUCKET = 'ocued-manual-thesis';
 const MANUAL_THESIS_MAX_BYTES = 20 * 1024 * 1024;
 function manualThesisNotice(type, message) { setStatus(byId('manualThesisNotice'), type, message); }
@@ -2593,7 +2593,7 @@ async function openManualThesisProject(projectId) {
   const project = manualThesisState.projects.find(p => p.id === projectId);
   if (!project) return;
   if (manualThesisState.projectId !== projectId) {
-    manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0 };
+    manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false };
     byId('manualThesisChapterEditor').hidden = true;
     byId('manualThesisChapterBody').innerHTML = '';
     byId('manualThesisVersionHistory').innerHTML = '<div class="empty">Select a chapter to view its revisions.</div>';
@@ -2821,12 +2821,17 @@ async function manualThesisLoadChapters() {
 async function manualThesisOpenChapter(chapterId) {
   const chapter=manualThesisEditorState.chapters.find(c=>c.id===chapterId);
   if(!chapter)return;
+  if(manualThesisEditorState.dirty && chapterId!==manualThesisEditorState.chapterId && !confirm('You have unsaved chapter changes. Discard them and open another chapter?')) {
+    byId('manualThesisChapterSelect').value=manualThesisEditorState.chapterId || '';
+    return;
+  }
   manualThesisEditorState.chapterId=chapterId;
   byId('manualThesisChapterSelect').value=chapterId;
   byId('manualThesisChapterTitle').value=chapter.title;
   byId('manualThesisChapterOrder').value=chapter.sort_order;
   byId('manualThesisChapterBody').innerHTML=manualThesisSanitizeHtml(chapter.content_html);
   manualThesisEditorState.versionNo=chapter.version_no||0;
+  manualThesisEditorState.dirty=false;
   byId('manualThesisVersionLabel').textContent='Current saved revision: v'+manualThesisEditorState.versionNo+' · '+statusLabel(chapter.status);
   await manualThesisLoadAssets();
   await manualThesisLoadHistory(chapterId);
@@ -2846,6 +2851,7 @@ async function manualThesisLoadRevision(versionId) {
   if(error)return manualThesisNotice('error','Could not load revision. '+friendlyError(error));
   byId('manualThesisChapterTitle').value=data.title;
   byId('manualThesisChapterBody').innerHTML=manualThesisSanitizeHtml(data.content_html);
+  manualThesisEditorState.dirty=true;
   manualThesisRenumberElements(byId('manualThesisChapterBody'));
   await manualThesisLoadAssets();
   manualThesisUpdatePreview();
@@ -2855,6 +2861,7 @@ async function manualThesisLoadRevision(versionId) {
 async function manualThesisAddChapter(customTitle) {
   const title=String(customTitle || byId('manualThesisNewChapter').value || '').trim();
   if(!title)return manualThesisNotice('error','Choose a chapter template first.');
+  if(manualThesisEditorState.dirty && !confirm('Discard the unsaved changes in the current chapter and add another chapter?')) return;
   if(manualThesisEditorState.chapters.some(c=>c.chapter_key===manualThesisSlug(title)))return manualThesisNotice('error','This chapter already exists. Select it from the chapter list.');
   const {data,error}=await client.rpc('manual_thesis_save_chapter',{
     p_project_id:manualThesisState.projectId,p_chapter_id:null,p_chapter_key:manualThesisSlug(title),
@@ -2864,6 +2871,7 @@ async function manualThesisAddChapter(customTitle) {
   byId('manualThesisNewChapter').value='';
   byId('manualThesisCustomChapter').value='';
   manualThesisEditorState.chapterId=data;
+  manualThesisEditorState.dirty=false;
   await manualThesisLoadChapters();
   manualThesisNotice('success','Chapter created. Start writing and save your first revision.');
 }
@@ -2883,7 +2891,7 @@ async function manualThesisSaveChapter() {
     p_content_html:html,p_change_note:textOrNull(byId('manualThesisChangeNote').value)
   });
   if(error)return manualThesisNotice('error','Chapter could not be saved. '+friendlyError(error));
-  manualThesisEditorState.chapterId=data;byId('manualThesisChangeNote').value='';
+  manualThesisEditorState.chapterId=data;manualThesisEditorState.dirty=false;byId('manualThesisChangeNote').value='';
   await manualThesisLoadChapters();
   manualThesisNotice('success','Chapter saved as a new immutable revision.');
 }
@@ -2904,8 +2912,9 @@ byId('manualThesisAddChapter').addEventListener('click',()=>withBusy(byId('manua
 byId('manualThesisAddCustomChapter').addEventListener('click',()=>withBusy(byId('manualThesisAddCustomChapter'),'Adding…',()=>manualThesisAddChapter(byId('manualThesisCustomChapter').value)));
 byId('manualThesisChapterSelect').addEventListener('change',e=>manualThesisOpenChapter(e.target.value));
 byId('manualThesisSaveChapter').addEventListener('click',()=>withBusy(byId('manualThesisSaveChapter'),'Saving…',manualThesisSaveChapter));
-byId('manualThesisChapterBody').addEventListener('input',manualThesisUpdatePreview);
-byId('manualThesisChapterTitle').addEventListener('input',manualThesisUpdatePreview);
+byId('manualThesisChapterBody').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
+byId('manualThesisChapterTitle').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
+byId('manualThesisChapterOrder').addEventListener('input',()=>{manualThesisEditorState.dirty=true;});
 byId('manualThesisChapterBody').addEventListener('paste',e=>{
   e.preventDefault();
   const plain=(e.clipboardData||window.clipboardData).getData('text/plain');
