@@ -3026,7 +3026,7 @@ CREATE POLICY "admins manage guideline documents"
 
 
 -- ======================================================================
--- 20261222_015_manual_thesis_production.sql
+-- 20261226_021_manual_thesis_production.sql
 -- ======================================================================
 -- OcuEd migration 005: independent ADMIN-ONLY Manual Thesis Production foundation
 -- Additive only: does not alter existing Thesis Production or student records.
