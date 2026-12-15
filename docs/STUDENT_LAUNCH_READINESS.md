@@ -19,8 +19,9 @@ Publish a useful, honest student service as soon as the critical gates pass. Do 
 - [x] Confirm production and staging projects report healthy.
 - [x] Confirm production core student tables have RLS enabled.
 - [x] Confirm no critical Supabase advisor findings were returned in the current audit.
-- [ ] Reconcile production/staging migration history before any further database deployment.
-- [ ] Review all warning-level security findings; distinguish intentional admin-only SECURITY DEFINER RPCs from unintended exposure.
+- [ ] Reconcile production/staging migration history and the five core-column definition differences before any database deployment.
+- [x] Review exposed SECURITY DEFINER functions: admin/ORIE operations enforce `is_ocued_admin()` / `orie_require_admin()`; student RPCs scope access to `auth.uid()` / owned requests; public quiz RPCs expose only released questions and answer-check results; scheduled ORIE wrappers require a recently HMAC-claimed tick. Keep this review in the release audit.
+- [ ] Enable Supabase leaked-password protection in Auth settings on production and staging; current linter reports it disabled.
 - [ ] Confirm production backup/export and rollback path.
 - [ ] Confirm exact live Cloudflare URL, current deployment commit, and HTTPS.
 - [ ] Preserve existing student data; no test data in production.
@@ -31,9 +32,9 @@ The Cloudflare Worker `ocued-site` has a latest deployment using Worker version 
 
 ## Environment drift observed on 2026-12-15
 
-Production and staging are both healthy, but their migration histories and some tables are not identical. Production includes migration 020 (university guidelines production) and does not show staging-only 019/021; staging includes 019/021 and does not show production 020. Live read-only checks show that both environments already have the `admin_users.role` / `active` columns, the same active-admin check logic, and deny `anon` execution of `is_ocued_admin()`. However, `thesis_request_details` exists in staging and not production. The current student request form uses `thesis_requests` directly and does not call `thesis_request_details`. Do not blindly replay or merge migrations. Inspect their SQL, dependencies, and live schema, then prepare a reviewed reconciliation plan.
+Production and staging are both healthy, but their migration histories and some tables are not identical. Production includes migration 020 (university guidelines production) and does not show staging-only 019/021; staging includes 019/021 and does not show production 020. Both environments have the `admin_users.role` / `active` columns, equivalent active-admin checks, and deny `anon` execution of `is_ocued_admin()`. `thesis_request_details` exists in staging but not production; the student request form uses `thesis_requests` directly and does not call it. The eight core student tables have the same 85 columns across environments, but five definitions differ: `profiles.course` default, `profiles.created_at` nullability, `thesis_requests.student_id` default, `thesis_requests.service_type` nullability, and `thesis_requests.created_at` nullability. The student form explicitly supplies `student_id` and `service_type`, so these differences do not currently block that insert path, but they must be reconciled deliberately before future database deployments. Do not blindly replay or merge migrations.
 
-Production currently has existing profile, thesis-request, update, and message rows. Treat them as real data and do not use production for dummy student workflow tests.
+Production currently has existing profile, thesis-request, update, and message rows (read-only aggregate count: 4 profiles, 6 requests, 2 updates, 6 messages). Treat them as real data and do not use production for dummy student workflow tests. Staging currently has one profile and no student requests, updates, messages, or published learning/conference content; use a dedicated test student account for the end-to-end acceptance test.
 
 ## Phase 1 — Student account and access
 
@@ -45,6 +46,7 @@ Production currently has existing profile, thesis-request, update, and message r
 - [ ] Student accounts cannot enter admin pages or invoke admin-only functions.
 - [ ] Admin login remains separate in the user experience and server-authorised.
 - [ ] Verify Supabase Site URL, allowed Redirect URLs, email templates, password minimum, rate limits, and SMTP/email delivery.
+- [ ] Enable leaked-password protection in Auth settings; the current Supabase linter reports this disabled in both environments.
 
 ## Phase 2 — Student dashboard experience
 
@@ -126,11 +128,12 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [ ] Test Android Chrome on narrow screens, slow network, reload, and interrupted requests.
 - [ ] Test desktop Chrome/Firefox and tablet layout.
 - [ ] Confirm CSP, asset loading, manifest, favicon, and no console errors.
-- [ ] Review current Supabase security/performance/health findings and document accepted warnings.
+- [x] Reviewed current Supabase security/performance/health findings: no critical findings in either environment; warning-level findings include leaked-password protection disabled, public quiz/scheduler SECURITY DEFINER RPCs (code-reviewed safeguards), authenticated admin/student SECURITY DEFINER RPCs (role/ownership guards reviewed), and performance-only RLS/index/policy warnings.
+- [ ] Enable leaked-password protection and document the remaining accepted performance warnings before release.
 
 ## Phase 8 — Production release gate
 
-- [ ] Staging acceptance tests pass.
+- [ ] Staging acceptance tests pass, including real email verification and password reset with a dedicated test mailbox.
 - [ ] Production/staging schema and migration histories reconciled.
 - [ ] Production preflight and backup verified.
 - [ ] Production migration plan reviewed and approved by owner.
@@ -160,12 +163,14 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added a dedicated **Manual Thesis Production** entry under the admin Thesis Production Studio sidebar, opening the manual stage editor.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
-- [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.\n- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
-- [x] Add GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.\n- [ ] Confirm the new GitHub Actions workflow completes successfully on this branch (latest browser run: 337 passed, 2 stale sidebar-label assertions corrected; rerun pending).
+- [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.
+- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
+- [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
+- [x] GitHub Actions student-launch regression passed on commit `f7aff77e55e98b02c9d49714f416b7fe8035594e`: Phase 2 student/admin tests 339 passed, 0 failed; draft navigation/access suite 210 passed, 0 failed; PostgreSQL RLS and deploy/rollback safety passed.
 
 ## Baseline gaps to close
 
-The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. However, the following need attention before promotion:
+The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (339 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
 
 - Journal Updates now has a working feed backed by the existing `digest_posts` / `Journal Highlights` category; production still needs verified posts to populate it.
 - Official Telegram and support contact details still need to be supplied before onboarding.
@@ -173,6 +178,8 @@ The current student UI already contains registration/login, profile, thesis requ
 - The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
+- Real Auth email verification/password-reset delivery is not yet tested; the connector used for this audit cannot create a test Auth user or inspect Auth SMTP/redirect configuration.
+- Supabase leaked-password protection is disabled in both environments and must be enabled in Auth settings before public signup.
 - The home page now includes a private activity overview; continue mobile/device QA and live staging validation.
 
 ## Definition of student-launch ready
