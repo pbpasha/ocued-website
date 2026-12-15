@@ -611,6 +611,12 @@ async function layoutChecks(studentEmail) {
     // Manual Thesis Production: real browser + real Postgres after migrations 021/022.
     if (PHASE === 'after') {
     await nav(page, 'admin-manual-thesis');
+    // The workspace opens on its dashboard by design; switch to Projects before using its form.
+    await page.click('#admin-manual-thesis [data-manual-thesis-tab="projects"]');
+    await page.waitForFunction(() => {
+      const panel = document.getElementById('manualThesisProjectsPanel');
+      return panel && !panel.hidden && !!document.getElementById('manualThesisTitle')?.getClientRects().length;
+    }, null, { timeout: 10000 });
     await page.fill('#manualThesisTitle', 'Manual editor integration test');
     await page.check('#manualThesisPrivacyAck');
     await page.click('#manualThesisProjectForm button[type=submit]');
