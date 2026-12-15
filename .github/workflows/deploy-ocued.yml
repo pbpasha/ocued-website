@@ -1,0 +1,95 @@
+name: Deploy OcuEd to Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/**'
+      - 'favicon.ico'
+      - 'site.webmanifest'
+      - 'wrangler.jsonc'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-ocued.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install deployment tooling
+        run: npm ci
+      - name: Build static site
+        run: npm run build
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/js/orie.js
+          node --check assets/js/thesis-selection.js
+          node --check assets/js/verified-publications.js
+          node --check assets/js/thesis-illustrations.js
+          node --check assets/js/thesis-statistics.js
+      - name: Run admin navigation and thesis workflow regression tests
+        run: |
+          npm ci --prefix tests/admin-sidebar
+          node tests/admin-sidebar/regression.test.js index.html draft
+
+  deploy-staging:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy isolated staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 19eefde180ffc473256667ea669187bd
+        run: npx wrangler deploy --config wrangler.jsonc --name ocued-staging
+      - name: Verify staging website serves the corrected student intake
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://ocued-staging.eeyeboizz.workers.dev/ -o /tmp/ocued-staging.html
+          grep -q 'Secure document upload is not available yet' /tmp/ocued-staging.html
+          grep -q 'Approve assessment' /tmp/ocued-staging.html
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy production Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 19eefde180ffc473256667ea669187bd
+        run: npx wrangler deploy --config wrangler.jsonc
+      - name: Verify production website serves the corrected student intake
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://ocued-site.eeyeboizz.workers.dev/ -o /tmp/ocued-production.html
+          grep -q 'Secure document upload is not available yet' /tmp/ocued-production.html
+          grep -q 'Approve assessment' /tmp/ocued-production.html
