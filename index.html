@@ -4229,20 +4229,24 @@ byId('atMessageForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!requireAdmin()) return;
   const form = e.currentTarget, st = byId('atMessageStatus'), id = atState.requestId;
+  if (!client || !currentUser || !isOcuEdAdmin) return setStatus(st, 'error', 'Administrator access required. Please sign in again.');
+  const adminId = currentUser.id;
   const body = form.elements.body.value.trim();
   if (!id) return setStatus(st, 'error', 'Select a thesis request first.');
   if (!body) return setStatus(st, 'error', 'Write a message first.');
   let ok = false;
   await withBusy(form.querySelector('button[type="submit"]'), 'Sending…', async () => {
     const { error } = await client.from('thesis_messages')
-      .insert({ request_id: id, sender_role: 'admin', sender_id: currentUser.id, kind: 'message', body });
+      .insert({ request_id: id, sender_role: 'admin', sender_id: adminId, kind: 'message', body });
     if (error) return setStatus(st, 'error', 'Message not sent: ' + errText(error));
+    if (currentUser?.id !== adminId || !isOcuEdAdmin) return;
     ok = true;
   });
-  if (!ok) return;
+  if (!ok || currentUser?.id !== adminId || !isOcuEdAdmin) return;
   form.reset();
-  await loadThesisWorkspace(id);
-  setStatus(st, 'success', 'Message sent to the student.');
+  if (atState.requestId === id) await loadThesisWorkspace(id);
+  if (currentUser?.id === adminId && isOcuEdAdmin && atState.requestId === id)
+    setStatus(st, 'success', 'Message sent to the student.');
 });
 
 /* ---------- admin: University Guidelines Library ---------- */
@@ -4991,6 +4995,8 @@ byId('myRequests').addEventListener('click', async e => {
   const b = e.target.closest('[data-quote-accept],[data-quote-decline]');
   if (!b || !currentUser) return;
   const st = byId('myRequestsStatus');
+  if (!client) return setStatus(st, 'error', SERVICE_UNAVAILABLE_MESSAGE);
+  const studentId = currentUser.id;
   const accept = !!b.dataset.quoteAccept;
   const requestId = b.dataset.quoteAccept || b.dataset.quoteDecline;
   let note = null;
@@ -5007,10 +5013,12 @@ byId('myRequests').addEventListener('click', async e => {
     const expected = b.dataset.quoteAmount !== undefined && b.dataset.quoteAmount !== '' ? Number(b.dataset.quoteAmount) : null;
     const { error } = await client.rpc('respond_to_quotation', { p_request_id: requestId, p_accept: accept, p_note: textOrNull(note), p_expected_quotation: expected });
     if (error) return setStatus(st, 'error', (accept ? 'Could not accept the quotation: ' : 'Could not send your response: ') + friendlyError(error));
+    if (currentUser?.id !== studentId) return;
     ok = true;
   });
-  if (!ok) return;
+  if (!ok || currentUser?.id !== studentId) return;
   await loadMyRequests();
+  if (currentUser?.id !== studentId) return;
   setStatus(st, 'success', accept ? 'Quotation accepted. The OcuEd team will contact you about the next steps.'
     : 'Your response was sent. The request is back under review and you will receive a revised quotation.');
 });
