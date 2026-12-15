@@ -66,3 +66,22 @@ Deno.test('admin dashboard returns only aggregate metadata', async () => {
   if (response.status !== 200 || body.data.totals.thesis_requests !== 1) throw new Error('dashboard summary failed');
   if ('student_email' in body.data || 'student_phone' in body.data) throw new Error('personal data leaked');
 });
+
+Deno.test('returns a flat generic error when a database read fails', async () => {
+  const db = {
+    rpc: async () => ({ data: true, error: null }),
+    from: () => {
+      const query = {
+        select: () => query, eq: () => query, order: () => query, limit: () => query,
+        then: (resolve: any) => Promise.resolve(resolve({ data: null, count: null, error: { message: 'private schema detail' } })),
+      };
+      return query;
+    },
+  };
+  const { deps } = makeDeps(true, db);
+  const response = await handleIntelligence(request({ action: 'dashboard_summary' }), deps as any);
+  const body = await response.json();
+  if (response.status !== 503 || body.error !== 'The requested status is temporarily unavailable.' || body.kind !== 'read_failed' || 'body' in body) {
+    throw new Error('database failure response was not flat and generic');
+  }
+});
