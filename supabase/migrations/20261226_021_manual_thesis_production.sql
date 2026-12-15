@@ -172,7 +172,7 @@ create policy "manual thesis admin uploads private files" on storage.objects
   with check (
     bucket_id = 'ocued-manual-thesis'
     and public.is_ocued_admin()
-    and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+    and split_part(name,'/',1) ~* '^[0-9a-f-]{36}$'
   );
 
 drop policy if exists "manual thesis admin updates private files" on storage.objects;
