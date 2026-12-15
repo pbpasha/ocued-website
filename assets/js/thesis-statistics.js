@@ -123,7 +123,7 @@
   }
   async function loadDatasets(){
     const projectId=$('statsProject').value;
-    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
+    selectedDataset=null;dictionary=[];parsedCache=null;currentResult=null;previewPage=0;$('statsPreviewData').disabled=true;$('statsDataPreview').innerHTML='<p class="muted">Select a dataset to preview its verified rows.</p>';$('statsSaveRun').disabled=true;$('statsSaveSample').disabled=true;$('statsAnalysisOutput').innerHTML='';$('statsSampleOutput').innerHTML='';
     if(!projectId){$('statsDatasetList').innerHTML='<div class="empty">Select a production project.</div>';return;}
     const {data,error}=await client.from('production_datasets').select('*').eq('project_id',projectId).order('created_at',{ascending:false});
     if(error)throw error;
