@@ -578,7 +578,8 @@ async function load(role, hash = '', opts = {}) {
     check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
     df.elements.title.value = 'Journal highlight: corneal study'; df.elements.body.value = 'Design, findings and clinical takeaway.'; df.elements.source.value = 'https://example.test/cornea'; df.elements.category.value = 'Journal Highlights'; df.elements.published.checked = true;
     await p.submit(df);
-    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');\n    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
+    const jh = p.db().digest_posts.find(x => x.title === 'Journal highlight: corneal study');
+    check('admin can publish a Journal Highlight for the student Journals page', jh && jh.published && jh.category === 'Journal Highlights');
   }
 
   // ---------------- Student: Thesis Update ----------------
