@@ -22,6 +22,11 @@
 #admin-orie .orie-conflicts ul,#admin-orie .orie-list{margin:6px 0;padding-left:20px}
 #admin-orie .orie-table td,#admin-orie .orie-table th{vertical-align:top;overflow-wrap:anywhere}
 #admin-orie .orie-table select,#admin-orie .orie-table input{min-width:120px}
+/* Keep wide ORIE data tables readable on phones: scroll the table instead of
+   squeezing each header into a character-wide column. */
+#admin-orie .table-wrap{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#admin-orie .orie-table{width:100%;min-width:760px;table-layout:auto}
+#admin-orie .orie-table th{word-break:normal;overflow-wrap:normal;white-space:normal;hyphens:none}
 #admin-orie .orie-cite{max-width:420px;overflow-wrap:anywhere}
 #admin-orie .orie-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:4px 12px;margin:8px 0;font-size:13px}
 #admin-orie .orie-dl dt{font-weight:700;color:#405462}
