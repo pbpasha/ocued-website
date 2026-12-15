@@ -8,3 +8,11 @@
 - **Monitoring proposal:** Added an hourly homepage availability workflow and operations monitoring notes to this draft PR. It checks only HTTP 200 and the expected OcuEd page title; it does not establish application/backend correctness.
 - **Production changes:** None. No migrations, grants, Auth settings, Edge Functions, secrets, Cloudflare settings, code deployments or student data were changed.
 - **Status:** Implemented on feature branch only; awaiting owner review/merge before the scheduled monitor becomes active.
+
+
+### 2026-12-15 — Homepage monitor PR validation
+- **Action:** GitHub Actions ran the new homepage monitor on the pull request.
+- **Result:** PASS. The production homepage returned HTTP 200 and contained the expected OcuEd title.
+- **Evidence:** Workflow run https://github.com/pbpasha/ocued-website/actions/runs/49487720962
+- **Meaning:** Confirms the homepage endpoint passed this single check at the time of the run. It does not verify login, browser JavaScript, Supabase data operations, Edge Functions, or end-to-end student/admin flows.
+- **Activation:** Hourly schedule remains inactive until PR #44 is merged into main.
