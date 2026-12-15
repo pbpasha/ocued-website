@@ -4711,8 +4711,7 @@ async function loadStudentOverview() {
   const { data, error } = await client.from('thesis_requests')
     .select('id,service_type,thesis_topic,status,quotation,created_at')
     .eq('student_id', user.id)
-    .order('created_at', { ascending: false })
-    ;
+    .order('created_at', { ascending: false });
   if (currentUser?.id !== user.id || isOcuEdAdmin) return;
   if (error) {
     latestBox.textContent = 'We could not load your thesis activity. Please open Thesis Update to try again.';
