@@ -627,6 +627,10 @@ async function layoutChecks(studentEmail) {
     await page.selectOption('#manualThesisNewChapter', 'Introduction');
     await page.click('#manualThesisAddChapter');
     await waitStatus(page, 'manualThesisNotice', /Chapter created/);
+    check(sql(`select version_no from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '0',
+      'manual thesis: empty chapter placeholder starts at version 0');
+    check(sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '0',
+      'manual thesis: empty chapter placeholder does not create a false content revision');
     await page.fill('#manualThesisChapterTitle', 'Introduction');
     await page.locator('#manualThesisChapterBody').fill('This is the first saved chapter paragraph.');
     await page.fill('#manualThesisChangeNote', 'Initial browser integration test');
