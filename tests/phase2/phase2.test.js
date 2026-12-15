@@ -733,7 +733,7 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('only published digest posts', p.$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
     check('no demonstration question is presented as live educational content', /No quiz published yet/.test(p.text('#quizDemo')));
   }
   {
