@@ -32,8 +32,8 @@ function seed() {
       { id: 3, table_name: 'payments', row_id: 'p9', action: 'void', actor: 'a1', old_row: { amount: 5000, voided_at: null }, new_row: { amount: 5000, voided_at: '2026-12-01T11:00:00Z' }, created_at: '2026-12-01T11:00:00Z' }
     ],
     profiles: [
-      { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
-      { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '901', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
+      { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '9000000000', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
+      { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '9000000001', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
     ],
     thesis_requests: [
       { id: 'r1', student_id: 's1', service_type: 'Full Thesis Support', thesis_topic: 'Glaucoma', requirements: '', deadline: '2027-01-01', status: 'accepted', quotation: 20000, created_at: '2026-12-01T10:00:00Z' },
@@ -691,7 +691,7 @@ async function load(role, hash = '', opts = {}) {
     p.enter();
     await p.clickNav('submit');
     const f = p.$('#requestForm');
-    check('request form prefilled from profile', f.elements.name.value === 'Asha Rao' && f.elements.phone.value === '900' && f.elements.university.value === 'KNRUHS');
+    check('request form prefilled from profile', f.elements.name.value === 'Asha Rao' && f.elements.phone.value === '9000000000' && f.elements.university.value === 'KNRUHS');
     f.elements.service.value = 'Statistical Analysis'; f.elements.topic.value = 'Dry eye';
     await p.submit(f);
     const nr = p.db().thesis_requests.find(r => r.thesis_topic === 'Dry eye');
