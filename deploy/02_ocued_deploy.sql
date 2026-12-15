@@ -3282,4 +3282,70 @@ $$;
 revoke all on function public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text) from public, anon;
 grant execute on function public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text) to authenticated;
 
+-- Reorder chapters without creating content revisions or changing saved chapter HTML.
+create or replace function public.manual_thesis_reorder_chapter(
+  p_project_id uuid,
+  p_chapter_id uuid,
+  p_direction text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_current bigint;
+  v_target bigint;
+  v_count bigint;
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  if p_direction not in ('up','down') then
+    raise exception 'Direction must be up or down' using errcode = '22023';
+  end if;
+
+  select position, total into v_current, v_count
+  from (
+    select id,
+           row_number() over (order by sort_order, created_at, id) as position,
+           count(*) over () as total
+    from public.manual_thesis_chapters
+    where project_id = p_project_id
+  ) ranked
+  where id = p_chapter_id;
+
+  if v_current is null then
+    raise exception 'Chapter not found in this project' using errcode = 'P0002';
+  end if;
+  v_target := v_current + case when p_direction = 'up' then -1 else 1 end;
+  if v_target < 1 or v_target > v_count then
+    return false;
+  end if;
+
+  with ranked as (
+    select id, row_number() over (order by sort_order, created_at, id) as position
+    from public.manual_thesis_chapters
+    where project_id = p_project_id
+  ),
+  reordered as (
+    select id,
+      case
+        when position = v_current then v_target
+        when position = v_target then v_current
+        else position
+      end as new_position
+    from ranked
+  )
+  update public.manual_thesis_chapters c
+    set sort_order = (r.new_position * 10)::integer
+  from reordered r
+  where c.id = r.id and c.project_id = p_project_id;
+
+  return true;
+end;
+$;
+
+revoke all on function public.manual_thesis_reorder_chapter(uuid,uuid,text) from public, anon;
+grant execute on function public.manual_thesis_reorder_chapter(uuid,uuid,text) to authenticated;
+
 commit;
