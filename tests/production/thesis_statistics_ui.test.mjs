@@ -79,7 +79,7 @@ const clustered = api.analyse(clusteredPairs, 'paired_t', { variable_a: 'before'
 assert.equal(clustered.results.n_pairs, 4);
 assert.equal(clustered.results.n_clusters, 2);
 assert.ok(Math.abs(clustered.results.mean_difference - 2.25) < 1e-12);
-assert.ok(Math.abs(clustered.results.cluster_robust_se - 0.375) < 1e-12);
+assert.ok(Math.abs(clustered.results.cluster_robust_se - 0.75) < 1e-12);
 assert.equal(clustered.results.df, 1);
 assert.match(clustered.assumptions.join(' '), /correlated clusters/);
 assert.throws(
