@@ -26,6 +26,9 @@ assert.ok(api, 'test-only statistics API is available when explicitly enabled');
 const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number','patientid','recordid','subjectId','hospitalid','patientNumber','ABHAID'];
 assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
 assert.deepEqual(Array.from(api.directIdentifierHeaders(['age_years','iop_mmHg','group','visual_acuity'])), []);
+const autoRoles = api.dictionaryFrom({ headers: ['study_code','age_years','iop_mmHg','group'], rows: [['S001','42','18','A'],['S002','35','21','B']] });
+assert.equal(autoRoles.find(v => v.variable_name === 'study_code').role, 'identifier', 'pseudonymous study codes default to identifier role');
+assert.equal(autoRoles.find(v => v.variable_name === 'age_years').role, 'covariate');
 console.log('PASS statistics privacy: patient IDs, names, contact details and direct identifiers are rejected');
 
 assert.match(pageSource, /id="statsPreviewData"/, 'master chart preview control is present');
