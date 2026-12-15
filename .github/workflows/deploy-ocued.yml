@@ -19,7 +19,6 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-ocued.yml'
-  workflow_dispatch:
 
 permissions:
   contents: read
