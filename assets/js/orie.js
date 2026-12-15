@@ -171,10 +171,17 @@
       const { data, error } = await client.functions.invoke(name, { body: payload });
       if (error) {
         let b = null;
-        try { b = await error.context.json(); } catch (_) { /* not JSON */ }
+        try { b = await error.context.json(); } catch (_) { /* fetch/CORS failures have no readable response */ }
         const st = error.context && error.context.status;
-        const e = new Error(b && b.error ? b.error : st === 404 ? `The ${name} function is not deployed yet.`
-          : st === 401 ? 'Supabase rejected your login. Log out, log in again and retry.' : friendly(error, `The ${name} function is not available.`));
+        const raw = String(error.message || error.name || '');
+        const fetchFailure = /FunctionsFetchError|failed to send a request|fetch failed|networkerror/i.test(error.name + ' ' + raw);
+        const origin = global.location && global.location.origin ? global.location.origin : 'this website';
+        const message = b && b.error ? b.error
+          : st === 404 ? `The ${name} function is not deployed yet.`
+          : st === 401 ? 'Supabase rejected your login. Log out, log in again and retry.'
+          : fetchFailure ? `The browser could not reach ${name}; no backend response was received. Check the Edge Function CORS allowlist for ${origin}, then check network connectivity. Original error: ${raw || error.name || 'request failed'}`
+          : raw || friendly(error, `The ${name} function is not available.`);
+        const e = new Error(message);
         e.status = st; throw e;
       }
       return data;
