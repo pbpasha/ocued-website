@@ -2101,10 +2101,13 @@ async function saveOwnProfile(profile) {
   return ins.error || null;
 }
 
+let requestSubmitting = false;
 document.getElementById('requestForm').addEventListener('submit', async e => {
   e.preventDefault();
 
   const form = e.currentTarget;
+  if (requestSubmitting) return;
+  requestSubmitting = true;
   const button = form.querySelector('button[type="submit"], button:not([type])');
   const message = document.getElementById('requestSuccess');
 
@@ -2114,6 +2117,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   message.textContent = 'Processing your quotation request...';
 
   if (!currentUser) {
+    requestSubmitting = false;
     message.textContent = 'Please log in before submitting your request.';
     pendingPage = 'submit';
     showLanding();
@@ -2123,10 +2127,27 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
 
   if (form.elements.attachment.files.length > 0) {
     message.textContent = 'Document upload is not available yet. Remove the selected file and try again.';
+    requestSubmitting = false;
     return;
   }
 
   const d = Object.fromEntries(new FormData(form));
+  if (!d.name.trim() || !d.phone.trim() || !d.college.trim() || !d.university.trim() || !d.service || !d.topic.trim()) {
+    message.style.color = '#8b2525';
+    message.style.background = '#fff0f0';
+    message.textContent = 'Please complete all required fields before submitting.';
+    requestSubmitting = false;
+    return;
+  }
+  const phoneDigits = d.phone.replace(/\\D/g, '');
+  if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+    message.style.color = '#8b2525';
+    message.style.background = '#fff0f0';
+    message.textContent = 'Please enter a valid mobile number (7–15 digits).';
+    requestSubmitting = false;
+    form.elements.phone.focus();
+    return;
+  }
 
   const profile = {
     full_name: d.name.trim(),
@@ -2154,15 +2175,20 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     const profileError = await saveOwnProfile(profile);
     if (profileError) throw profileError;
 
-    const { error } = await client
+    const { data: createdRequest, error } = await client
       .from('thesis_requests')
-      .insert(request);
+      .insert(request)
+      .select('id')
+      .single();
 
     if (error) throw error;
 
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
-    message.textContent = 'Success! Your quotation request has been received. We will review it and get back to you. You can follow it on the Thesis Update page.';
+    const requestReference = createdRequest?.id ? String(createdRequest.id) : '';
+    message.textContent = 'Success! Your quotation request has been received.' +
+      (requestReference ? ' Reference: ' + requestReference + '.' : '') +
+      ' We will review it and get back to you. You can follow it on the Thesis Update page.';
     lastProfile = { ...profile };
     form.reset();
     prefillRequestForm(lastProfile);
@@ -2175,6 +2201,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     scrollToEl(message);
 
   } finally {
+    requestSubmitting = false;
     if (button) {
       button.disabled = false;
       button.textContent = 'Send quotation request →';
