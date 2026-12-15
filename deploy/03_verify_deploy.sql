@@ -1,5 +1,5 @@
 -- OcuEd deployment step 3: VERIFY (read-only, run after step 2)
--- Reads the system catalogue only. Every row (37) should say PASS; row 37 checks migration 017. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
+-- Reads the system catalogue only. Every row (38) should say PASS; row 37 checks migration 017. Rows 21-23 check migration 005, rows 24-25 migration 006, rows 26-29 migration 012, rows 30-34 migrations 013-014, row 35 migration 015 and row 36 migration 016.
 with
 pub_fn as (
   select p.oid, p.proname, p.prosecdef, p.proconfig
@@ -146,5 +146,8 @@ checks(ord, ok, check_name) as (
   union all select 37, (select count(*) from information_schema.columns where table_schema='public' and table_name='thesis_selection_cases' and column_name in ('proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan')) = 6
              and exists (select 1 from pg_policies where schemaname='public' and tablename='thesis_selection_cases' and policyname='thesis selection admin access'),
              '017: thesis selection research fields exist and remain protected by admin-only RLS'
+  union all select 38, not has_function_privilege('anon','public.is_ocued_admin()','EXECUTE')
+             and has_function_privilege('authenticated','public.is_ocued_admin()','EXECUTE'),
+             '019/021: admin predicate is executable only by signed-in users'
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
