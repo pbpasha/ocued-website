@@ -371,7 +371,7 @@ async function load(role, hash = '') {
     f2.elements.quotation.value = '-5';
     f2.dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true }));
     await tick();
-    check('negative quotation rejected without a database call', (p.w.__alerts || []).includes('Enter a valid quotation.') && p.w.__calls.length === n);
+    check('negative quotation rejected without a database call', /Enter a valid quotation\./.test(p.d.getElementById('adminSaveStatus').textContent) && p.w.__calls.length === n);
 
     // refresh
     const before = p.w.__calls.length;
