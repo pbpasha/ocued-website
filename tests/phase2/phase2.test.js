@@ -645,6 +645,10 @@ async function load(role, hash = '', opts = {}) {
     check('student sees only own requests (2)', cards.length === 2 && cards.every(c => ['r1', 'r3'].includes(c.dataset.request)), cards.map(c => c.dataset.request).join(','));
     const rq = p.calls('thesis_requests').pop();
     check('request query filtered by student_id', rq && rq.ops.some(o => o[0] === 'eq' && o[1] === 'student_id' && o[2] === 's1'));
+    const requestLoadsBeforeRefresh = p.calls('thesis_requests').length;
+    await p.click(p.$('#myRequestsRefresh'));
+    check('student can refresh thesis requests without leaving the page',
+      p.calls('thesis_requests').length === requestLoadsBeforeRefresh + 1 && p.$('#myRequests .student-request').length === 2);
     const c1 = p.$('#myRequests [data-request="r1"]');
     check('published update shown', /Synopsis approved/.test(c1.textContent));
     check('internal draft update NOT shown', !/INTERNAL draft/.test(p.text('#myRequests')));
