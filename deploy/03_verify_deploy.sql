@@ -146,5 +146,19 @@ checks(ord, ok, check_name) as (
   union all select 37, (select count(*) from information_schema.columns where table_schema='public' and table_name='thesis_selection_cases' and column_name in ('proposed_titles','literature_gap','novelty_assessment','inclusion_criteria','exclusion_criteria','statistical_analysis_plan')) = 6
              and exists (select 1 from pg_policies where schemaname='public' and tablename='thesis_selection_cases' and policyname='thesis selection admin access'),
              '017: thesis selection research fields exist and remain protected by admin-only RLS'
+  union all select 38, to_regclass('public.manual_thesis_projects') is not null
+             and to_regclass('public.manual_thesis_documents') is not null
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_projects'::regclass)
+             and (select relrowsecurity and not relforcerowsecurity from pg_class where oid='public.manual_thesis_documents'::regclass),
+             '021: manual thesis project and document tables exist with RLS enabled'
+  union all select 39, exists (select 1 from storage.buckets where id='ocued-manual-thesis' and public=false
+             and file_size_limit=20971520),
+             '021: manual thesis document bucket is private with a 20 MB upload limit'
+  union all select 40, (select count(*) from information_schema.columns where table_schema='public' and table_name='manual_thesis_documents'
+             and column_name in ('caption','source_description','source_url','rights_confirmed','consent_confirmed'))=5
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_projects' and policyname='manual thesis admin access projects')
+             and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_documents' and policyname='manual thesis admin access documents'),
+             '021: image provenance metadata and administrator-only RLS policies are installed'
+
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
