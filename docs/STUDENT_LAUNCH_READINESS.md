@@ -158,9 +158,10 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Created branch `feature/student-dashboard-launch` from `main`.
 - [x] Added the phased launch checklist and documented production/staging migration drift.
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
+- [x] Added a dedicated **Manual Thesis Production** entry under the admin Thesis Production Studio sidebar, opening the manual stage editor.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
 - [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.\n- [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
-- [x] Add GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.\n- [ ] Confirm the new GitHub Actions workflow completes successfully on this branch.
+- [x] Add GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.\n- [ ] Confirm the new GitHub Actions workflow completes successfully on this branch (latest browser run: 337 passed, 2 stale sidebar-label assertions corrected; rerun pending).
 
 ## Baseline gaps to close
 
@@ -172,7 +173,7 @@ The current student UI already contains registration/login, profile, thesis requ
 - The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
-- The home page is a quick-access landing page; assess adding live request status, pending quotation, latest update, and message summary to make it a useful student dashboard.
+- The home page now includes a private activity overview; continue mobile/device QA and live staging validation.
 
 ## Definition of student-launch ready
 
