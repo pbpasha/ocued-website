@@ -2149,16 +2149,8 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 });
 
-document.getElementById('quizForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = new FormData(e.currentTarget).get('answer');
-  const r = document.getElementById('quizResult');
-  r.style.display = 'block';
-  r.textContent = v === 'C'
-    ? 'Correct. Corneal endothelial pump and barrier functions help maintain deturgescence.'
-    : 'Not quite. The corneal endothelium maintains deturgescence through its barrier and pump functions.';
-});
-
+// The former hard-coded quiz form was retired. Published questions are rendered and
+// answered through the secured quiz RPCs; admin authoring uses the shared content manager.
 
 function adminEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({
