@@ -2200,30 +2200,39 @@ document.getElementById('adminRequestsList').addEventListener('submit', async e 
     return;
   }
 
+  const request = adminData.requests.find(r => String(r.id) === String(form.dataset.id));
+  if (!request) return setStatus(document.getElementById('adminSaveStatus'), 'error', 'Refresh the request list and try again.');
+  if (!['reviewing', 'quoted'].includes(request.status)) {
+    return setStatus(document.getElementById('adminSaveStatus'), 'error', 'Quotation changes are available only while a request is under review. The student controls quotation acceptance.');
+  }
+
   const button = form.querySelector('button');
   const raw = form.elements.quotation.value.trim();
   const quotation = raw === '' ? null : Number(raw);
 
   if (quotation !== null && (!Number.isFinite(quotation) || quotation < 0)) {
-    alert('Enter a valid quotation.');
-    return;
+    return setStatus(document.getElementById('adminSaveStatus'), 'error', 'Enter a valid quotation.');
   }
 
   button.disabled = true;
   button.textContent = 'Saving...';
 
   try {
+    const nextStatus = quotation === null ? 'reviewing' : 'quoted';
     const {error} = await client.from('thesis_requests')
-      .update({status:form.elements.status.value, quotation})
+      .update({status:nextStatus, quotation})
       .eq('id', form.dataset.id);
 
     if (error) throw error;
     await loadAdminDashboard();
-    setStatus(document.getElementById('adminSaveStatus'), 'success', 'Request updated successfully.');
+    setStatus(document.getElementById('adminSaveStatus'), 'success', quotation === null
+      ? 'Quotation cleared; request returned to review.'
+      : 'Quotation saved and sent to the student for acceptance.');
   } catch (error) {
     setStatus(document.getElementById('adminSaveStatus'), 'error', 'Update failed: ' + friendlyError(error));
+  } finally {
     button.disabled = false;
-    button.textContent = 'Save changes';
+    button.textContent = 'Save quotation';
   }
 });
 
@@ -2556,9 +2565,6 @@ function renderAdminRequests() {
   list.innerHTML = rows.map(r => {
     const student = studentOf(r);
     const unread = adminData.unread.get(r.id);
-    const options = REQUEST_STATUSES.map(status =>
-      `<option value="${status}" ${r.status === status ? 'selected' : ''}>${status.replace('_',' ')}</option>`
-    ).join('');
     return `
       <article class="panel admin-request">
         <div class="admin-request-head">
@@ -2579,9 +2585,9 @@ function renderAdminRequests() {
           <div><dt>Submitted</dt><dd>${esc(fmtDateTime(r.created_at))}</dd></div>
         </dl>
         <form class="adminRequestForm admin-form" data-id="${esc(r.id)}">
-          <label>Status<select name="status">${options}</select></label>
-          <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${esc(r.quotation ?? '')}"></label>
-          <button class="btn" type="submit">Save changes</button>
+          <label>Workflow status<input type="text" value="${esc(statusLabel(r.status))}" disabled></label>
+          <label>Quotation (INR)<input name="quotation" type="number" min="0" step="0.01" value="${esc(r.quotation ?? '')}" ${['reviewing','quoted'].includes(r.status) ? '' : 'disabled'}></label>
+          <button class="btn" type="submit" ${['reviewing','quoted'].includes(r.status) ? '' : 'disabled'}>Save quotation</button>
         </form>
         <div class="row-actions req-decisions" aria-label="Request decisions">${requestDecisionButtons(r)}</div>
         <div><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open progress &amp; messages →</button></div>
