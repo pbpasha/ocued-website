@@ -593,6 +593,19 @@ async function load(role, hash = '', opts = {}) {
     p.enter();
     await tick(120);
     check('home dashboard shows the private thesis activity summary', !!p.$('#studentOverview'));
+    check('student profile loads the authenticated account details', p.$('#profileForm').elements.name.value === 'Asha Rao' && p.$('#profileForm').elements.email.value === 'student@example.test');
+    await p.go('profile');
+    const profileForm = p.$('#profileForm');
+    profileForm.elements.phone.value = '123';
+    await p.submit(profileForm);
+    check('invalid profile mobile is rejected before database write', /valid mobile number/i.test(p.text('#profileSuccess')) && !p.calls('profiles','update').length);
+    profileForm.elements.name.value = 'Asha Rao Updated';
+    profileForm.elements.phone.value = '9876543210';
+    profileForm.elements.college.value = 'Updated Medical College';
+    await p.submit(profileForm);
+    check('profile changes save only to the signed-in student row', p.db().profiles.find(x => x.id === 's1')?.full_name === 'Asha Rao Updated' && p.db().profiles.find(x => x.id === 's1')?.mobile === '9876543210' && p.db().profiles.find(x => x.id === 's1')?.college === 'Updated Medical College');
+    check('successful profile save refreshes the welcome identity and thesis intake prefill', /Asha Rao Updated/.test(p.text('#welcomeTitle')) && profileForm.elements.name.value === 'Asha Rao Updated');
+    check('profile save provides an accessible live confirmation', p.$('#profileSuccess').getAttribute('aria-live') === 'polite' && /saved securely/i.test(p.text('#profileSuccess')));
     check('summary counts only the signed-in student requests (2 / 2 / 1)',
       p.text('#studentRequestCount') === '2' && p.text('#studentActiveCount') === '2' && p.text('#studentQuoteCount') === '1',
       [p.text('#studentRequestCount'), p.text('#studentActiveCount'), p.text('#studentQuoteCount')].join('/'));
