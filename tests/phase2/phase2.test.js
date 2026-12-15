@@ -693,7 +693,7 @@ async function load(role, hash = '', opts = {}) {
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
     check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    check('student dashboard refreshes published quiz data on each visit', p.calls().filter(x => x.name === 'ocued_released_quiz').length >= 1);\n    await p.go('journals');\n    check('Journal Updates displays published Journal Highlights only', p.$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$('#journalList a').length === 1);
+    p.db().quiz_questions.find(x => x.id === 'q1').question = 'Updated by administrator';\n    await p.go('dailyblog'); await p.go('quiz');\n    check('student quiz reloads administrator edits when the student returns to the page', /Updated by administrator/.test(p.text('#quizLive')));\n    await p.go('journals');\n    check('Journal Updates displays published Journal Highlights only', p.$('#journalList .item').length === 1 && /glaucoma field progression/.test(p.text('#journalList')) && p.$('#journalList a').length === 1);
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
