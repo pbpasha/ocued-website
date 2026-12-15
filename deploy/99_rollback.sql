@@ -128,7 +128,7 @@ begin
   -- 6. Functions OcuEd added (only names OcuEd uses, and only ones absent from the snapshot).
   for r in select p.oid::regprocedure::text as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.prokind = 'f'
-             and (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname = 'respond_to_quotation')
+             and (p.proname like 'ocued\_%' or p.proname like 'prod\_%' or p.proname like 'manual_thesis\_%' or p.proname = 'respond_to_quotation')
              and p.oid::regprocedure::text not in (select signature from ocued_backup.functions) loop
     execute format('drop function %s', r.sig);
   end loop;
