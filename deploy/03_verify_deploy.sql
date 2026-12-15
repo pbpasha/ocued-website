@@ -177,6 +177,11 @@ checks(ord, ok, check_name) as (
              and exists (select 1 from pg_policies where schemaname='public' and tablename='manual_thesis_chapter_versions'
                          and policyname='manual thesis admin read chapter versions'),
              '022: chapter revision history is append-only for application roles and admin-only'
+  union all select 44, to_regprocedure('public.manual_thesis_reorder_chapter(uuid,uuid,text)') is not null
+             and not has_function_privilege('anon','public.manual_thesis_reorder_chapter(uuid,uuid,text)','EXECUTE')
+             and exists (select 1 from pg_proc where oid='public.manual_thesis_reorder_chapter(uuid,uuid,text)'::regprocedure
+                         and prosecdef and coalesce(proconfig,'{}') @> array['search_path=""']),
+             '022: chapter reordering is administrator-only and does not create content revisions'
 
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
