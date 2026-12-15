@@ -433,7 +433,11 @@
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
     else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
-    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2)root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums);
+    else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
+      const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
+      const clusterSelect='<div class="field"><label>Patient / cluster key (optional for paired t-test)</label><select name="cluster_id"><option value="">Treat each row as independent</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Use a de-identified study code when multiple eyes or observations belong to one participant. The key is used locally and is never saved with results.</p></div>';
+      root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+(method==='paired_t'?clusterSelect:'');
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -516,12 +520,35 @@
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='paired_t'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[];
-      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)diff.push(x-y);}
+      const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
+      for(let i=0;i<a.length;i++){
+        const x=safeNumber(a[i]),y=safeNumber(b[i]);
+        if(x===null||y===null)continue;
+        diff.push(x-y);
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete paired measurement has no patient/cluster key at source row '+(i+2)+'.');
+          clusters.push(String(clusterColumn[i]).trim());
+        }
+      }
       if(diff.length<2)throw new Error('At least two complete pairs are required.');
-      const sd=Math.sqrt(variance(diff)),df=diff.length-1,t=sd===0?(mean(diff)===0?0:Math.sign(mean(diff))*Infinity):mean(diff)/(sd/Math.sqrt(diff.length));
-      return {results:{n_pairs:diff.length,mean_difference:mean(diff),sd_difference:sd,t,df,p_value:tP(t,df)},
-        warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      const differenceMean=mean(diff),sd=Math.sqrt(variance(diff));
+      if(clusterColumn){
+        const ids=[...new Set(clusters)],g=ids.length;
+        if(g<2)throw new Error('Cluster-adjusted paired t-test requires at least two distinct patient/cluster keys.');
+        const sums=new Map(ids.map(id=>[id,0]));
+        diff.forEach((value,i)=>sums.set(clusters[i],sums.get(clusters[i])+value-differenceMean));
+        const meat=[...sums.values()].reduce((total,value)=>total+value*value,0);
+        const varianceMean=(g/(g-1))*meat/(diff.length*diff.length);
+        const se=Math.sqrt(varianceMean),df=g-1;
+        const t=se===0?(differenceMean===0?0:Math.sign(differenceMean)*Infinity):differenceMean/se;
+        return {results:{n_pairs:diff.length,n_clusters:g,mean_difference:differenceMean,sd_difference:sd,cluster_robust_se:se,t,df,p_value:tP(t,df)},
+          warnings:['Cluster-robust CR1 standard error uses the number of distinct patient/cluster keys for degrees of freedom.','Small numbers of clusters can make sandwich inference unreliable; interpret cautiously.','Normality of paired differences is not tested automatically.'],
+          assumptions:['Paired measures are matched within each row.','Rows sharing a patient/cluster key are treated as correlated clusters.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b,vars.cluster_id]};
+      }
+      const df=diff.length-1,t=sd===0?(differenceMean===0?0:Math.sign(differenceMean)*Infinity):differenceMean/(sd/Math.sqrt(diff.length));
+      return {results:{n_pairs:diff.length,mean_difference:differenceMean,sd_difference:sd,t,df,p_value:tP(t,df)},
+        warnings:['Normality of paired differences is not tested automatically.'],assumptions:['Paired observations are correctly matched by row.','Complete pairs only.','No patient-level clustering adjustment was applied; use a reviewed de-identified cluster key if multiple rows belong to one participant.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='mann_whitney_u'){
       const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
