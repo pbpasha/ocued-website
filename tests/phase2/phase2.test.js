@@ -160,9 +160,13 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       if (ins) {
         const list = Array.isArray(ins[1]) ? ins[1] : [ins[1]];
         for (const row of list) if (!canWrite(table, 'insert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
-        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()},
+        const inserted = list.map(row => Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()},
           table === 'production_versions' ? prodPrepare(row) : table === 'production_publications' ? pubPrepare(row) : ['production_knowledge', 'production_references'].includes(table) ? Object.assign({}, row, {verification_status:'unverified'}) : row));
-        return {data:null, error:null};
+        rows.push(...inserted);
+        const selected = q.ops.some(o => o[0] === 'select')
+          ? inserted.map(row => ({id: row.id}))
+          : null;
+        return {data:selected, error:null};
       }
       const upd = q.ops.find(o => o[0] === 'update');
       if (upd) {
@@ -694,6 +698,8 @@ async function load(role, hash = '', opts = {}) {
     check('request inserted for the student', nr && nr.student_id === 's1' && nr.service_type === 'Statistical Analysis');
     check('profile fields kept after reset', f.elements.name.value === 'Asha Rao' && f.elements.topic.value === '');
     check('success mentions Thesis Update page', /Thesis Update page/.test(p.text('#requestSuccess')));
+    check('submission confirmation displays the database-generated request reference', /Reference: n\\d+/.test(p.text('#requestSuccess')));
+    check('request insert asks the database to return its generated reference', p.calls('thesis_requests','insert').some(c => c.ops.some(o => o[0] === 'select' && o[1] === 'id')));
     await p.clickNav('updates');
     check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
   }
