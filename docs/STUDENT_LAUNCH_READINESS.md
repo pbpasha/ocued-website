@@ -25,7 +25,11 @@ Publish a useful, honest student service as soon as the critical gates pass. Do 
 - [ ] Confirm exact live Cloudflare URL, current deployment commit, and HTTPS.
 - [ ] Preserve existing student data; no test data in production.
 
-### Environment drift observed on 2026-12-15
+### Hosting baseline observed on 2026-12-15
+
+The Cloudflare Worker `ocued-site` has a latest deployment using Worker version 31 with 100% traffic allocation (deployment recorded at 2026-12-15 09:17 UTC). This is the currently deployed production version; the student-launch branch/PR has not been deployed. Keep it that way until review, tests, and owner approval are complete.
+
+## Environment drift observed on 2026-12-15
 
 Production and staging are both healthy, but their migration histories are not identical. Production includes migration 020 (university guidelines production) and does not show staging-only 019/021; staging includes 019/021 and does not show production 020. Do not blindly replay or merge migrations. Inspect their SQL, dependencies, and live schema, then prepare a reviewed reconciliation plan.
 
