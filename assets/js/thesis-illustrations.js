@@ -76,9 +76,11 @@
   }
   function payload(f){
     const v=n=>String(f.elements[n]?.value||'').trim();
-    return {project_id:activeProject,item_type:v('item_type'),asset_kind:v('asset_kind'),title:v('title'),caption:v('caption'),legend:v('legend'),alt_text:v('alt_text'),
+    return {project_id:activeProject,item_type:v('item_type'),asset_kind:v('asset_kind'),title:v('title'),caption:v('caption'),legend:v('legend'),
+      // A caption is a safe fallback for accessibility text; admins can add a more specific description later.
+      alt_text:v('alt_text')||v('caption'),
       source_type:v('source_type'),source_url:safeHttps(v('source_url'))||null,source_citation:v('source_citation')||null,
-      rights_status:v('rights_status'),rights_notes:v('rights_notes'),rights_evidence_url:safeHttps(v('rights_evidence_url'))||null,
+      rights_status:v('rights_status'),rights_notes:v('rights_notes')||'Rights review pending. Not approved for thesis use.',rights_evidence_url:safeHttps(v('rights_evidence_url'))||null,
       patient_identifiable:false,deidentified:f.elements.deidentified.checked,consent_status:v('consent_status'),consent_notes:v('consent_notes')||null};
   }
   async function uploadVersion(id,projectId,file,changeNote){
@@ -102,8 +104,7 @@
     const data=payload(f);
     if(!data.title||data.title.length<3) return status('error','Enter an asset title.');
     if(!data.caption||data.caption.length<5) return status('error','Add a caption before saving.');
-    if(!data.alt_text||data.alt_text.length<5) return status('error','Add an accessibility description.');
-    if(!data.rights_notes||data.rights_notes.length<10) return status('error','Record the source and usage rights (at least 10 characters).');
+    // Rights documentation can be completed during review; a draft can be saved first.
     if(data.asset_kind==='clinical_image'&&(!data.deidentified||!['documented','not_applicable'].includes(data.consent_status)||String(data.consent_notes||'').trim().length<10))
       return status('error','Clinical images must be de-identified and include consent documentation or a recorded not-applicable rationale.');
     if(data.source_type==='patient_image'&&data.consent_status!=='documented')
@@ -130,6 +131,10 @@
     const a=assets.find(x=>x.id===id);if(!a)return;
     let notes='';
     if(next==='approved'){
+      if(a.rights_status==='unknown'||String(a.rights_notes||'').startsWith('Rights review pending.'))
+        return status('error','Complete source and usage-rights details in Advanced before approving this asset.');
+      if((a.asset_kind==='clinical_image'||a.source_type==='patient_image')&&(!a.deidentified||!['documented','not_applicable'].includes(a.consent_status)||String(a.consent_notes||'').trim().length<10))
+        return status('error','Complete patient de-identification and consent details before approving this clinical image.');
       notes=prompt('Review notes: confirm caption, clinical accuracy, source/licence, patient privacy and figure placement (minimum 10 characters).','');
       if(notes===null)return;
       if(notes.trim().length<10){status('error','Approval notes must contain at least 10 characters.');return;}
