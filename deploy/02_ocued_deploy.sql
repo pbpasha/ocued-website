@@ -3067,7 +3067,7 @@ create table if not exists public.manual_thesis_documents (
   version_no integer not null default 1 check (version_no > 0),
   caption text check (caption is null or char_length(caption) <= 1000),
   source_description text check (source_description is null or char_length(source_description) <= 1000),
-  source_url text check (source_url is null or source_url ~* '^https?://\\S+
+  source_url text check (source_url is null or source_url ~* '^https?://[^[:space:]]+$'),
   created_by uuid not null default auth.uid(),
   created_at timestamptz not null default now(),
   unique (project_id, document_type, original_name, version_no)
