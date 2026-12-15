@@ -26,6 +26,8 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
       - name: Run admin navigation and Thesis Production regression tests
         run: node tests/admin-sidebar/regression.test.js index.html draft
+      - name: Check OcuEd Intelligence JavaScript syntax
+        run: node --check assets/js/intelligence.js
       - name: Check Verified Publications JavaScript syntax
         run: node --check assets/js/verified-publications.js
       - name: Check Thesis Illustrations JavaScript syntax
@@ -41,6 +43,8 @@ jobs:
           deno-version: v2.x
       - name: Run HMAC, freshness, replay and RPC orchestration tests
         run: bash tests/orie/run_orie_scheduler_tests.sh
+      - name: Run OcuEd Intelligence gateway authorization tests
+        run: deno test tests/production/ocued_intelligence_gateway_test.ts
       - name: Run ORIE network, parser and handler unit tests
         run: node --no-warnings tests/orie/orie_lib.test.mjs
 
