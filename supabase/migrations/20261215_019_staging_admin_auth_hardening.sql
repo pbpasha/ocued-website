@@ -1,3 +1,5 @@
+begin;
+
 -- Align staging admin authorization with the production security model.
 -- Existing staging membership rows represent the currently authorized admin roster.
 ALTER TABLE public.admin_users
@@ -35,3 +37,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.is_ocued_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_ocued_admin() TO authenticated;
+
+commit;
