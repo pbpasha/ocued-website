@@ -1046,7 +1046,7 @@ async function load(role, hash = '', opts = {}) {
     check('AI draft mode: sidebar and tabs follow (AI Production Studio highlighted)', p.$('#prodStagePanel').dataset.mode === 'ai' && p.$('#admin-production').dataset.prodTab === 'ai'
       && p.$('#sidebar a.active')?.textContent.trim() === 'Thesis Writing' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
     p.$('#sidebar nav a[data-prod-tab="manual"]').click(); await tick(60);
-    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Production');
+    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Thesis Production');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
 
     // project rename (title only; stages, versions and the student's request untouched)
@@ -1199,7 +1199,7 @@ async function load(role, hash = '', opts = {}) {
       {id:'ref2', project_id:'pj1', citation:'Lee K. Keratoconus cross-linking. Cornea. 2019.', doi:null, pmid:'12345678', url:null, verification_status:'unverified', created_at:'2026-12-08T11:00:00Z'});
     await p.clickNav('admin-knowledge');
     check('sidebar Knowledge Base opens its own page (not Thesis Production)', p.active() === 'admin-knowledge' && p.w.location.hash === '#admin-knowledge');
-    check('Knowledge Base highlighted, nothing else', p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Knowledge Base');
+    check('Knowledge Base highlighted, nothing else', p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Ophthalmology Knowledge Base');
     check('verified project reference is searchable; unverified hidden by the default filter', /Trabeculectomy outcomes/.test(p.text('#kbResults')) && !/Keratoconus/.test(p.text('#kbResults')));
     p.$('#kbStatus').value = ''; p.$('#kbQuery').value = 'keratoconus';
     p.$('#kbQuery').dispatchEvent(new p.w.Event('input', { bubbles: true })); await tick(20);
