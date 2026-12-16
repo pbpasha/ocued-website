@@ -428,7 +428,7 @@ async function newPageAuthFlows(studentEmail) {
     await page.click('#authSubmit');
     await page.waitForFunction(() => /If an account exists/.test(document.getElementById('authMessage').textContent), null, { timeout: 15000 });
     const ev = authEvents.find(e => e.recover === studentEmail);
-    check(ev && ev.redirect === SITE + '/', 'new page: forgot password requests a reset email that returns to the site', JSON.stringify(ev));
+    check(ev && ev.redirect === 'https://ocued-site.eeyeboizz.workers.dev/', 'new page: forgot password requests a reset email that returns to the fixed production site', JSON.stringify(ev));
     await page.context().close();
     // Opening the emailed link: Supabase returns to the site with the recovery tokens in the URL.
     const u = users[studentEmail];
