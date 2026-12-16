@@ -54,6 +54,47 @@ test('analysis report contains aggregate provenance, assumptions and interpretat
   assert.doesNotMatch(report, /patient_name|raw_patient_row/);
 });
 
+test('McNemar reports exact two-sided binomial p-value for discordant pairs', () => {
+  const out = analyse({ headers: ['before', 'after'], rows: [
+    ['No', 'No'], ['No', 'No'], ['Yes', 'Yes'], ['No', 'Yes'], ['No', 'Yes'], ['No', 'Yes'], ['No', 'Yes'], ['No', 'Yes'], ['Yes', 'No']
+  ] }, 'mcnemar', { variable_a: 'before', variable_b: 'after' });
+  assert.equal(out.results.discordant_pairs, 6);
+  assert.equal(out.results.a_first_b_second, 5);
+  assert.equal(out.results.a_second_b_first, 1);
+  assert.ok(Math.abs(out.results.p_value_exact_two_sided - 0.21875) < 1e-10);
+});
+
+test('McNemar refuses non-binary or mismatched category labels', () => {
+  assert.throws(() => analyse({ headers: ['a', 'b'], rows: [['No','No'],['Yes','Yes'],['Maybe','No']] }, 'mcnemar', { variable_a: 'a', variable_b: 'b' }), /same two observed category labels/);
+});
+
+test('one-way ANOVA compares three independent groups', () => {
+  const out = analyse({ headers: ['value', 'group'], rows: [
+    [1,'A'],[2,'A'],[3,'A'],[2,'B'],[3,'B'],[4,'B'],[5,'C'],[6,'C'],[7,'C']
+  ] }, 'one_way_anova', { outcome: 'value', group: 'group' });
+  assert.equal(out.results.df_between, 2);
+  assert.equal(out.results.df_within, 6);
+  assert.ok(out.results.f_statistic > 0);
+  assert.ok(out.results.p_value >= 0 && out.results.p_value <= 1);
+  assert.equal(out.results.groups.length, 3);
+});
+
+test('Kruskal-Wallis compares three independent groups and applies tie correction', () => {
+  const out = analyse({ headers: ['value', 'group'], rows: [
+    [1,'A'],[2,'A'],[2,'A'],[2,'B'],[3,'B'],[4,'B'],[5,'C'],[6,'C'],[6,'C']
+  ] }, 'kruskal_wallis', { outcome: 'value', group: 'group' });
+  assert.equal(out.results.df, 2);
+  assert.ok(out.results.h_statistic >= 0);
+  assert.ok(out.results.tie_correction > 0 && out.results.tie_correction <= 1);
+  assert.ok(out.results.p_value_chi_square_approximation >= 0 && out.results.p_value_chi_square_approximation <= 1);
+});
+
+test('ANOVA and Kruskal-Wallis refuse fewer than three groups', () => {
+  const parsed = { headers: ['value', 'group'], rows: [[1,'A'],[2,'A'],[3,'B'],[4,'B']] };
+  assert.throws(() => analyse(parsed, 'one_way_anova', { outcome: 'value', group: 'group' }), /at least three observed independent groups/);
+  assert.throws(() => analyse(parsed, 'kruskal_wallis', { outcome: 'value', group: 'group' }), /at least three observed independent groups/);
+});
+
 test('Spearman refuses a variable with no rank variation', () => {
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 4], [1, 3], [1, 2]] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /no rank variation/);
 });
