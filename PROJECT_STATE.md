@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-16  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
-**Current documentation branch:** `ops/master-agent-recovery-foundation`  
+**Current documentation branch:** `ops/master-agent-live-checkpoint`  
 **Production Supabase project:** `lnmkirecnigsybzbcqeg`  
 **Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
 
@@ -24,7 +24,8 @@ This file is the first stop for every new development session. Update it at the 
 ### GitHub
 
 - Repository exists and is public: `pbpasha/ocued-website`.
-- Default branch is `main`; latest inspected main commit: `278c114b85e11ebfbaee9a43b94ea87ef3bb2db4`.
+- Default branch is `main`; latest inspected main commit before this checkpoint update: `4f0cdb83372cd6e4de6247e84845bd56376d648a`.
+- PR #68 merged successfully as `4f0cdb83372cd6e4de6247e84845bd56376d648a`; it adds durable project checkpoints and the first safe CI runner.
 - Main branch protection was reported disabled by the existing Shared Brain PR; re-check before relying on required reviews.
 - Existing open work must be reviewed before starting overlapping work. In particular:
   - PR #38: extends existing OcuEd Intelligence toward Master Agent; staging control-plane foundation and read-only status panel are described in its deployment notes. It remains open/unmerged.
@@ -80,16 +81,19 @@ Separate the system into three responsibilities:
 2. **OcuEd durable control plane:** Supabase task/run/event/approval records, visible in the existing admin Intelligence panel. It records work and approvals; it does not itself execute code.
 3. **Independent worker:** a separately deployed, bounded runner that claims approved tasks, performs permitted work, records results and can resume after a chat closes. This is not yet implemented or enabled.
 
-The first zero-cost path to investigate is GitHub Actions on this public repository for deterministic CI, scheduled health checks and bounded repository automation. It can run tests and scripted workflows without an LLM API. It cannot independently write high-quality code or reason like an AI agent without a model/provider. Do not imply that a ChatGPT subscription is a website API credential.
+**First stage is now active:** GitHub Actions workflow `.github/workflows/ocued-safe-checks.yml` runs provider-free application regression tests on pull requests, manual dispatch, pushes to `main`, and daily at 02:17 UTC. Its successful PR run #4 completed on 2026-12-16 (run ID `49700127446`). It has read-only repository permissions, no Supabase credentials, no production access and no AI provider. Dedicated Student Launch and ORIE PostgreSQL workflows also passed on the same PR head.
+
+This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a secure staging-only credential path and atomic claim/lease RPC; model-driven coding additionally needs an authorised model endpoint. Do not imply that a ChatGPT subscription is a website API credential.
 
 A provider-neutral AI adapter may be added later, but the default registry must remain empty and disabled. Do not add a paid provider or require an API key.
 
 ## Known limitations / truthfulness
 
-- The Master Agent UI and database control-plane foundation do not mean the autonomous agent is running.
+- The scheduled provider-free CI runner is active. The independent Supabase task processor and model-driven coding agent are not yet running.
 - GitHub Actions can provide durable deterministic automation; model-driven coding needs a separately authorised model endpoint or a human/ChatGPT-assisted patch workflow.
 - The chat may still stall. Durable repository checkpoints and task records reduce context loss but cannot prevent the ChatGPT app itself from hanging.
-- No production deployment, migration or Cloudflare configuration change was performed as part of this checkpoint.
+- No production migration or Cloudflare Worker change was performed as part of this checkpoint. PR #68 did not change website assets or deployment configuration.
+- A full legacy `tests/run_all.sh` attempt was not green: it exposed stale RLS/upgrade assertions, an asset image-dimension assertion, and a browser-test history dependency. These were not hidden; the new scheduled runner deliberately uses stable application suites while dedicated PostgreSQL workflows cover the current security/deployment regression.
 
 ## Session start protocol
 
