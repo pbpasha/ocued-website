@@ -1460,6 +1460,9 @@ async function load(role, hash = '', opts = {}) {
     check('the promo is in the Thesis tab', /Thesis & research support/.test(s2.text('#submit .thesis-support')));
     check('student thesis document upload is enabled with an allowlisted private-storage file picker', s2.$('#requestForm [name="attachment"]')?.disabled === false && /20 MB/.test(s2.text('#attachmentHint')));
     check('thesis intake explicitly warns students not to submit patient-identifiable records', /patient-identifiable records/.test(s2.text('#attachmentHint')));
+    check('student upload is wired to the private thesis-intake bucket', SRC.includes("client.storage.from('thesis-intake').upload"));
+    check('student upload metadata is linked to the authenticated request', SRC.includes("client.from('thesis_request_details').upsert"));
+    check('admin document access uses a short-lived signed URL', SRC.includes("createSignedUrl(objectPath, 60)") && SRC.includes("requireAdmin()"));
   }
 
   console.log('\n[Form handlers survive inputs that shadow form properties]');
