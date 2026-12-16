@@ -76,3 +76,10 @@
 - Added the missing `scripts/master-agent/run-task.mjs` entrypoint referenced by the OIDC worker workflow, with four fixed task-type command maps and shell-free child execution.
 - Added `tests/master-agent/task-executor.test.mjs` for allowlist boundaries, unknown task rejection, command-copy isolation and failure propagation.
 - Combined with the periodic lease supervisor, this resolves two source-level gaps found during PR #114 review. GitHub Actions validation for the latest head is still pending; no pass is claimed.
+
+
+## 2026-12-17 — Preserve rollback safety in Master Agent disposable-database tests
+
+- The core rollback regression now explicitly verifies that rollback refuses while the disabled Master Agent runtime-config singleton exists.
+- The test then removes only the exact default (`enabled=false`, `kill_switch=true`, concurrency 1, lease 300s) from its isolated throwaway PostgreSQL cluster before checking the empty-schema rollback round-trip.
+- No live database, staging data or production resource is touched.
