@@ -429,6 +429,10 @@
     const {error}=await client.rpc('prod_research_table_set_status',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
     if(error)throw error;await loadResearchTables();tableStatus('success','Table status updated: '+next.replace('_',' ')+'.');
   }
+  function suggestedClusterKey(vars,rowCount){
+    const repeated=vars.filter(v=>Number(v.unique_count)>=2&&Number(v.unique_count)<Number(rowCount));
+    return repeated.length===1?repeated[0].variable_name:'';
+  }
   function variablesOf(type){
     return dictionary.filter(v=>(!type||(type==='categorical'?['categorical','boolean'].includes(v.data_type):v.data_type===type))&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded'&&(type!=='categorical'||v.unique_count<=50));
   }
@@ -441,7 +445,7 @@
     const select=(name,label,arr)=>'<div class="field"><label>'+label+'</label><select name="'+name+'">'+options(arr)+'</select></div>';
     const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
     const repeatedClusterVars=clusterVars.filter(v=>Number(v.unique_count)>=2&&Number(v.unique_count)<Number(selectedDataset.row_count));
-    const suggestedCluster=repeatedClusterVars.length===1?repeatedClusterVars[0].variable_name:'';
+    const suggestedCluster=suggestedClusterKey(clusterVars,selectedDataset.row_count);
     const clusterOptions='<option value="" '+(suggestedCluster?'':'selected')+'>'+(suggestedCluster?'No cluster key (override suggestion)':'No cluster key supplied')+'</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'" '+(v.variable_name===suggestedCluster?'selected':'')+'>'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('');
     const clusterSuggestionHint=suggestedCluster
       ?'One reviewed identifier repeats across dataset rows and has been preselected. Confirm that it identifies participants, not individual eyes or visits.'
@@ -875,7 +879,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
