@@ -1,6 +1,9 @@
 name: OcuEd bounded task execution
 
 on:
+  push:
+    branches:
+      - automation/worker-github-handoff-phase1
   pull_request:
   workflow_dispatch:
     inputs:
