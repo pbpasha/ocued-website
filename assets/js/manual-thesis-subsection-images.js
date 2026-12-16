@@ -144,6 +144,14 @@
 
     function openPicker(target, button) {
       closePicker();
+      if (target.cursor) {
+        // Phone keyboards replace text nodes while typing: remember the paragraph/placeholder element
+        // and its position, so the image still goes to the right place.
+        const el = target.node && (target.node.nodeType === 1 ? target.node : target.node.parentNode);
+        target.placeholder = el && el.closest ? el.closest('figure[data-manual-placeholder]') : null;
+        target.block = target.node && editable.contains(target.node) ? topLevel(editable, target.node) : null;
+        target.index = target.block ? [...editable.children].indexOf(target.block) : -1;
+      }
       const assets = (opts.getAssets?.() || []).filter(a => a.signedUrl);
       picker = document.createElement('div');
       picker.className = 'panel subsection-image-picker';
@@ -153,7 +161,7 @@
         : target.tagName === 'FIGURE' ? 'Replace this placeholder with:' : 'Add an image at the end of “' + escapeHtml((target.textContent || '').trim().slice(0, 60)) + '”:';
       picker.innerHTML = '<div class="panel-head"><strong>' + label + '</strong><button class="btn small ghost" type="button" data-sub-close>Close</button></div>' +
         (assets.length
-          ? '<div class="item-list">' + assets.map(a => '<div class="item" role="button" tabindex="0" data-sub-asset="' + escapeHtml(a.id) + '" style="display:flex;gap:10px;align-items:center"><img src="' + escapeHtml(a.signedUrl) + '" alt=""><span>' + escapeHtml(a.caption || a.original_name) + '</span></div>').join('') + '</div>'
+          ? '<div class="item-list">' + assets.map(a => '<button type="button" class="item" data-sub-asset="' + escapeHtml(a.id) + '" style="display:flex;gap:10px;align-items:center;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;touch-action:manipulation"><img src="' + escapeHtml(a.signedUrl) + '" alt=""><span>' + escapeHtml(a.caption || a.original_name) + '</span></button>').join('') + '</div>'
           : '<div class="empty">No approved images yet. Upload them in the Image Gallery (or under the project’s documents) and confirm permission' + ' — clinical images also need consent.</div><div class="row-actions"><button class="btn small" type="button" data-sub-gallery>Open Image Gallery</button></div>') +
         '<p class="hint">Only images with confirmed permission (and consent for clinical images) are listed.</p>';
       picker.addEventListener('mousedown', e => { if (!e.target.closest('input,select,textarea')) e.preventDefault(); });
@@ -164,13 +172,17 @@
         const row = e.target.closest('[data-sub-asset]');
         if (!row) return;
         const asset = assets.find(a => a.id === row.dataset.subAsset);
-        if (!asset) return closePicker();
+        if (!asset) { opts.notify?.('error', 'That image is no longer available. Reload the page and try again.'); return closePicker(); }
         let fig;
         if (target.cursor) {
-          if (target.node && !editable.contains(target.node)) return closePicker();
-          fig = insertAtCursor(editable, target.node, asset, document);
+          if (target.placeholder && editable.contains(target.placeholder)) fig = insertImage(editable, target.placeholder, asset, document);
+          else {
+            let block = target.block && target.block.parentNode === editable ? target.block : null;
+            if (!block && target.index >= 0) block = editable.children[Math.min(target.index, editable.children.length - 1)] || null;
+            fig = insertAtCursor(editable, block || (editable.lastChild || null), asset, document);
+          }
         } else {
-          if (!editable.contains(target)) return closePicker();
+          if (!editable.contains(target)) { opts.notify?.('error', 'That part of the text changed. Tap + Image again.'); return closePicker(); }
           fig = insertImage(editable, target, asset, document);
         }
         closePicker();
@@ -179,7 +191,7 @@
         opts.notify?.('success', 'Image inserted. Save to keep it.');
         schedule();
       });
-      picker.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-sub-asset]')) e.target.click(); if (e.key === 'Escape') closePicker(); });
+      picker.addEventListener('keydown', e => { if (e.key === 'Escape') closePicker(); });
       layer.appendChild(picker);
       place();
     }
