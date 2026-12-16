@@ -1,5 +1,13 @@
 # OcuEd — persistent implementation queue
 
+## Immediate priority — Student Dashboard end-to-end completion
+
+- [ ] Validate current PR #105 head `507a22d274bf549d1a64dba8de6124bd9bcb091b` with all refreshed GitHub workflows; do not merge until checks are green.
+- [ ] Complete real staging acceptance with a dedicated owner-controlled test account: Auth/email confirmation, profile, private file upload, admin review/quotation, student accept/decline, progress, two-way messages, completion, and second-student isolation.
+- [ ] Verify actual Supabase Auth Site URL/Redirect URLs and confirmation/reset email delivery; database connector access cannot verify Auth dashboard settings.
+- [ ] Complete Android Chrome, tablet and desktop visual QA, including slow-network/reload and empty/error states.
+- [ ] Production merge/deploy and production Auth changes remain explicit owner approval gates.
+
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
 ## Priority 0 — establish reliable continuity and safe execution
@@ -65,3 +73,12 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## Immediate owner priority — finish Student Dashboard end to end
+
+- [ ] Complete and pass the fresh-main student intake implementation branch fix/student-dashboard-e2e-current (private file upload, admin-only short-lived file access, fixed Auth redirects, browser regression).
+- [ ] Run the real staging student acceptance sequence using a dedicated test account and harmless non-sensitive test file; verify quote acceptance, progress, two-way messaging, completion and second-student isolation.
+- [ ] Verify real Auth confirmation and password-reset emails plus the deployed production/staging redirect allowlists.
+- [ ] Finish Android Chrome, tablet and desktop QA and review public content/empty states.
+- [ ] Obtain explicit owner approval before production merge/deployment or any production Auth setting change.

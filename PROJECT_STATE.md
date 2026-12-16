@@ -1,5 +1,16 @@
 # OcuEd — durable project state
 
+## Latest checkpoint — Student Dashboard priority (2026-12-16)
+
+- Current `main`: `28a640bca198bd74a061d99144b9fb5e493c4db8`.
+- Student Dashboard implementation: PR #105, branch `fix/student-dashboard-e2e-current`, head `507a22d274bf549d1a64dba8de6124bd9bcb091b`; branch is 16 commits ahead and 0 behind current main.
+- Implemented: private thesis intake uploads (PDF/Word/Excel/PowerPoint/CSV, max 20 MiB), authenticated student/request storage paths, RLS-protected metadata, admin-only 60-second signed links, fixed production/staging Auth redirects.
+- Reliability improvement: when a request is created but its attachment fails, show the request reference, prevent accidental duplicate resubmission, reset the form and refresh the dashboard. Functional tests cover successful upload/metadata and upload-failure handling.
+- Staging was inspected read-only: six student workflow tables exist; student ownership and admin policy predicates were reviewed; the `thesis-intake` bucket is private with a 20 MiB limit and expected MIME allowlist. No student rows or file contents were queried or changed.
+- CI for the refreshed merge commit is pending/in progress. Earlier head `f60f053` passed Student Launch and ORIE PostgreSQL; other checks were cancelled by the subsequent branch refresh. Do not claim all checks pass until the current head completes.
+- Remaining launch gates: real staging Auth/email confirmation, full student→admin→student acceptance (including second-student isolation), real Auth URL/email verification, Android/tablet/desktop QA. No production merge/deployment or Auth change has occurred.
+
+
 **Checkpoint:** 2026-12-16  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
@@ -107,3 +118,13 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Student dashboard checkpoint — 2026-12-16 19:30 IST
+
+- Current main head inspected: 761a7711ed477992469455856486e791c3da11ee.
+- Student dashboard already includes profile, thesis intake, live home overview, quote response, progress, messages, payment visibility and published learning pages; the existing browser suite exercises the principal flows.
+- PR #88 and PR #90 are merged. PR #92 is open and 52 commits behind main, so its changes are being ported onto fresh branch fix/student-dashboard-e2e-current rather than merged.
+- Fresh branch adds private request-document upload, admin-only 60-second signed links, fixed Auth redirects and updated tests/docs. CI has not yet been observed for this branch.
+- Read-only staging checks confirm the private bucket, metadata table, expected columns and eight relevant RLS policies are present. No data was read or modified.
+- Live Auth email and dedicated student-to-admin-to-student acceptance tests remain outstanding. No production deployment, production Auth setting change or production data operation was performed.
