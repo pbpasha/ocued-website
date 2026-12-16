@@ -7,7 +7,7 @@ values ('00000000-0000-0000-0000-000000000901','Manual thesis RLS project','THES
 select tests.check('manual thesis: administrator can create projects',
   tests.try($q$insert into public.manual_thesis_projects(id,title) values ('00000000-0000-0000-0000-000000000902','Admin created project')$q$)='OK');
 select tests.check('manual thesis: administrator can read projects',
-  tests.count($q$select 1 from public.manual_thesis_projects$q$)=2);
+  tests.count($q$select 1 from public.manual_thesis_projects where id in ('00000000-0000-0000-0000-000000000901','00000000-0000-0000-0000-000000000902')$q$)=2);
 select tests.check('manual thesis: administrator can record a private source document',
   tests.try($q$insert into public.manual_thesis_documents(id,project_id,document_type,original_name,storage_path,mime_type,size_bytes,version_no,rights_confirmed)
     values ('00000000-0000-0000-0000-000000000911','00000000-0000-0000-0000-000000000901','figure','disc.png',
@@ -17,40 +17,40 @@ select tests.check('manual thesis: administrator can record a private source doc
 select tests.check('manual thesis: save function creates a chapter',
   tests.try($q$select public.manual_thesis_save_chapter('00000000-0000-0000-0000-000000000901',null,'introduction','Introduction',0,'<p>First text</p>','first')$q$)='OK');
 select tests.check('manual thesis: the new chapter has its first revision',
-  tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction'$q$)=1);
+  tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction' and c.project_id='00000000-0000-0000-0000-000000000901'$q$)=1);
 -- Statements with side effects run on their own: PostgreSQL does not evaluate AND operands in order.
 select tests.check('manual thesis: a second save succeeds',
   tests.try($q$select public.manual_thesis_save_chapter('00000000-0000-0000-0000-000000000901',
-     (select id from public.manual_thesis_chapters where chapter_key='introduction'),'introduction','Introduction',0,'<p>Second text</p>','second')$q$)='OK');
+     (select id from public.manual_thesis_chapters where chapter_key='introduction' and project_id='00000000-0000-0000-0000-000000000901'),'introduction','Introduction',0,'<p>Second text</p>','second')$q$)='OK');
 select tests.check('manual thesis: saving again adds revision 2 and keeps revision 1 unchanged',
   tests.val($q$select string_agg(v.version_no::text||'='||v.content_html,',' order by v.version_no) from public.manual_thesis_chapter_versions v
-     join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction'$q$)='1=<p>First text</p>,2=<p>Second text</p>',
+     join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction' and c.project_id='00000000-0000-0000-0000-000000000901'$q$)='1=<p>First text</p>,2=<p>Second text</p>',
   tests.val($q$select string_agg(v.version_no::text||'='||v.content_html,',' order by v.version_no) from public.manual_thesis_chapter_versions v
-     join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction'$q$));
+     join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='introduction' and c.project_id='00000000-0000-0000-0000-000000000901'$q$));
 select tests.check('manual thesis: revisions cannot be edited, even by an administrator',
   tests.try($q$update public.manual_thesis_chapter_versions set content_html='x'$q$)<>'OK');
 select tests.check('manual thesis: revisions cannot be deleted, even by an administrator',
   tests.try($q$delete from public.manual_thesis_chapter_versions$q$)<>'OK');
 select tests.check('manual thesis: both revisions remain',
-  tests.count($q$select 1 from public.manual_thesis_chapter_versions$q$)=2);
+  tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id='00000000-0000-0000-0000-000000000901'$q$)=2);
 select tests.check('manual thesis: chapters cannot be deleted from the app',
   tests.try($q$delete from public.manual_thesis_chapters$q$)<>'OK');
 select tests.check('manual thesis: the chapter is still there',
-  tests.count($q$select 1 from public.manual_thesis_chapters$q$)=1);
+  tests.count($q$select 1 from public.manual_thesis_chapters where project_id='00000000-0000-0000-0000-000000000901'$q$)=1);
 select public.manual_thesis_save_chapter('00000000-0000-0000-0000-000000000901',null,'results','Results',10,'<p>Results text</p>',null);
 select tests.check('manual thesis: reorder moves a chapter up',
-  tests.val($q$select public.manual_thesis_reorder_chapter('00000000-0000-0000-0000-000000000901',(select id from public.manual_thesis_chapters where chapter_key='results'),'up')::text$q$)='true');
+  tests.val($q$select public.manual_thesis_reorder_chapter('00000000-0000-0000-0000-000000000901',(select id from public.manual_thesis_chapters where chapter_key='results' and project_id='00000000-0000-0000-0000-000000000901'),'up')::text$q$)='true');
 select tests.check('manual thesis: reorder swaps two chapters without new revisions',
   tests.val($q$select string_agg(chapter_key,',' order by sort_order) from public.manual_thesis_chapters where project_id='00000000-0000-0000-0000-000000000901'$q$)='results,introduction'
-  and tests.count($q$select 1 from public.manual_thesis_chapter_versions$q$)=3);
+  and tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id='00000000-0000-0000-0000-000000000901'$q$)=3);
 
 -- ---------- chapter archiving (027) ----------
 select tests.check('manual thesis: administrator can archive a chapter',
-  tests.affected($q$update public.manual_thesis_chapters set archived_at=now() where chapter_key='results'$q$)=1);
+  tests.affected($q$update public.manual_thesis_chapters set archived_at=now() where chapter_key='results' and project_id='00000000-0000-0000-0000-000000000901'$q$)=1);
 select tests.check('manual thesis: administrator can restore an archived chapter',
-  tests.affected($q$update public.manual_thesis_chapters set archived_at=null where chapter_key='results'$q$)=1);
+  tests.affected($q$update public.manual_thesis_chapters set archived_at=null where chapter_key='results' and project_id='00000000-0000-0000-0000-000000000901'$q$)=1);
 select tests.check('manual thesis: archiving keeps the chapter revisions',
-  tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='results'$q$)=1);
+  tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='results' and c.project_id='00000000-0000-0000-0000-000000000901'$q$)=1);
 
 -- ---------- references and verification (027) ----------
 select tests.check('manual thesis: administrator can add an unverified reference',

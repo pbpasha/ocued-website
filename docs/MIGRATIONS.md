@@ -99,3 +99,5 @@ commit;
 ```
 
 Voiding (`ocued_void_payment`) is the normal way to cancel a payment entry.
+
+- `20261229_028_manual_thesis_student_requests.sql` — accepted Full Thesis Support requests get a Manual Thesis project automatically; Thesis Production Studio text is copied once. Additive; trigger on `thesis_requests` never blocks the update.
