@@ -40,6 +40,8 @@
       else data = rows.filter(r => matches(r, st.filters));
       for (const [col, asc] of st.order.slice().reverse()) data = [...data].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1));
       if (st.limit) data = data.slice(0, st.limit);
+      // Like a real database, results are copies: changing them in the page never changes stored rows.
+      data = JSON.parse(JSON.stringify(data));
       return { data: st.single ? (data[0] ?? null) : data, error: null, count: data.length };
     };
     const b = {
@@ -63,8 +65,21 @@
     from: builder,
     rpc: async (name, args) => {
       if (name === 'is_ocued_admin') return { data: true, error: null };
-      if (name === 'manual_thesis_save_chapter') return { data: args.p_chapter_id || uid(), error: null };
-      if (name === 'manual_thesis_reorder_chapter') return { data: true, error: null };
+      if (name === 'manual_thesis_save_chapter') {
+        // Mirrors migration 022: a new chapter starts at v0; every content save adds an immutable revision.
+        const rows = db.manual_thesis_chapters; let ch = rows.find(r => r.id === args.p_chapter_id);
+        if (!ch) { ch = { id: uid(), project_id: args.p_project_id, chapter_key: args.p_chapter_key, title: args.p_title, sort_order: args.p_sort_order, content_html: args.p_content_html, version_no: 0, status: 'draft', archived_at: null, created_at: new Date().toISOString() }; rows.push(ch); if (!String(args.p_content_html).trim()) return { data: ch.id, error: null }; }
+        ch.version_no += 1; Object.assign(ch, { title: args.p_title, chapter_key: args.p_chapter_key, sort_order: args.p_sort_order, content_html: args.p_content_html, status: 'draft' });
+        db.manual_thesis_chapter_versions.push({ id: uid(), chapter_id: ch.id, version_no: ch.version_no, title: args.p_title, content_html: args.p_content_html, change_note: args.p_change_note, saved_at: new Date().toISOString() });
+        return { data: ch.id, error: null };
+      }
+      if (name === 'manual_thesis_reorder_chapter') {
+        const list = db.manual_thesis_chapters.filter(r => r.project_id === args.p_project_id).sort((a, b) => a.sort_order - b.sort_order);
+        const i = list.findIndex(r => r.id === args.p_chapter_id), j = i + (args.p_direction === 'up' ? -1 : 1);
+        if (i < 0 || j < 0 || j >= list.length) return { data: false, error: null };
+        [list[i], list[j]] = [list[j], list[i]]; list.forEach((r, k) => { r.sort_order = (k + 1) * 10; });
+        return { data: true, error: null };
+      }
       return { data: null, error: null };
     },
     storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: PNG }, error: null }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ error: null }), download: async () => ({ data: null, error: null }) }) },

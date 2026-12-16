@@ -57,6 +57,7 @@ This file is the first stop for every new development session. Update it at the 
 - RLS was enabled on the inspected public tables.
 - The four `ocued_agent_*` control-plane tables were absent at the last inspection.
 - Four existing Edge Functions were reported active.
+- 2026-12-16 (owner instruction to implement and publish Manual Thesis + FOT): applied `manual_thesis_production_021`, `manual_thesis_chapter_editor_022`, `manual_thesis_references_quality_027` and `thesis_request_details_privileges_023_fix`. Additive only. Six `manual_thesis_*` tables with admin-only RLS; private bucket `ocued-manual-thesis`; anon has no access. Verified to match staging.
 - Do not apply staging control-plane migrations or deploy staging functions to production without explicit approval and a separately reviewed release plan.
 
 ### Cloudflare

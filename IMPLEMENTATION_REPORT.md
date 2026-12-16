@@ -38,7 +38,10 @@ Status words: **COMPLETE** = built and verified · **PARTIAL** = built but incom
 
 ### Phase 5 — FOT
 - COMPLETE: tab named "FOT – Final Organising & Thesis Review" (blueprint name; the only label changed); assembly of saved chapters, skipping archived ones; cover, contents, lists of figures and tables; generated bibliography; originals preserved.
-- NOT IMPLEMENTED: editing inside FOT, repositioning images/tables there, undo/redo beyond the browser, version comparison.
+- COMPLETE: **direct editing of the complete thesis inside FOT** ("Edit thesis", `assets/js/manual-thesis-fot-editor.js`): every saved chapter in order as one continuous editable document; edit titles, headings, paragraphs, lists, tables and captions; insert tables and approved figures at the cursor; move paragraphs between sections (cut/paste); add, move and archive sections; undo/redo; manual save (button or Ctrl+S) and automatic saving 60 s after typing stops; each changed chapter saved as a new immutable revision through `manual_thesis_save_chapter` with a revision note; conflict protection (a chapter changed elsewhere is never overwritten); assembly, PDF and Word export blocked until editing is finished so exports always use saved content.
+- COMPLETE: **revision comparison** ("Compare with current" in each chapter's revision history): paragraph- and word-level differences, added/removed/changed counts.
+- PARTIAL: comments/correction notes inside the text are not stored (the sanitizer keeps only thesis markup); use revision notes. Moving a figure is cut/paste.
+- Formatting matched to THESIS AC-1.docx: Times New Roman 12 pt (Word export, print/PDF and preview default; was Georgia), subheadings 12 pt bold, captions bold 12 pt, Letter page, 1.5″ left / 1″ other margins, double spacing, centred page numbers.
 
 ### Phase 6 — ORIE final quality verification
 - COMPLETE (local, free checks, `assets/js/manual-thesis-quality.js`): required sections; empty and never-saved chapters; chapter order; heading hierarchy; capitals and very long paragraphs; figures (missing image/caption, unfilled placeholders); tables (placeholder titles/cells); cross-references to non-existent figures/tables; unreferenced figures/tables; citations to unknown, rejected, unverified and partially verified references; uncited references; statements that may need a citation; basic spelling list, repeated words, spacing, brackets; impossible p-values, "p = 0.000", percentages over 100, sample-size mismatch between Methods and Results; sentences repeated across chapters; QC report; **human approval recorded in `manual_thesis_qc_reviews`, refused by the database while blocking issues remain**.
@@ -55,7 +58,8 @@ Status words: **COMPLETE** = built and verified · **PARTIAL** = built but incom
 ### Phase 8 — Testing & deployment
 - COMPLETE (simulated): see "Tests" below.
 - COMPLETE (live, staging): migration 027 and the 023 privilege fix applied; 9 live behaviour checks as a real staging admin inside a rolled-back transaction; staging left with 0 test rows.
-- BLOCKED (owner approval): production migrations 021, 022, 023 fix, 027; website deployment (merge to `main`); production smoke tests.
+- COMPLETE (live, production, owner instruction 2026-12-16 "implement and publish… no need to ask"): migrations 021, 022, 027 and the 023 privilege fix applied to production `lnmkirecnigsybzbcqeg`; tables, RLS (admin-only) and grants verified to match staging; anon has no access.
+- Website deployment: pending merge to `main` and the production deploy workflow.
 
 ## Files changed on this branch
 - `index.html` — FOT caption regex; sanitizer keeps citation/placeholder markers; placeholder replacement; chapter archive/restore; FOT skips archived chapters and runs quality hooks; FOT tab name; loads the quality module. No style changes.

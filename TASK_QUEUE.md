@@ -40,12 +40,12 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [x] Migration 027: references with verification, chapter archiving, append-only QC reviews (staging applied and live-tested).
 - [x] Citations, Vancouver numbering, bibliography, figure placeholders, ORIE local quality checks and approval gate.
 - [x] Send approved Statistical Analysis tables/results into a Manual Thesis chapter (exact values, provenance kept).
-- [ ] FOT direct editing, undo/redo, version comparison.
+- [x] FOT direct editing, undo/redo, version comparison, autosave, conflict protection (`assets/js/manual-thesis-fot-editor.js`).
 - [ ] Statistics: .xlsx upload, McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC, method recommendation, downloadable report.
 - [ ] Cross-check thesis numbers against approved statistics outputs.
 
 ### BLOCKED — needs the owner
-- Production: apply migrations 021, 022, 027 and the 023 privilege fix (`revoke all on public.thesis_request_details from public, anon, authenticated; grant select, insert, update on public.thesis_request_details to authenticated;`). Production currently has no Manual Thesis tables.
+- [x] Production: migrations 021, 022, 027 and the 023 privilege fix applied 2026-12-16 on the owner's instruction; verified against staging.
 - Merge `work/blueprint-implementation` to `main` (this deploys the website), then production smoke tests.
 - Design directive: whether to keep the second "Manual Thesis Production" sidebar link under Thesis Production Studio (opens the older editor).
 - Zero cost: external plagiarism comparison (no free licensed database); Supabase leaked-password protection (paid plan).

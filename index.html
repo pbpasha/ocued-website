@@ -1180,7 +1180,7 @@ input,select,textarea{
           <div id="manualThesisChapterBody" class="manual-thesis-editable" contenteditable="true" role="textbox" aria-label="Thesis chapter content" aria-multiline="true" data-placeholder="Start writing this chapter. Use the toolbar for headings, paragraphs and lists. Insert figures and tables exactly where they belong."></div>
           <div class="form-grid manual-thesis-chapter-meta">
             <div class="field"><label for="manualThesisChangeNote">Revision note (optional)</label><input id="manualThesisChangeNote" maxlength="500" placeholder="What changed in this revision?"></div>
-            <div class="field"><label for="manualThesisFont">Preview font family</label><select id="manualThesisFont"><option value="serif">Serif (reference does not specify a font)</option><option value="Georgia,serif">Georgia</option><option value="'Times New Roman',serif">Times New Roman</option><option value="Cambria,serif">Cambria</option></select></div>
+            <div class="field"><label for="manualThesisFont">Preview font family</label><select id="manualThesisFont"><option value="'Times New Roman',serif">Times New Roman (THESIS AC-1)</option><option value="serif">Serif</option><option value="Georgia,serif">Georgia</option><option value="Cambria,serif">Cambria</option></select></div>
             <div class="field"><label for="manualThesisLineSpacing">Preview line spacing</label><select id="manualThesisLineSpacing"><option value="2">Double (2.0)</option><option value="1.5">1.5</option><option value="1.15">1.15</option></select></div>
           </div>
           <div class="row-actions">
@@ -1204,7 +1204,7 @@ input,select,textarea{
   </div>
   <div id="manualThesisFotPanel" data-manual-panel="fot" hidden>
     <section class="panel">
-      <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document. This view never changes saved chapter content.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button><button class="btn ghost" id="manualThesisDocxExport" type="button">Export editable DOCX</button></div></div>
+      <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document, or choose “Edit thesis” to edit the complete thesis directly. Every edit is saved as a new chapter revision; nothing is overwritten.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button><button class="btn ghost" id="manualThesisDocxExport" type="button">Export editable DOCX</button></div></div>
       <p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference. Official university guidelines take precedence when provided and verified.</p>
       <ul class="manual-thesis-steps"><li>Letter page · 1.5″ left and 1″ other margins</li><li>12 pt serif appearance · justified · double-spaced</li><li>Centred uppercase chapter headings</li><li>Sequential figure and table captions</li><li>Contents, List of Figures and List of Tables</li></ul>
       <p class="hint">The browser print dialog can save a PDF, and the DOCX action creates an editable Word draft. Review page breaks and insert image files before submission. This reference is not represented as an official RGUHS specification.</p>
@@ -3189,7 +3189,7 @@ function manualThesisPrintFot() {
   if(!requireAdmin())return;
   const host=byId('manualThesisFotDocument');
   if(host.hidden||!host.innerHTML)return manualThesisFotStatus('error','Assemble the thesis first.');
-  const style='@page{size:letter;margin:1in 1in 1in 1.5in}body{font:12pt Georgia,serif;line-height:2;color:#111}h1{text-align:center;font-size:14pt;page-break-after:avoid}p{text-align:justify}figure{text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:8in}figcaption,caption{font-size:10pt;text-align:center}table{width:100%;border-collapse:collapse;break-inside:auto}th,td{border:1px solid #333;padding:5px}tr{break-inside:avoid}.manual-thesis-fot-cover{min-height:8in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.manual-thesis-fot-chapter{break-before:page}.manual-thesis-fot-list{break-after:page}';
+  const style='@page{size:letter;margin:1in 1in 1in 1.5in}body{font:12pt \"Times New Roman\",Times,serif;line-height:2;color:#111}h1{text-align:center;font-size:14pt;page-break-after:avoid}p{text-align:justify}figure{text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:8in}figcaption,caption{font-size:12pt;font-weight:bold;text-align:center}table{width:100%;border-collapse:collapse;break-inside:auto}th,td{border:1px solid #333;padding:5px}tr{break-inside:avoid}.manual-thesis-fot-cover{min-height:8in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.manual-thesis-fot-chapter{break-before:page}.manual-thesis-fot-list{break-after:page}';
   const w=window.open('','_blank');
   if(!w)return manualThesisFotStatus('error','Allow pop-ups to open the print view.');
   w.document.open();w.document.write('<!doctype html><html><head><title>OcuEd Thesis</title><style>'+style+'</style></head><body>'+host.innerHTML+'</body></html>');w.document.close();w.focus();
@@ -6239,6 +6239,7 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/thesis-statistics.js" defer></script>
 <script src="assets/js/manual-thesis-docx.js" defer></script>
 <script src="assets/js/manual-thesis-quality.js" defer></script>
+<script src="assets/js/manual-thesis-fot-editor.js" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>
