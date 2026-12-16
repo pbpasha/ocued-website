@@ -70,3 +70,18 @@ test('requires an explicit ISO-8601 lease timestamp with a timezone', () => {
   assert.equal(resolveTaskCommands({ task_type: 'repository_health', lease_expires_at: '2026-12-16T08:00:00Z' }).length, 2);
   assert.equal(resolveTaskCommands({ task_type: 'repository_health', lease_expires_at: '2026-12-16T13:30:00+05:30' }).length, 2);
 });
+
+
+test('bounds every child process and propagates timeout errors', () => {
+  let options;
+  const result = executeTask({ task_type: 'repository_health' }, (_file, _args, received) => {
+    options = received;
+    return { status: 0 };
+  });
+  assert.equal(result.ok, true);
+  assert.equal(options.timeout, 120_000);
+  assert.equal(options.killSignal, 'SIGTERM');
+
+  const timeout = Object.assign(new Error('spawnSync timed out'), { code: 'ETIMEDOUT' });
+  assert.throws(() => executeTask({ task_type: 'repository_health' }, () => ({ error: timeout })), /timed out/);
+});
