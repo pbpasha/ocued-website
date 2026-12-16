@@ -121,6 +121,18 @@ with sync_playwright() as p:
         order = figs(page, '#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body]')
         check(order[1].startswith('P:Papilledema') and order[2].startswith('P:Second') and order[3].startswith('FIG:img'), f'[{dev}] FOT: image lands at the end of the first subsection', order[:5])
         check('section(s)' in page.inner_text('#manualThesisFotEditStatus') or 'inserted' in page.inner_text('#manualThesisFotEditStatus'), f'[{dev}] FOT: section marked unsaved')
+        # Phone keyboards replace the text node under the cursor while typing: the image must still go after that paragraph.
+        fp2 = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body] > p', has_text='Second paragraph')
+        fp2.click(); page.wait_for_timeout(300)
+        page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-sub-here]').click(); page.wait_for_timeout(300)
+        page.evaluate("""() => { const p = [...document.querySelectorAll('#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body] > p')].find(x => x.textContent.startsWith('Second'));
+            p.replaceChildren(document.createTextNode('Second paragraph, edited by the keyboard.')); }""")
+        rows = page.locator('.subsection-image-picker [data-sub-asset]')
+        check(rows.first.evaluate('e => e.tagName') == 'BUTTON', f'[{dev}] FOT: each image in the list is a real button')
+        rows.first.click(); page.wait_for_timeout(400)
+        order = figs(page, '#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body]')
+        k = next(i for i, x in enumerate(order) if x.startswith('P:Second paragraph, edited'))
+        check(order[k + 1].startswith('FIG:img'), f'[{dev}] FOT: image still goes after the paragraph when the keyboard rewrote its text', order)
         # FOT: cursor button too.
         fp = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body] > p', has_text='CSF surrounds')
         fp.click(); page.wait_for_timeout(300)
@@ -133,7 +145,7 @@ with sync_playwright() as p:
         check(order[k + 1].startswith('FIG:img'), f'[{dev}] FOT: image inserted right after the paragraph with the cursor', order)
         page.click('#manualThesisFotSave'); page.wait_for_timeout(800)
         saved = page.evaluate("() => window.__fakeDb.manual_thesis_chapters.find(c => c.id === 'c1').content_html")
-        check(saved.count('<figure>') == 5 and 'Image' not in saved.replace('image', ''), f'[{dev}] FOT: saved with the new figure, without buttons', saved.count('<figure>'))
+        check(saved.count('<figure>') == 6 and 'Image' not in saved.replace('image', ''), f'[{dev}] FOT: saved with the new figure, without buttons', saved.count('<figure>'))
         page.screenshot(path=str(OUT / f'fot-{dev}.png'))
         check(not errs, f'[{dev}] no script errors', errs)
         ctx.close()

@@ -1,5 +1,11 @@
 # OcuEd development changelog
 
+## 2026-12-16 — Choosing an image in the picker works on phones
+
+- Fixed: on phones, tapping an image in the "+ Image here" list did nothing. The keyboard replaces the text under the cursor while typing, and the saved cursor position no longer existed, so the picker closed without inserting. The picker now remembers the paragraph (and its position) and inserts after it; a placeholder the cursor was in is still replaced.
+- Images in the list are real buttons (more reliable taps); failures show a message instead of closing silently.
+- Tests: subsection images 48/48 (new keyboard-rewrite check fails on the previous version), FOT editor 47/47, visual 28/28.
+
 ## 2026-12-16 — Image Gallery tab fixed; Upload image button
 
 - Fixed: the Image Gallery tab was blank. Its panel sits outside the workspace in the markup and was moved in only after the tabs had been switched, so the first opening always showed nothing (FOT had the same ordering). Both panels are now moved before switching.
