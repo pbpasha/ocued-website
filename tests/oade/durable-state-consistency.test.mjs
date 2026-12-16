@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const state = await readFile(new URL("../../PROJECT_STATE.md", import.meta.url), "utf8");
+const queue = await readFile(new URL("../../TASK_QUEUE.md", import.meta.url), "utf8");
+const changelog = await readFile(new URL("../../CHANGELOG.md", import.meta.url), "utf8");
+
+const stateCurrent = state.indexOf("## Current verified OADE status — 2026-12-17");
+const stateHistorical = state.indexOf("## Verified current state");
+assert.notEqual(stateCurrent, -1, "current live-state addendum must exist");
+assert.ok(stateHistorical === -1 || stateCurrent < stateHistorical,
+  "current evidence must precede and supersede the historical checkpoint");
+for (const rpc of [
+  "ocued_agent_claim_next",
+  "ocued_agent_heartbeat",
+  "ocued_agent_finish",
+]) {
+  assert.ok(state.slice(stateCurrent, stateHistorical === -1 ? undefined : stateHistorical).includes(rpc),
+    `current state must record existing RPC: ${rpc}`);
+}
+assert.match(state, /enabled=false/);
+assert.match(state, /kill_switch=true/);
+assert.match(state, /max_concurrent_runs=1/);
+assert.match(state, /lease_seconds=300/);
+assert.match(state, /No independent free model endpoint or operational autonomous coding worker is established/);
+
+const queueCurrent = queue.indexOf("## Current OADE priority order — 2026-12-17");
+assert.notEqual(queueCurrent, -1, "current queue order must be explicit");
+const queueTop = queue.slice(queueCurrent, queue.indexOf("---", queueCurrent));
+assert.match(queueTop, /existing claim\/heartbeat\/finish RPCs are present/);
+assert.match(queueTop, /PR #114 is a draft proposal/);
+assert.match(queueTop, /OCUED_TELEGRAM_BOT_TOKEN/);
+assert.match(queueTop, /OCUED_TELEGRAM_CHAT_ID/);
+
+assert.match(changelog, /^## 2026-12-17 — OADE live-state and queue reconciliation/m);
+console.log("OADE durable-state consistency: passed");
