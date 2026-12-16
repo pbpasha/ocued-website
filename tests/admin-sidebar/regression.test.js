@@ -166,6 +166,9 @@ async function load(role, hash = '') {
 
   // ---------- Sidebar structure (draft only) ----------
   if (isDraft) {
+    check('Thesis Production exposes guarded DOCX and Markdown exports', SRC.includes('data-prod-download-approved="docx"') && SRC.includes('data-prod-download-approved="md"') && SRC.includes('stages.length !== PROD_STAGES.length') && SRC.includes("s.status !== 'approved'"));
+    check('DOCX export builds an Office Open XML package without a third-party runtime', SRC.includes('word/document.xml') && SRC.includes('[Content_Types].xml') && SRC.includes('makeDocxZip') && SRC.includes('zipCrc32'));
+    check('DOCX export uses only approved stage versions and verified references', SRC.includes("approved_version_id") && SRC.includes(".eq('verification_status', 'verified')") && SRC.includes("validation.has_blocking === true"));
     console.log('\n[Navigation structure]');
     const p = await load('admin');
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
