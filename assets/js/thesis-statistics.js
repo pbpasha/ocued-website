@@ -546,15 +546,33 @@
         }
       }
       if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
-      const bias=mean(differences),sd=Math.sqrt(variance(differences)),lower=bias-1.96*sd,upper=bias+1.96*sd;
+      const bias=mean(differences),sd=Math.sqrt(variance(differences));
       const nClusters=clusterColumn?new Set(clusters).size:null;
       if(clusterColumn&&nClusters<2)throw new Error('Cluster audit requires at least two distinct patient/cluster keys.');
-      const repeatedClusters=clusterColumn?[...new Set(clusters)].filter(id=>clusters.filter(x=>x===id).length>1).length:0;
-      const warnings=['The 95% limits use conventional bias ± 1.96 sample SD; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'];
-      if(clusterColumn)warnings.push(repeatedClusters?'Repeated observations were detected in '+repeatedClusters+' patient/cluster(s). Conventional limits and their uncertainty are not cluster-adjusted; use a repeated-measures Bland–Altman method for definitive inference.':'A patient/cluster key was supplied; conventional limits are descriptive and no cluster-adjusted confidence intervals are calculated.');
-      else warnings.push('Rows are assumed independent. If both eyes or repeated measurements belong to one participant, supply a patient/cluster key and use a repeated-measures Bland–Altman method for definitive inference.');
-      return {results:{n_pairs:differences.length,...(clusterColumn?{n_clusters:nClusters,clusters_with_repeated_pairs:repeatedClusters}:{}),mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
-        warnings,assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Conventional limits are bias ± 1.96 sample SD; repeated-measures limits and cluster-adjusted confidence intervals are not calculated.','Complete pairs only.',...(clusterColumn?['The de-identified patient/cluster key is used only for a local independence audit and is not persisted in aggregate output.']:['Rows are assumed independent.'])],variables:[vars.variable_a,vars.variable_b,...(clusterColumn?[vars.cluster_id]:[])]};
+      const clusterIds=clusterColumn?[...new Set(clusters)]:[];
+      const clusterRows=clusterColumn?clusterIds.map(id=>differences.filter((_,i)=>clusters[i]===id)): [];
+      const repeatedClusters=clusterColumn?clusterRows.filter(rows=>rows.length>1).length:0;
+      let agreementSd=sd,betweenSubjectVariance=null,withinSubjectVariance=null,agreementMethod='conventional';
+      if(clusterColumn&&repeatedClusters>0){
+        const n=differences.length,g=nClusters,withinDf=n-g;
+        if(withinDf<1)throw new Error('Repeated-measures Bland–Altman requires at least one residual degree of freedom within patient clusters.');
+        const withinSse=clusterRows.reduce((total,rows)=>{const m=mean(rows);return total+rows.reduce((sum,value)=>sum+(value-m)**2,0);},0);
+        const msWithin=withinSse/withinDf;
+        const msBetween=clusterRows.reduce((total,rows)=>{const delta=mean(rows)-bias;return total+rows.length*delta*delta;},0)/(g-1);
+        const k=(n-clusterRows.reduce((total,rows)=>total+rows.length*rows.length,0)/n)/(g-1);
+        if(!(k>0))throw new Error('Repeated-measures Bland–Altman variance components cannot be estimated from this cluster structure.');
+        withinSubjectVariance=Math.max(0,msWithin);
+        betweenSubjectVariance=Math.max(0,(msBetween-msWithin)/k);
+        agreementSd=Math.sqrt(withinSubjectVariance+betweenSubjectVariance);
+        agreementMethod='repeated_measures_random_intercept_mom';
+      }
+      const lower=bias-1.96*agreementSd,upper=bias+1.96*agreementSd;
+      const warnings=['The 95% limits are point estimates; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'];
+      if(agreementMethod==='repeated_measures_random_intercept_mom')warnings.push('Repeated-measures limits use a one-way random-intercept method-of-moments variance decomposition. Small cluster counts and unbalanced cluster sizes can make variance estimates unstable; obtain specialist statistical review for confirmatory inference.');
+      else if(clusterColumn)warnings.push('A patient/cluster key was supplied and no repeated pairs were detected; conventional limits are descriptive.');
+      else warnings.push('Rows are assumed independent. If both eyes or repeated measurements belong to one participant, supply a de-identified patient/cluster key to use repeated-measures limits.');
+      return {results:{n_pairs:differences.length,...(clusterColumn?{n_clusters:nClusters,clusters_with_repeated_pairs:repeatedClusters}:{}),mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,agreement_method:agreementMethod,...(agreementMethod==='repeated_measures_random_intercept_mom'?{within_subject_sd:Math.sqrt(withinSubjectVariance),between_subject_sd:Math.sqrt(betweenSubjectVariance),total_agreement_sd:agreementSd}:{}),lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+        warnings,assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','For repeated observations, limits use bias ± 1.96 × square root of the within-subject and between-subject difference variance components from a one-way random-intercept method-of-moments model.','Complete pairs only.',...(clusterColumn?['The de-identified patient/cluster key is used locally to estimate repeated-measures variance components and is not persisted in aggregate output.']:['Rows are assumed independent.'])],variables:[vars.variable_a,vars.variable_b,...(clusterColumn?[vars.cluster_id]:[])]};
     }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
