@@ -3108,7 +3108,7 @@ async function manualThesisAssembleFot() {
   doc.querySelector('.manual-thesis-fot-chapters').prepend(lists);
   const host=byId('manualThesisFotDocument');
   host.innerHTML='';host.append(doc);host.hidden=false;
-  const figuresWithoutCaption=doc.querySelectorAll('figure:not(:has(figcaption)),figure figcaption:empty').length;
+  const figuresWithoutCaption=[...doc.querySelectorAll('figure')].filter(fig=>{const caption=fig.querySelector('figcaption');return !caption||!caption.textContent.trim();}).length;
   const figuresWithoutSource=[...doc.querySelectorAll('figure')].filter(fig=>! /\bSource:\s*\S/i.test(fig.querySelector('figcaption')?.textContent||'')).length;
   const tablesWithoutTitle=[...doc.querySelectorAll('table')].filter(table=>!((table.querySelector('caption')?.textContent||'').replace(/^Table\s+\d+\s*[—–:-]\s*/i,'').trim())).length;
   const checks=[
