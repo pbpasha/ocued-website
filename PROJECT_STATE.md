@@ -1,3 +1,33 @@
+## Current verified OADE status — 2026-12-17 (supersedes historical snapshot below)
+
+This addendum is authoritative for the current run. Older statements later in this file that say the claim/heartbeat/finish RPCs do not exist, or that atomic task claiming is still missing, are historical and superseded.
+
+### Live staging re-check (read-only)
+- Project: OcuEd-Staging `wkmzwmhwmbzmztktnuhq`.
+- `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` all exist in `public` and are SECURITY DEFINER.
+- Live ACL check: anonymous EXECUTE is false and authenticated EXECUTE is true for all three.
+- Live function configuration reports `search_path=public, pg_temp` for all three; the migration-source empty-search-path discrepancy remains a reviewed migration issue, not permission to modify the database.
+- Runtime config re-checked live: `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- The RPC bodies' signed-in/admin authorization requirement remains part of the verified staging contract. Do not infer that service-role EXECUTE alone provides an authorized worker path.
+- This run did not read task rows, student records, manuscript content, secrets, or credentials; no database writes were performed.
+
+### Current GitHub integration state
+- Current `main`: `e7d259adf86caf32916ce3dd8585611b2fdafe3a` (observed 2026-12-17).
+- PR #127 is the existing main-based documentation reconciliation branch; this batch extends it rather than opening a duplicate PR.
+- PR #96 remains stacked on `feature/ocued-master-agent-worker-foundation`; its concurrent lifecycle regression is not considered passed until Actions validates its exact head.
+- PR #114 remains a draft stacked on the same foundation branch. It is not an operational worker. Its OIDC trust must bind immutable repository/owner identity where available, plus audience, workflow/ref and event; token destination must be pinned and redirects rejected.
+- PRs #89 → #91 → #94 remain an incremental executor chain with overlapping files; consolidate in dependency order and avoid a second executor or Intelligence panel.
+- PR #95 is PR/CI Telegram notification only. Delivery requires owner-configured repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; no task-level notification is active.
+- The existing hourly ChatGPT-assisted workflow remains the coding path. No independent free model endpoint or operational autonomous coding worker is established.
+
+### Current truth
+- Existing control-plane tables, RPCs and read-only Intelligence gateway are not to be recreated.
+- Deterministic provider-free GitHub Actions CI is active; it is not the Supabase task worker.
+- Keep external model providers empty/disabled. Never send student/manuscript data to an external model.
+- Do not deploy, migrate, enable the staging runtime, alter production, create secrets or incur cost without the required explicit owner action.
+
+---
+
 # OcuEd — durable project state
 
 **Checkpoint:** 2026-12-16  
