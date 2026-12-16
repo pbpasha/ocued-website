@@ -150,3 +150,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Found one source/live discrepancy: migration source declares an empty function search_path, while live `pg_proc.proconfig` reports `search_path=public, pg_temp`. Public schema CREATE is revoked from anon, authenticated and PUBLIC. Documented for explicit migration-provenance review; no database changes made.
 - Added synthetic regression assertions for cross-worker idempotency-key reuse, concurrency ceiling, terminal-key replay, mismatched run IDs and heartbeat after finish. CI pending.
 - Independent worker credential path remains unproven; runtime remains disabled. No student/manuscript rows or payloads accessed.
+
+
+## Current PR-chain checkpoint — 2026-12-16
+
+- PR #72 remains open and mergeable; it contains the existing control-plane migrations 024–026, the read-only Intelligence panel/gateway and synthetic lifecycle tests. It is the base of the current audit PR #96.
+- PRs #89, #91 and #94 modify the same provider-free executor and its tests in a stacked progression; PR #94's safe CI run #81 completed successfully, including the Master Agent fixed-command adapter test. These PRs remain open; no merge was performed.
+- PR #38 remains open and overlaps the older Intelligence/Master Agent proposal. Consolidation against the current main branch is not complete; PR #72 is the current self-contained implementation candidate, so do not merge the stale duplicate branch.
+- PR #96 adds source/live audit documentation and lifecycle edge-case tests; its CI has not appeared yet. It is stacked on PR #72 and remains open.
+- PR #95 provides optional PR/CI Telegram notifications only. Delivery remains blocked until the owner configures repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; no secrets were created or read.
