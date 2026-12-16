@@ -1,6 +1,6 @@
 # OcuEd Master Agent — resumable worker foundation
 
-Status: database primitives committed for review; runtime remains disabled.
+Status: database primitives committed and applied to OcuEd-Staging; runtime remains disabled.
 
 ## Scope
 
@@ -35,3 +35,10 @@ All RPCs are SECURITY DEFINER with a fixed search path and explicit administrato
 ## Validation
 
 Run `tests/rls/rls_tests_master_agent_worker.sql` after applying the migration to an isolated staging database. It checks RLS, least-privilege grants, append-only event permissions, default-off safety settings, RPC SECURITY DEFINER/grants, and the task allowlist without inserting or changing task rows.
+
+## Staging verification (2026-12-16)
+
+- Applied migrations `20261216_025` and `20261216_026` to OcuEd-Staging only.
+- Executed `tests/rls/rls_tests_master_agent_worker.sql`: passed (catalog, grants, RLS, default-off gate and RPC checks).
+- Executed an authenticated-admin smoke test of `ocued_agent_claim_next`: it returned `runtime_disabled` as required; no task was claimed or inserted.
+- OcuEd-Production was not changed. No worker, scheduler, model provider, API key or external action was enabled.
