@@ -5,7 +5,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
-- [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
+- [ ] Complete the staging `ocued_agent_*` source-to-live audit. Catalog review confirms constraints, partial unique idempotency indexes, RLS/grants and admin-gated RPCs; remaining discrepancy: migration source pins an empty SECURITY DEFINER search path but live catalog reports `public, pg_temp`. Reconcile migration provenance before marking parity complete. See `docs/MASTER_AGENT_STAGING_AUDIT.md`.
 - [x] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history (PR #72; migrations 024–026 applied and verified on staging).
 - [x] Define a strict task allowlist for repository health, student regression, ORIE regression and documentation tasks; no arbitrary commands or student/manuscript payloads (PR #72).
 - [x] Add a kill switch and concurrency limit. Runtime defaults to disabled with kill switch engaged; concurrency defaults to one (PR #72).
@@ -14,7 +14,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
 - [x] Add the admin-only read-only Intelligence panel and gateway for truthful worker configuration, task/run counts, active leases, heartbeat, last successful run, pending approvals and safe event metadata (source only; deployment remains pending).
-- [ ] Complete behavioral regression coverage for unauthorized access, replay/idempotency, stale-lease recovery, retry backoff, finish semantics and kill-switch enforcement. Initial synthetic PostgreSQL test file added. Latest CI exposed a test-harness gap: Supabase's `storage.foldername(text)` helper was missing from the isolated Storage stub; added the helper on 2026-12-16. Re-run the PostgreSQL suite and complete duplicate-claim concurrency, approval-enforcement and data-minimization assertions before marking complete.
+- [ ] Complete behavioral regression coverage for unauthorized access, replay/idempotency, stale-lease recovery, retry backoff, finish semantics and kill-switch enforcement. Initial synthetic PostgreSQL test file added. This batch adds cross-worker idempotency, terminal-key replay, concurrency-ceiling, mismatched-run and post-finish heartbeat rejection assertions. CI validation is pending; multi-session simultaneous-claim race, approval enforcement and gateway data-minimization assertions remain outstanding.
 
 ## Priority 1 — dependable development workflow
 
