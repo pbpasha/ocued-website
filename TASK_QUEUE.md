@@ -65,3 +65,17 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## n8n hybrid orchestration — 2026-12-16
+
+- [x] Document n8n as the visual coordinator for bounded multi-agent stages while retaining GitHub Actions for deterministic execution/validation.
+- [x] Define Architect, Implementation handoff, QA, Independent Review, PR/checkpoint and Notification stages with explicit boundaries.
+- [x] Preserve existing Supabase `ocued_agent_*` tables/RPCs as the only canonical task control plane; no duplicate queue, run ledger, approval/event tables or dashboard.
+- [x] Document exact-PR-head SHA validation, idempotency, bounded retries, provider-free fallback, data minimization and owner approval gates.
+- [ ] Verify persistent n8n hosting and ongoing operation at ₹0; do not use trials or assume sleeping free tiers are reliable.
+- [ ] Complete Master Agent PR consolidation, deploy SQL repair and full current-head PostgreSQL/deploy CI.
+- [ ] Establish independent least-privilege worker identity and safe GitHub write handoff before implementation automation.
+- [ ] Manually import/test OAE-01 only after hosting is verified; keep all workflows inactive until then.
+- [ ] Prototype OAE-02 planning/policy validation with synthetic tasks and read-only access.
+
