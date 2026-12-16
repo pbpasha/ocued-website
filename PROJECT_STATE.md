@@ -119,3 +119,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Tightened the provider-free execution adapter's claim envelope validation: task/run/claim identifiers must be canonical UUID-shaped strings, and lease expiry must be an explicit ISO-8601 timestamp with timezone.
 - Added deterministic negative tests for malformed UUIDs, non-string identifiers, natural-language dates and timezone-less timestamps.
 - This remains local input validation only. It does not authenticate claims, poll Supabase, extend leases, or enable execution.
+
+
+## Master Agent bounded execution update — 2026-12-16
+
+- The fixed-command adapter now applies a 120-second per-command timeout and requests SIGTERM on expiry; timeout errors propagate to the caller.
+- A deterministic contract test verifies timeout options and timeout-error propagation.
+- This is still an execution primitive only: no queue poller, credential, database access, worker deployment or runtime activation was added.
