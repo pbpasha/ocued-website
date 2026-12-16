@@ -80,7 +80,7 @@ begin
     raise exception using errcode = '22023', message = 'invalid_claim_arguments';
   end if;
 
-  select * into v_cfg from public.ocued_agent_runtime_config where singleton = true;
+  select * into v_cfg from public.ocued_agent_runtime_config where singleton = true for update;
   if not found or not v_cfg.enabled or v_cfg.kill_switch then
     return jsonb_build_object('claimed', false, 'reason', 'runtime_disabled');
   end if;
@@ -105,10 +105,14 @@ begin
     end if;
   end if;
 
+  if exists (select 1 from public.ocued_agent_runs where idempotency_key = p_idempotency_key) then
+    return jsonb_build_object('claimed', false, 'reason', 'idempotency_key_already_used');
+  end if;
+
   -- Recover expired leases. Retries are bounded and delayed exponentially (capped at 15 min).
   for v_task in
     select * from public.ocued_agent_tasks
-     where status = 'in_progress' and lease_expires_at <= v_now
+     where status = 'in_progress' and (lease_expires_at is null or lease_expires_at <= v_now)
      for update skip locked
   loop
     update public.ocued_agent_runs
@@ -234,7 +238,7 @@ begin
   if auth.uid() is null or not public.is_ocued_admin() then
     raise exception using errcode = '42501', message = 'administrator_required';
   end if;
-  if p_outcome not in ('succeeded','failed','blocked','cancelled')
+  if p_outcome is null or p_outcome not in ('succeeded','failed','blocked','cancelled')
      or (p_summary is not null and length(p_summary) > 4000)
      or (p_error_code is not null and length(p_error_code) > 120) then
     raise exception using errcode = '22023', message = 'invalid_finish_arguments';
