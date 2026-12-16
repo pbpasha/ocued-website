@@ -1,4 +1,4 @@
--- RLS and workflow regression for Manual Thesis Production: migrations 021, 022 and 024.
+-- RLS and workflow regression for Manual Thesis Production: migrations 021, 022 and 027.
 -- Admin a1 may do everything the app needs; students b1/b2 and visitors may do nothing.
 -- ---------- projects and private documents (021) ----------
 select tests.login(tests.id('a1'));
@@ -44,7 +44,7 @@ select tests.check('manual thesis: reorder swaps two chapters without new revisi
   tests.val($q$select string_agg(chapter_key,',' order by sort_order) from public.manual_thesis_chapters where project_id='00000000-0000-0000-0000-000000000901'$q$)='results,introduction'
   and tests.count($q$select 1 from public.manual_thesis_chapter_versions$q$)=3);
 
--- ---------- chapter archiving (024) ----------
+-- ---------- chapter archiving (027) ----------
 select tests.check('manual thesis: administrator can archive a chapter',
   tests.affected($q$update public.manual_thesis_chapters set archived_at=now() where chapter_key='results'$q$)=1);
 select tests.check('manual thesis: administrator can restore an archived chapter',
@@ -52,7 +52,7 @@ select tests.check('manual thesis: administrator can restore an archived chapter
 select tests.check('manual thesis: archiving keeps the chapter revisions',
   tests.count($q$select 1 from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.chapter_key='results'$q$)=1);
 
--- ---------- references and verification (024) ----------
+-- ---------- references and verification (027) ----------
 select tests.check('manual thesis: administrator can add an unverified reference',
   tests.try($q$insert into public.manual_thesis_references(id,project_id,title,doi,vancouver_text)
     values ('00000000-0000-0000-0000-000000000921','00000000-0000-0000-0000-000000000901','Central corneal thickness study','10.1000/xyz123',
@@ -78,7 +78,7 @@ select tests.check('manual thesis: references cannot be deleted from the app',
 select tests.check('manual thesis: the reference is still there',
   tests.count($q$select 1 from public.manual_thesis_references$q$)=1);
 
--- ---------- quality-control reviews (024) ----------
+-- ---------- quality-control reviews (027) ----------
 select tests.check('manual thesis: approval is refused while the report has blocking issues',
   tests.try($q$insert into public.manual_thesis_qc_reviews(project_id,decision,report,blocking_issues) values ('00000000-0000-0000-0000-000000000901','approved','{"checks":[]}',2)$q$)='23514');
 select tests.check('manual thesis: administrator can record a clean approval',

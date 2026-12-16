@@ -1,4 +1,4 @@
--- OcuEd migration 024: Manual Thesis references, chapter archiving and FOT quality-control reviews.
+-- OcuEd migration 027: Manual Thesis references, chapter archiving and FOT quality-control reviews.
 -- Additive, admin-only. No existing rows or columns are changed. Requires 021 and 022.
 begin;
 

@@ -188,13 +188,13 @@ checks(ord, ok, check_name) as (
              and (select relrowsecurity from pg_class where oid='public.manual_thesis_qc_reviews'::regclass)
              and exists (select 1 from information_schema.columns where table_schema='public' and table_name='manual_thesis_chapters' and column_name='archived_at')
              and exists (select 1 from pg_trigger where tgrelid='public.manual_thesis_references'::regclass and tgname='manual_thesis_reference_guard'),
-             '024: reference library, chapter archiving and quality reviews exist with RLS and verification guard'
+             '027: reference library, chapter archiving and quality reviews exist with RLS and verification guard'
   union all select 46, not has_table_privilege('authenticated','public.manual_thesis_references','DELETE')
              and not has_table_privilege('authenticated','public.manual_thesis_qc_reviews','UPDATE')
              and not has_table_privilege('authenticated','public.manual_thesis_qc_reviews','DELETE')
              and not has_table_privilege('anon','public.manual_thesis_references','SELECT')
              and not has_table_privilege('anon','public.manual_thesis_qc_reviews','SELECT'),
-             '024: references cannot be deleted; quality reviews are append-only; visitors have no access'
+             '027: references cannot be deleted; quality reviews are append-only; visitors have no access'
 
 )
 select case when ok then 'PASS' else 'FAIL' end as status, check_name from checks order by ord;
