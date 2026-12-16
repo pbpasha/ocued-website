@@ -6,7 +6,7 @@ the Supabase queue/lease RPCs.
 
 ## Contract
 
-- Input is a minimal object containing only `task_type`.
+- Input may contain the documented claim fields (`task_id`, `run_id`, `claim_token`, `task_type`, `title`, `attempt`, `lease_expires_at`); unexpected fields are rejected. Only `task_type` selects a command. Claim identifiers and title are validated but never interpolated into a command.
 - Supported types are exactly `repository_health`, `student_regression`,
   `orie_regression`, and `documentation`.
 - Every type maps to a source-controlled, fixed argument vector. No shell,
