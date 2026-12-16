@@ -46,9 +46,15 @@ OAE-01 is a manual-only, read-only task dispatcher:
 
 Do not activate recurrence until persistent deduplication and safe task-state semantics exist. Do not configure credentials until a zero-cost host is verified and manual testing is approved.
 
+## OAE-02 — manual GitHub safe-task handoff
+
+`workflows/OAE-02-github-safe-task-handoff.json` is an inactive import template. It uses a Manual Trigger, a fixed task-type Set node (default `repository_health`) and an HTTP Request to GitHub's repository-dispatch API. The request sends only the event type and allowlisted task type; it contains no token or other credential.
+
+After PR #112 is merged and a verified zero-cost persistent n8n host exists, an owner may select a narrowly scoped GitHub App credential in n8n's credential manager. Do not use a broad personal access token. Keep the workflow inactive until manually tested. This handoff triggers bounded GitHub Actions checks; it does not claim or finish Supabase task records.
+
 ## Future workflow stages
 
-- **OAE-02:** Planning and policy validation using synthetic tasks and read-only repository access.
+- **OAE-03:** Planning and policy validation using synthetic tasks and read-only repository access.
 - **OAE-03:** Implementation handoff; BLOCKED until independent worker identity, bounded GitHub permissions and a reviewed human/optional model route exist.
 - **OAE-04:** CI and review coordinator; must verify results against the exact PR head SHA.
 - **OAE-05:** Human approval and release gate; no auto-merge or automatic production release.
