@@ -1,0 +1,106 @@
+{
+  "name": "OAE-02 — OcuEd Safe GitHub Task Handoff (manual template)",
+  "nodes": [
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000001",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000002",
+      "name": "Select allowlisted task",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -260,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2a41e8b-8c6d-4d20-aac1-000000000003",
+              "name": "task_type",
+              "value": "repository_health",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000004",
+      "name": "Dispatch safe task to GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        20,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/pbpasha/ocued-website/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { event_type: 'ocued_safe_task', client_payload: { task_type: $json.task_type } } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Select allowlisted task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select allowlisted task": {
+      "main": [
+        [
+          {
+            "node": "Dispatch safe task to GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e2a41e8b-8c6d-4d20-aac1-000000000005",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
