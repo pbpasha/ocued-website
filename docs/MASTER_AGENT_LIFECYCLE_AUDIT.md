@@ -29,18 +29,18 @@ This is an audit report, not a migration. No database writes, settings changes, 
 1. **No independent worker identity is established.** The current claim, heartbeat and finish RPCs require an authenticated OcuEd administrator. The caller-supplied `p_worker_id` is a label, not proof of worker identity. Do not treat a generic n8n credential or a service-role key as a safe substitute.
 2. **No allowlist of executable task payloads is yet verified.** The task-type CHECK constraint is a useful first boundary, but execution still needs a deterministic per-type input schema and an explicit list of permitted repository operations.
 3. **The event log is append-only for normal authenticated API clients, not absolutely immutable against privileged database roles.** Service-role and database-owner access can still mutate it; keep those credentials out of n8n and the browser.
-4. **The live function definitions use `search_path = public, pg_temp`.** Public-schema CREATE is currently denied to anon, authenticated and service_role, and the functions schema-qualify their application tables. Still, harden these SECURITY DEFINER functions to a minimal trusted search path (prefer `pg_catalog` plus fully qualified application references) as a separately reviewed security migration.
-5. **Migration-source reconciliation is incomplete.** The live migration history contains `master_agent_control_plane_024`, `master_agent_resumable_worker` and `master_agent_worker_claim_hardening`, but the matching source files were not found in the repository migration directory during this audit. Do not create a replacement migration until the authoritative source is recovered and compared.
+4. **There is a source/live `search_path` discrepancy.** The authoritative candidate source migrations are present in PR #72 (`20261215_024_master_agent_control_plane.sql`, `20261216_025_master_agent_resumable_worker.sql`, and `20261216_026_master_agent_worker_claim_hardening.sql`). They declare an empty function `search_path`; the live catalog reports `public, pg_temp` for the three SECURITY DEFINER RPCs. Public-schema CREATE is denied to anon, authenticated and PUBLIC, reducing immediate shadowing exposure, but source/live parity is not complete. Do not silently alter staging or production; reconcile this in a separately reviewed staging-only change.
+5. **Behavioral testing still has gaps.** PR #96 adds important edge-case tests, but CI must pass and a true multi-session simultaneous-claim race test remains outstanding.
 6. **Security advisor findings elsewhere in the project remain open.** The staging advisor reported seven anonymous-callable SECURITY DEFINER functions in other features and multiple authenticated-callable SECURITY DEFINER functions. These are outside this agent-only audit and require separate owner-reviewed triage.
 
 ## Safe next implementation sequence
 
-1. Recover and version the exact SQL source for the three existing Master Agent migrations.
-2. Add migration-source/live-catalog drift tests for table columns, RLS policies, grants, RPC signatures, constraints and function definitions.
-3. Design a separate worker authentication mechanism that does not impersonate an administrator and does not expose the Supabase service-role key to n8n.
-4. Define strict task schemas and deterministic adapters for each allowed task type. Start with repository tests and read-only health checks only.
-5. Add concurrency, retry, replay, stale-lease and kill-switch tests against an isolated test database.
-6. Only after review, add a staging-only worker credential path and prove that unauthenticated, non-admin and stale-token calls fail.
+1. Review PR #72 as the canonical source for migrations 024–026 and PR #96 as its source/live audit and behavior-test extension; avoid creating replacement migration files.
+2. Consolidate the stacked Master Agent PR chain (#72, #89, #91, #94, #96) with CI and ancestry checks before merging any part.
+3. Add a genuine multi-session simultaneous-claim race test and source/live catalog parity assertions.
+4. Reconcile the empty-vs-`public, pg_temp` function search_path discrepancy in a reviewed staging-only migration after security review.
+5. Design a separate worker authentication mechanism that does not impersonate an administrator and does not expose the Supabase service-role key to n8n.
+6. Define strict task schemas and deterministic adapters for each allowed task type. Start with repository tests and read-only health checks only.
 7. Keep production deployment, migrations, security-policy changes, destructive operations and external data transfer behind explicit owner approval.
 
 ## Evidence boundaries
