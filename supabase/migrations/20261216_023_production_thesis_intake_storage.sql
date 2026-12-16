@@ -33,7 +33,7 @@ create policy "Students update own thesis request details" on public.thesis_requ
     student_id = (select auth.uid()) and exists (
       select 1 from public.thesis_requests r
       where r.id = request_id and r.student_id = (select auth.uid())
-    ) and (document_path is null or document_path like (select auth.uid())::text || '/' || request_id::text || '/%'
+    ) and (document_path is null or document_path like (select auth.uid())::text || '/' || request_id::text || '/%')
   );
 drop policy if exists "Admins read thesis request details" on public.thesis_request_details;
 create policy "Admins read thesis request details" on public.thesis_request_details
