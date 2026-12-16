@@ -36,7 +36,11 @@ export function createGitHubOidcVerifier(fetcher: Fetcher = fetch, now: () => nu
     if (header.alg !== 'RS256' || typeof header.kid !== 'string' || header.typ !== 'JWT' || header.crit !== undefined) {
       throw new Error('invalid_jwt_header');
     }
-    const jwk = (await keys()).find(key => key.kid === header.kid);
+    let jwk = (await keys()).find(key => key.kid === header.kid);
+    if (!jwk) {
+      cache = null;
+      jwk = (await keys()).find(key => key.kid === header.kid);
+    }
     if (!jwk) throw new Error('unknown_signing_key');
     const cryptoKey = await crypto.subtle.importKey('jwk', jwk, {
       name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256',
@@ -52,7 +56,9 @@ export function createGitHubOidcVerifier(fetcher: Fetcher = fetch, now: () => nu
     if (claims.iss !== ISSUER || !audienceMatches
         || typeof claims.exp !== 'number' || claims.exp <= timestamp
         || (typeof claims.nbf === 'number' && claims.nbf > timestamp + 30)
-        || (typeof claims.iat === 'number' && claims.iat > timestamp + 60)) {
+        || typeof claims.iat !== 'number' || claims.iat > timestamp + 60
+        || timestamp - claims.iat > 600
+        || claims.exp - claims.iat > 600) {
       throw new Error('invalid_oidc_claims');
     }
     return claims;
