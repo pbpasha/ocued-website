@@ -798,6 +798,44 @@
     data.forEach((x,i)=>{const end=start+Number(x.percent||0);stops.push(palette[i%palette.length]+' '+start+'% '+end+'%');start=end;});
     return '<div class="stats-chart-pair"><div class="stats-pie" style="background:conic-gradient('+stops.join(',')+')"></div>'+bars+'</div>';
   }
+  function formatAnalysisReport(result,interpretation='',generatedAt=new Date().toISOString()){
+    const lines=[
+      'OcuEd Statistical Analysis Report',
+      'Generated: '+generatedAt,
+      'Method: '+(methods[result.run_type]||result.run_type||'Not specified'),
+      'Title: '+(result.title||'Untitled analysis'),
+      'Variables: '+(Array.isArray(result.variables)?result.variables.join(', '):'Not specified'),
+      'Dataset SHA-256: '+(result.dataset_sha256||'Not attached (sample-size calculation or unsaved dataset)'),
+      '',
+      'Parameters',
+      JSON.stringify(result.parameters||{},null,2),
+      '',
+      'Aggregate results',
+      JSON.stringify(result.results||{},null,2),
+      '',
+      'Warnings',
+      (result.warnings||[]).length?(result.warnings||[]).map((value,i)=>(i+1)+'. '+value).join('\n'):'None recorded',
+      '',
+      'Assumptions',
+      (result.assumptions||[]).length?(result.assumptions||[]).map((value,i)=>(i+1)+'. '+value).join('\n'):'None recorded',
+      '',
+      'Administrator interpretation',
+      String(interpretation||'Not entered'),
+      '',
+      'Data handling: this report contains aggregate outputs and analysis metadata only. Raw observations are not included.',
+      'Review note: verify the selected method, assumptions, exclusions and calculations before academic use.'
+    ];
+    return lines.join('\n')+'\n';
+  }
+  function downloadAnalysisReport(){
+    if(!currentResult)throw new Error('Run an analysis or calculate a sample size before downloading a report.');
+    const content=formatAnalysisReport(currentResult,$('statsInterpretation')?.value||'');
+    const blob=new Blob([content],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+    link.href=url;link.download='ocued-statistical-analysis-'+stamp+'.txt';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  }
   function renderResult(result){
     currentResult=result;
     const root=$('statsAnalysisOutput');
@@ -818,7 +856,7 @@
       '<pre>'+esc(JSON.stringify(result.results,null,2))+'</pre>'+chartMarkup(result.results)+
       '<p class="hint">Warnings: '+esc((result.warnings||[]).join(' · ')||'None recorded')+'</p>'+
       '<p class="hint">Assumptions: '+esc((result.assumptions||[]).join(' · '))+'</p>';
-    $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;
+    $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;if($('statsDownloadReport'))$('statsDownloadReport').disabled=false;
   }
   async function runAnalysis(e){
     e.preventDefault();if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
@@ -893,7 +931,7 @@
     currentResult={run_type:method,title:methods[method],variables:[],parameters:v,results:result,warnings:[],assumptions};
     $('statsSaveSample').disabled=false;$('statsSaveRun').disabled=true;
     $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>';
-    $('statsSaveSample').disabled=false;
+    $('statsSaveSample').disabled=false;if($('statsDownloadReport'))$('statsDownloadReport').disabled=false;
   }
   async function saveSample(){
     if(!currentResult||!currentResult.run_type.startsWith('sample_size_'))return;
@@ -956,6 +994,7 @@
     if(e.target.closest('#statsDownloadTemplate'))downloadMasterChartTemplate();
     const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
     if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsDownloadReport')){try{downloadAnalysisReport();status('success','Aggregate statistical report downloaded. Raw observations are not included.');}catch(err){status('error',err.message);}}
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsRefresh'))load().catch(err=>status('error',err.message));
@@ -970,9 +1009,9 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,formatAnalysisReport,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
   window.initThesisTablesStatistics=load;
-  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
+  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;if($('statsDownloadReport'))$('statsDownloadReport').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
