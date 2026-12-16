@@ -279,8 +279,9 @@ select tests.check('definer: audit writer is not callable by API roles',
   and not has_function_privilege('authenticated', 'public.ocued_audit_write(text,uuid,text,jsonb,jsonb)', 'execute'));
 
 -- Last: deleting a thesis request must not silently destroy its payment history.
+-- ON DELETE RESTRICT reports 23001 on PostgreSQL 18 and 23503 on 14-17; both mean the delete was blocked.
 select tests.check('payments: deleting a thesis request cannot cascade-delete its payments',
-  tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$) = '23001'
+  tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$) in ('23001','23503')
   and tests.count($q$select 1 from public.payments where id = tests.id('d2')$q$) = 1,
   'delete SQLSTATE=' || tests.try($q$delete from public.thesis_requests where id = tests.id('c2')$q$)
   || ', payment rows=' || tests.count($q$select 1 from public.payments where id = tests.id('d2')$q$));

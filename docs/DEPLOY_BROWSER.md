@@ -75,7 +75,7 @@ Run the complete `02_ocued_deploy.sql` file (the last line must be `commit;`).
 
 ## Step 4 — Verify (read-only)
 
-Run `03_verify_deploy.sql`. All **43** rows must say **PASS**. The final checks cover the admin-only Manual Thesis Production project tables, private storage bucket, chapter save function and append-only chapter revision history (migrations 021–022). If any row says FAIL, send me the table.
+Run `03_verify_deploy.sql`. All **46** rows must say **PASS**. The final checks cover the admin-only Manual Thesis Production project tables, private storage bucket, chapter save function and append-only chapter revision history (migrations 021–022). If any row says FAIL, send me the table.
 
 ## Step 5 — Check the live site
 
