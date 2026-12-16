@@ -53,13 +53,13 @@ jobs:
       - name: Publish safe execution summary
         if: always()
         env:
-          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type }}
+          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type || 'repository_health' }}
         run: |
           {
             echo "## OcuEd bounded task execution"
             echo
             echo "- Task type: `$OCUED_TASK_TYPE`"
-            echo "- Commit: `${{ github.sha }}`"
+            echo "- Commit: $GITHUB_SHA"
             echo "- Permissions: contents:read"
             echo "- Supabase credentials: none"
             echo "- Production access: none"
