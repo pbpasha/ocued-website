@@ -3950,7 +3950,9 @@ function renderApprovedResearchHandoff(loadError = '') {
   const statCards = outputs.statistics.map(s => '<div class="item"><div><strong>' + esc(s.title) + '</strong><div class="muted">' + esc(String(s.run_type || '').replace(/_/g, ' ')) + ' · Approved statistical output</div></div><button class="btn small ghost" type="button" data-prod-insert-output="statistics" data-output-id="' + esc(s.id) + '">Insert into thesis</button></div>').join('');
   return '<section class="panel" style="margin:12px 0;padding:14px"><h4 class="subhead">Approved research outputs</h4><p class="hint">Only human-approved aggregate tables and statistical outputs are available. Insert selected items into the compilation draft, review the wording and save a new version.</p>' +
     (tableCards + statCards || '<div class="empty">No approved tables or statistical outputs are available for this project yet.</div>') +
-    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div></section>';
+    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div>' +
+    '<div class="row-actions" style="margin-top:12px"><button class="btn small ghost" type="button" data-prod-download-approved="docx">Download approved thesis (.docx)</button><button class="btn small ghost" type="button" data-prod-download-approved="md">Download Markdown (.md)</button></div>' +
+    '<p class="hint">Both exports are available only after all eight stages have approved versions and no blocking validation remains. DOCX is editable in Word; final university formatting and human review are still required.</p></section>';
 }
 function insertApprovedResearchOutput(kind, id) {
   const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
@@ -3984,6 +3986,122 @@ function insertApprovedResearchOutput(kind, id) {
   setStatus(byId('prodStageStatus'), 'success', 'Approved output inserted into the draft. Review it and save as a new manual version.');
   editor.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+async function loadApprovedThesisCompilation() {
+  if (!prodState.projectId || !currentUser || !isOcuEdAdmin) throw new Error('Administrator access is required.');
+  const { data: stages, error: stageError } = await client.from('production_stages').select('id,stage_key,position,status,approved_version_id').eq('project_id', prodState.projectId).order('position', { ascending: true });
+  if (stageError) throw stageError;
+  if (!Array.isArray(stages) || stages.length !== PROD_STAGES.length || stages.some(s => s.status !== 'approved' || !s.approved_version_id)) throw new Error('Export blocked: all eight stages must have an approved version first.');
+  const ids = stages.map(s => s.approved_version_id);
+  const [vr, rr, pr] = await Promise.all([
+    client.from('production_versions').select('id,version_no,content,validation,created_at').in('id', ids),
+    client.from('production_references').select('citation,doi,pmid,url,verification_status').eq('project_id', prodState.projectId).eq('verification_status', 'verified').order('created_at', { ascending: true }),
+    client.from('production_projects').select('title,specialty').eq('id', prodState.projectId).maybeSingle()
+  ]);
+  if (vr.error) throw vr.error; if (rr.error) throw rr.error; if (pr.error) throw pr.error;
+  if (!pr.data) throw new Error('Thesis project not found.');
+  const byId = new Map((vr.data || []).map(v => [v.id, v]));
+  if (stages.some(s => !byId.has(s.approved_version_id))) throw new Error('An approved stage version could not be loaded. Refresh and retry.');
+  const versions = stages.map(s => ({ stage:s, version:byId.get(s.approved_version_id) }));
+  if (versions.some(x => x.version.validation && x.version.validation.has_blocking === true)) throw new Error('Export blocked: a stage still has server-detected placeholders or blocking checks.');
+  const title = String(pr.data.title || 'OcuEd thesis').trim();
+  const parts = ['# ' + title, '', '**Specialty:** ' + (pr.data.specialty || 'Ophthalmology'), '', '> Compiled from eight human-approved stage versions. Review university formatting, authorship, ethics statements and all source details before submission.', ''];
+  versions.forEach(x => parts.push('## ' + x.stage.position + '. ' + (PROD_STAGE_TITLE.get(x.stage.stage_key) || x.stage.stage_key), '', String(x.version.content || '').trim(), '', '*Approved version ' + x.version.version_no + ' · ' + fmtDateTime(x.version.created_at) + '*', ''));
+  const refs = rr.data || [];
+  parts.push('## Verified project references', '');
+  if (refs.length) refs.forEach((r,n) => {
+    const idsText = [r.doi ? 'DOI: ' + r.doi : '', r.pmid ? 'PMID: ' + r.pmid : '', r.url || ''].filter(Boolean);
+    parts.push((n+1) + '. ' + r.citation + (idsText.length ? ' (' + idsText.join('; ') + ')' : ''), '');
+  });
+  else parts.push('[No project references are marked verified. Add and verify references before submission.]', '');
+  return { title, markdown:parts.join('\n'), versions:versions.length, references:refs.length };
+}
+function wordXmlEscape(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+function wordRuns(value) {
+  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|_[^_]+_|\x60[^\x60]+\x60)/g, s=String(value || '');
+  let out='', last=0, m;
+  while ((m=re.exec(s))) {
+    if (m.index>last) out+='<w:r><w:t xml:space="preserve">'+wordXmlEscape(s.slice(last,m.index))+'</w:t></w:r>';
+    const t=m[0], code=t[0]==='\x60', bold=t.startsWith('**')||t.startsWith('__'), inner=code?t.slice(1,-1):(bold?t.slice(2,-2):t.slice(1,-1));
+    const props=(bold?'<w:b/>':'')+(!bold&&!code?'<w:i/>':'')+(code?'<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/>':'');
+    out+='<w:r>'+(props?'<w:rPr>'+props+'</w:rPr>':'')+'<w:t xml:space="preserve">'+wordXmlEscape(inner)+'</w:t></w:r>';
+    last=m.index+t.length;
+  }
+  if(last<s.length) out+='<w:r><w:t xml:space="preserve">'+wordXmlEscape(s.slice(last))+'</w:t></w:r>';
+  return out || '<w:r><w:t></w:t></w:r>';
+}
+function wordPara(text, style, num) {
+  const props=(style?'<w:pStyle w:val="'+style+'"/>':'')+(num?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+num+'"/></w:numPr>':'');
+  return '<w:p>'+(props?'<w:pPr>'+props+'</w:pPr>':'')+wordRuns(text)+'</w:p>';
+}
+function markdownWordBody(md) {
+  const lines=String(md||'').replace(/\r/g,'').split('\n'), out=[]; let i=0, code=false, codeLines=[];
+  const fence=String.fromCharCode(96).repeat(3), tableLine=x=>/^\s*\|.*\|\s*$/.test(x);
+  const cells=x=>x.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(v=>v.trim().replace(/\\\|/g,'|'));
+  while(i<lines.length) {
+    const line=lines[i];
+    if(line.trim().startsWith(fence)) { if(!code){code=true;codeLines=[];} else {out.push(...codeLines.map(x=>wordPara(x,'Code')));code=false;} i++;continue; }
+    if(code){codeLines.push(line);i++;continue;}
+    if(!line.trim()){i++;continue;}
+    if(tableLine(line)&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i+1])) {
+      const heads=cells(line);i+=2;const rows=[];
+      while(i<lines.length&&tableLine(lines[i])){rows.push(cells(lines[i]));i++;}
+      const n=Math.max(1,heads.length), all=[heads,...rows];
+      out.push('<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="AAB7C4"/>').join('')+'</w:tblBorders></w:tblPr><w:tblGrid>'+Array.from({length:n},()=>'<w:gridCol w:w="'+Math.floor(9000/n)+'"/>').join('')+'</w:tblGrid>'+all.map((row,ri)=>'<w:tr>'+Array.from({length:n},(_,ci)=>'<w:tc><w:tcPr><w:tcW w:w="'+Math.floor(9000/n)+'" w:type="dxa"/>'+(ri===0?'<w:shd w:fill="E8EEF3"/>':'')+'</w:tcPr>'+wordPara(row[ci]||'',ri===0?'TableHeader':null)+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl>');
+      continue;
+    }
+    let m=line.match(/^(#{1,3})\s+(.+)$/);
+    if(m){out.push(wordPara(m[2],'Heading'+m[1].length));i++;continue;}
+    if(/^\s*[-*]\s+/.test(line)){out.push(wordPara(line.replace(/^\s*[-*]\s+/,''),null,1));i++;continue;}
+    if(/^\s*\d+[.)]\s+/.test(line)){out.push(wordPara(line.replace(/^\s*\d+[.)]\s+/,''),null,2));i++;continue;}
+    if(/^\s*>/.test(line)){out.push(wordPara(line.replace(/^\s*>\s?/,''),'Quote'));i++;continue;}
+    const para=[line.trim()];i++;
+    while(i<lines.length&&lines[i].trim()&&!/^(#{1,3})\s+/.test(lines[i])&&!/^\s*[-*]\s+/.test(lines[i])&&!/^\s*\d+[.)]\s+/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!tableLine(lines[i])&&!lines[i].trim().startsWith(fence)){para.push(lines[i].trim());i++;}
+    out.push(wordPara(para.join(' ')));
+  }
+  return out.join('');
+}
+function zipCrc32(a) { let c=0xffffffff; for(let i=0;i<a.length;i++){c^=a[i];for(let j=0;j<8;j++)c=(c>>>1)^(0xedb88320&-(c&1));}return(c^0xffffffff)>>>0; }
+function makeDocxZip(files) {
+  const enc=new TextEncoder(), locals=[], centrals=[];let offset=0;
+  const w16=(v,o,n)=>v.setUint16(o,n,true),w32=(v,o,n)=>v.setUint32(o,n>>>0,true);
+  files.forEach(file=>{
+    const name=enc.encode(file.name),data=enc.encode(file.content),crc=zipCrc32(data);
+    const lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+    w32(lv,0,0x04034b50);w16(lv,4,20);w16(lv,6,0x0800);w16(lv,8,0);w16(lv,10,0);w16(lv,12,0x21);w32(lv,14,crc);w32(lv,18,data.length);w32(lv,22,data.length);w16(lv,26,name.length);w16(lv,28,0);lh.set(name,30);locals.push(lh,data);
+    const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+    w32(cv,0,0x02014b50);w16(cv,4,20);w16(cv,6,20);w16(cv,8,0x0800);w16(cv,10,0);w16(cv,12,0);w16(cv,14,0x21);w32(cv,16,crc);w32(cv,20,data.length);w32(cv,24,data.length);w16(cv,28,name.length);w16(cv,30,0);w16(cv,32,0);w16(cv,34,0);w16(cv,36,0);w32(cv,38,0);w32(cv,42,offset);ch.set(name,46);centrals.push(ch);offset+=lh.length+data.length;
+  });
+  const csize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+  w32(ev,0,0x06054b50);w16(ev,4,0);w16(ev,6,0);w16(ev,8,files.length);w16(ev,10,files.length);w32(ev,12,csize);w32(ev,16,offset);w16(ev,20,0);
+  const parts=locals.concat(centrals,[end]),total=parts.reduce((n,x)=>n+x.length,0),zip=new Uint8Array(total);let at=0;
+  parts.forEach(x=>{zip.set(x,at);at+=x.length;});return zip;
+}
+function createThesisDocx(markdown,title) {
+  const types='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
+  const docrels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="180"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="0B2D4D"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="300" w:after="140"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="480"/></w:pPr><w:rPr><w:i/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style></w:styles>';
+  const numbering='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+  const core='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+wordXmlEscape(title)+'</dc:title><dc:creator>OcuEd</dc:creator></cp:coreProperties>';
+  const document='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+markdownWordBody(markdown)+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1701" w:header="708" w:footer="708"/></w:sectPr></w:body></w:document>';
+  return makeDocxZip([{name:'[Content_Types].xml',content:types},{name:'_rels/.rels',content:rels},{name:'docProps/core.xml',content:core},{name:'word/document.xml',content:document},{name:'word/_rels/document.xml.rels',content:docrels},{name:'word/styles.xml',content:styles},{name:'word/numbering.xml',content:numbering}]);
+}
+async function downloadApprovedThesisDraft(format) {
+  const status=byId('prodStageStatus'); setStatus(status,'info','Checking all eight approved thesis stages…');
+  try {
+    const compiled=await loadApprovedThesisCompilation(), safe=compiled.title.replace(/[^\w-]+/g,'_').slice(0,70)||'OcuEd_thesis';
+    const isDocx=format==='docx', payload=isDocx?createThesisDocx(compiled.markdown,compiled.title):compiled.markdown;
+    const blob=new Blob([payload],{type:isDocx?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'text/markdown;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safe+'_approved_draft.'+(isDocx?'docx':'md');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setStatus(status,'success',(isDocx?'Editable Word document':'Markdown draft')+' exported from '+compiled.versions+' approved stages and '+compiled.references+' verified references. Final university formatting and human review are still required.');
+  } catch(error) { setStatus(status,'error',friendlyError(error)); }
+}
+document.addEventListener('click', event => {
+  const button=event.target.closest('[data-prod-download-approved]');
+  if(button) downloadApprovedThesisDraft(button.dataset.prodDownloadApproved);
+});
+
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-prod-insert-output]');
   if (button) insertApprovedResearchOutput(button.dataset.prodInsertOutput, button.dataset.outputId);
