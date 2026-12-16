@@ -1,3 +1,4 @@
+// Source-text checks; behaviour is covered end to end by tests/production/manual_thesis_docx_export.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -60,14 +61,14 @@ test('formatting and insertion controls preserve the editor selection', () => {
 test('DOCX exporter retains table captions and rich cell content', () => {
   assert.ok(source.includes("const caption=node.querySelector(':scope > caption')"));
   assert.ok(source.includes("const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : ''"));
-  assert.ok(source.includes("':scope > tfoot > tr'"));
-  assert.ok(source.includes("[...cell.childNodes].map(child=>nodeXml(child,imageMap)).join('')"));
-  assert.ok(source.includes("cell.tagName==='TH'"));
+  assert.ok(source.includes(":scope > tfoot > tr"));
+  assert.ok(source.includes("[...(cell?.childNodes||[])].forEach(child=>{"));
+  assert.ok(source.includes("cell?.tagName==='TH'"));
 });
 
 test('DOCX text serialization preserves spaces around inline formatting nodes', () => {
   assert.ok(source.includes("if (!raw.trim()) return '';"));
-  assert.ok(source.includes("return run(raw.replace(/\\s+/g,' '));"));
+  assert.ok(source.includes("return run(raw.replace(/\\s+/g,' '),style);"));
   assert.ok(!source.includes("node.nodeValue.replace(/\\s+/g,' ').trim()"));
 });
 
@@ -80,9 +81,9 @@ test('DOCX exporter preserves bold italic and underline run properties', () => {
 });
 
 test('DOCX table cells wrap direct inline content in Word paragraphs', () => {
-  assert.ok(source.includes("const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';};"));
+  assert.ok(source.includes("const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};"));
   assert.ok(source.includes("child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE"));
-  assert.ok(source.includes("const cellContent=cellParts.join('') || paragraph(cell.innerText||cell.textContent)"));
+  assert.ok(source.includes("const cellContent=cellParts.join('') || (cell?paragraph(cell.innerText||cell.textContent):paragraph(''))"));
 });
 
 test('DOCX exporter keeps ordered list numbering instead of converting every item to bullets', () => {

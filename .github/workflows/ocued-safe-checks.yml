@@ -41,6 +41,8 @@ jobs:
           node tests/phase2/phase2.test.js
           node tests/production/production_core.test.mjs
           node tests/production/manual_thesis_fot.test.mjs
+          node tests/production/manual_thesis_docx_export.test.mjs
+          node --test tests/manual-thesis-docx-footer.test.mjs
           node tests/production/edge_function_e2e.mjs
           E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
           node --no-warnings tests/orie/orie_lib.test.mjs

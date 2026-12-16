@@ -16,6 +16,8 @@ run node tests/phase2/phase2.test.js
 run bash -c 'cd tests/admin-sidebar && node regression.test.js ../../index.html draft'
 run node tests/production/production_core.test.mjs
 run node tests/production/manual_thesis_fot.test.mjs
+run node tests/production/manual_thesis_docx_export.test.mjs
+run node --test tests/manual-thesis-docx-footer.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
 # ORIE (migrations 007 + 008, its Edge Functions, page and deploy module)
