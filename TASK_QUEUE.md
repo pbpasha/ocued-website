@@ -49,3 +49,9 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - Do not activate any scheduler or worker that can mutate production.
 
 - [x] Provide the worker's referenced source-controlled task dispatcher and its allowlist tests; unknown task types fail closed and commands run without a shell (PR #114 branch; CI pending).
+
+
+## Current OIDC worker regression follow-up — 2026-12-17
+
+- [ ] Re-run PR #114's full PostgreSQL security/deployment regression after the disposable rollback fixture fix (`8e86115cb721bc21c6aad3acf8814e110c77a692`). The fix preserves the production rollback guard and tests its refusal when the seeded disabled runtime-config singleton exists.
+- [ ] Keep PR #114 blocked from deployment until all CI is green, source-to-live migration review is complete, true multi-session claim tests pass, and the least-privilege credential path is reviewed.
