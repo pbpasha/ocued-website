@@ -14,7 +14,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
 - [x] Add the admin-only read-only Intelligence panel and gateway for truthful worker configuration, task/run counts, active leases, heartbeat, last successful run, pending approvals and safe event metadata (source only; deployment remains pending).
-- [ ] Add tests for unauthorized access, replay/idempotency, duplicate claims, stale-run recovery, retry caps, approval enforcement, kill switch and data minimization.
+- [ ] Complete behavioral regression coverage for unauthorized access, replay/idempotency, stale-lease recovery, retry backoff, finish semantics and kill-switch enforcement. Initial synthetic PostgreSQL test file added; CI validation pending. Duplicate-claim concurrency, approval enforcement and data-minimization assertions remain outstanding.
 
 ## Priority 1 — dependable development workflow
 
