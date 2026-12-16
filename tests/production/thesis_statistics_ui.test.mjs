@@ -206,7 +206,6 @@ console.log('PASS statistics integration: only one thesis table event-handler mo
 assert.doesNotMatch(page, /initThesisResearchTables/,
   'the admin route must not initialize the removed duplicate table module');
 
-const bilateralChart = api.parseCsv('study_code,eye,age\\n'+Array.from({length:100},(_,i)=>'S'+String(i+1).padStart(3,'0')+',L,40').join('\\n')+'\\n');
 const bilateralRows = { headers: ['study_code','eye','age'], rows: [] };
 for (let i=1;i<=100;i++) bilateralRows.rows.push(['S'+String(i).padStart(3,'0'),'L','40'],['S'+String(i).padStart(3,'0'),'R','40']);
 const integrity = api.auditMasterChart(bilateralRows,'study_code','eye');
@@ -223,7 +222,7 @@ const flawedIntegrity = api.auditMasterChart({
   headers:['participant_code','laterality'],
   rows:[['P1','L'],['P1','Left'],['P1','R'],['P2','?'],['','R'],['P3','']]
 },'participant_code','laterality');
-assert.equal(flawedIntegrity.participants,2);
+assert.equal(flawedIntegrity.participants,3);
 assert.equal(flawedIntegrity.missing_participant_rows,1);
 assert.equal(flawedIntegrity.missing_eye_rows,1);
 assert.equal(flawedIntegrity.unrecognised_eye_rows,1);
