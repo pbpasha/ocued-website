@@ -78,3 +78,9 @@ test('DOCX exporter preserves bold italic and underline run properties', () => {
   assert.ok(source.includes("nodeXml(child,imageMap,nextStyle)"));
   assert.ok(source.includes("tag==='u'"));
 });
+
+test('DOCX table cells wrap direct inline content in Word paragraphs', () => {
+  assert.ok(source.includes("const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';};"));
+  assert.ok(source.includes("child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE"));
+  assert.ok(source.includes("const cellContent=cellParts.join('') || paragraph(cell.innerText||cell.textContent)"));
+});
