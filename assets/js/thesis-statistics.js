@@ -177,8 +177,7 @@
       const {data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false});
       if(error)throw error;
       const eligible=new Set((adminData.requests||[]).filter(r=>PROD_ELIGIBLE.includes(r.status)).map(r=>r.id));
-      projects=(data||[]).filter(p=>eligible.has(p.request_id));
-      const sel=$('statsProject'),prev=sel.value;
+      projects=(data||[]).filter(p=>eligible.has(p.request_id));      const sel=$('statsProject'),prev=sel.value;
       sel.innerHTML='<option value="">Select a production project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title||'Untitled project')+'</option>').join('');
       sel.value=projects.some(p=>p.id===prev)?prev:(projects[0]?.id||'');
       if(sel.value){await loadDatasets();await loadResearchTables();}else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';$('tsTablesList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
@@ -357,8 +356,7 @@
     if(new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw new Error('Duplicate table column headings are not allowed.');
     const rows=lines.slice(1).map((line,i)=>{
       const cells=line.split('\t').map(x=>x.trim());
-      if(cells.length!==headers.length)throw new Error('Table row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');
-      if(cells.some(x=>x.length>2000))throw new Error('A table cell exceeds the 2,000-character limit.');
+      if(cells.length!==headers.length)throw new Error('Table row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');      if(cells.some(x=>x.length>2000))throw new Error('A table cell exceeds the 2,000-character limit.');
       return cells;
     });
     if(rows.length>1000)throw new Error('A thesis table cannot exceed 1,000 data rows.');
@@ -447,7 +445,11 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
-    else if(method==='bland_altman'&&nums.length>=2)root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+'<p class="hint">Bland–Altman limits assume independent paired rows. The analysis reports method A minus method B; repeated eyes or measurements per participant need a clustered agreement method not currently available.</p>';
+    else if(method==='bland_altman'&&nums.length>=2){
+      const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
+      const clusterSelect='<div class="field"><label>Patient / cluster key (recommended for two-eye studies)</label><select name="cluster_id"><option value="">No cluster key supplied</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Select a de-identified study code when both eyes or repeated measurements belong to one participant. The engine reports cluster counts and flags that conventional limits are not cluster-adjusted.</p></div>';
+      root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">For bilateral-eye data, use a repeated-measures Bland–Altman method for definitive clustered agreement inference.</p>';
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -530,18 +532,27 @@
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='bland_altman'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[];
+      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[],clusters=[];
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
       for(let i=0;i<a.length;i++){
         const x=safeNumber(a[i]),y=safeNumber(b[i]);
         if(x===null||y===null)continue;
         differences.push(x-y);averages.push((x+y)/2);
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete Bland–Altman pair has no patient/cluster key at source row '+(i+2)+'.');
+          clusters.push(String(clusterColumn[i]).trim());
+        }
       }
       if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
-      const bias=mean(differences),sd=Math.sqrt(variance(differences));
-      const lower=bias-1.96*sd,upper=bias+1.96*sd;
-      return {results:{n_pairs:differences.length,mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
-        warnings:['The 95% limits of agreement use the conventional bias ± 1.96 SD estimate; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'],
-        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Rows are assumed independent; repeated measurements or two eyes per participant require a suitable clustered agreement method not provided here.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      const bias=mean(differences),sd=Math.sqrt(variance(differences)),lower=bias-1.96*sd,upper=bias+1.96*sd;
+      const nClusters=clusterColumn?new Set(clusters).size:null;
+      if(clusterColumn&&nClusters<2)throw new Error('Cluster audit requires at least two distinct patient/cluster keys.');
+      const repeatedClusters=clusterColumn?[...new Set(clusters)].filter(id=>clusters.filter(x=>x===id).length>1).length:0;
+      const warnings=['The 95% limits use conventional bias ± 1.96 sample SD; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'];
+      if(clusterColumn)warnings.push(repeatedClusters?'Repeated observations were detected in '+repeatedClusters+' patient/cluster(s). Conventional limits and their uncertainty are not cluster-adjusted; use a repeated-measures Bland–Altman method for definitive inference.':'A patient/cluster key was supplied; conventional limits are descriptive and no cluster-adjusted confidence intervals are calculated.');
+      else warnings.push('Rows are assumed independent. If both eyes or repeated measurements belong to one participant, supply a patient/cluster key and use a repeated-measures Bland–Altman method for definitive inference.');
+      return {results:{n_pairs:differences.length,...(clusterColumn?{n_clusters:nClusters,clusters_with_repeated_pairs:repeatedClusters}:{}),mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+        warnings,assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Conventional limits are bias ± 1.96 sample SD; repeated-measures limits and cluster-adjusted confidence intervals are not calculated.','Complete pairs only.',...(clusterColumn?['The de-identified patient/cluster key is used only for a local independence audit and is not persisted in aggregate output.']:['Rows are assumed independent.'])],variables:[vars.variable_a,vars.variable_b,...(clusterColumn?[vars.cluster_id]:[])]};
     }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
@@ -717,8 +728,7 @@
       sample_size_two_means:'<div class="field"><label>Common standard deviation</label><input name="sd" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
       sample_size_paired_mean:'<div class="field"><label>SD of paired differences</label><input name="sd_difference" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable mean difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
       sample_size_correlation:'<div class="field"><label>Expected correlation (r, -1 to 1; not 0)</label><input name="r" type="number" min="-0.99" max="0.99" step="any"></div>'+power
-    };
-    $('statsSampleFields').innerHTML=(fields[method]||'')+common;
+    };    $('statsSampleFields').innerHTML=(fields[method]||'')+common;
   }
   function calculateSample(e){
     e.preventDefault();const method=$('statsSampleMethod').value,f=e.currentTarget,fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
