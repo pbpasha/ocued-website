@@ -29,10 +29,17 @@ export function resolveTaskCommands(task) {
   if (!task || typeof task !== 'object' || Array.isArray(task)) {
     throw new TypeError('task must be an object');
   }
-  const keys = Object.keys(task);
-  if (keys.some(key => !['task_type'].includes(key))) {
-    throw new TypeError('task envelope may contain task_type only');
+  const allowedFields = new Set(['task_type', 'task_id', 'run_id', 'claim_token', 'title', 'attempt', 'lease_expires_at']);
+  if (Object.keys(task).some(key => !allowedFields.has(key))) {
+    throw new TypeError('task envelope contains unsupported fields');
   }
+  if (typeof task.task_type !== 'string') throw new TypeError('task_type is required');
+  if (task.task_id !== undefined && !/^[0-9a-f-]{36}$/i.test(task.task_id)) throw new TypeError('invalid task_id');
+  if (task.run_id !== undefined && !/^[0-9a-f-]{36}$/i.test(task.run_id)) throw new TypeError('invalid run_id');
+  if (task.claim_token !== undefined && !/^[0-9a-f-]{36}$/i.test(task.claim_token)) throw new TypeError('invalid claim_token');
+  if (task.title !== undefined && (typeof task.title !== 'string' || task.title.length > 180)) throw new TypeError('invalid title');
+  if (task.attempt !== undefined && (!Number.isInteger(task.attempt) || task.attempt < 1 || task.attempt > 5)) throw new TypeError('invalid attempt');
+  if (task.lease_expires_at !== undefined && (typeof task.lease_expires_at !== 'string' || !Number.isFinite(Date.parse(task.lease_expires_at)))) throw new TypeError('invalid lease_expires_at');
   const commands = COMMANDS[task.task_type];
   if (!commands) throw new TypeError('task_type is not in the execution allowlist');
   return commands.map(([file, args]) => Object.freeze({ file, args: [...args] }));
