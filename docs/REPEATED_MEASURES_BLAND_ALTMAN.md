@@ -28,7 +28,7 @@ The point estimates for single-pair limits of agreement are:
 \bar d\;\pm\;1.96\sqrt{\hat\sigma_W^2+\hat\sigma_B^2}
 \]
 
-This is a method-of-moments random-intercept implementation, not a REML mixed-effects fit. Negative between-participant variance estimates are truncated to zero.
+This is a method-of-moments random-intercept implementation, not a REML mixed-effects fit. It assumes a common within-participant residual variance and conditionally independent residuals. Negative between-participant variance estimates are truncated to zero.
 
 ## Interpretation and limitations
 
