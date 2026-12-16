@@ -42,8 +42,11 @@
   };
   function nodeXml(node, imageMap) {
     if (node.nodeType===Node.TEXT_NODE) {
-      const value=node.nodeValue.replace(/\s+/g,' ').trim();
-      return value ? run(value) : '';
+      // Keep boundary spaces around inline emphasis/formatting nodes; trimming each
+      // text node independently can concatenate words in the exported Word file.
+      const raw=node.nodeValue||'';
+      if (!raw.trim()) return '';
+      return run(raw.replace(/\s+/g,' '));
     }
     if (node.nodeType!==Node.ELEMENT_NODE) return '';
     const tag=node.tagName.toLowerCase();
