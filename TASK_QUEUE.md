@@ -4,10 +4,10 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Priority 0 — establish reliable continuity and safe execution
 
-- [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
-- [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
-- [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
+- [ ] Consolidate the Master Agent PR chain (#38, #89, #91, #94 and #114) against current `main`; PR #114 remains a proposal and must not be activated before review.
+- [ ] Complete reproducible source-to-live audit of existing claim/heartbeat/finish RPCs: SECURITY DEFINER search_path discrepancy, RLS/grants, constraints, idempotency, duplicate concurrent claims, stale leases, retry caps and negative authorization tests.
+- [x] Existing staging control plane provides `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`; verify race/recovery/retry semantics with real multi-session tests before worker activation.
+- [x] PR #112 proposes a provider-free fixed-task allowlist for repository checks; it does not claim or complete Supabase queue tasks. Review current PR checks before treating it as accepted.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
 - [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
@@ -62,6 +62,6 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 
 ## Blocked pending evidence
 
-- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The provider-free GitHub Actions runner and PR #112 bounded task handoff execute deterministic checks only; neither is the independent Supabase queue worker or an AI coding agent. PR #114 remains unmerged, undeployed and disabled. A secure staging credential path must be proven before activation. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
