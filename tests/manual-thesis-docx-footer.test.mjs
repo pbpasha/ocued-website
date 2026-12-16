@@ -64,3 +64,9 @@ test('DOCX exporter retains table captions and rich cell content', () => {
   assert.ok(source.includes("[...cell.childNodes].map(child=>nodeXml(child,imageMap)).join('')"));
   assert.ok(source.includes("cell.tagName==='TH'"));
 });
+
+test('DOCX text serialization preserves spaces around inline formatting nodes', () => {
+  assert.ok(source.includes("if (!raw.trim()) return '';"));
+  assert.ok(source.includes("return run(raw.replace(/\\s+/g,' '));"));
+  assert.ok(!source.includes("node.nodeValue.replace(/\\s+/g,' ').trim()"));
+});
