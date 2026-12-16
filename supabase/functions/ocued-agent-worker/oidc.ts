@@ -45,7 +45,7 @@ export function createGitHubOidcVerifier(fetcher: Fetcher = fetch, now: () => nu
     const cryptoKey = await crypto.subtle.importKey('jwk', jwk, {
       name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256',
     }, false, ['verify']);
-    const signature = decodeBase64Url(parts[2]);
+    const signature = Uint8Array.from(decodeBase64Url(parts[2])).buffer as ArrayBuffer;
     const signed = encoder.encode(parts[0] + '.' + parts[1]);
     if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, signed)) throw new Error('invalid_signature');
 
