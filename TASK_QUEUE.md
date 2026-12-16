@@ -5,8 +5,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
-- [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
+- [ ] Complete source-to-live audit of the existing claim/heartbeat/finish RPCs, including function bodies, `search_path`, constraints, RLS, grants, idempotency, duplicate-claim races, stale-lease recovery, retry caps and negative authorization tests. Live catalog confirms all three RPCs exist; do not recreate them.
+- [ ] Verify and test durable lifecycle semantics using the existing claim/heartbeat/finish RPCs: queued → claimed/in_progress → completed/blocked/failed/cancelled, idempotent claims, bounded retries, stale-run recovery and event history.
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
@@ -20,7 +20,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR.
 - [x] Add a provider-free CI workflow for stable application suites on pull requests, main pushes, manual dispatch and daily schedule; it has no deploy job and no secrets.
-- [ ] Add the separate Supabase staging task-queue worker after the atomic claim/lease RPC and least-privilege credential path are implemented.
+- [ ] Add the separate Supabase staging task-queue worker only after a least-privilege staging credential path is proven; existing atomic claim/heartbeat/finish RPCs must be reused.
 - [ ] Add a concise machine-readable task/result format with schema versioning and payload size limits.
 - [ ] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR.
 - [ ] Ensure each completed batch updates `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md`.
@@ -62,6 +62,6 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 
 ## Blocked pending evidence
 
-- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a proven least-privilege staging credential path; the existing claim/heartbeat/finish RPCs are present and require a full source-to-live security audit. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.

@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-16  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
-**Current documentation branch:** `ops/master-agent-live-checkpoint`  
+**Current development checkpoint:** `main` at `6e81b8a1978326c9cb5c7048d9042a0d15972f72` (2026-12-16)  
 **Production Supabase project:** `lnmkirecnigsybzbcqeg`  
 **Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
 
@@ -27,16 +27,13 @@ This file is the first stop for every new development session. Update it at the 
 ### GitHub
 
 - Repository exists and is public: `pbpasha/ocued-website`.
-- Default branch is `main`; latest inspected main commit before this checkpoint update: `4f0cdb83372cd6e4de6247e84845bd56376d648a`.
+- Default branch is `main`; current inspected main commit: `6e81b8a1978326c9cb5c7048d9042a0d15972f72` (includes PR #102).
 - PR #68 merged successfully as `4f0cdb83372cd6e4de6247e84845bd56376d648a`; it adds durable project checkpoints and the first safe CI runner.
 - Main branch protection was reported disabled by the existing Shared Brain PR; re-check before relying on required reviews.
-- Existing open work must be reviewed before starting overlapping work. In particular:
-  - PR #38: extends existing OcuEd Intelligence toward Master Agent; staging control-plane foundation and read-only status panel are described in its deployment notes. It remains open/unmerged.
-  - PR #43: admin-only, read-only OcuEd Intelligence gateway.
-  - PR #44: Shared Brain documentation/monitoring proposal; merged.
-  - PR #64: Bland–Altman persistence fix; open at last inspection.
-  - PR #66: master-chart participant/eye-level integrity audit; open at last inspection.
-  - PR #67: guarded DOCX export for approved thesis; open at last inspection.
+- Open OADE-related PRs at this checkpoint: #98 (operating-model docs/test), #96 (RPC audit), #95 (PR/CI Telegram notices), #94 (bounded fixed-command executor), #91 (claim-envelope validation), #89 (provider-free adapter), #72 (disabled worker foundation), and #38 (existing Intelligence/Master Agent integration). Other open PRs are listed by the live GitHub API; do not infer merge state from old notes.
+- PR #94 safe CI run #81 previously passed; its executor remains a proposed, stacked change, not a deployed worker.
+- PR #95's Telegram workflow previously skipped delivery because `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` are not configured; no secret setup is performed here.
+- PR #96 documents the SECURITY DEFINER `search_path` discrepancy and proposes lifecycle regression tests. PR #98 corrects prior operating-model documentation but is still open.
 - There are many historical feature/fix branches. Do not assume a branch is current merely because its name sounds relevant. Compare commit ancestry and PR state before reusing it.
 
 ### Supabase
@@ -74,8 +71,10 @@ This file is the first stop for every new development session. Update it at the 
 - `ocued_agent_events` grants authenticated users INSERT and SELECT only; no authenticated UPDATE or DELETE grant appeared, consistent with append-only intent.
 - Tasks, runs and approvals grant authenticated INSERT/SELECT/UPDATE, with RLS admin predicates. Approval UPDATE is therefore an admin-controlled database capability and must not be confused with an independent execution permission.
 - Service-role grants are broad, as expected for Supabase's service role; any future worker using privileged credentials must be server-side, narrowly scoped by application logic, and never exposed to the browser.
-- No public-schema function with a name matching `%agent%` or `%task%` was found in the catalog query. In particular, no atomic task-claim/lease RPC currently exists.
-- This was a preliminary catalog inspection only. Constraints, function definitions, migration parity and negative authorization tests still need a full source-to-live audit. No writes were performed.
+- Live read-only catalog query on 2026-12-16 confirms `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish` exist as SECURITY DEFINER functions. `anon` EXECUTE is false and `authenticated` EXECUTE is true for all three.
+- All three live functions report `search_path=public, pg_temp`; the source/live discrepancy remains unresolved and must be corrected only through a reviewed migration proposal.
+- Prior staging inspection records function bodies requiring `auth.uid()` and `is_ocued_admin()`. A full audit of constraints, RLS, grants, idempotency, duplicate-claim races, stale lease recovery, retry caps and negative authorization tests remains incomplete.
+- Runtime config previously verified as `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`; do not enable automatically. No writes were performed in this run.
 
 ## Architecture decision
 
@@ -87,7 +86,7 @@ Separate the system into three responsibilities:
 
 **First stage is now active:** GitHub Actions workflow `.github/workflows/ocued-safe-checks.yml` runs provider-free application regression tests on pull requests, manual dispatch, pushes to `main`, and daily at 02:17 UTC. Its successful PR run #4 completed on 2026-12-16 (run ID `49700127446`). It has read-only repository permissions, no Supabase credentials, no production access and no AI provider. Dedicated Student Launch and ORIE PostgreSQL workflows also passed on the same PR head.
 
-This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a secure staging-only credential path and atomic claim/lease RPC; model-driven coding additionally needs an authorised model endpoint. Do not imply that a ChatGPT subscription is a website API credential.
+This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a proven least-privilege staging credential path and integration with the existing claim/heartbeat/finish RPCs; model-driven coding additionally needs an authorised model endpoint. Do not imply that a ChatGPT subscription is a website API credential.
 
 A provider-neutral AI adapter may be added later, but the default registry must remain empty and disabled. Do not add a paid provider or require an API key.
 
@@ -107,3 +106,9 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+## Current run evidence — 2026-12-16
+
+- Live GitHub API: `main` is at `6e81b8a1978326c9cb5c7048d9042a0d15972f72`; open PRs include #98, #96, #95, #94, #91, #89, #72 and #38.
+- Live read-only staging catalog: the three claim/heartbeat/finish RPCs exist; SECURITY DEFINER is true; `anon` EXECUTE false; `authenticated` EXECUTE true; `search_path=public, pg_temp` on each.
+- No independent worker, worker credential, free model endpoint, or task-level Telegram delivery has been verified. Runtime remains disabled; provider registry remains empty by default.
