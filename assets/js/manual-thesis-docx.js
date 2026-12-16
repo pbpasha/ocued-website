@@ -60,20 +60,47 @@
       const caption=node.querySelector(':scope > caption');
       const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : '';
       const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
-      const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>{
-        const cellParts=[];
-        let inlineRuns='';
-        const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};
-        [...cell.childNodes].forEach(child=>{
-          const inline=child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE && ['strong','b','em','i','u','span','br','a'].includes(child.tagName.toLowerCase()));
-          if(inline) inlineRuns+=nodeXml(child,imageMap,style);
-          else {flushInline();cellParts.push(nodeXml(child,imageMap,style));}
-        });
-        flushInline();
-        const cellContent=cellParts.join('') || paragraph(cell.innerText||cell.textContent);
-        const header=cell.tagName==='TH' ? '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="E8EEF3"/></w:tcPr>' : '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>';
-        return '<w:tc>'+header+cellContent+'</w:tc>';
-      }).join('')+'</w:tr>').join('');
+      const activeMerges=new Map();
+      const tableRows=rows.map(tr=>{
+        const cells=[];let column=0;
+        const cellXml=(cell,merge={})=>{
+          const cellParts=[];let inlineRuns='';
+          const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};
+          [...(cell?.childNodes||[])].forEach(child=>{
+            const inline=child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE && ['strong','b','em','i','u','span','br','a'].includes(child.tagName.toLowerCase()));
+            if(inline) inlineRuns+=nodeXml(child,imageMap,style);
+            else {flushInline();cellParts.push(nodeXml(child,imageMap,style));}
+          });
+          flushInline();
+          const cellContent=cellParts.join('') || (cell?paragraph(cell.innerText||cell.textContent):paragraph(''));
+          const span=Math.max(1,Number(merge.colSpan||cell?.colSpan||1));
+          const gridSpan=span>1?'<w:gridSpan w:val="'+span+'"/>':'';
+          const vMerge=merge.continuation?'<w:vMerge w:val="continue"/>':merge.restart?'<w:vMerge w:val="restart"/>':'';
+          const header=cell?.tagName==='TH'&&!merge.continuation;
+          const tcPr='<w:tcPr><w:tcW w:w="'+(2400*span)+'" w:type="dxa"/>'+gridSpan+vMerge+(header?'<w:shd w:fill="E8EEF3"/>':'')+'</w:tcPr>';
+          return '<w:tc>'+tcPr+cellContent+'</w:tc>';
+        };
+        while(column<64){
+          const active=activeMerges.get(column);
+          if(active){
+            cells.push(cellXml(null,{continuation:true,colSpan:active.span}));
+            for(let offset=0;offset<active.span;offset++){
+              const entry=activeMerges.get(column+offset);
+              if(entry){if(entry.remaining<=1)activeMerges.delete(column+offset);else activeMerges.set(column+offset,{...entry,remaining:entry.remaining-1});}
+            }
+            column+=active.span;continue;
+          }
+          const cell=tr.children[[...tr.children].findIndex((candidate,index)=>index>=0 && !candidate.dataset.docxConsumed)];
+          if(!cell)break;
+          cell.dataset.docxConsumed='1';
+          const colSpan=Math.max(1,Number(cell.colSpan||1)),rowSpan=Math.max(1,Number(cell.rowSpan||1));
+          cells.push(cellXml(cell,{colSpan,restart:rowSpan>1}));
+          if(rowSpan>1)for(let offset=0;offset<colSpan;offset++)activeMerges.set(column+offset,{start:column,span:colSpan,remaining:rowSpan-1});
+          column+=colSpan;
+        }
+        [...tr.children].forEach(cell=>delete cell.dataset.docxConsumed);
+        return '<w:tr>'+cells.join('')+'</w:tr>';
+      }).join('');
       return captionXml+'<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
     const nextStyle={...style,bold:style.bold||tag==='strong'||tag==='b',italic:style.italic||tag==='em'||tag==='i',underline:style.underline||tag==='u'};
