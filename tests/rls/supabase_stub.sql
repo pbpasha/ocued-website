@@ -69,6 +69,12 @@ alter table auth.users add column if not exists raw_user_meta_data jsonb default
 -- ---------- minimal Supabase Storage model (exercises private-bucket RLS) ----------
 create schema if not exists storage;
 grant usage on schema storage to anon, authenticated, service_role;
+-- Supabase Storage helper used by bucket-object RLS policies.
+create or replace function storage.foldername(name text) returns text[]
+language sql immutable strict as $
+  select case when name = '' then array[]::text[] else string_to_array(name, '/') end
+$;
+grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 create table if not exists storage.buckets (
   id text primary key,
   name text not null,
