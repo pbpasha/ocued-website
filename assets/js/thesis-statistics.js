@@ -23,6 +23,9 @@
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
     mann_whitney_u:'Mann–Whitney U (independent groups)',
+    one_way_anova:'One-way ANOVA (3+ independent groups)',
+    kruskal_wallis:'Kruskal–Wallis (3+ independent groups)',
+    mcnemar:'McNemar exact test (paired binary data)',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
@@ -529,7 +532,8 @@
         :'Choose a de-identified participant code when both eyes or repeated observations belong to one participant.';
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
-    else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
+    else if((method==='welch_t'||method==='mann_whitney_u'||method==='one_way_anova'||method==='kruskal_wallis')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Grouping variable',cats);
+    else if(method==='mcnemar'&&cats.length>=2)root.innerHTML=select('variable_a','Paired binary measure A',cats)+select('variable_b','Paired binary measure B',cats)+'<p class="hint">Each row must represent one participant measured twice. Both variables must use the same two category labels. Discordant pairs are tested with a two-sided exact binomial test.</p>';
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -768,6 +772,49 @@
       return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
         warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
         assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='mcnemar'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++)if(!missing(a[i])&&!missing(b[i]))pairs.push([String(a[i]).trim(),String(b[i]).trim()]);
+      if(pairs.length<2)throw new Error('McNemar test requires at least two complete paired observations.');
+      const levelsA=[...new Set(pairs.map(pair=>pair[0]))],levelsB=[...new Set(pairs.map(pair=>pair[1]))];
+      if(levelsA.length!==2||levelsB.length!==2||levelsA.some(x=>!levelsB.includes(x)))throw new Error('McNemar requires exactly the same two observed category labels in both paired variables.');
+      const first=levelsA[0],second=levelsA[1];let bothFirst=0,aFirstBSecond=0,aSecondBFirst=0,bothSecond=0;
+      pairs.forEach(([x,y])=>{if(x===first&&y===first)bothFirst++;else if(x===first&&y===second)aFirstBSecond++;else if(x===second&&y===first)aSecondBFirst++;else bothSecond++;});
+      const discordant=aFirstBSecond+aSecondBFirst;if(!discordant)throw new Error('McNemar test is undefined because there are no discordant pairs.');
+      const smaller=Math.min(aFirstBSecond,aSecondBFirst),logObserved=logChoose(discordant,smaller)-discordant*Math.log(2);let exact=0;
+      for(let k=0;k<=discordant;k++){const lp=logChoose(discordant,k)-discordant*Math.log(2);if(lp<=logObserved+1e-12)exact+=Math.exp(lp);}
+      const statistic=(Math.abs(aFirstBSecond-aSecondBFirst)-1)**2/discordant;
+      return {results:{n_pairs:pairs.length,category_first:first,category_second:second,both_first:bothFirst,a_first_b_second:aFirstBSecond,a_second_b_first:aSecondBFirst,both_second:bothSecond,discordant_pairs:discordant,mcnemar_chi_square_cc:statistic,p_value_exact_two_sided:Math.min(1,exact)},
+        warnings:['Exact two-sided binomial p-value is reported; the continuity-corrected chi-square statistic is descriptive.','Rows must be independent participants with correctly matched paired measurements.'],
+        assumptions:['Paired binary/categorical outcome with the same two categories at both measurements.','Each participant contributes one pair only.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='one_way_anova'||method==='kruskal_wallis'){
+      const y=col(vars.outcome),g=col(vars.group),groups=new Map();
+      for(let i=0;i<y.length;i++){const value=safeNumber(y[i]);if(value===null||missing(g[i]))continue;const label=String(g[i]).trim();if(!groups.has(label))groups.set(label,[]);groups.get(label).push(value);}
+      const entries=[...groups.entries()];if(entries.length<3)throw new Error((method==='one_way_anova'?'One-way ANOVA':'Kruskal–Wallis')+' requires at least three observed independent groups.');
+      if(entries.some(([,values])=>values.length<2))throw new Error('Each group needs at least two complete observations.');
+      const groupSummary=entries.map(([label,values])=>({label,n:values.length,mean:mean(values),sd:Math.sqrt(variance(values)),median:quantile(values,.5)}));
+      const all=entries.flatMap(([,values])=>values),N=all.length,k=entries.length,grand=mean(all);
+      if(method==='one_way_anova'){
+        const ssBetween=entries.reduce((sum,[,values])=>sum+values.length*(mean(values)-grand)**2,0);
+        const ssWithin=entries.reduce((sum,[,values])=>sum+values.reduce((v,x)=>v+(x-mean(values))**2,0),0);
+        const dfBetween=k-1,dfWithin=N-k,msBetween=ssBetween/dfBetween,msWithin=ssWithin/dfWithin;
+        if(!(msWithin>0))throw new Error('ANOVA residual variance is zero; the F statistic is undefined.');
+        const f=msBetween/msWithin,p=regBeta(dfWithin/(dfWithin+dfBetween*f),dfWithin/2,dfBetween/2);
+        return {results:{groups:groupSummary,n_total:N,ss_between:ssBetween,ss_within:ssWithin,df_between:dfBetween,df_within:dfWithin,mean_square_between:msBetween,mean_square_within:msWithin,f_statistic:f,p_value:p,eta_squared:ssBetween/(ssBetween+ssWithin)},
+          warnings:['ANOVA assumes independent observations, approximately normal residuals and homogeneity of variance; these assumptions are not tested automatically.','An overall significant result does not identify which groups differ; use a prespecified, multiplicity-adjusted post-hoc procedure.'],
+          assumptions:['One-way fixed-effects ANOVA.','Independent observations.','Approximately normal within-group residuals.','Homogeneity of group variances.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
+      }
+      const ranked=rankValues(all),rankSums=new Map(entries.map(([label])=>[label,0]));let offset=0;
+      entries.forEach(([label,values])=>{for(let i=0;i<values.length;i++)rankSums.set(label,rankSums.get(label)+ranked.ranks[offset+i]);offset+=values.length;});
+      let h=12/(N*(N+1))*entries.reduce((sum,[label,values])=>sum+rankSums.get(label)**2/values.length,0)-3*(N+1);
+      const tieCorrection=1-ranked.ties.reduce((sum,t)=>sum+(t**3-t),0)/(N**3-N);
+      if(!(tieCorrection>0))throw new Error('Kruskal–Wallis tie correction is undefined because all observations are tied.');
+      h=Math.max(0,h/tieCorrection);
+      return {results:{groups:groupSummary,n_total:N,h_statistic:h,df:k-1,p_value_chi_square_approximation:chiP(h,k-1),tie_correction:tieCorrection},
+        warnings:['P-value uses a chi-square approximation; small samples may require an exact or permutation method.','An overall significant result does not identify which groups differ; use a prespecified, multiplicity-adjusted post-hoc procedure.','Interpretation as a median comparison requires similarly shaped group distributions.'],
+        assumptions:['Independent observations.','Ordinal or continuous outcome.','Complete-case analysis.','Distribution shapes should be similar for a location/median interpretation.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='chi_square'||method==='fisher_exact'){
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
