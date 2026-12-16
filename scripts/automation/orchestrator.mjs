@@ -32,6 +32,16 @@ export const TASKS = Object.freeze({
   },
 });
 
+export function scheduledTaskForDate(date = new Date()) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    throw new TypeError('A valid Date is required');
+  }
+  const yearStart = Date.UTC(date.getUTCFullYear(), 0, 1);
+  const dayOfYear = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - yearStart) / 86400000) + 1;
+  const rotation = ['repository_health', 'student_regression', 'orie_regression'];
+  return rotation[(dayOfYear - 1) % rotation.length];
+}
+
 export function resolveTask(name) {
   if (typeof name !== 'string' || !Object.hasOwn(TASKS, name)) {
     throw new Error('Task is not in the orchestrator allowlist');
