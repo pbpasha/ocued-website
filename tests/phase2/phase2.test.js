@@ -70,7 +70,7 @@ function seed() {
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
       { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
-      { id: 'd3', title: 'Retinal gene therapy review', category: 'Journal Highlights', body: 'Evidence summary with limitations and clinical context.', source: 'https://journal.example.test/article', publish_date: today, published: true },
+      { id: 'd3', title: 'Retinal gene therapy review', category: 'Journal Highlights', body: 'Evidence summary with limitations.\\n\\nClinical takeaway: interpret cautiously.', source: 'https://journal.example.test/article', publish_date: today, published: true },
       { id: 'd4', title: 'Draft Journal update', category: 'Journal Highlights', body: 'Not for students.', source: 'https://journal.example.test/draft', publish_date: today, published: false }
     ]
   };
@@ -654,6 +654,12 @@ async function load(role, hash = '', opts = {}) {
       p.calls('thesis_requests').length === requestLoadsBeforeRefresh + 1 && p.$$('#myRequests .student-request').length === 2);
     const c1 = p.$('#myRequests [data-request="r1"]');
     check('published update shown', /Synopsis approved/.test(c1.textContent));
+    await p.go('dailyblog');
+    const digestBody = p.$('#digestList .item p');
+    check('digest literal newline escapes render as paragraph breaks', !!digestBody && digestBody.innerHTML.includes('<br><br>') && !digestBody.textContent.includes('\\\\n'));
+    await p.go('journals');
+    const journalBody = p.$('#journalList .item p');
+    check('journal highlights normalize literal newline escapes', !!journalBody && journalBody.innerHTML.includes('<br><br>') && !journalBody.textContent.includes('\\\\n'));
     check('internal draft update NOT shown', !/INTERNAL draft/.test(p.text('#myRequests')));
     check('other student data NOT shown', !/Other student/.test(p.text('#myRequests')));
     check('updates query also asks for visible_to_student = true', p.calls('thesis_updates').some(c => c.ops.some(o => o[0] === 'eq' && o[1] === 'visible_to_student' && o[2] === true)));
