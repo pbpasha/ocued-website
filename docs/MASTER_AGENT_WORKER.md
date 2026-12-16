@@ -29,7 +29,7 @@ All RPCs are SECURITY DEFINER with a fixed search path and explicit administrato
 - No Edge Function, scheduler, queue poller, GitHub executor, AI provider, or Telegram notification is connected.
 - No runtime configuration mutation is exposed.
 - No student or manuscript data is part of the task envelope.
-- No staging or production database migration has been applied by this commit.
+- PR #72 migration history entries 024–026 are present on staging. This repository branch records the migration sources; production was not modified.
 - Production deployment, production migrations, security-policy changes and external model/API spend remain approval-gated.
 
 ## Validation
@@ -47,3 +47,8 @@ Run `tests/rls/rls_tests_master_agent_worker.sql` after applying the migration t
 ## Admin Intelligence status panel
 
 The existing admin overview includes the read-only OcuEd Intelligence panel. Its `ocued-intelligence` Edge Function uses the signed-in administrator JWT and the existing `adminGate`; database reads remain subject to RLS. The Master Agent section reports runtime enabled/kill-switch state, concurrency and lease configuration, task/run status counts, active leases, latest heartbeat, last successful run, pending approvals, and recent event type/time only. It deliberately omits task descriptions, event payloads, student/manuscript data, credentials, and prompts. The panel has no enable/disable or task mutation controls. The gateway is source-only in this PR and has not been deployed to either Supabase project.
+
+
+## Source/live audit note (2026-12-16)
+
+See [MASTER_AGENT_STAGING_AUDIT.md](MASTER_AGENT_STAGING_AUDIT.md) for the read-only source-to-live findings. One discrepancy remains: migration source declares an empty SECURITY DEFINER search_path while live catalog reports `public, pg_temp`; no corrective DDL was run. The runtime remains disabled.
