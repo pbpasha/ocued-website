@@ -61,7 +61,16 @@
       const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : '';
       const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
       const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>{
-        const cellContent=[...cell.childNodes].map(child=>nodeXml(child,imageMap,style)).join('') || paragraph(cell.innerText||cell.textContent);
+        const cellParts=[];
+        let inlineRuns='';
+        const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};
+        [...cell.childNodes].forEach(child=>{
+          const inline=child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE && ['strong','b','em','i','u','span','br','a'].includes(child.tagName.toLowerCase()));
+          if(inline) inlineRuns+=nodeXml(child,imageMap,style);
+          else {flushInline();cellParts.push(nodeXml(child,imageMap,style));}
+        });
+        flushInline();
+        const cellContent=cellParts.join('') || paragraph(cell.innerText||cell.textContent);
         const header=cell.tagName==='TH' ? '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="E8EEF3"/></w:tcPr>' : '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>';
         return '<w:tc>'+header+cellContent+'</w:tc>';
       }).join('')+'</w:tr>').join('');
