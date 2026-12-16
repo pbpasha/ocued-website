@@ -1,5 +1,14 @@
 # OcuEd development changelog
 
+## 2026-12-16 — OADE live-state correction and regression guard
+
+- Reconciled stale project notes with the current `main` head `6e81b8a1978326c9cb5c7048d9042a0d15972f72` and current open PR metadata.
+- Live read-only staging catalog confirms existing `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish` SECURITY DEFINER RPCs; anonymous EXECUTE is denied and authenticated EXECUTE is granted.
+- Recorded the live `search_path=public, pg_temp` discrepancy against migration source as unresolved; no database changes were made.
+- Corrected the queue to reuse existing RPCs rather than proposing duplicate claim functions.
+- Added an operating-model regression test to the existing provider-free safe CI workflow.
+- Validation for this PR: pending GitHub Actions; no local test result is claimed.
+
 ## 2026-12-16 — "Open project" visible on phones; quick buttons
 
 - Opening a Manual Thesis project now scrolls to it (it opened below the project list, off screen on phones, so the button seemed to do nothing).
