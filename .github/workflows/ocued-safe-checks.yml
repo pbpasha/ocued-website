@@ -35,6 +35,8 @@ jobs:
           deno-version: v2.x
       - name: Install isolated UI test dependency
         run: (cd tests/admin-sidebar && npm ci)
+      - name: Enforce OADE zero-cost CI boundaries
+        run: node --test tests/oade/ci-safety.test.mjs
       - name: Run stable application regression suites
         run: |
           set -euo pipefail
