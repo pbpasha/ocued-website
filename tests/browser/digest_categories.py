@@ -39,8 +39,8 @@ with sync_playwright() as p:
         page.goto('https://ocued.test/#dailyblog'); page.wait_for_timeout(1500); page.evaluate(SEED)
         titles = lambda: page.locator('#digestList h3').all_inner_texts()
         page.locator('[data-digest-cat="Clinical Pearls"]').click(); page.wait_for_timeout(700)
-        check(titles() == ['Pearl: RAPD grading'] and page.inner_text('#digestHeading') == 'Clinical Pearls' and page.is_visible('#digestShowAll'),
-              f'[{dev}] Clinical Pearls card opens only clinical pearls', titles())
+        check(titles() == [] and page.locator('.pearl-tile').count() >= 12 and page.text_content('#digestHeading') == 'Clinical Pearls' and page.is_visible('#digestShowAll'),
+              f'[{dev}] Clinical Pearls card opens the subspecialty tiles (see clinical_pearls.py)', titles())
         page.locator('[data-digest-cat="Ophthalmology Updates"]').click(); page.wait_for_timeout(700)
         check(sorted(titles()) == ['Announcement: AIOC', 'Journal: CXL review'], f'[{dev}] Ophthalmology Updates shows journal highlights and announcements', titles())
         page.locator('[data-digest-cat="Case Discussions"]').click(); page.wait_for_timeout(700)
@@ -49,8 +49,8 @@ with sync_playwright() as p:
         page.locator('#digestShowAll').click(); page.wait_for_timeout(700)
         check(len(titles()) == 3 and page.text_content('#digestHeading') == 'Latest posts' and not page.is_visible('#digestShowAll'),
               f'[{dev}] Show all brings every post back', [titles(), page.text_content('#digestHeading'), page.is_visible('#digestShowAll')])
-        page.locator('[data-digest-cat="Clinical Pearls"]').focus(); page.keyboard.press('Enter'); page.wait_for_timeout(700)
-        check(titles() == ['Pearl: RAPD grading'], f'[{dev}] cards also work from the keyboard')
+        page.locator('[data-digest-cat="Case Discussions"]').focus(); page.keyboard.press('Enter'); page.wait_for_timeout(700)
+        check(page.text_content('#digestHeading') == 'Case Discussions', f'[{dev}] cards also work from the keyboard')
         check(not errs, f'[{dev}] no page errors', errs)
         ctx.close()
     browser.close()
