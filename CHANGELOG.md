@@ -89,3 +89,11 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-17 — OADE checkpoint contradictions corrected
+
+- Added a superseding evidence block to `PROJECT_STATE.md` correcting the stale claim that staging has no atomic task-claim RPCs.
+- Reordered `TASK_QUEUE.md` around the actual existing RPCs, open Master Agent PR chain, source-to-live audit and unproven worker credential boundary.
+- Recorded that staging runtime remains disabled and that PR #114 is proposed only; PR #95 is PR/CI notification only.
+- Documentation-only change. No database access or writes, migrations, deployments, secrets, student/manuscript data or external model calls.
