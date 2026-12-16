@@ -2501,7 +2501,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     if (error) throw error;
 
     if (attachment) {
-      const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\\.+/, '').slice(-120) || 'document';
+      const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\.+/, '').slice(-120) || 'document';
       const objectPath = userId + '/' + createdRequest[0].id + '/' + Date.now() + '-' + safeName;
       const uploaded = await client.storage.from('thesis-intake').upload(objectPath, attachment, {
         cacheControl: '3600', upsert: false, contentType: uploadMimeType
