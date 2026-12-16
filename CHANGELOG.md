@@ -56,3 +56,11 @@
 - Added the Supabase Storage `storage.foldername(text)` helper to the disposable PostgreSQL test stub after CI showed the thesis-intake storage migration depended on it.
 - Test-only change; no production migration, storage policy, database or student data was changed.
 - Awaiting a fresh full PostgreSQL CI run; no pass is claimed.
+
+
+## 2026-12-16 — Master Agent source/live audit and lifecycle edge cases
+
+- Read-only staging catalog audit confirmed existing claim/heartbeat/finish RPCs, admin checks, anon EXECUTE denial, authenticated EXECUTE, RLS/grants, bounded constraints, partial unique idempotency indexes and disabled runtime config.
+- Identified a source/live function search_path discrepancy (migration source empty; live `public, pg_temp`). Recorded for review; no database changes.
+- Expanded synthetic disposable-PostgreSQL behavior tests for cross-worker key reuse, single-run concurrency ceiling, terminal-key reuse, mismatched run ID and heartbeat after completion.
+- CI is pending; no pass claimed. No staging writes, production changes, secrets, worker activation or student/manuscript access.
