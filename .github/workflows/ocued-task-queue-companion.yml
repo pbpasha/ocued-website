@@ -1,0 +1,69 @@
+name: OcuEd Task Queue Companion
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TASK_QUEUE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-task-queue-companion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  queue-summary:
+    name: Read-only task queue summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Summarise eligible tasks
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const source = fs.readFileSync('TASK_QUEUE.md', 'utf8');
+          const lines = source.split(/\r?\n/);
+          let inEligiblePriority = false;
+          const tasks = [];
+
+          for (const line of lines) {
+            const heading = line.match(/^##\s+Priority\s+(\d+)\b/i);
+            if (heading) {
+              inEligiblePriority = Number(heading[1]) <= 2;
+              continue;
+            }
+            if (/^##\s+/.test(line)) {
+              inEligiblePriority = false;
+              continue;
+            }
+            if (!inEligiblePriority) continue;
+
+            const task = line.match(/^\s*-\s+\[ \]\s+(.+?)\s*$/);
+            if (task) tasks.push(task[1]);
+          }
+
+          const summary = [
+            '## OcuEd task queue snapshot',
+            '',
+            `- Eligible unchecked tasks (Priority 0–2): **${tasks.length}**`,
+            tasks.length
+              ? `- Next queued task: **${tasks[0]}**`
+              : '- Next queued task: **None**',
+            '',
+            'This is a read-only snapshot. It does not claim, execute, edit, or mark tasks complete.',
+            'No Telegram message is sent; persistent deduplication and the approved worker identity are prerequisites for notifications or execution.'
+          ].join('\n');
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+          console.log(`Read ${tasks.length} eligible unchecked tasks.`);
+          NODE
