@@ -27,3 +27,13 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — resumable Master Agent worker foundation
+
+- Opened PR #72 from current `main`: adds migrations 024–026, worker safety regression SQL and implementation notes.
+- Implemented an allowlisted technical task type, atomic `SKIP LOCKED` claim, active-claim idempotency, bounded lease/heartbeat, stale-lease recovery, capped exponential retries, run/event recording and a concurrency ceiling.
+- Added a singleton runtime safety gate that defaults to disabled with kill switch engaged; authenticated clients have read-only access to the config.
+- Applied migrations 024–026 to OcuEd-Staging only. The worker catalog/RLS/grant regression SQL passed.
+- An authenticated-admin smoke test confirmed the claim RPC returns `runtime_disabled`; no task was claimed.
+- No worker, scheduler, model provider, external API, production migration, production deployment or production data change.
