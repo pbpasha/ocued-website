@@ -157,8 +157,7 @@
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
         observed_min:nums.length?nums.reduce((a,b)=>Math.min(a,b),Infinity):null,
-        observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,
-        missing_count:vals.length-present.length,out_of_range_count:0,invalid_count:0,unique_count:unique,
+        observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,        missing_count:vals.length-present.length,out_of_range_count:0,invalid_count:0,unique_count:unique,
         validation_status:'needs_review',
         validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
     });
@@ -177,7 +176,8 @@
       const {data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false});
       if(error)throw error;
       const eligible=new Set((adminData.requests||[]).filter(r=>PROD_ELIGIBLE.includes(r.status)).map(r=>r.id));
-      projects=(data||[]).filter(p=>eligible.has(p.request_id));      const sel=$('statsProject'),prev=sel.value;
+      projects=(data||[]).filter(p=>eligible.has(p.request_id));
+      const sel=$('statsProject'),prev=sel.value;
       sel.innerHTML='<option value="">Select a production project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title||'Untitled project')+'</option>').join('');
       sel.value=projects.some(p=>p.id===prev)?prev:(projects[0]?.id||'');
       if(sel.value){await loadDatasets();await loadResearchTables();}else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';$('tsTablesList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
@@ -317,8 +317,7 @@
       const {error:upError}=await client.storage.from(BUCKET).upload(path,file,{contentType:'text/csv',upsert:false,cacheControl:'3600'});
       if(upError)throw upError;
       const {error:dbError}=await client.from('production_datasets').insert({
-        id:datasetId,project_id:projectId,display_name:displayName,
-        storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
+        id:datasetId,project_id:projectId,display_name:displayName,        storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
       });
       if(dbError)throw dbError;
       const variableRows=dict.map(v=>({...v,id:uuid(),dataset_id:datasetId}));
@@ -356,7 +355,8 @@
     if(new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw new Error('Duplicate table column headings are not allowed.');
     const rows=lines.slice(1).map((line,i)=>{
       const cells=line.split('\t').map(x=>x.trim());
-      if(cells.length!==headers.length)throw new Error('Table row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');      if(cells.some(x=>x.length>2000))throw new Error('A table cell exceeds the 2,000-character limit.');
+      if(cells.length!==headers.length)throw new Error('Table row '+(i+2)+' has '+cells.length+' cells; expected '+headers.length+'.');
+      if(cells.some(x=>x.length>2000))throw new Error('A table cell exceeds the 2,000-character limit.');
       return cells;
     });
     if(rows.length>1000)throw new Error('A thesis table cannot exceed 1,000 data rows.');
@@ -477,8 +477,7 @@
   function gammaQ(a,x){
     if(x<=0)return 1;
     const gln=logGamma(a),eps=3e-12,fpmin=1e-30;
-    if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=1;n<=500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*eps)break;}return Math.max(0,Math.min(1,1-sum*Math.exp(-x+a*Math.log(x)-gln)));}
-    let b=x+1-a,c=1/fpmin,d=1/b,h=d;
+    if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=1;n<=500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*eps)break;}return Math.max(0,Math.min(1,1-sum*Math.exp(-x+a*Math.log(x)-gln)));}    let b=x+1-a,c=1/fpmin,d=1/b,h=d;
     for(let i=1;i<=500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<fpmin)d=fpmin;c=b+an/c;if(Math.abs(c)<fpmin)c=fpmin;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<eps)break;}
     return Math.max(0,Math.min(1,Math.exp(-x+a*Math.log(x)-gln)*h));
   }
@@ -637,8 +636,7 @@
       const cov=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0),den=Math.sqrt(xs.reduce((s,x)=>s+(x-mx)**2,0)*ys.reduce((s,y)=>s+(y-my)**2,0));
       const r=cov/den;if(!Number.isFinite(r))throw new Error('Correlation is undefined because one variable has zero variance.');
       const t=Math.abs(r)===1?Infinity:r*Math.sqrt((pairs.length-2)/(1-r*r));
-      return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},
-        warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},        warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='chi_square'||method==='fisher_exact'){
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
@@ -728,7 +726,8 @@
       sample_size_two_means:'<div class="field"><label>Common standard deviation</label><input name="sd" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
       sample_size_paired_mean:'<div class="field"><label>SD of paired differences</label><input name="sd_difference" type="number" min="0.0001" step="any"></div><div class="field"><label>Minimum detectable mean difference</label><input name="difference" type="number" min="0.0001" step="any"></div>'+power,
       sample_size_correlation:'<div class="field"><label>Expected correlation (r, -1 to 1; not 0)</label><input name="r" type="number" min="-0.99" max="0.99" step="any"></div>'+power
-    };    $('statsSampleFields').innerHTML=(fields[method]||'')+common;
+    };
+    $('statsSampleFields').innerHTML=(fields[method]||'')+common;
   }
   function calculateSample(e){
     e.preventDefault();const method=$('statsSampleMethod').value,f=e.currentTarget,fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
@@ -797,8 +796,7 @@
       if(notes===null)return;if(notes.trim().length<10)return status('error','Approval notes must contain at least 10 characters.');
       if(!confirm('Approve this statistical output for thesis assembly?'))return;
     }else if(next==='changes_requested'||next==='rejected'){
-      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');
-      if(notes===null)return;if(notes.trim().length<10)return status('error','Review notes must contain at least 10 characters.');
+      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');      if(notes===null)return;if(notes.trim().length<10)return status('error','Review notes must contain at least 10 characters.');
     }else if(!confirm('Submit this output for human review?'))return;
     const {error}=await client.rpc('prod_statistics_review',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
     if(error)throw error;await loadHistory();status('success','Statistical output status updated: '+runStatus[next]+'.');
