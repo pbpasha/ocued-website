@@ -447,7 +447,11 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
-    else if(method==='bland_altman'&&nums.length>=2)root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+'<p class="hint">Bland–Altman limits assume independent paired rows. The analysis reports method A minus method B; repeated eyes or measurements per participant need a clustered agreement method not currently available.</p>';
+    else if(method==='bland_altman'&&nums.length>=2){
+      const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
+      const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">No cluster key selected</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">If selected, the engine checks whether each participant contributes more than one pair. Repeated pairs are blocked because this version does not calculate clustered Bland–Altman limits of agreement. Do not treat two eyes from one participant as independent.</p></div>';
+      root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">Bland–Altman reports method A minus method B. Conventional limits assume independent paired observations; use a validated clustered agreement method when participants contribute repeated eyes or measurements.</p>';
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -530,18 +534,24 @@
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='bland_altman'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[];
+      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[],clusters=[],clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
       for(let i=0;i<a.length;i++){
         const x=safeNumber(a[i]),y=safeNumber(b[i]);
         if(x===null||y===null)continue;
         differences.push(x-y);averages.push((x+y)/2);
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete paired measurement has no patient/cluster key at source row '+(i+2)+'.');
+          clusters.push(String(clusterColumn[i]).trim());
+        }
       }
       if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
+      if(clusterColumn&&new Set(clusters).size!==clusters.length)
+        throw new Error('Clustered Bland–Altman is not implemented. Repeated complete pairs were found for the selected patient/cluster key; do not analyse two eyes or repeated measurements as independent. Use a validated clustered agreement method or prepare one prespecified independent pair per participant.');
       const bias=mean(differences),sd=Math.sqrt(variance(differences));
       const lower=bias-1.96*sd,upper=bias+1.96*sd;
-      return {results:{n_pairs:differences.length,mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+      return {results:{n_pairs:differences.length,...(clusterColumn?{n_clusters:clusters.length}:{}),mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
         warnings:['The 95% limits of agreement use the conventional bias ± 1.96 SD estimate; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'],
-        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Rows are assumed independent; repeated measurements or two eyes per participant require a suitable clustered agreement method not provided here.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.',clusterColumn?'The selected patient/cluster key is unique among complete pairs; repeated eyes or measurements were blocked.':'Rows are assumed independent; if multiple eyes or measurements belong to one participant, select a reviewed de-identified cluster key to activate the repeated-pair safety check.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b,...(vars.cluster_id?[vars.cluster_id]:[])]};
     }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
