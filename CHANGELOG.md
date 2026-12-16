@@ -1,5 +1,11 @@
 # OcuEd development changelog
 
+## 2026-12-16 — "Open project" visible on phones; quick buttons
+
+- Opening a Manual Thesis project now scrolls to it (it opened below the project list, off screen on phones, so the button seemed to do nothing).
+- New "Edit chapters" and "Open full thesis (FOT)" buttons directly under the project title.
+- Tests: FOT editor browser 47/47, visual regression 28/28.
+
 ## 2026-12-16 — Accepted student theses appear in Manual Thesis automatically (migration 028)
 
 - When a student accepts the quotation for a Full Thesis Support request, an admin-only Manual Thesis project is created with the THESIS AC-1 chapter outline (Introduction … Annexures).
