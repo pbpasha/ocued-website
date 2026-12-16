@@ -32,6 +32,24 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Admin-only task creation and approval UI in the existing Intelligence panel; no duplicate dashboard.
 - [ ] Read-only GitHub PR/CI status in the admin panel.
 
+## Manual Thesis Production + Statistical Analysis (master blueprint)
+
+Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT.md`. Work branch: `work/blueprint-implementation`.
+
+- [x] FOT caption double-numbering; RLS CI for migration 023; Word export formatting, style order and table grid.
+- [x] Migration 027: references with verification, chapter archiving, append-only QC reviews (staging applied and live-tested).
+- [x] Citations, Vancouver numbering, bibliography, figure placeholders, ORIE local quality checks and approval gate.
+- [ ] Send approved Statistical Analysis tables/results into a Manual Thesis chapter.
+- [ ] FOT direct editing, undo/redo, version comparison.
+- [ ] Statistics: .xlsx upload, McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC, method recommendation, downloadable report.
+- [ ] Cross-check thesis numbers against approved statistics outputs.
+
+### BLOCKED — needs the owner
+- Production: apply migrations 021, 022, 027 and the 023 privilege fix (`revoke all on public.thesis_request_details from public, anon, authenticated; grant select, insert, update on public.thesis_request_details to authenticated;`). Production currently has no Manual Thesis tables.
+- Merge `work/blueprint-implementation` to `main` (this deploys the website), then production smoke tests.
+- Design directive: whether to keep the second "Manual Thesis Production" sidebar link under Thesis Production Studio (opens the older editor).
+- Zero cost: external plagiarism comparison (no free licensed database); Supabase leaked-password protection (paid plan).
+
 ## Approval gates — never automate around these
 
 - Production deployments or merges to production.

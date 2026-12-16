@@ -1,6 +1,6 @@
 # OcuEd ORIE Master Blueprint — verified status
 
-**Checked:** 2026-12-16, against `main` at `c88e985` plus open pull requests.
+**Checked:** 2026-12-16, against `main` at `c88e985` plus open pull requests. **Superseded for current status by `IMPLEMENTATION_REPORT.md`** (updated after the work on `work/blueprint-implementation`).
 **Method:** code reading of `index.html` and `assets/js/*`, migrations, docs, open PRs, CI results, and local test runs.
 **Not checked:** live Supabase staging/production (no database access in this session), so "done" means *built in code on main*, not *verified live*.
 
