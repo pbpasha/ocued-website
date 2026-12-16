@@ -65,3 +65,17 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## 2026-12-17 live-evidence correction — supersedes stale worker prerequisites
+
+The existing claim/heartbeat/finish RPCs are already present in OcuEd-Staging; do not recreate them. Read [the source-to-live audit](docs/OADE_STAGING_RPC_AUDIT_2026-12-17.md) before continuing.
+
+Priority order:
+1. Inspect and resolve PR #114 ORIE regression failure (head `99e4fe5`, run #1323) and rerun the complete relevant matrix; current evidence is mixed, not green.
+2. Review migration 027 source against live definitions, indexes and grants. Live RPC bodies remain admin-JWT-only despite service_role EXECUTE grants; proposed internal service-role predicate is not deployed. Keep migration/function deployment behind explicit owner authorization.
+3. Add a true two-session concurrent-claim test, duplicate/idempotency-key race coverage, stale lease recovery/retry-cap tests and negative anon/non-admin authorization tests in disposable PostgreSQL CI. Do not mutate live staging for these tests.
+4. Reconcile the `search_path=public, pg_temp` live/source discrepancy via reviewed migration proposal; do not apply it automatically.
+5. Only after review, prove the GitHub OIDC gateway's exact workflow/ref/repository binding, HTTPS destination handling, replay controls and least-privilege RPC path. Runtime stays disabled.
+
+Do not claim a worker credential path or active worker until the reviewed migration and function are deliberately deployed to staging and independently verified. No student/manuscript data may enter worker payloads or external providers.
