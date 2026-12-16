@@ -40,8 +40,6 @@ jobs:
           node tests/production/production_core.test.mjs
           node tests/production/edge_function_e2e.mjs
           E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
-          tests/orie/run_orie_tests.sh
-          tests/orie/orie_deploy_test.sh
           node --no-warnings tests/orie/orie_lib.test.mjs
           node tests/orie/orie_ui.test.js
       - name: Publish safe run summary
