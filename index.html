@@ -828,6 +828,7 @@ input,select,textarea{
     <a href="#admin" data-page="admin" data-admin-tab="content">Content</a>
   </nav>
   <div id="adminSetupNotice" class="notice" style="display:none"></div>
+  <div class="tab-panel" data-tab="overview">
   <section class="panel intelligence-panel" aria-labelledby="intelligenceHeading">
     <div class="panel-head">
       <div><h3 id="intelligenceHeading">OcuEd Intelligence</h3><p class="muted">Live read-only operational view · Admin-only · No AI or paid services</p></div>
@@ -840,7 +841,7 @@ input,select,textarea{
     <h4>Master Agent · supervised operations</h4><div id="intelligenceMasterAgent"></div>
     <p class="hint">This panel reports aggregate counts and scan metadata only. It cannot edit, approve, publish, or access manuscript/student contact details.</p>
   </section>
-  <div class="tab-panel" data-tab="overview">
+
     <div class="admin-stats stat-row">
       <article class="card stat"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
       <article class="card stat"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><h3>In Progress</h3><p id="adminInProgressCount" class="admin-stat-value">—</p></article>
