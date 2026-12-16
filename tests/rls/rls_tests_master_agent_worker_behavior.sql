@@ -33,6 +33,8 @@ update public.ocued_agent_runtime_config
 
 insert into public.ocued_agent_tasks(id, title, status, priority, source, task_type, retry_after)
 values ('10000000-0000-4000-8000-000000000001', 'Synthetic worker success test',
+        'queued', 'normal', 'manual', 'documentation', now()),
+       ('10000000-0000-4000-8000-000000000004', 'Synthetic concurrency ceiling test',
         'queued', 'normal', 'manual', 'documentation', now());
 
 select tests.login(tests.id('a1'));
@@ -55,6 +57,23 @@ select tests.check(
   tests.count($q$select id from public.ocued_agent_runs
               where task_id = '10000000-0000-4000-8000-000000000001'$q$) = 1
 );
+select tests.check(
+  'another worker cannot reuse an active worker idempotency key',
+  tests.val($q$select public.ocued_agent_claim_next('different-worker','worker-idem-0001')->>'reason'$q$) = 'idempotency_key_already_used'
+);
+select tests.check(
+  'concurrency ceiling prevents a second active claim',
+  tests.val($q$select public.ocued_agent_claim_next('second-worker','worker-concurrency-0004')->>'reason'$q$) = 'concurrency_limit'
+  and tests.count($q$select id from public.ocued_agent_runs where status = 'running'$q$) = 1
+);
+select tests.superuser();
+update public.ocued_agent_tasks set status = 'cancelled'
+ where id = '10000000-0000-4000-8000-000000000004';
+select tests.login(tests.id('a1'));
+select tests.check(
+  'a terminal idempotency key cannot be reused',
+  tests.val($q$select public.ocued_agent_claim_next('worker-test','worker-idem-0001')->>'reason'$q$) = 'idempotency_key_already_used'
+);
 
 select set_config(
   'test.ma_heartbeat',
@@ -73,6 +92,14 @@ select tests.check(
                     and event_type = 'task.heartbeat'$q$) = 1
 );
 
+select tests.check(
+  'finish rejects a mismatched run identifier',
+  tests.try($q$select public.ocued_agent_finish(
+    (current_setting('test.ma_claim')::jsonb->>'task_id')::uuid,
+    '30000000-0000-4000-8000-000000000099'::uuid,
+    (current_setting('test.ma_claim')::jsonb->>'claim_token')::uuid,
+    'succeeded')$q$) = '55000'
+);
 select set_config(
   'test.ma_finish',
   public.ocued_agent_finish(
@@ -91,6 +118,14 @@ select tests.check(
                 where id = '10000000-0000-4000-8000-000000000001'$q$) = 'completed'
   and tests.val($q$select status from public.ocued_agent_runs
                 where task_id = '10000000-0000-4000-8000-000000000001'$q$) = 'succeeded'
+);
+
+select tests.check(
+  'completed claims cannot be heartbeated again',
+  tests.try($q$select public.ocued_agent_heartbeat(
+    (current_setting('test.ma_claim')::jsonb->>'task_id')::uuid,
+    (current_setting('test.ma_claim')::jsonb->>'run_id')::uuid,
+    (current_setting('test.ma_claim')::jsonb->>'claim_token')::uuid)$q$) = '55000'
 );
 
 -- A failed attempt must return to the queue with a future retry time.
