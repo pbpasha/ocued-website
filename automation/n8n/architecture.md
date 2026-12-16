@@ -13,7 +13,7 @@
 
 ## Initial data flow
 
-Schedule Trigger or Manual Trigger -> HTTP Request (public TASK_QUEUE.md) -> Code (parse eligible unchecked items) -> IF (task exists) -> Telegram notification.
+Manual Trigger -> HTTP Request (public TASK_QUEUE.md) -> Code (parse eligible unchecked items) -> IF (task exists) -> Telegram notification. A recurring schedule is deliberately deferred until persistent notification deduplication is implemented.
 
 OAE-01 does not write to GitHub or Supabase. It is a read-only dispatcher prototype, not a worker.
 
