@@ -31,6 +31,8 @@ assert.equal(api.suggestedClusterKey([
 'do not silently choose when multiple repeated identifiers could be the participant key');
 assert.equal(api.suggestedClusterKey([{ variable_name: 'eye_code', unique_count: 200 }], 200), '',
   'do not suggest an eye-level key that is unique for every row');
+assert.equal(api.suggestedClusterKey([{ variable_name: 'eye_code', unique_count: 100 }], 200), '',
+  'do not auto-suggest a repeated eye-level key as a participant identifier');
 assert.equal(api.suggestedClusterKey([{ variable_name: 'invalid_key', unique_count: 1 }], 200), '',
   'do not suggest a key with fewer than two distinct participants');
 
