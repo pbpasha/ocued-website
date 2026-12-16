@@ -3351,7 +3351,7 @@ revoke all on function public.manual_thesis_reorder_chapter(uuid,uuid,text) from
 grant execute on function public.manual_thesis_reorder_chapter(uuid,uuid,text) to authenticated;
 
 -- ======================================================================
--- 20261228_023_allow_bland_altman_statistics_runs.sql
+-- 20261216_023_allow_bland_altman_statistics_runs.sql
 -- ======================================================================
 -- OcuEd migration 023: allow Bland–Altman agreement analyses to be persisted.
 -- The browser statistics engine supports Bland–Altman, but migration 013's
