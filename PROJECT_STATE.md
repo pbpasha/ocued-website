@@ -107,3 +107,21 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## 2026-12-17 — source-to-live Master Agent RPC audit (read-only)
+
+A new read-only audit supersedes the earlier checkpoint statements that the claim/heartbeat/finish RPCs were absent. The live OcuEd-Staging project contains all three existing RPCs. See [docs/OADE_STAGING_RPC_AUDIT_2026-12-17.md](docs/OADE_STAGING_RPC_AUDIT_2026-12-17.md).
+
+- Live runtime remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- Live RPC bodies still require `auth.uid() IS NOT NULL AND is_ocued_admin()`; anon EXECUTE is false, authenticated EXECUTE is true, service_role EXECUTE is true. The proposed service-role predicate in PR #114 is not live, so the proposed OIDC worker credential path is not yet established.
+- All three live SECURITY DEFINER RPCs still have `search_path=public, pg_temp`; PR #114 proposes an empty path but has not been applied.
+- Catalog constraints and RLS policies were inspected. Function source contains idempotency, row locking/SKIP LOCKED, lease recovery and bounded retries; real concurrent sessions and live negative-identity calls remain untested.
+- PR #114 head CI is mixed: safe checks #202 passed, ORIE PostgreSQL #1289 passed, ORIE regression #1323 failed. No all-green claim.
+- No database writes, migrations, function deployment, secrets, worker activation, production changes or student/manuscript queries occurred.
+
+## Current OADE development branch
+
+- Branch: `automation/oade-staging-rpc-audit-evidence`.
+- Adds the dated audit report and reconciles the durable queue/checkpoint/changelog with live catalog evidence.
+- This audit does not authorize migration 027 or enable the worker.
