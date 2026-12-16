@@ -1407,7 +1407,7 @@
           h('p', null, auto ? 'Automatic publishing is ON: randomised and clinical trials, meta-analyses, systematic reviews, guidelines and multicentre studies go to students straight away. Other articles wait here for your approval. You can remove any article at any time.'
             : 'Automatic publishing is OFF: every article waits here until an administrator taps Publish.'),
           h('div', { class: 'row-actions' }, autoBtn), autoMsg,
-          h('p', { class: 'muted' }, last ? `Last lookup: ${fmt(last.ran_at)} · ${last.status === 'succeeded' ? `${last.items_received} found, ${last.items_new} new, ${last.items_auto_published || 0} published automatically` : 'failed: ' + (last.error || 'unknown error')}` : 'No lookup has run yet. The first runs with the next scheduled ORIE scan (every 6 hours).')),
+          h('p', { class: 'muted' }, last ? `Last lookup: ${fmt(last.ran_at)} · ${last.status === 'succeeded' ? `${last.items_received} found, ${last.items_new} new, ${last.items_auto_published || 0} published automatically` : 'failed: ' + (last.error || 'unknown error')}` : 'No lookup has run yet. The first runs with the next scheduled ORIE scan (every hour).')),
         panel('Articles', field('Show', filter),
           cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, statusFilter === 'new' ? 'No new articles waiting. New ones appear after the next daily lookup.' : 'Nothing here yet.')));
     }
