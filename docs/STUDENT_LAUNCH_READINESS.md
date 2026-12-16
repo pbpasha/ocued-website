@@ -169,6 +169,14 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
 - [x] GitHub Actions student-launch regression passed on commit `5d3dcdd39dc3226755aba5af51b902207f8f3f0a`: Phase 2 student/admin tests 341 passed, 0 failed (including disabled-upload and patient-data warning checks); draft navigation/access suite 210 passed, 0 failed; PostgreSQL RLS and deploy/rollback safety passed.
 
+## Latest automated validation — 2026-12-16
+
+- [x] Current PR head `b41f7dd1c7ed7b48f1bad57dc581e95177018c97`: all three GitHub Actions workflows completed successfully.
+- [x] Student launch regression: student/admin browser workflows, navigation/access, real PostgreSQL RLS, and deployment/rollback safety.
+- [x] ORIE regression: admin UI, Thesis Production/statistics, scheduler, HMAC/replay protection, network/parser/handler, real-browser compatibility, PostgreSQL/RLS, deploy/verify/idempotency/rollback.
+- [x] ORIE PostgreSQL regression: core RLS/deployment and ORIE migration/security/workflow/deployment/rollback.
+- [ ] These automated checks do not replace real hosted Auth email delivery, staging student acceptance, mobile/device QA, schema-drift reconciliation, or production release approval.
+
 ## Baseline gaps to close
 
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (341 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
@@ -179,7 +187,7 @@ The current student UI already contains registration/login, profile, thesis requ
 - The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
-- Real Auth email verification/password-reset delivery is not yet tested; the connector used for this audit cannot create a test Auth user or inspect Auth SMTP/redirect configuration.
+- Real Auth email verification/password-reset delivery is not yet tested; the connector used for this audit cannot create a test Auth user or inspect Auth SMTP/redirect configuration. Supabase's built-in hosted SMTP is restricted to project-team addresses and has low shared rate limits; a dedicated external SMTP configuration is required to deliver to arbitrary student addresses. Keep credentials in the Supabase Dashboard only, never in chat or repository files. Under the ₹0 constraint, evaluate an existing eligible Gmail SMTP account at low volume only after checking Google's current account limits and enabling an app password; do not assume delivery until a real staging inbox test succeeds.
 - Supabase leaked-password protection is disabled in both environments. Supabase documents this feature as Pro and above; do not incur an upgrade under the ₹0 budget. Confirm server-side minimum password length and rate limits, then record this as a residual risk if the feature is unavailable.
 - The home page now includes a private activity overview; continue mobile/device QA and live staging validation.
 
