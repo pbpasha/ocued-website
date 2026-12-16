@@ -179,6 +179,15 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [ ] Staging Auth email delivery and full live student journey remain unverified. Supabase's built-in hosted SMTP only sends to project-team addresses; use configured custom SMTP for student addresses and test against a real staging inbox.
 - [ ] No production deployment, schema change, or production data mutation was performed by this merge workflow.
 
+## Conference calendar release verification — 2026-12-16
+
+- [x] PR #62 merged to `main` as commit `7b953e4aef20938b559cd58d2949e3ae81efca65`; the student conference page now provides a responsive calendar, search by conference/location/notes, and Upcoming / Registration deadlines / Past events filters.
+- [x] Conference data remains restricted to admin-published `conferences` rows. No demonstration or invented events were added, and no database migration or production data mutation was performed.
+- [x] Post-merge student-launch regression passed: student/admin browser regression and navigation/access suites completed successfully; navigation/access reported 218 passed, 0 failed.
+- [x] Isolated PostgreSQL RLS and deployment/rollback regression passed: 274 passed, 0 failed.
+- [x] Build and isolated staging deployment passed. Cloudflare staging Worker version: `b4dc6df7-b3f2-4bfe-b9c9-4609608281f8` (100% traffic); staging HTTP smoke test passed for the disabled-upload warning and Thesis Selection approval marker.
+- [ ] These automated tests do not replace real-device visual QA or the real Auth email/student E2E journey. Those remain open launch gates.
+
 ## Baseline gaps to close
 
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (341 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
