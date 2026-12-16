@@ -1285,13 +1285,13 @@ input,select,textarea{
   <div id="statsEnginePanel">
     <div class="stats-layout">
       <div class="stats-section panel">
-        <h3>1. Upload master chart (CSV)</h3>
-        <p class="hint">Maximum 20 MB, 100,000 rows and 250 variables. The CSV is stored in a private bucket. OcuEd records its SHA-256 hash to detect file changes.</p>
+        <h3>1. Upload master chart (Excel or CSV)</h3>
+        <p class="hint">Excel (.xlsx) or CSV, maximum 20 MB, 100,000 rows and 250 variables. The first row must hold the column headings. An Excel sheet is converted to CSV in your browser (dates become YYYY-MM-DD) and stored in a private bucket. OcuEd records its SHA-256 hash to detect file changes.</p>
         <form id="statsUploadForm" class="stack">
           <div class="field"><label>Dataset name</label><input name="display_name" maxlength="200" required placeholder="e.g. Final de-identified master chart"></div>
-          <div class="field"><label>CSV file *</label><input name="file" type="file" accept=".csv,text/csv" required></div>
-          <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this CSV is de-identified and contains no direct patient identifiers.</label>
-          <button class="btn" id="statsUpload" type="submit">Upload CSV</button>
+          <div class="field"><label>Master chart file (Excel .xlsx or CSV) *</label><input name="file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div><div class="field" id="statsSheetField" style="display:none"><label for="statsSheet">Worksheet</label><select id="statsSheet" name="sheet"></select><span class="hint" id="statsSheetHint"></span></div>
+          <label class="check"><input name="deidentified_attested" type="checkbox" required> I confirm this master chart is de-identified and contains no direct patient identifiers.</label>
+          <button class="btn" id="statsUpload" type="submit">Upload master chart</button>
         </form>
         <details class="stats-paste-panel">
           <summary>Enter data or paste directly from Excel</summary>
@@ -1786,21 +1786,26 @@ function accountName() {
 }
 
 async function refreshAdminStatus(user) {
-  isOcuEdAdmin = false;
-
+  // The current value stays in force while the server is asked again (session refreshes happen whenever a
+  // phone reconnects); flipping it to false during the check made admin pages skip loading their data.
+  const wasAdmin = isOcuEdAdmin;
+  let admin = false;
   if (user) {
     const { data, error } = await client.rpc('is_ocued_admin');
     if (error) {
       console.error('Admin role check failed:', error);
     } else {
-      isOcuEdAdmin = data === true;
+      admin = data === true;
     }
   }
+  isOcuEdAdmin = admin;
 
   applyNavRole();
-  // Admin rights withdrawn while an admin page is open: leave it.
   const active = document.querySelector('.page.active')?.id;
+  // Admin rights withdrawn while an admin page is open: leave it.
   if (!isOcuEdAdmin && ADMIN_PAGES.includes(active) && appShell.classList.contains('entered')) showPage('home');
+  // Admin rights confirmed after an admin page was opened: load that page's data now.
+  else if (isOcuEdAdmin && !wasAdmin && ADMIN_PAGES.includes(active) && appShell.classList.contains('entered')) onPageShown(active);
   return isOcuEdAdmin;
 }
 
@@ -3457,6 +3462,15 @@ byId('manualThesisCloseProject').addEventListener('click', () => {
 });
 
 // Runs the data loader for a page after it is shown. Errors are logged, never thrown.
+// Admin modules live in deferred scripts. A page opened straight from the address bar (refresh, or a phone
+// reopening the tab) can be shown before those scripts have run; wait for them instead of skipping the load.
+let deferredScriptsDone = false;
+document.addEventListener('DOMContentLoaded', () => { deferredScriptsDone = true; }, { once: true });
+function whenModule(name) {
+  if (typeof window[name] === 'function' || deferredScriptsDone) return Promise.resolve(window[name]);
+  return new Promise(resolve => document.addEventListener('DOMContentLoaded', () => resolve(window[name]), { once: true }));
+}
+const runModule = (name) => whenModule(name).then(fn => { if (typeof fn === 'function') return fn(); console.error('Module not loaded:', name); });
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
   if (id === 'home' && currentUser && !isOcuEdAdmin) return run(loadStudentOverview);
@@ -3466,10 +3480,10 @@ function onPageShown(id) {
   if (id === 'quiz') return run(loadPublicQuiz);
   if (id === 'dailyblog') return run(loadDigest);
   if (!currentUser || !isOcuEdAdmin) return;
-  if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => window.initThesisSelection && window.initThesisSelection()); }
-  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => window.initVerifiedPublications && window.initVerifiedPublications()); }
-  if (id === 'admin-illustrations') { window.__OcuEdIllustrationReady = !!currentUser; window.__OcuEdIllustrationAdmin = !!isOcuEdAdmin; return run(() => window.initThesisIllustrations && window.initThesisIllustrations()); }
-  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(() => window.initThesisTablesStatistics && window.initThesisTablesStatistics()); }
+  if (id === 'admin-selection') { window.__OcuEdSelectionReady = !!currentUser; window.__OcuEdSelectionAdmin = !!isOcuEdAdmin; return run(() => runModule('initThesisSelection')); }
+  if (id === 'admin-verified-publications') { window.__OcuEdVerifiedReady = !!currentUser; window.__OcuEdVerifiedAdmin = !!isOcuEdAdmin; return run(() => runModule('initVerifiedPublications')); }
+  if (id === 'admin-illustrations') { window.__OcuEdIllustrationReady = !!currentUser; window.__OcuEdIllustrationAdmin = !!isOcuEdAdmin; return run(() => runModule('initThesisIllustrations')); }
+  if (id === 'admin-tables-statistics') { window.__OcuEdTablesReady = !!currentUser; window.__OcuEdTablesAdmin = !!isOcuEdAdmin; return run(() => runModule('initThesisTablesStatistics')); }
   if (id === 'admin-thesis') return run(openAdminThesis);
   if (id === 'admin-payments') return run(loadPayments);
   if (id === 'admin-guidelines') return run(loadGuidelines);
@@ -6399,7 +6413,7 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/thesis-selection.js" defer></script>
 <script src="assets/js/verified-publications.js" defer></script>
 <script src="assets/js/thesis-illustrations.js" defer></script>
-<script src="assets/js/thesis-statistics.js" defer></script>
+<script src="assets/js/xlsx-reader.js" defer></script><script src="assets/js/thesis-statistics.js" defer></script>
 <script src="assets/js/manual-thesis-docx.js?v=20261216e" defer></script>
 <script src="assets/js/manual-thesis-quality.js?v=20261216e" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261216e" defer></script>

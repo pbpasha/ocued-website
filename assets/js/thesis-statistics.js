@@ -112,6 +112,37 @@
     if(rows.length>MAX_ROWS)throw new Error('Pasted data exceeds 100,000 rows.');
     return {headers,rows};
   }
+  // ---------- Excel (.xlsx) master charts ----------
+  let workbookCache=null;
+  function resetSheetPicker(){workbookCache=null;const f=$('statsSheetField');if(f)f.style.display='none';if($('statsSheet'))$('statsSheet').innerHTML='';}
+  async function readExcel(file){
+    if(!window.OcuXlsx)throw new Error('The Excel reader did not load. Refresh the page, or save the sheet as CSV.');
+    if(workbookCache&&workbookCache.file===file)return workbookCache.book;
+    const book=await window.OcuXlsx.readWorkbook(await file.arrayBuffer());
+    workbookCache={file,book};return book;
+  }
+  async function onFileChosen(){
+    const file=$('statsUploadForm').elements.file.files[0];resetSheetPicker();
+    if(!file||!/\.xlsx$/i.test(file.name))return;
+    try{
+      status('info','Reading the Excel workbook…');
+      const book=await readExcel(file),sel=$('statsSheet');
+      sel.innerHTML=book.sheets.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+' ('+Math.max(0,s.rows.length-1)+' rows, '+(s.rows[0]?.length||0)+' columns)</option>').join('');
+      const first=book.sheets.findIndex(s=>s.rows.length>1);sel.value=String(first<0?0:first);
+      $('statsSheetField').style.display=book.sheets.length>1?'':'none';
+      $('statsSheetHint').textContent='The first row of the sheet must be the column headings.';
+      const s=book.sheets[Number(sel.value)];
+      status('success','Excel workbook read: '+book.sheets.length+' sheet(s). Using "'+s.name+'" with '+Math.max(0,s.rows.length-1)+' rows and '+(s.rows[0]?.length||0)+' variables'+(book.sheets.length>1?' — choose another worksheet below if needed.':'.'));
+    }catch(err){status('error',err.message||'Could not read this Excel file.');}
+  }
+  async function excelToCsvFile(file){
+    const book=await readExcel(file),idx=Number($('statsSheet')?.value||0),sheet=book.sheets[idx]||book.sheets[0];
+    const rows=sheet.rows.filter(r=>r.some(v=>String(v).trim()));
+    if(rows.length<2)throw new Error('The worksheet "'+sheet.name+'" needs a heading row and at least one data row.');
+    const headers=rows[0].map(h=>String(h).trim());
+    if(headers.some(h=>!h))throw new Error('Every column in the first row of "'+sheet.name+'" needs a heading (an empty heading was found in column '+(headers.findIndex(h=>!h)+1)+').');
+    return new File([csvFromRows(headers,rows.slice(1))],'master-chart.csv',{type:'text/csv'});
+  }
   function csvFromRows(headers,rows){
     const quote=value=>{const s=String(value??'');return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
     return [headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
@@ -298,17 +329,20 @@
   async function uploadDataset(e){
     e.preventDefault();if(busy)return;
     if(!window.__OcuEdTablesAdmin)return status('error','Administrator access required.');
-    const projectId=$('statsProject').value,file=$('statsUploadForm').elements.file.files[0];
+    const projectId=$('statsProject').value;let file=$('statsUploadForm').elements.file.files[0];
     const attested=$('statsUploadForm').elements.deidentified_attested.checked;
     const displayName=$('statsUploadForm').elements.display_name.value.trim();
     if(!projectId)return status('error','Select a production project.');
     if(!displayName)return status('error','Enter a neutral dataset label; the original filename is not stored.');
-    if(!file)return status('error','Choose a CSV master chart.');
-    if(!attested)return status('error','Confirm that the CSV is de-identified and contains no direct patient identifiers.');
-    if(!/\.csv$/i.test(file.name))return status('error','Only CSV files are accepted.');
-    if(file.size<1||file.size>MAX_BYTES)return status('error','CSV must be smaller than 20 MB.');
+    if(!file)return status('error','Choose a master chart (Excel .xlsx or CSV).');
+    if(!attested)return status('error','Confirm that the master chart is de-identified and contains no direct patient identifiers.');
+    if(/\.xls$/i.test(file.name))return status('error','This is an old Excel 97-2003 (.xls) file. Open it in Excel and use Save As → "Excel Workbook (.xlsx)", or save it as CSV.');
+    if(!/\.(csv|xlsx)$/i.test(file.name))return status('error','Only Excel (.xlsx) and CSV files are accepted.');
+    if(file.size<1||file.size>MAX_BYTES)return status('error','The file must be smaller than 20 MB.');
     busy=true;$('statsUpload').disabled=true;$('statsUpload').textContent='Validating and uploading…';
     try{
+      // Excel: the chosen worksheet becomes a CSV in the browser; that CSV is what is validated, hashed and stored.
+      if(/\.xlsx$/i.test(file.name))file=await excelToCsvFile(file);
       const text=await file.text(),parsed=parseCsv(text);
       const directIds=directIdentifierHeaders(parsed.headers);
       if(directIds.length)throw new Error('Remove direct-identifier columns before upload: '+directIds.join(', '));
@@ -325,11 +359,11 @@
       const variableRows=dict.map(v=>({...v,id:uuid(),dataset_id:datasetId}));
       const {error:varError}=await client.from('production_dataset_variables').insert(variableRows);
       if(varError)throw varError;
-      $('statsUploadForm').reset();
+      $('statsUploadForm').reset();resetSheetPicker();
       await loadDatasets();await selectDataset(datasetId);
       status('success','CSV stored privately and validated locally. '+parsed.rows.length+' rows and '+parsed.headers.length+' variables indexed; raw observations remain in the private file only.');
     }catch(err){console.error('Dataset upload:',err);status('error','Upload failed: '+(err.message||'Check the private storage bucket and migration 013.'));}
-    finally{busy=false;$('statsUpload').disabled=false;$('statsUpload').textContent='Upload CSV';}
+    finally{busy=false;$('statsUpload').disabled=false;$('statsUpload').textContent='Upload master chart';}
   }
   async function getData(){
     if(!selectedDataset)throw new Error('Select a dataset first.');
@@ -929,6 +963,12 @@
     if(e.target?.id==='statsAnalysisType')renderAnalysisFields();
     if(e.target?.id==='statsSampleMethod')sampleFields();
     if(e.target?.id==='statsDataset')selectDataset(e.target.value).catch(err=>status('error',err.message));
+    if(e.target?.name==='file'&&e.target.form?.id==='statsUploadForm')onFileChosen();
+    if(e.target?.id==='statsSheet'&&workbookCache){const sh=workbookCache.book.sheets[Number(e.target.value)];if(sh)status('info','Using worksheet "'+sh.name+'": '+Math.max(0,sh.rows.length-1)+' rows and '+(sh.rows[0]?.length||0)+' variables.');}
+  });
+  // Safety net: if the project list is still empty when the administrator opens it, load it now.
+  document.addEventListener('focusin',e=>{
+    if(e.target?.id==='statsProject'&&!projects.length&&!busy&&window.__OcuEdTablesAdmin)load().catch(err=>status('error',err.message));
   });
   document.addEventListener('click',e=>{
     const ds=e.target.closest('[data-stats-dataset]');if(ds){selectDataset(ds.dataset.statsDataset).catch(err=>status('error',err.message));return;}
