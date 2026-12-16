@@ -161,3 +161,5 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Added a non-overlapping 60-second heartbeat scheduler and a task supervisor that obtains a fresh GitHub OIDC token for each heartbeat. A rejected/failed heartbeat terminates the child task; task completion still flows through the existing finish action.
 - Added Node tests for repeated non-overlapping renewal, failure handling and interval validation. CI is required; no test pass is claimed yet.
 - This is a source-only change on `automation/oidc-worker-identity-phase1`. It does not enable the runtime or deploy the Edge Function/migration. The branch remains stacked on `feature/ocued-master-agent-worker-foundation`.
+
+- Follow-up review also found the worker workflow referenced a missing `scripts/master-agent/run-task.mjs` and missing `tests/master-agent/task-executor.test.mjs`. Added both: a four-type source-controlled command map using `spawn(..., shell:false)` and tests for unknown-type rejection, command immutability, shell-free execution and failed-command propagation. No task-provided command or task payload is executed.
