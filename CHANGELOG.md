@@ -1,3 +1,27 @@
+## 2026-12-16 — Statistical Analysis expansion (PR #108, validation pending)
+
+- Added Spearman rank correlation with average ranks for tied observations; p-value is explicitly labelled as an approximation.
+- Added exact two-sided McNemar testing for paired binary outcomes.
+- Added one-way ANOVA and Kruskal–Wallis for three or more independent groups, with assumption and post-hoc warnings.
+- Added unweighted Cohen kappa for two categorical raters with matching-category validation.
+- Added ICC(2,1), two-way random-effects absolute agreement, single-measure calculation; repeated-eye clustering and confidence intervals are explicitly out of scope.
+- Added ROC AUC with an explicit positive-class selection, tie-aware AUC, Youden threshold, sensitivity and specificity; threshold performance is labelled as internally estimated and requiring independent validation.
+- Added downloadable aggregate analysis reports with dataset hash, method, parameters, assumptions, warnings and admin interpretation; raw observations are excluded.
+- Added deterministic regression cases for these methods and report contents; wired them into provider-free CI and the full test runner.
+- PR #108 targets main; no database, Auth, secrets, paid service, AI provider or production deployment changes.
+- Validation status: an earlier GitHub Actions run was cancelled when newer commits arrived. Latest head validation is still pending; do not treat these changes as verified/passing until CI and statistical review finish.
+
+## 2026-12-16 — Statistical Analysis expansion (PR #108, validation pending)
+
+- Added Spearman rank correlation with average ranks for tied observations; p-value is explicitly labelled as an approximation.
+- Added exact two-sided McNemar testing for paired binary outcomes.
+- Added one-way ANOVA and Kruskal–Wallis for three or more independent groups, with assumption and post-hoc warnings.
+- Added unweighted Cohen kappa for two categorical raters with category-set validation.
+- Added downloadable aggregate analysis reports with dataset hash, method, parameters, assumptions, warnings and admin interpretation; raw observations are excluded.
+- Added deterministic regression cases for these methods and report contents; wired them into the provider-free CI and full test runner.
+- PR #108 targets main; no database, Auth, secrets, paid service, AI provider or production deployment changes.
+- Validation status: GitHub Actions run for an earlier PR head was cancelled when newer commits arrived. The latest head has not yet reported a completed run; do not treat these changes as verified/passing until CI and statistical review finish.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Image Gallery tab fixed; Upload image button

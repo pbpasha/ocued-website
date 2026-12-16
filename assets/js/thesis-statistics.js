@@ -19,9 +19,16 @@
     paired_t:'Paired t-test',
     bland_altman:'Bland–Altman analysis (method agreement)',
     pearson_correlation:'Pearson correlation',
+    spearman_correlation:'Spearman rank correlation',
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
     mann_whitney_u:'Mann–Whitney U (independent groups)',
+    one_way_anova:'One-way ANOVA (3+ independent groups)',
+    kruskal_wallis:'Kruskal–Wallis (3+ independent groups)',
+    mcnemar:'McNemar exact test (paired binary data)',
+    cohens_kappa:'Cohen kappa (two categorical raters)',
+    icc_absolute_agreement:'ICC(2,1) absolute agreement',
+    roc_auc:'ROC curve / AUC (binary outcome)',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
@@ -528,7 +535,11 @@
         :'Choose a de-identified participant code when both eyes or repeated observations belong to one participant.';
     if(method==='descriptive_numeric'&&nums.length)root.innerHTML=select('variable','Numeric variable',nums);
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
-    else if((method==='welch_t'||method==='mann_whitney_u')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Two-level grouping variable',cats);
+    else if((method==='welch_t'||method==='mann_whitney_u'||method==='one_way_anova'||method==='kruskal_wallis')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Grouping variable',cats);
+    else if(method==='mcnemar'&&cats.length>=2)root.innerHTML=select('variable_a','Paired binary measure A',cats)+select('variable_b','Paired binary measure B',cats)+'<p class="hint">Each row must represent one participant measured twice. Both variables must use the same two category labels. Discordant pairs are tested with a two-sided exact binomial test.</p>';
+    else if(method==='cohens_kappa'&&cats.length>=2)root.innerHTML=select('variable_a','Rater / method A',cats)+select('variable_b','Rater / method B',cats)+'<p class="hint">Each row must be one independently sampled subject rated by both methods. Both variables must use the same category set. This is unweighted Cohen kappa.</p>';
+    else if(method==='icc_absolute_agreement'&&nums.length>=2)root.innerHTML=select('variable_a','Rater / method A (numeric)',nums)+select('variable_b','Rater / method B (numeric)',nums)+'<p class="hint">Two-way random-effects, absolute-agreement, single-measure ICC(2,1). Each row must be one independent subject with both ratings. Missing pairs are excluded; clustered/repeated eyes need a suitable multilevel model.</p>';
+    else if(method==='roc_auc'&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric test / predictor',nums)+select('group','Binary reference outcome',cats)+'<div class="field"><label for="statsRocPositive">Positive outcome category (exact label)</label><input id="statsRocPositive" name="positive_label" maxlength="100" required placeholder="Enter the positive category exactly"></div><p class="hint">Higher test values are treated as more positive. The best threshold is selected by Youden index on this dataset; validate it in an independent sample before clinical use.</p>';
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -537,7 +548,7 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended for two-eye studies)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' When repeated pairs are present, the engine estimates within- and between-participant variance components using a one-way random-intercept method-of-moments model. The key is used locally and is not saved.</p></div>';
       root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">With a cluster key and repeated rows per participant, limits of agreement account for within- and between-participant variation. Review the model warnings and obtain statistical review for confirmatory use.</p>';
     }
-    else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
+    else if((method==='pearson_correlation'||method==='spearman_correlation')&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
   }
@@ -753,6 +764,123 @@
       return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},
         warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
+    if(method==='spearman_correlation'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)pairs.push([x,y]);}
+      if(pairs.length<3)throw new Error('Spearman correlation requires at least three complete pairs.');
+      const rx=rankValues(pairs.map(pair=>pair[0])).ranks,ry=rankValues(pairs.map(pair=>pair[1])).ranks;
+      const mx=mean(rx),my=mean(ry),cov=rx.reduce((sum,value,i)=>sum+(value-mx)*(ry[i]-my),0);
+      const den=Math.sqrt(rx.reduce((sum,value)=>sum+(value-mx)**2,0)*ry.reduce((sum,value)=>sum+(value-my)**2,0));
+      if(!(den>0))throw new Error('Spearman correlation is undefined because one variable has no rank variation.');
+      const rho=Math.max(-1,Math.min(1,cov/den)),df=pairs.length-2;
+      const t=Math.abs(rho)===1?Infinity:rho*Math.sqrt(df/(1-rho*rho));
+      const tiesX=rankValues(pairs.map(pair=>pair[0])).ties.length>0,tiesY=rankValues(pairs.map(pair=>pair[1])).ties.length>0;
+      return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
+        warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
+        assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='roc_auc'){
+      const scores=col(vars.outcome),labels=col(vars.group),positive=String(vars.positive_label||'').trim();
+      if(!positive)throw new Error('Enter the exact positive outcome category.');
+      const levels=[...new Set(labels.filter(value=>!missing(value)).map(value=>String(value).trim()))];
+      if(levels.length!==2||!levels.includes(positive))throw new Error('The reference outcome must have exactly two observed categories and the positive label must match one of them.');
+      const negatives=levels.find(level=>level!==positive),pairs=[];
+      for(let i=0;i<scores.length;i++){const score=safeNumber(scores[i]);if(score!==null&&!missing(labels[i]))pairs.push({score,positive:String(labels[i]).trim()===positive});}
+      const pos=pairs.filter(pair=>pair.positive).map(pair=>pair.score),neg=pairs.filter(pair=>!pair.positive).map(pair=>pair.score);
+      if(pos.length<1||neg.length<1)throw new Error('ROC analysis requires at least one complete positive and one complete negative observation.');
+      const ranked=rankValues(pairs.map(pair=>pair.score));let positiveRankSum=0;
+      ranked.ranks.forEach((rank,i)=>{if(pairs[i].positive)positiveRankSum+=rank;});
+      const auc=(positiveRankSum-pos.length*(pos.length+1)/2)/(pos.length*neg.length);
+      const unique=[...new Set(pairs.map(pair=>pair.score))].sort((x,y)=>x-y);
+      const thresholds=[unique[0]-Math.max(1,Math.abs(unique[0]))*1e-12,...unique.slice(1).map((value,i)=>(unique[i]+value)/2),unique[unique.length-1]+Math.max(1,Math.abs(unique[unique.length-1]))*1e-12];
+      let best=null;
+      for(const threshold of thresholds){
+        const tp=pos.filter(value=>value>=threshold).length,tn=neg.filter(value=>value<threshold).length;
+        const sensitivity=tp/pos.length,specificity=tn/neg.length,youden=sensitivity+specificity-1;
+        if(!best||youden>best.youden+1e-12||(Math.abs(youden-best.youden)<=1e-12&&specificity>best.specificity))best={threshold,sensitivity,specificity,youden,tp,tn};
+      }
+      return {results:{n_complete:pairs.length,n_positive:pos.length,n_negative:neg.length,positive_category:positive,negative_category:negatives,auc,auc_interpretation:'Probability that a randomly selected positive case has a higher test score than a randomly selected negative case (ties count as one-half).',youden_threshold:best.threshold,sensitivity_at_youden:best.sensitivity,specificity_at_youden:best.specificity,youden_index:best.youden,true_positive:best.tp,true_negative:best.tn},
+        warnings:['Higher test values are assumed to indicate the positive category; reverse the score direction before analysis if the clinical test is lower-is-positive.','The Youden threshold is selected and evaluated on the same dataset, so sensitivity and specificity may be optimistic. Validate the threshold in an independent sample.','No confidence intervals, partial AUC, calibration or clustered ROC analysis is calculated.'],
+        assumptions:['Binary reference standard with a prespecified positive category.','Independent observations.','Numeric test variable; complete cases only.'],variables:[vars.outcome,vars.group]};
+    }
+    if(method==='icc_absolute_agreement'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)pairs.push([x,y]);}
+      if(pairs.length<3)throw new Error('ICC(2,1) requires at least three complete paired subjects.');
+      const n=pairs.length,k=2,all=pairs.flat(),grand=mean(all),rowMeans=pairs.map(pair=>mean(pair)),columnMeans=[mean(pairs.map(pair=>pair[0])),mean(pairs.map(pair=>pair[1]))];
+      const ssRows=k*rowMeans.reduce((sum,value)=>sum+(value-grand)**2,0);
+      const ssColumns=n*columnMeans.reduce((sum,value)=>sum+(value-grand)**2,0);
+      let ssError=0;
+      pairs.forEach((pair,i)=>pair.forEach((value,j)=>{ssError+=(value-rowMeans[i]-columnMeans[j]+grand)**2;}));
+      const msRows=ssRows/(n-1),msColumns=ssColumns/(k-1),msError=ssError/((n-1)*(k-1));
+      const denominator=msRows+(k-1)*msError+k*(msColumns-msError)/n;
+      if(Math.abs(denominator)<1e-12)throw new Error('ICC(2,1) is undefined because the variance-component denominator is zero.');
+      const icc=(msRows-msError)/denominator;
+      return {results:{n_subjects:n,raters:k,icc_2_1_absolute_agreement:icc,mean_rater_a:columnMeans[0],mean_rater_b:columnMeans[1],ms_subjects:msRows,ms_raters:msColumns,ms_error:msError},
+        warnings:['This is a single-measure, two-way random-effects absolute-agreement ICC(2,1); do not report it as a consistency ICC.','Confidence interval and F-test are not calculated.','Rows are assumed independent subjects. If both eyes or repeated observations belong to one participant, use a validated multilevel ICC method instead.'],
+        assumptions:['Two raters/methods measure the same subjects.','Subjects are independent and representative of the intended population.','Complete paired numeric measurements only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='cohens_kappa'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++)if(!missing(a[i])&&!missing(b[i]))pairs.push([String(a[i]).trim(),String(b[i]).trim()]);
+      if(pairs.length<2)throw new Error('Cohen kappa requires at least two complete paired ratings.');
+      const levels=[...new Set(pairs.flat())],levelsA=new Set(pairs.map(pair=>pair[0])),levelsB=new Set(pairs.map(pair=>pair[1]));
+      if(levels.length<2||levelsA.size!==levelsB.size||levels.some(level=>!levelsA.has(level)||!levelsB.has(level)))throw new Error('Cohen kappa requires both raters to use the same observed category set.');
+      if(levels.length>20)throw new Error('Cohen kappa is limited to 20 categories; combine categories only with a documented rationale.');
+      const table=levels.map(()=>levels.map(()=>0));
+      pairs.forEach(([x,y])=>table[levels.indexOf(x)][levels.indexOf(y)]++);
+      const n=pairs.length,rowTotals=table.map(row=>row.reduce((sum,value)=>sum+value,0)),columnTotals=levels.map((_,j)=>table.reduce((sum,row)=>sum+row[j],0));
+      const observed=table.reduce((sum,row,i)=>sum+row[i],0)/n;
+      const expected=rowTotals.reduce((sum,total,i)=>sum+total*columnTotals[i],0)/(n*n);
+      if(Math.abs(1-expected)<1e-12)throw new Error('Cohen kappa is undefined because expected agreement equals 1.');
+      const kappa=(observed-expected)/(1-expected);
+      return {results:{n,rows:levels,columns:levels,table,observed_agreement:observed,expected_agreement:expected,cohens_kappa:kappa},
+        warnings:['Unweighted Cohen kappa treats all disagreements equally; consider weighted kappa for ordinal categories.','Confidence intervals and significance tests are not calculated.','The two ratings must be paired for the same subjects; subjects should be independent.'],
+        assumptions:['Two raters or methods classify the same independent subjects.','Both raters use the same mutually exclusive category set.','Complete paired ratings only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='mcnemar'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++)if(!missing(a[i])&&!missing(b[i]))pairs.push([String(a[i]).trim(),String(b[i]).trim()]);
+      if(pairs.length<2)throw new Error('McNemar test requires at least two complete paired observations.');
+      const levelsA=[...new Set(pairs.map(pair=>pair[0]))],levelsB=[...new Set(pairs.map(pair=>pair[1]))];
+      if(levelsA.length!==2||levelsB.length!==2||levelsA.some(x=>!levelsB.includes(x)))throw new Error('McNemar requires exactly the same two observed category labels in both paired variables.');
+      const first=levelsA[0],second=levelsA[1];let bothFirst=0,aFirstBSecond=0,aSecondBFirst=0,bothSecond=0;
+      pairs.forEach(([x,y])=>{if(x===first&&y===first)bothFirst++;else if(x===first&&y===second)aFirstBSecond++;else if(x===second&&y===first)aSecondBFirst++;else bothSecond++;});
+      const discordant=aFirstBSecond+aSecondBFirst;if(!discordant)throw new Error('McNemar test is undefined because there are no discordant pairs.');
+      const smaller=Math.min(aFirstBSecond,aSecondBFirst),logObserved=logChoose(discordant,smaller)-discordant*Math.log(2);let exact=0;
+      for(let k=0;k<=discordant;k++){const lp=logChoose(discordant,k)-discordant*Math.log(2);if(lp<=logObserved+1e-12)exact+=Math.exp(lp);}
+      const statistic=(Math.abs(aFirstBSecond-aSecondBFirst)-1)**2/discordant;
+      return {results:{n_pairs:pairs.length,category_first:first,category_second:second,both_first:bothFirst,a_first_b_second:aFirstBSecond,a_second_b_first:aSecondBFirst,both_second:bothSecond,discordant_pairs:discordant,mcnemar_chi_square_cc:statistic,p_value_exact_two_sided:Math.min(1,exact)},
+        warnings:['Exact two-sided binomial p-value is reported; the continuity-corrected chi-square statistic is descriptive.','Rows must be independent participants with correctly matched paired measurements.'],
+        assumptions:['Paired binary/categorical outcome with the same two categories at both measurements.','Each participant contributes one pair only.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='one_way_anova'||method==='kruskal_wallis'){
+      const y=col(vars.outcome),g=col(vars.group),groups=new Map();
+      for(let i=0;i<y.length;i++){const value=safeNumber(y[i]);if(value===null||missing(g[i]))continue;const label=String(g[i]).trim();if(!groups.has(label))groups.set(label,[]);groups.get(label).push(value);}
+      const entries=[...groups.entries()];if(entries.length<3)throw new Error((method==='one_way_anova'?'One-way ANOVA':'Kruskal–Wallis')+' requires at least three observed independent groups.');
+      if(entries.some(([,values])=>values.length<2))throw new Error('Each group needs at least two complete observations.');
+      const groupSummary=entries.map(([label,values])=>({label,n:values.length,mean:mean(values),sd:Math.sqrt(variance(values)),median:quantile(values,.5)}));
+      const all=entries.flatMap(([,values])=>values),N=all.length,k=entries.length,grand=mean(all);
+      if(method==='one_way_anova'){
+        const ssBetween=entries.reduce((sum,[,values])=>sum+values.length*(mean(values)-grand)**2,0);
+        const ssWithin=entries.reduce((sum,[,values])=>sum+values.reduce((v,x)=>v+(x-mean(values))**2,0),0);
+        const dfBetween=k-1,dfWithin=N-k,msBetween=ssBetween/dfBetween,msWithin=ssWithin/dfWithin;
+        if(!(msWithin>0))throw new Error('ANOVA residual variance is zero; the F statistic is undefined.');
+        const f=msBetween/msWithin,p=regBeta(dfWithin/(dfWithin+dfBetween*f),dfWithin/2,dfBetween/2);
+        return {results:{groups:groupSummary,n_total:N,ss_between:ssBetween,ss_within:ssWithin,df_between:dfBetween,df_within:dfWithin,mean_square_between:msBetween,mean_square_within:msWithin,f_statistic:f,p_value:p,eta_squared:ssBetween/(ssBetween+ssWithin)},
+          warnings:['ANOVA assumes independent observations, approximately normal residuals and homogeneity of variance; these assumptions are not tested automatically.','An overall significant result does not identify which groups differ; use a prespecified, multiplicity-adjusted post-hoc procedure.'],
+          assumptions:['One-way fixed-effects ANOVA.','Independent observations.','Approximately normal within-group residuals.','Homogeneity of group variances.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
+      }
+      const ranked=rankValues(all),rankSums=new Map(entries.map(([label])=>[label,0]));let offset=0;
+      entries.forEach(([label,values])=>{for(let i=0;i<values.length;i++)rankSums.set(label,rankSums.get(label)+ranked.ranks[offset+i]);offset+=values.length;});
+      let h=12/(N*(N+1))*entries.reduce((sum,[label,values])=>sum+rankSums.get(label)**2/values.length,0)-3*(N+1);
+      const tieCorrection=1-ranked.ties.reduce((sum,t)=>sum+(t**3-t),0)/(N**3-N);
+      if(!(tieCorrection>0))throw new Error('Kruskal–Wallis tie correction is undefined because all observations are tied.');
+      h=Math.max(0,h/tieCorrection);
+      return {results:{groups:groupSummary,n_total:N,h_statistic:h,df:k-1,p_value_chi_square_approximation:chiP(h,k-1),tie_correction:tieCorrection},
+        warnings:['P-value uses a chi-square approximation; small samples may require an exact or permutation method.','An overall significant result does not identify which groups differ; use a prespecified, multiplicity-adjusted post-hoc procedure.','Interpretation as a median comparison requires similarly shaped group distributions.'],
+        assumptions:['Independent observations.','Ordinal or continuous outcome.','Complete-case analysis.','Distribution shapes should be similar for a location/median interpretation.'],variables:[vars.outcome,vars.group]};
+    }
     if(method==='chi_square'||method==='fisher_exact'){
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
       if(method==='fisher_exact'&&(ra.length!==2||cb.length!==2))throw new Error('Fisher exact requires a 2×2 table with exactly two categories in each variable.');
@@ -782,6 +910,44 @@
     data.forEach((x,i)=>{const end=start+Number(x.percent||0);stops.push(palette[i%palette.length]+' '+start+'% '+end+'%');start=end;});
     return '<div class="stats-chart-pair"><div class="stats-pie" style="background:conic-gradient('+stops.join(',')+')"></div>'+bars+'</div>';
   }
+  function formatAnalysisReport(result,interpretation='',generatedAt=new Date().toISOString()){
+    const lines=[
+      'OcuEd Statistical Analysis Report',
+      'Generated: '+generatedAt,
+      'Method: '+(methods[result.run_type]||result.run_type||'Not specified'),
+      'Title: '+(result.title||'Untitled analysis'),
+      'Variables: '+(Array.isArray(result.variables)?result.variables.join(', '):'Not specified'),
+      'Dataset SHA-256: '+(result.dataset_sha256||'Not attached (sample-size calculation or unsaved dataset)'),
+      '',
+      'Parameters',
+      JSON.stringify(result.parameters||{},null,2),
+      '',
+      'Aggregate results',
+      JSON.stringify(result.results||{},null,2),
+      '',
+      'Warnings',
+      (result.warnings||[]).length?(result.warnings||[]).map((value,i)=>(i+1)+'. '+value).join('\n'):'None recorded',
+      '',
+      'Assumptions',
+      (result.assumptions||[]).length?(result.assumptions||[]).map((value,i)=>(i+1)+'. '+value).join('\n'):'None recorded',
+      '',
+      'Administrator interpretation',
+      String(interpretation||'Not entered'),
+      '',
+      'Data handling: this report contains aggregate outputs and analysis metadata only. Raw observations are not included.',
+      'Review note: verify the selected method, assumptions, exclusions and calculations before academic use.'
+    ];
+    return lines.join('\n')+'\n';
+  }
+  function downloadAnalysisReport(){
+    if(!currentResult)throw new Error('Run an analysis or calculate a sample size before downloading a report.');
+    const content=formatAnalysisReport(currentResult,$('statsInterpretation')?.value||'');
+    const blob=new Blob([content],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+    link.href=url;link.download='ocued-statistical-analysis-'+stamp+'.txt';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  }
   function renderResult(result){
     currentResult=result;
     const root=$('statsAnalysisOutput');
@@ -802,7 +968,7 @@
       '<pre>'+esc(JSON.stringify(result.results,null,2))+'</pre>'+chartMarkup(result.results)+
       '<p class="hint">Warnings: '+esc((result.warnings||[]).join(' · ')||'None recorded')+'</p>'+
       '<p class="hint">Assumptions: '+esc((result.assumptions||[]).join(' · '))+'</p>';
-    $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;
+    $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;if($('statsDownloadReport'))$('statsDownloadReport').disabled=false;
   }
   async function runAnalysis(e){
     e.preventDefault();if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
@@ -877,7 +1043,7 @@
     currentResult={run_type:method,title:methods[method],variables:[],parameters:v,results:result,warnings:[],assumptions};
     $('statsSaveSample').disabled=false;$('statsSaveRun').disabled=true;
     $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>';
-    $('statsSaveSample').disabled=false;
+    $('statsSaveSample').disabled=false;if($('statsDownloadReport'))$('statsDownloadReport').disabled=false;
   }
   async function saveSample(){
     if(!currentResult||!currentResult.run_type.startsWith('sample_size_'))return;
@@ -940,6 +1106,7 @@
     if(e.target.closest('#statsDownloadTemplate'))downloadMasterChartTemplate();
     const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
     if(e.target.closest('#statsSaveRun'))saveAnalysis().catch(err=>status('error',err.message));
+    if(e.target.closest('#statsDownloadReport')){try{downloadAnalysisReport();status('success','Aggregate statistical report downloaded. Raw observations are not included.');}catch(err){status('error',err.message);}}
     if(e.target.closest('#statsSaveSample'))saveSample().catch(err=>status('error',err.message));
     if(e.target.closest('#statsDownload'))downloadDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsRefresh'))load().catch(err=>status('error',err.message));
@@ -954,9 +1121,9 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,formatAnalysisReport,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
   window.initThesisTablesStatistics=load;
-  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
+  window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;if($('statsDownloadReport'))$('statsDownloadReport').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
     if($('statsDatasetList'))$('statsDatasetList').innerHTML='';if($('statsDictionary'))$('statsDictionary').innerHTML='';
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
