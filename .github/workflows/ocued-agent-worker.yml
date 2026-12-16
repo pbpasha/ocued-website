@@ -96,6 +96,10 @@ jobs:
         if: steps.claim.outputs.claimed == 'true'
         env:
           OCUED_TASK_TYPE: ${{ steps.claim.outputs.task_type }}
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+          TASK_ID: ${{ steps.claim.outputs.task_id }}
+          DB_RUN_ID: ${{ steps.claim.outputs.db_run_id }}
+          CLAIM_TOKEN: ${{ steps.claim.outputs.claim_token }}
         run: node scripts/master-agent/run-task-with-heartbeat.mjs
 
       - name: Finish task lease
