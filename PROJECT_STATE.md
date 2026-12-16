@@ -133,3 +133,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - The synthetic-only test covers default-disabled behavior, student denial, one successful claim, idempotent replay without duplicate runs, heartbeat event recording, successful finish, delayed retry after failure, kill-switch enforcement and expired-lease recovery.
 - Tests are wired automatically by the existing `run_rls_tests.sh` wildcard for `rls_tests_*.sql`; no production or staging database is used by this test.
 - Commit: `9a3927488b1d73a51636d2dc50526dcb2ddcb0dd` on `feature/ocued-master-agent-worker-foundation`. GitHub Actions result has not yet appeared; do not treat this test as passing until CI confirms it.
+
+
+## PostgreSQL harness compatibility repair — 2026-12-16
+
+- CI on PR #72 confirmed the student/admin browser regression passed 22/22 before deploy, but the disposable PostgreSQL RLS suite stopped while applying the already-existing thesis-intake storage migration: the local Supabase stub lacked `storage.foldername(text)`, which Supabase Storage supplies in hosted projects.
+- Added a test-only `storage.foldername(text)` implementation and execute grants to `tests/rls/supabase_stub.sql`; this does not alter production SQL or hosted databases.
+- Commit: `462d1d071fcf7e3cf23257bfc10a9421629df8d4`.
+- CI has not yet rerun on this commit. Keep the behavior suite pending until the full PostgreSQL job passes. The separate generated deployment-bundle delimiter defect is tracked in PR #85 and also awaits CI validation.
