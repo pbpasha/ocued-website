@@ -5,7 +5,11 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 
 | Document | Contents |
 |---|---|
-| [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Homepage, student/admin sign-in, **Supabase Auth settings to check** |
+| [PROJECT_STATE.md](PROJECT_STATE.md) | **Current evidence-based project checkpoint — read first when resuming work** |
+| [TASK_QUEUE.md](TASK_QUEUE.md) | **Prioritised implementation queue and approval gates** |
+| [CHANGELOG.md](CHANGELOG.md) | Development batches and verified changes |
+| [docs/MASTER_AGENT_OPERATIONS.md](docs/MASTER_AGENT_OPERATIONS.md) | Master Agent lifecycle, safe worker scope, zero-cost architecture and chat recovery |
+| [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Homepage, student/admin sign-in, Supabase Auth settings to check |
 | [docs/BRAND.md](docs/BRAND.md) | Brand colours, accessibility rules, logo asset pipeline |
 | [docs/RESEARCH_ENGINE.md](docs/RESEARCH_ENGINE.md) | Future Thesis Intelligence engine: what exists, rules, off by default |
 | [docs/orie/ARCHITECTURE.md](docs/orie/ARCHITECTURE.md) | ORIE (Research Intelligence Engine): literature search, reference verification, evidence library, research workspace, conference intelligence; decisions and limits |
@@ -18,8 +22,8 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | How to apply the SQL migrations safely |
 | [docs/AI_ENGINE.md](docs/AI_ENGINE.md) | Thesis Production AI engine, configuration, cost |
 | [docs/TESTING.md](docs/TESTING.md) | Test suites and how to run them |
-| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | **Start here: state, evidence, your next steps** |
-| [docs/DEPLOY_BROWSER.md](docs/DEPLOY_BROWSER.md) | **Step-by-step deployment from a browser (no Termux)** |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | Historical handover; use PROJECT_STATE.md for current state |
+| [docs/DEPLOY_BROWSER.md](docs/DEPLOY_BROWSER.md) | Step-by-step deployment from a browser (no Termux) |
 | [docs/INDEPENDENT_SETUP.md](docs/INDEPENDENT_SETUP.md) | Setup from scratch, backups, recovery, costs, maintenance |
 | [docs/DEPLOY_TERMUX.md](docs/DEPLOY_TERMUX.md) | The few tasks that need a terminal (downloadable backup) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Environment, deployment checklist, known limitations, roadmap |
