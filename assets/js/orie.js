@@ -1003,8 +1003,20 @@
           b.addEventListener('click', () => { state.convTab = k; reload(); });
           return b;
         }));
-      const inner = state.convTab === 'sources' ? await confSources() : state.convTab === 'changes' ? await confChanges() : state.convTab === 'new' ? confManual() : await confRecords();
-      return h('div', null, h('p', { class: 'muted' }, 'Independent of the manual calendar (Conferences page), which keeps working. Nothing reaches the student calendar until a person verifies, approves and publishes it.'), sub, inner);
+      const [inner, cset] = await Promise.all([
+        state.convTab === 'sources' ? confSources() : state.convTab === 'changes' ? confChanges() : state.convTab === 'new' ? confManual() : confRecords(),
+        q(client.from('orie_conference_settings').select('auto_publish').limit(1)).catch(() => [])
+      ]);
+      const auto = cset[0] ? cset[0].auto_publish !== false : true;
+      const autoMsg = status();
+      const autoBtn = h('button', { type: 'button', class: 'btn small' + (auto ? ' ghost' : '') }, auto ? 'Turn automatic publishing off' : 'Turn automatic publishing on');
+      autoBtn.addEventListener('click', action(autoBtn, autoMsg, async () => { await rpc('orie_set_conference_auto_publish', { p_on: !auto }); return auto ? 'Automatic publishing is off. New conferences now wait for approval.' : 'Automatic publishing is on.'; }, reload));
+      return h('div', null,
+        h('p', { class: 'muted' }, 'Independent of the manual calendar (Conferences page), which keeps working. ORIE re-reads the enabled official calendars once a day.'),
+        h('p', null, auto
+          ? 'Automatic publishing is ON: a new conference found on an enabled official calendar goes to the student Conferences page when its name and future start and end dates are clear and it is not a possible duplicate. Anything else waits here for you. Archive a record to take it down.'
+          : 'Automatic publishing is OFF: nothing reaches the student calendar until a person verifies, approves and publishes it.'),
+        h('div', { class: 'row-actions' }, autoBtn), autoMsg, sub, inner);
     }
 
     async function confSources() {
