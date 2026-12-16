@@ -2192,6 +2192,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     return;
   }
 
+  const userId = currentUser.id;
   const profile = {
     full_name: d.name.trim(),
     email: currentUser.email,
@@ -2202,7 +2203,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   };
 
   const request = {
-    student_id: currentUser.id,
+    student_id: userId,
     service_type: d.service,
     thesis_topic: d.topic.trim(),
     requirements: d.message.trim() || null,
@@ -2215,7 +2216,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 
   try {
-    const profileError = await saveOwnProfile(profile);
+    const profileError = await saveOwnProfile(profile, userId);
     if (profileError) throw profileError;
 
     const { data: createdRequest, error } = await client
