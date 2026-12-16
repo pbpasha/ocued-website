@@ -35,7 +35,7 @@ jobs:
           deno-version: v2.x
       - name: Install isolated UI test dependency
         run: (cd tests/admin-sidebar && npm ci)
-      - name: Run stable application regression suites
+      - name: Guard OADE operating-model documentation\n        run: node --test tests/oade/operating-model.test.mjs\n      - name: Run stable application regression suites
         run: |
           set -euo pipefail
           node tests/phase2/phase2.test.js
