@@ -10,6 +10,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [x] Add a provider-free fixed-command execution adapter for the four allowlisted task types; contract-tested and CI-wired. Queue polling/lease integration remains separate and disabled.
+- [x] Bound each allowlisted child process to 120 seconds and propagate timeout failures; contract test added (PR pending).
 - [x] Validate worker claim UUIDs and ISO-8601 lease timestamps strictly before dispatch; reject malformed/coerced identifiers (PR pending).
 - [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
