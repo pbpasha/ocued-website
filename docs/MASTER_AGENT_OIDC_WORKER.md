@@ -52,3 +52,8 @@ This uses GitHub Actions' available repository minutes and Supabase's existing p
 ## Lease renewal during execution
 
 The worker workflow must not rely on a single pre-execution heartbeat: the configured staging lease is 300 seconds and the GitHub job timeout is longer. `scripts/master-agent/run-task-with-heartbeat.mjs` renews the lease every 60 seconds using a fresh short-lived GitHub OIDC token for each request. Heartbeats are serialized; a rejected renewal terminates the child process and makes the step fail. `lease-heartbeat.test.mjs` covers repeated non-overlapping renewals, failure propagation and interval validation. These checks remain pending until GitHub Actions runs on the updated branch.
+
+
+## Fixed task dispatcher
+
+`scripts/master-agent/run-task.mjs` is the worker entrypoint. It accepts only `repository_health`, `student_regression`, `orie_regression`, or `documentation`; each maps to fixed repository-owned commands. Commands are launched as argument arrays with `shell: false`. No task title, description, payload, branch, URL, file path or command text is interpreted as executable input. Unknown task types fail closed. `tests/master-agent/task-executor.test.mjs` covers these boundaries.
