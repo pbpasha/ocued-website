@@ -70,3 +70,11 @@ test('DOCX text serialization preserves spaces around inline formatting nodes', 
   assert.ok(source.includes("return run(raw.replace(/\\s+/g,' '));"));
   assert.ok(!source.includes("node.nodeValue.replace(/\\s+/g,' ').trim()"));
 });
+
+test('DOCX exporter preserves bold italic and underline run properties', () => {
+  assert.ok(source.includes("style.bold?'<w:b/>'"));
+  assert.ok(source.includes("style.italic?'<w:i/>'"));
+  assert.ok(source.includes("style.underline?'<w:u w:val=\"single\"/>'"));
+  assert.ok(source.includes("nodeXml(child,imageMap,nextStyle)"));
+  assert.ok(source.includes("tag==='u'"));
+});

@@ -30,7 +30,10 @@
     const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(count),...u16(count),...u32(centralSize),...u32(offset),...u16(0)]);
     return new Blob([...local,...central,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   }
-  const run = text => '<w:r><w:t xml:space="preserve">'+xml(text)+'</w:t></w:r>';
+  const run = (text, style={}) => {
+    const props=[style.bold?'<w:b/>':'',style.italic?'<w:i/>':'',style.underline?'<w:u w:val="single"/>':''].filter(Boolean).join('');
+    return '<w:r>'+(props?'<w:rPr>'+props+'</w:rPr>':'')+'<w:t xml:space="preserve">'+xml(text)+'</w:t></w:r>';
+  };
   function paragraph(text, style) {
     return '<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+run(text)+'</w:p>';
   }
@@ -40,13 +43,13 @@
     const name=xml(image.path.split('/').pop()),alt=xml(image.alt||'Thesis figure');
     return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+image.relId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   };
-  function nodeXml(node, imageMap) {
+  function nodeXml(node, imageMap, style={}) {
     if (node.nodeType===Node.TEXT_NODE) {
       // Keep boundary spaces around inline emphasis/formatting nodes; trimming each
       // text node independently can concatenate words in the exported Word file.
       const raw=node.nodeValue||'';
       if (!raw.trim()) return '';
-      return run(raw.replace(/\s+/g,' '));
+      return run(raw.replace(/\s+/g,' '),style);
     }
     if (node.nodeType!==Node.ELEMENT_NODE) return '';
     const tag=node.tagName.toLowerCase();
@@ -58,19 +61,20 @@
       const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : '';
       const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
       const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>{
-        const cellContent=[...cell.childNodes].map(child=>nodeXml(child,imageMap)).join('') || paragraph(cell.innerText||cell.textContent);
+        const cellContent=[...cell.childNodes].map(child=>nodeXml(child,imageMap,style)).join('') || paragraph(cell.innerText||cell.textContent);
         const header=cell.tagName==='TH' ? '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="E8EEF3"/></w:tcPr>' : '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>';
         return '<w:tc>'+header+cellContent+'</w:tc>';
       }).join('')+'</w:tr>').join('');
       return captionXml+'<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
-    const children=[...node.childNodes].map(child=>nodeXml(child,imageMap)).join('');
+    const nextStyle={...style,bold:style.bold||tag==='strong'||tag==='b',italic:style.italic||tag==='em'||tag==='i',underline:style.underline||tag==='u'};
+    const children=[...node.childNodes].map(child=>nodeXml(child,imageMap,nextStyle)).join('');
     const pageBreak=['manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'].some(name=>node.classList.contains(name)) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
     if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
     if (['div','section','header','footer','nav'].includes(tag)) return pageBreak+(children || (node.innerText?paragraph(node.innerText):''));
-    if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='span') return children || run(node.textContent);
+    if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='u'||tag==='span') return children || run(node.textContent,nextStyle);
     return children;
   }
   function buildDocument(host, imageMap) {
