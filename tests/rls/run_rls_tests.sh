@@ -102,6 +102,75 @@ fi
 run_file "$WORK/sql/seed.sql"
 run_file "$WORK/sql/rls_tests.sql"
 for f in "$WORK"/sql/rls_tests_*.sql; do [ -e "$f" ] && [ "$MODE" != "--only-001" ] && run_file "$f"; done
+# Exercise two independent authenticated PostgreSQL sessions against the same
+# claim RPC. A third session holds the singleton runtime row lock so both
+# callers are queued concurrently before either can claim.
+if [ "$MODE" != "--only-001" ] && [ -f "$WORK/sql/migrations/20261216_025_master_agent_resumable_worker.sql" ]; then
+  PSQL_RAW=("${RUNAS[@]}" "$PG_BIN/psql" -h "$WORK" -U postgres -d postgres -X -q -A -t -v ON_ERROR_STOP=1)
+  "${PSQL[@]}" -c "
+    update public.ocued_agent_runs
+       set status='failed', finished_at=coalesce(finished_at, now()), error_code='race_test_reset'
+     where status='running';
+    update public.ocued_agent_tasks
+       set status='queued', claimed_by=null, claim_token=null, lease_expires_at=null,
+           heartbeat_at=null, retry_after=now()
+     where status='in_progress';
+    update public.ocued_agent_runtime_config
+       set enabled=true, kill_switch=false, max_concurrent_runs=1, lease_seconds=60
+     where singleton=true;
+    insert into public.ocued_agent_tasks(id,title,status,priority,source,task_type,retry_after)
+    values
+      ('10000000-0000-4000-8000-000000000011','Concurrent claim race A','queued','urgent','manual','documentation',now()),
+      ('10000000-0000-4000-8000-000000000012','Concurrent claim race B','queued','urgent','manual','documentation',now());
+  " >/dev/null
+
+  PGAPPNAME=oade-race-lock-holder "${PSQL_RAW[@]}" -c "
+    begin;
+    select singleton from public.ocued_agent_runtime_config where singleton=true for update;
+    select pg_sleep(1);
+    commit;
+  " >/dev/null &
+  LOCK_PID=$!
+  LOCK_READY=false
+  for _ in $(seq 1 80); do
+    LOCK_STATE=$("${PSQL_RAW[@]}" -c "select count(*) from pg_stat_activity where application_name='oade-race-lock-holder' and wait_event='PgSleep'" 2>/dev/null || true)
+    if [ "$LOCK_STATE" = "1" ]; then LOCK_READY=true; break; fi
+    sleep 0.025
+  done
+  if [ "$LOCK_READY" != true ]; then
+    kill "$LOCK_PID" 2>/dev/null || true
+    wait "$LOCK_PID" 2>/dev/null || true
+    echo "claim race test could not establish its deterministic lock barrier"
+    exit 1
+  fi
+
+  ("${PSQL_RAW[@]}" -c "select tests.login(tests.id('a1')); select coalesce(public.ocued_agent_claim_next('race-worker-a','race-idem-a')->>'reason','claimed')" > "$WORK/race-a.out") &
+  RACE_A_PID=$!
+  ("${PSQL_RAW[@]}" -c "select tests.login(tests.id('a1')); select coalesce(public.ocued_agent_claim_next('race-worker-b','race-idem-b')->>'reason','claimed')" > "$WORK/race-b.out") &
+  RACE_B_PID=$!
+  wait "$LOCK_PID"
+  wait "$RACE_A_PID"
+  wait "$RACE_B_PID"
+  RACE_A=$(tail -n 1 "$WORK/race-a.out" | tr -d '[:space:]')
+  RACE_B=$(tail -n 1 "$WORK/race-b.out" | tr -d '[:space:]')
+  if { [ "$RACE_A" = "claimed" ] && [ "$RACE_B" = "concurrency_limit" ]; } ||
+     { [ "$RACE_B" = "claimed" ] && [ "$RACE_A" = "concurrency_limit" ]; }; then
+    RACE_OK=true
+  else
+    RACE_OK=false
+  fi
+  "${PSQL[@]}" -c "
+    select tests.check(
+      'two concurrent PostgreSQL sessions cannot exceed the single-claim limit',
+      $RACE_OK
+    );
+    update public.ocued_agent_runtime_config
+       set enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300
+     where singleton=true;
+  " >/dev/null
+  echo "  concurrent claim sessions: worker A=$RACE_A, worker B=$RACE_B"
+fi
+
 if [ "$MODE" = "--deploy-file" ]; then
   # With OcuEd data present (the seed), the rollback must refuse and change nothing.
   "${PSQL[@]}" -A -t -f "$WORK/sql/fingerprint.sql" > "$WORK/fp_seeded.txt"
