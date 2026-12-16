@@ -28,16 +28,18 @@ class CommentNode extends BaseNode { constructor(t) { super(Node.COMMENT_NODE); 
 export class Element extends BaseNode {
   constructor(tag, ownerDocument) {
     super(Node.ELEMENT_NODE);
-    this.tagName = tag.toUpperCase(); this.attributes = new Map(); this.childNodes = []; this.ownerDocument = ownerDocument;
+    this.tagName = tag.toUpperCase(); this._attrs = new Map(); this.childNodes = []; this.ownerDocument = ownerDocument;
     this.listeners = {}; this.style = {};
   }
   get children() { return this.childNodes.filter(n => n.nodeType === 1); }
   get firstElementChild() { return this.children[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
-  getAttribute(n) { return this.attributes.has(n) ? this.attributes.get(n) : null; }
-  setAttribute(n, v) { this.attributes.set(n, String(v)); }
-  removeAttribute(n) { this.attributes.delete(n); }
-  hasAttribute(n) { return this.attributes.has(n); }
+  // Like the browser: an array-like list of { name, value }.
+  get attributes() { return [...this._attrs].map(([name, value]) => ({ name, value })); }
+  getAttribute(n) { return this._attrs.has(n) ? this._attrs.get(n) : null; }
+  setAttribute(n, v) { this._attrs.set(n, String(v)); }
+  removeAttribute(n) { this._attrs.delete(n); }
+  hasAttribute(n) { return this._attrs.has(n); }
   get id() { return this.getAttribute('id') || ''; } set id(v) { this.setAttribute('id', v); }
   get className() { return this.getAttribute('class') || ''; } set className(v) { this.setAttribute('class', v); }
   get classList() {
@@ -89,7 +91,7 @@ function serialize(n) {
   if (n.nodeType === 3) return encodeText(n.nodeValue);
   if (n.nodeType !== 1) return '';
   const tag = n.tagName.toLowerCase();
-  const attrs = [...n.attributes].map(([k, v]) => v === '' ? ' ' + k : ' ' + k + '="' + encodeAttr(v) + '"').join('');
+  const attrs = [...n._attrs].map(([k, v]) => v === '' ? ' ' + k : ' ' + k + '="' + encodeAttr(v) + '"').join('');
   return VOID.has(tag) ? '<' + tag + attrs + '>' : '<' + tag + attrs + '>' + n.childNodes.map(serialize).join('') + '</' + tag + '>';
 }
 
