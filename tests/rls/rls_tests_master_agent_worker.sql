@@ -52,21 +52,21 @@ begin
     raise exception 'Runtime safety limits are outside their allowed range';
   end if;
 
-  foreach f in array array[
-    row('ocued_agent_claim_next','text,text'),
-    row('ocued_agent_heartbeat','uuid,uuid,uuid'),
-    row('ocued_agent_finish','uuid,uuid,uuid,text,text,text')
-  ]::record[] loop
+  for f in select * from (values
+    ('ocued_agent_claim_next','text, text'),
+    ('ocued_agent_heartbeat','uuid, uuid, uuid'),
+    ('ocued_agent_finish','uuid, uuid, uuid, text, text, text')
+  ) as expected(fn_name, arg_types) loop
     if not exists (
       select 1 from pg_proc p
       join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.proname = f.column1
-        and pg_get_function_identity_arguments(p.oid) = f.column2
+      where n.nspname = 'public' and p.proname = f.fn_name
+        and oidvectortypes(p.proargtypes) = f.arg_types
         and p.prosecdef
         and has_function_privilege('authenticated', p.oid, 'execute')
         and not has_function_privilege('anon', p.oid, 'execute')
     ) then
-      raise exception 'Worker RPC %(%): missing, unsafe, or incorrectly granted', f.column1, f.column2;
+      raise exception 'Worker RPC %(%): missing, unsafe, or incorrectly granted', f.fn_name, f.arg_types;
     end if;
   end loop;
 
