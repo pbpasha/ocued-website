@@ -112,3 +112,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Commands run with `shell: false`, a minimal environment, and stop-on-first-failure behavior. Results contain exit codes only.
 - Added contract tests and wired them into the provider-free safe-check workflow.
 - This is an execution primitive only: it is not connected to Supabase task polling or lease RPCs. No credentials, provider, network, database, deployment or publication capability is included.
+
+
+## Master Agent claim-envelope validation (2026-12-16)
+
+- Tightened the provider-free execution adapter's claim envelope validation: task/run/claim identifiers must be canonical UUID-shaped strings, and lease expiry must be an explicit ISO-8601 timestamp with timezone.
+- Added deterministic negative tests for malformed UUIDs, non-string identifiers, natural-language dates and timezone-less timestamps.
+- This remains local input validation only. It does not authenticate claims, poll Supabase, extend leases, or enable execution.
