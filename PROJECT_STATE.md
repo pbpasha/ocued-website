@@ -107,3 +107,17 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Bounded GitHub execution handoff (2026-12-16)
+
+- Development branch: `automation/worker-github-handoff-phase1`.
+- Added `.github/workflows/ocued-task-execution.yml` with manual `workflow_dispatch` and authenticated `repository_dispatch` event `ocued_safe_task`.
+- Added `scripts/master-agent/task-executor.mjs` with four fixed task types: repository health, student regression, ORIE regression and documentation checks.
+- Added `scripts/master-agent/run-task.mjs` as the minimal workflow entry point and contract tests in `tests/master-agent/task-executor.test.mjs`.
+- Added `docs/MASTER_AGENT_GITHUB_HANDOFF.md` describing the safe contract and future n8n dispatch integration.
+- The workflow has `contents: read` only, no Supabase or production secrets, no AI provider, no deployment job, no arbitrary command input, `shell: false`, a 120-second child-process timeout and a fixed allowlist.
+- This is a bounded GitHub Actions test-execution handoff, not yet a Supabase queue worker: it does not claim or finish task rows and does not write to the repository.
+- A trusted n8n caller will require a narrowly scoped GitHub App credential to invoke repository dispatch. No credential was created or stored.
+- Validation status: files fetched back from the branch; exact-head GitHub Actions results pending. Do not call this operational until checks pass.
+- No database, website UI, brand asset, production resource, secret, merge or deployment was changed.
