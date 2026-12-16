@@ -32,8 +32,8 @@ function seed() {
       { id: 3, table_name: 'payments', row_id: 'p9', action: 'void', actor: 'a1', old_row: { amount: 5000, voided_at: null }, new_row: { amount: 5000, voided_at: '2026-12-01T11:00:00Z' }, created_at: '2026-12-01T11:00:00Z' }
     ],
     profiles: [
-      { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '900', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
-      { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '901', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
+      { id: 's1', full_name: 'Asha Rao', email: 'asha@example.test', mobile: '9000000000', college: 'GMC', course: 'MS Ophthalmology', university: 'KNRUHS' },
+      { id: 's2', full_name: 'Ravi <b>K</b>', email: 'ravi@example.test', mobile: '9000000001', college: 'AIIMS', course: 'DNB Ophthalmology', university: 'NBEMS' }
     ],
     thesis_requests: [
       { id: 'r1', student_id: 's1', service_type: 'Full Thesis Support', thesis_topic: 'Glaucoma', requirements: '', deadline: '2027-01-01', status: 'accepted', quotation: 20000, created_at: '2026-12-01T10:00:00Z' },
@@ -69,7 +69,9 @@ function seed() {
     ],
     digest_posts: [
       { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
-      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false }
+      { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
+      { id: 'd3', title: 'Retinal gene therapy review', category: 'Journal Highlights', body: 'Evidence summary with limitations and clinical context.', source: 'https://journal.example.test/article', publish_date: today, published: true },
+      { id: 'd4', title: 'Draft Journal update', category: 'Journal Highlights', body: 'Not for students.', source: 'https://journal.example.test/draft', publish_date: today, published: false }
     ]
   };
 }
@@ -158,9 +160,13 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       if (ins) {
         const list = Array.isArray(ins[1]) ? ins[1] : [ins[1]];
         for (const row of list) if (!canWrite(table, 'insert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
-        for (const row of list) rows.push(Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()},
+        const inserted = list.map(row => Object.assign({id: 'n' + (++seq), created_at: new Date(Date.now() + seq * 1000).toISOString()},
           table === 'production_versions' ? prodPrepare(row) : table === 'production_publications' ? pubPrepare(row) : ['production_knowledge', 'production_references'].includes(table) ? Object.assign({}, row, {verification_status:'unverified'}) : row));
-        return {data:null, error:null};
+        rows.push(...inserted);
+        const selected = q.ops.some(o => o[0] === 'select')
+          ? inserted.map(row => ({id: row.id}))
+          : null;
+        return {data:selected, error:null};
       }
       const upd = q.ops.find(o => o[0] === 'update');
       if (upd) {
@@ -212,7 +218,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       },
       resetPasswordForEmail: async (email, o) => { window.__authCalls.push({reset:email, redirectTo:o && o.redirectTo}); return {data:{}, error:null}; },
       updateUser: async (a) => { window.__authCalls.push({updateUser:Object.keys(a)}); return {data:{user}, error: user ? null : {message:'Auth session missing'}}; },
-      resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return {data:{}, error:null}; }
+      resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return OPTS.resendError ? {data:null, error:{message:OPTS.resendError}} : {data:{}, error:null}; }
     },
     rpc: async (name, args) => {
       window.__calls.push({rpc:name, args});
@@ -363,7 +369,10 @@ async function load(role, hash = '', opts = {}) {
     // the link a user has: admin sidebar, or the student top tabs / Thesis sub-tabs / account menu
     clickNav: async id => {
       const admin = d.getElementById('adminNav').style.display !== 'none';
-      const link = admin ? $(`#sidebar nav a[data-page="${id}"]`) : $(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`);
+      const link = admin
+        ? ($(`#sidebar nav a[data-page="${id}"]`) || $(`#admin a[data-page="${id}"], #admin .content-cards a[data-page="${id}"]`))
+        : $(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`);
+      if (!link) throw new Error(`Navigation link not found for "${id}" (admin=${admin})`);
       link.click(); await tick(80);
     },
     submit: async form => { form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await tick(80); },
@@ -476,6 +485,8 @@ async function load(role, hash = '', opts = {}) {
     const sent = p.db().thesis_messages.find(m => m.body === 'Please share your data sheet.');
     check('admin message inserted with sender_role admin', sent && sent.sender_role === 'admin' && sent.request_id === 'r1' && sent.sender_id === 'a1');
     check('thread refreshed with the new message', /Please share your data sheet/.test(p.text('#atThread')) && /Message sent/.test(p.text('#atMessageStatus')));
+    check('admin reply is recorded against the selected request and signed-in admin',
+      sent && sent.request_id === 'r1' && sent.sender_id === 'a1' && sent.sender_role === 'admin');
 
     p.$('#atRequest').value = 'r2'; p.$('#atRequest').dispatchEvent(new p.w.Event('change')); await tick(80);
     check('switching request loads its thread (escaped)', /Other student <script>x<\/script>/.test(p.text('#atThread')) && !p.$('#atThread script'));
@@ -577,6 +588,56 @@ async function load(role, hash = '', opts = {}) {
     check('digest post saved as draft', dp && dp.published === false && dp.category === 'Ophthalmology Updates');
   }
 
+  // ---------------- Student Home Dashboard ----------------
+  console.log('\n[Student Home Dashboard: private activity overview]');
+  {
+    const p = await load('student');
+    p.enter();
+    await tick(120);
+    check('home dashboard shows the private thesis activity summary', !!p.$('#studentOverview'));
+    check('complete student profile does not show an unnecessary completion prompt', p.$('#profileCompletionHint').hidden && p.$('#profileCompletionLink').hidden);
+    check('student profile loads the authenticated account details', p.$('#profileForm').elements.name.value === 'Asha Rao' && p.$('#profileForm').elements.email.value === 'student@example.test');
+    await p.go('profile');
+    const profileForm = p.$('#profileForm');
+    profileForm.elements.phone.value = '123';
+    await p.submit(profileForm);
+    check('invalid profile mobile is rejected before database write', /valid mobile number/i.test(p.text('#profileSuccess')) && !p.calls('profiles','update').length);
+    profileForm.elements.name.value = 'Asha Rao Updated';
+    profileForm.elements.phone.value = '9876543210';
+    profileForm.elements.college.value = 'Updated Medical College';
+    await p.submit(profileForm);
+    check('profile changes save only to the signed-in student row', p.db().profiles.find(x => x.id === 's1')?.full_name === 'Asha Rao Updated' && p.db().profiles.find(x => x.id === 's1')?.mobile === '9876543210' && p.db().profiles.find(x => x.id === 's1')?.college === 'Updated Medical College');
+    check('successful profile save refreshes the welcome identity and thesis intake prefill', /Asha Rao Updated/.test(p.text('#welcomeTitle')) && profileForm.elements.name.value === 'Asha Rao Updated');
+    check('profile save provides an accessible live confirmation', p.$('#profileSuccess').getAttribute('aria-live') === 'polite' && /saved securely/i.test(p.text('#profileSuccess')));
+    check('summary counts only the signed-in student requests (2 / 2 / 1)',
+      p.text('#studentRequestCount') === '2' && p.text('#studentActiveCount') === '2' && p.text('#studentQuoteCount') === '1',
+      [p.text('#studentRequestCount'), p.text('#studentActiveCount'), p.text('#studentQuoteCount')].join('/'));
+    const summaryQuery = p.calls('thesis_requests').find(c => c.ops.some(o => o[0] === 'select' && /service_type/.test(o[1] || '')));
+    check('dashboard summary query is restricted by authenticated student_id',
+      summaryQuery && summaryQuery.ops.some(o => o[0] === 'eq' && o[1] === 'student_id' && o[2] === 's1'));
+    check('dashboard shows latest own request, not another student data',
+      /Glaucoma/.test(p.text('#studentLatestActivity')) && !/Cornea|Uvea/.test(p.text('#studentLatestActivity')));
+    check('dashboard shows latest student-visible progress update',
+      /Synopsis approved/.test(p.text('#studentLatestActivity')) && !/INTERNAL draft|Other student/.test(p.text('#studentLatestActivity')));
+    check('dashboard surfaces the latest admin reply from the student’s own request',
+      /This week/.test(p.text('#studentLatestActivity')) && !/Other student/.test(p.text('#studentLatestActivity')));
+    check('dashboard offers direct thesis tracking shortcut', !!p.$('#studentLatestActivity a[data-page="updates"]'));
+  }
+
+  // ---------------- Student Journal Updates ----------------
+  console.log('\n[Student Journal Updates: published journal highlights]');
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('journals');
+    check('journal page loads published Journal Highlights', p.$$('#journalList .item').length === 1 && /Retinal gene therapy review/.test(p.text('#journalList')));
+    check('journal drafts remain hidden', !/Draft Journal update|Not for students/.test(p.text('#journalList')));
+    check('journal feed filters by category and published flag',
+      p.calls('digest_posts').some(c => c.ops.some(o => o[0] === 'eq' && o[1] === 'category' && o[2] === 'Journal Highlights')
+        && c.ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true)));
+    check('journal source link is retained', p.$('#journalList a')?.href === 'https://journal.example.test/article');
+  }
+
   // ---------------- Student: Thesis Update ----------------
   console.log('\n[Student Thesis Update: requests, quotation, progress, payments, messages]');
   {
@@ -587,6 +648,10 @@ async function load(role, hash = '', opts = {}) {
     check('student sees only own requests (2)', cards.length === 2 && cards.every(c => ['r1', 'r3'].includes(c.dataset.request)), cards.map(c => c.dataset.request).join(','));
     const rq = p.calls('thesis_requests').pop();
     check('request query filtered by student_id', rq && rq.ops.some(o => o[0] === 'eq' && o[1] === 'student_id' && o[2] === 's1'));
+    const requestLoadsBeforeRefresh = p.calls('thesis_requests').length;
+    await p.click(p.$('#myRequestsRefresh'));
+    check('student can refresh thesis requests without leaving the page',
+      p.calls('thesis_requests').length === requestLoadsBeforeRefresh + 1 && p.$$('#myRequests .student-request').length === 2);
     const c1 = p.$('#myRequests [data-request="r1"]');
     check('published update shown', /Synopsis approved/.test(c1.textContent));
     check('internal draft update NOT shown', !/INTERNAL draft/.test(p.text('#myRequests')));
@@ -646,13 +711,15 @@ async function load(role, hash = '', opts = {}) {
     p.enter();
     await p.clickNav('submit');
     const f = p.$('#requestForm');
-    check('request form prefilled from profile', f.elements.name.value === 'Asha Rao' && f.elements.phone.value === '900' && f.elements.university.value === 'KNRUHS');
+    check('request form prefilled from profile', f.elements.name.value === 'Asha Rao' && f.elements.phone.value === '9000000000' && f.elements.university.value === 'KNRUHS');
     f.elements.service.value = 'Statistical Analysis'; f.elements.topic.value = 'Dry eye';
     await p.submit(f);
     const nr = p.db().thesis_requests.find(r => r.thesis_topic === 'Dry eye');
     check('request inserted for the student', nr && nr.student_id === 's1' && nr.service_type === 'Statistical Analysis');
     check('profile fields kept after reset', f.elements.name.value === 'Asha Rao' && f.elements.topic.value === '');
     check('success mentions Thesis Update page', /Thesis Update page/.test(p.text('#requestSuccess')));
+    check('submission confirmation displays the database-generated request reference', /Reference: n\d+/.test(p.text('#requestSuccess')));
+    check('request insert asks the database to return its generated reference', p.calls('thesis_requests','insert').some(c => c.ops.some(o => o[0] === 'select' && o[1] === 'id')));
     await p.clickNav('updates');
     check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
   }
@@ -677,7 +744,17 @@ async function load(role, hash = '', opts = {}) {
     const items = p.$$('#confList .item');
     check('only published, upcoming conferences (2)', items.length === 2 && !/Draft conference|Past conference/.test(p.text('#confList')), items.length);
     check('placeholder hidden when conferences exist', p.$('#confEmpty').style.display === 'none');
+    check('published conference count is visible to students', /2 upcoming conferences published/.test(p.text('#confStatus')));
+    check('student can manually refresh the conference calendar', !!p.$('#confRefresh') && /Refresh conferences/.test(p.text('#confRefresh')));
+    const conferenceQueries = p.calls('conferences').length;
+    await p.click(p.$('#confRefresh'));
+    check('refresh reloads only published conference records', p.calls('conferences').length === conferenceQueries + 1 && p.calls('conferences').pop().ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true));
     check('conference name escaped', !p.$('#confList img') && /<img src=x/.test(p.text('#confList')));
+    check('conference query failure is not disguised as an empty calendar', await (async () => {
+      const broken = await load('student', '', { missing: ['conferences'] });
+      broken.enter(); await broken.go('conferences');
+      return /not set up yet|not available/i.test(broken.text('#confStatus')) && broken.$('#confEmpty').style.display !== 'none';
+    })());
     check('official https link rendered safely', p.$$('#confList a').length === 1 && p.$('#confList a').getAttribute('href') === 'https://aioc.example.test' && p.$('#confList a').rel.includes('noopener'));
     await p.go('quiz');
     const quiz = p.$$('#quizLive .live-quiz');
@@ -692,16 +769,22 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$$('#digestList .item').length === 1 && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
-    check('demo/sample quiz still works when no live quiz', true);
+    check('only published digest posts', p.$$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('published digest count and refresh control are visible', /2 published updates available/.test(p.text('#digestStatus')) && !!p.$('#digestRefresh'));
+    const digestQueries = p.calls('digest_posts').length;
+    await p.click(p.$('#digestRefresh'));
+    check('digest refresh reloads only published posts', p.calls('digest_posts').length === digestQueries + 1 && p.calls('digest_posts').pop().ops.some(o => o[0] === 'eq' && o[1] === 'published' && o[2] === true));
+    check('no demonstration question is presented as live educational content', /No quiz published yet/.test(p.text('#quizDemo')));
   }
   {
     const p = await load('student', '', { missing: ['quiz_questions', 'conferences', 'digest_posts'] });
     p.enter();
     await p.go('quiz');
-    check('quiz table missing → demo question still shown', p.$('#quizDemo').style.display === '' && p.$$('#quizLive .live-quiz').length === 0);
+    check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
-    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$$('#confList .item').length);
+    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && p.$$('#confList .item').length === 0);
+    await p.go('dailyblog');
+    check('digest service failure is clearly distinguished from no published posts', /could not be loaded|not set up yet|not available/i.test(p.text('#digestStatus')) && p.$('#digestEmpty').style.display !== 'none');
   }
 
   // ---------------- Migration not yet applied ----------------
@@ -813,6 +896,13 @@ async function load(role, hash = '', opts = {}) {
     check('resend sends a signup confirmation email', p.w.__authCalls.some(c => c.resend === 'new@example.test' && c.type === 'signup') && /sent again/.test(p.text('#authMessage')));
   }
   {
+    const p = await load('anon', '', { resendError: 'Email rate limit exceeded' });
+    p.$('#authEmail').value = 'new@example.test';
+    p.$('#authResend').style.display = '';
+    await p.click(p.$('#authResend'));
+    check('confirmation resend rate-limit errors are shown without an unhandled rejection', /rate limit|too many/i.test(p.text('#authMessage')) && !/sent again/i.test(p.text('#authMessage')));
+  }
+  {
     const p = await load('anon', '', { autoConfirm: true });
     await fillAuth(p, 'register', { name: 'New Student', email: 'new@example.test', password: 'longenough1', confirm: 'longenough1' });
     check('registration without email confirmation opens the student dashboard', entered(p) && p.active() === 'home' && p.$('#studentNav').style.display !== 'none' && p.$('#adminNav').style.display === 'none');
@@ -874,6 +964,8 @@ async function load(role, hash = '', opts = {}) {
     const p = await load('anon');
     p.$('[data-auth-open="login"]').click(); await tick(20);
     p.$('#authForgot').click(); await tick(20);
+    check('forgot-password mode does not require the hidden password field', p.$('#authPassword').required === false);
+    check('forgot-password mode still requires the email field', p.$('#authEmail').required === true);
     await fillAuth(p, null, { email: 'student@example.test' });
     const r = p.w.__authCalls.find(c => c.reset);
     check('forgot password sends a reset email back to this site', r && r.reset === 'student@example.test' && r.redirectTo === 'http://localhost/index.html');
@@ -882,13 +974,15 @@ async function load(role, hash = '', opts = {}) {
   {
     const p = await load('student', '#access_token=t&refresh_token=r&type=recovery&expires_in=3600&token_type=bearer');
     check('password-reset link shows the new-password form, not the dashboard', landing(p) && p.$('#authConfirmWrap').style.display !== 'none' && /new password/i.test(p.text('#authTitle')), p.text('#authTitle'));
+    check('recovery mode does not require the hidden email field', p.$('#authEmail').required === false);
+    check('recovery mode requires the new password and confirmation', p.$('#authPassword').required === true && p.$('#authConfirm').required === true);
     await fillAuth(p, null, { password: 'newpassword1', confirm: 'newpassword1' });
     check('new password saved with updateUser', p.w.__authCalls.some(c => c.updateUser && c.updateUser.includes('password')));
     check('after the reset the student enters the dashboard', entered(p) && /password has been changed/i.test(p.text('#authMessage')));
   }
   {
     const p = await load('anon', '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
-    check('expired email link explained on the landing page', landing(p) && /expired/i.test(p.text('#authMessage')), p.text('#authMessage'));
+    check('expired email link opens the sign-in card with recovery guidance', landing(p) && p.$('#authOverlay').classList.contains('open') && /expired/i.test(p.text('#authMessage')), p.text('#authMessage'));
   }
   {
     const s = await load('student', '#updates');
@@ -944,7 +1038,7 @@ async function load(role, hash = '', opts = {}) {
     await p.clickNav('profile');
     const f = p.$('#profileForm');
     check('email fields are read-only (always the login email)', f.elements.email.readOnly && p.$('#requestForm').elements.email.readOnly);
-    f.elements.name.value = 'Asha New'; f.elements.phone.value = '999';
+    f.elements.name.value = 'Asha New'; f.elements.phone.value = '9999999999';
     await p.submit(f);
     const row = p.db().profiles.find(x => x.id === 's1');
     check('profile row created when none existed (no false "saved")', row && row.full_name === 'Asha New' && /saved securely/.test(p.text('#profileSuccess')), JSON.stringify(row));
@@ -1003,9 +1097,9 @@ async function load(role, hash = '', opts = {}) {
     check('one stage editor at a time (projects tab opens Manual edit)', p.$('#prodStagePanel').dataset.mode === 'manual');
     await p.click(p.$('#prodStagePanel [data-prod-mode="ai"]'));
     check('AI draft mode: sidebar and tabs follow (AI Production Studio highlighted)', p.$('#prodStagePanel').dataset.mode === 'ai' && p.$('#admin-production').dataset.prodTab === 'ai'
-      && p.$('#sidebar a.active')?.textContent.trim() === 'AI Production Studio' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
+      && p.$('#sidebar a.active')?.textContent.trim() === 'Thesis Writing' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
     p.$('#sidebar nav a[data-prod-tab="manual"]').click(); await tick(60);
-    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Production');
+    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Thesis Production');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
 
     // project rename (title only; stages, versions and the student's request untouched)
@@ -1158,7 +1252,7 @@ async function load(role, hash = '', opts = {}) {
       {id:'ref2', project_id:'pj1', citation:'Lee K. Keratoconus cross-linking. Cornea. 2019.', doi:null, pmid:'12345678', url:null, verification_status:'unverified', created_at:'2026-12-08T11:00:00Z'});
     await p.clickNav('admin-knowledge');
     check('sidebar Knowledge Base opens its own page (not Thesis Production)', p.active() === 'admin-knowledge' && p.w.location.hash === '#admin-knowledge');
-    check('Knowledge Base highlighted, nothing else', p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Knowledge Base');
+    check('Knowledge Base highlighted, nothing else', p.$$('#sidebar a.active').map(a => a.textContent.trim()).join('|') === 'Ophthalmology Knowledge Base');
     check('verified project reference is searchable; unverified hidden by the default filter', /Trabeculectomy outcomes/.test(p.text('#kbResults')) && !/Keratoconus/.test(p.text('#kbResults')));
     p.$('#kbStatus').value = ''; p.$('#kbQuery').value = 'keratoconus';
     p.$('#kbQuery').dispatchEvent(new p.w.Event('input', { bubbles: true })); await tick(20);
@@ -1350,6 +1444,8 @@ async function load(role, hash = '', opts = {}) {
     s2.enter();
     check('student home no longer carries the Thesis & research support promo', !s2.$('#home .home-services') && !!s2.$('#home .welcome-card') && !!s2.$('#home .tiles'));
     check('the promo is in the Thesis tab', /Thesis & research support/.test(s2.text('#submit .thesis-support')));
+    check('student document upload remains disabled until secure storage is ready', s2.$('#requestForm [name="attachment"]')?.disabled === true);
+    check('thesis intake explicitly warns students not to submit patient-identifiable records', /patient-identifiable records/.test(s2.text('#attachmentUnavailable')));
   }
 
   console.log('\n[Form handlers survive inputs that shadow form properties]');
