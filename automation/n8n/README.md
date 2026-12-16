@@ -34,7 +34,7 @@ The workflow export in `workflows/OAE-01-task-queue-dispatcher.json` is an inact
 - In the Telegram node, select the existing bot credential using n8n's credential manager and enter the owner's chat ID.
 - Test with Manual Trigger.
 - Confirm the Telegram message contains only the task title and queue URL.
-- Leave the workflow inactive until the manual test succeeds; then enable the schedule.
+- Keep the workflow manual-only for Phase 1. Do not add a recurring schedule until persistent deduplication/notification state is implemented, to prevent repeated messages.
 - Do not paste bot tokens, GitHub tokens, Supabase keys or service-role keys into workflow JSON, Git, chat or Code nodes.
 
 ## Not included
