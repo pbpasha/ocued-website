@@ -107,3 +107,13 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Student dashboard checkpoint — 2026-12-16 19:30 IST
+
+- Current main head inspected: 761a7711ed477992469455856486e791c3da11ee.
+- Student dashboard already includes profile, thesis intake, live home overview, quote response, progress, messages, payment visibility and published learning pages; the existing browser suite exercises the principal flows.
+- PR #88 and PR #90 are merged. PR #92 is open and 52 commits behind main, so its changes are being ported onto fresh branch fix/student-dashboard-e2e-current rather than merged.
+- Fresh branch adds private request-document upload, admin-only 60-second signed links, fixed Auth redirects and updated tests/docs. CI has not yet been observed for this branch.
+- Read-only staging checks confirm the private bucket, metadata table, expected columns and eight relevant RLS policies are present. No data was read or modified.
+- Live Auth email and dedicated student-to-admin-to-student acceptance tests remain outstanding. No production deployment, production Auth setting change or production data operation was performed.

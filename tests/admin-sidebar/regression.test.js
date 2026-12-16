@@ -66,6 +66,7 @@ window.__db = {
   manual_thesis_documents: [],
   manual_thesis_chapters: [],
   manual_thesis_chapter_versions: [],
+  thesis_request_details: [],
   thesis_requests: [
     {id:'r1', student_id:'s1', service_type:'Full Thesis Support', thesis_topic:'Glaucoma', requirements:'', deadline:'2027-01-01', status:'submitted', quotation:null, created_at:'2026-12-01'},
     {id:'r2', student_id:'s2', service_type:'Statistics', thesis_topic:'Cornea', requirements:'x', deadline:null, status:'reviewing', quotation:5000, created_at:'2026-11-01'},

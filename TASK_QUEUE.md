@@ -65,3 +65,12 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## Immediate owner priority — finish Student Dashboard end to end
+
+- [ ] Complete and pass the fresh-main student intake implementation branch fix/student-dashboard-e2e-current (private file upload, admin-only short-lived file access, fixed Auth redirects, browser regression).
+- [ ] Run the real staging student acceptance sequence using a dedicated test account and harmless non-sensitive test file; verify quote acceptance, progress, two-way messaging, completion and second-student isolation.
+- [ ] Verify real Auth confirmation and password-reset emails plus the deployed production/staging redirect allowlists.
+- [ ] Finish Android Chrome, tablet and desktop QA and review public content/empty states.
+- [ ] Obtain explicit owner approval before production merge/deployment or any production Auth setting change.

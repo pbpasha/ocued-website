@@ -73,7 +73,8 @@ jobs:
         run: |
           set -euo pipefail
           curl --location --fail --silent --show-error https://ocued-staging.eeyeboizz.workers.dev/ -o /tmp/ocued-staging.html
-          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-staging.html || { echo 'Student intake marker missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
+          grep -Fq 'id="attachmentHint"' /tmp/ocued-staging.html || { echo 'Student document upload control missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
+          grep -Fq 'thesis-intake' /tmp/ocued-staging.html || { echo 'Private thesis intake storage integration missing from staging response'; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-staging.html || { echo 'Thesis Selection marker missing from staging response'; exit 1; }
 
   deploy-production:
@@ -98,5 +99,6 @@ jobs:
         run: |
           set -euo pipefail
           curl --location --fail --silent --show-error https://ocued-site.eeyeboizz.workers.dev/ -o /tmp/ocued-production.html
-          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-production.html || { echo 'Student intake marker missing from production response'; exit 1; }
+          grep -Fq 'id="attachmentHint"' /tmp/ocued-production.html || { echo 'Student document upload control missing from production response'; exit 1; }
+          grep -Fq 'thesis-intake' /tmp/ocued-production.html || { echo 'Private thesis intake storage integration missing from production response'; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-production.html || { echo 'Thesis Selection marker missing from production response'; exit 1; }
