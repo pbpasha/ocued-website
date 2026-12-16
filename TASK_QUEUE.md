@@ -12,7 +12,7 @@
 - Live staging runtime is disabled with kill switch engaged (one concurrent run; 300-second lease).
 - The three RPCs exist; do not mark atomic claim/heartbeat/finish as missing or recreate them.
 - Independent worker credential and deployment are not established. No worker activation.
-- GitHub OIDC immutable subject claims include owner/repository IDs for repositories created after 2026-07-15 or opted-in repositories; support the actual configured legacy or immutable form and reject unknown forms.
+- GitHub reports this repository was created 2026-12-11, so the post-2026-07-15 immutable subject format applies: `repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/<branch>`. Validate owner/repository numeric IDs, audience, workflow/ref and event; reject unknown subject formats.
 - No production migrations/deployments, schema/RLS/grant/Auth changes, secrets, destructive data operations, external model calls or paid resources.
 
 ---
