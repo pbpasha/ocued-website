@@ -28,7 +28,7 @@ select set_config(
   public.ocued_agent_claim_next('github-actions-ocued-worker','service-role-disabled-0001')::text,
   false
 );
-select tests.superuser();
+reset role;
 select tests.check(
   'service-role worker gateway is accepted but default-off gate blocks claim',
   current_setting('test.ma_service_role_claim')::jsonb->>'reason' = 'runtime_disabled'
