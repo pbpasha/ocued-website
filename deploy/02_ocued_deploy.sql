@@ -2386,3 +2386,872 @@ comment on function public.ocued_agent_heartbeat(uuid,uuid,uuid) is
   'Extends a valid active task lease; admin only.';
 comment on function public.ocued_agent_finish(uuid,uuid,uuid,text,text,text) is
   'Finishes a valid leased run and applies bounded retry policy; admin only.';
+
+-- ======================================================================
+-- 20261216_026_master_agent_worker_claim_hardening.sql
+-- ======================================================================
+-- OcuEd Master Agent Phase 2A patch: tighten idempotency and lease recovery.
+-- Applied after 20261216_025_master_agent_resumable_worker.sql.
+create or replace function public.ocued_agent_claim_next(
+  p_worker_id text,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_cfg public.ocued_agent_runtime_config%rowtype;
+  v_task public.ocued_agent_tasks%rowtype;
+  v_run public.ocued_agent_runs%rowtype;
+  v_token uuid;
+  v_now timestamptz := clock_timestamp();
+  v_lease integer;
+begin
+  if auth.uid() is null or not public.is_ocued_admin() then
+    raise exception using errcode = '42501', message = 'administrator_required';
+  end if;
+  if p_worker_id is null or length(btrim(p_worker_id)) not between 1 and 80
+     or p_idempotency_key is null or length(p_idempotency_key) not between 8 and 120 then
+    raise exception using errcode = '22023', message = 'invalid_claim_arguments';
+  end if;
+
+  select * into v_cfg from public.ocued_agent_runtime_config where singleton = true for update;
+  if not found or not v_cfg.enabled or v_cfg.kill_switch then
+    return jsonb_build_object('claimed', false, 'reason', 'runtime_disabled');
+  end if;
+  v_lease := v_cfg.lease_seconds;
+
+  -- Idempotent retry after a lost response returns the same active claim.
+  select * into v_run from public.ocued_agent_runs
+   where idempotency_key = p_idempotency_key and status = 'running'
+     and lease_expires_at > v_now and worker_id = p_worker_id
+   limit 1;
+  if found then
+    select * into v_task from public.ocued_agent_tasks
+     where id = v_run.task_id and status = 'in_progress'
+       and claim_token = v_run.claim_token;
+    if found then
+      return jsonb_build_object(
+        'claimed', true, 'task_id', v_task.id, 'run_id', v_run.id,
+        'claim_token', v_run.claim_token, 'task_type', v_task.task_type,
+        'title', v_task.title, 'attempt', v_run.attempt,
+        'lease_expires_at', v_run.lease_expires_at
+      );
+    end if;
+  end if;
+
+  if exists (select 1 from public.ocued_agent_runs where idempotency_key = p_idempotency_key) then
+    return jsonb_build_object('claimed', false, 'reason', 'idempotency_key_already_used');
+  end if;
+
+  -- Recover expired leases. Retries are bounded and delayed exponentially (capped at 15 min).
+  for v_task in
+    select * from public.ocued_agent_tasks
+     where status = 'in_progress' and (lease_expires_at is null or lease_expires_at <= v_now)
+     for update skip locked
+  loop
+    update public.ocued_agent_runs
+       set status = 'failed', finished_at = v_now,
+           error_code = 'lease_expired', summary = 'Worker lease expired; task recovered.'
+     where task_id = v_task.id and status = 'running';
+    update public.ocued_agent_tasks
+       set status = case when attempt_count < max_attempts then 'queued' else 'failed' end,
+           retry_after = v_now + make_interval(secs => least(900, 30 * (2 ^ greatest(attempt_count - 1, 0))::integer)),
+           claimed_by = null, claim_token = null, lease_expires_at = null,
+           heartbeat_at = null, last_error_code = 'lease_expired', updated_at = v_now
+     where id = v_task.id;
+    insert into public.ocued_agent_events(task_id, actor_kind, event_type, payload)
+    values (v_task.id, 'system', 'task.lease_expired',
+      jsonb_build_object('attempt_count', v_task.attempt_count, 'max_attempts', v_task.max_attempts));
+  end loop;
+
+  if (select count(*) from public.ocued_agent_runs where status = 'running' and lease_expires_at > v_now)
+      >= v_cfg.max_concurrent_runs then
+    return jsonb_build_object('claimed', false, 'reason', 'concurrency_limit');
+  end if;
+
+  select * into v_task from public.ocued_agent_tasks
+   where status = 'queued' and retry_after <= v_now and attempt_count < max_attempts
+   order by case priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,
+            created_at, id
+   for update skip locked
+   limit 1;
+  if not found then
+    return jsonb_build_object('claimed', false, 'reason', 'queue_empty');
+  end if;
+
+  v_token := gen_random_uuid();
+  update public.ocued_agent_tasks
+     set status = 'in_progress', attempt_count = attempt_count + 1,
+         claimed_by = p_worker_id, claim_token = v_token,
+         lease_expires_at = v_now + make_interval(secs => v_lease),
+         heartbeat_at = v_now, updated_at = v_now
+   where id = v_task.id returning * into v_task;
+
+  insert into public.ocued_agent_runs(
+    task_id, status, attempt, trigger_source, started_at,
+    idempotency_key, worker_id, claim_token, lease_expires_at, heartbeat_at
+  ) values (
+    v_task.id, 'running', v_task.attempt_count, 'resume', v_now,
+    p_idempotency_key, p_worker_id, v_token,
+    v_now + make_interval(secs => v_lease), v_now
+  ) returning * into v_run;
+
+  insert into public.ocued_agent_events(task_id, run_id, actor_kind, event_type, payload)
+  values (v_task.id, v_run.id, 'agent', 'task.claimed',
+    jsonb_build_object('worker_id', p_worker_id, 'attempt', v_task.attempt_count,
+                       'lease_expires_at', v_run.lease_expires_at));
+
+  return jsonb_build_object(
+    'claimed', true, 'task_id', v_task.id, 'run_id', v_run.id,
+    'claim_token', v_token, 'task_type', v_task.task_type,
+    'title', v_task.title, 'attempt', v_task.attempt_count,
+    'lease_expires_at', v_run.lease_expires_at
+  );
+end;
+$$;
+
+create or replace function public.ocued_agent_finish(
+  p_task_id uuid, p_run_id uuid, p_claim_token uuid,
+  p_outcome text, p_summary text default null, p_error_code text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task public.ocued_agent_tasks%rowtype;
+  v_run public.ocued_agent_runs%rowtype;
+  v_now timestamptz := clock_timestamp();
+  v_task_status text;
+  v_run_status text;
+begin
+  if auth.uid() is null or not public.is_ocued_admin() then
+    raise exception using errcode = '42501', message = 'administrator_required';
+  end if;
+  if p_outcome is null or p_outcome not in ('succeeded','failed','blocked','cancelled')
+     or (p_summary is not null and length(p_summary) > 4000)
+     or (p_error_code is not null and length(p_error_code) > 120) then
+    raise exception using errcode = '22023', message = 'invalid_finish_arguments';
+  end if;
+
+  select * into v_task from public.ocued_agent_tasks
+   where id = p_task_id and status = 'in_progress'
+     and claim_token = p_claim_token and lease_expires_at > v_now
+   for update;
+  if not found then
+    raise exception using errcode = '55000', message = 'claim_expired_or_invalid';
+  end if;
+  select * into v_run from public.ocued_agent_runs
+   where id = p_run_id and task_id = p_task_id and status = 'running'
+     and claim_token = p_claim_token for update;
+  if not found then
+    raise exception using errcode = '55000', message = 'run_not_active';
+  end if;
+
+  v_task_status := case
+    when p_outcome = 'succeeded' then 'completed'
+    when p_outcome = 'blocked' then 'blocked'
+    when p_outcome = 'cancelled' then 'cancelled'
+    when v_task.attempt_count < v_task.max_attempts then 'queued'
+    else 'failed' end;
+  v_run_status := case when p_outcome = 'succeeded' then 'succeeded'
+                       when p_outcome = 'cancelled' then 'cancelled' else 'failed' end;
+
+  update public.ocued_agent_runs
+     set status = v_run_status, finished_at = v_now,
+         summary = p_summary, error_code = case when p_outcome = 'failed' then coalesce(p_error_code,'task_failed') else p_error_code end
+   where id = p_run_id;
+
+  update public.ocued_agent_tasks
+     set status = v_task_status,
+         retry_after = case when p_outcome = 'failed' and v_task_status = 'queued'
+           then v_now + make_interval(secs => least(900, 30 * (2 ^ greatest(v_task.attempt_count - 1, 0))::integer))
+           else retry_after end,
+         claimed_by = null, claim_token = null, lease_expires_at = null,
+         heartbeat_at = null,
+         last_error_code = case when p_outcome = 'failed' then coalesce(p_error_code,'task_failed') else null end,
+         updated_at = v_now
+   where id = p_task_id;
+
+  insert into public.ocued_agent_events(task_id, run_id, actor_kind, event_type, payload)
+  values (p_task_id, p_run_id, 'agent', 'task.' || p_outcome,
+    jsonb_build_object('task_status', v_task_status, 'summary', p_summary,
+                       'error_code', p_error_code, 'attempt', v_task.attempt_count));
+  return jsonb_build_object('task_id', p_task_id, 'run_id', p_run_id,
+                            'task_status', v_task_status, 'run_status', v_run_status);
+end;
+$$;
+
+-- ======================================================================
+-- 20261216_027_master_agent_oidc_worker_gateway.sql
+-- ======================================================================
+-- OcuEd Master Agent Phase 2B: narrowly authorize the trusted GitHub OIDC gateway.
+-- The service-role key remains inside the Supabase Edge Function and is never sent to GitHub Actions.
+-- The Edge Function verifies GitHub OIDC issuer, audience, repository, workflow, ref and event before RPC calls.
+
+create or replace function public.ocued_agent_is_admin_or_service_role()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (auth.uid() is not null and public.is_ocued_admin())
+    or coalesce(
+      nullif(current_setting('request.jwt.claim.role', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+    ) = 'service_role';
+$$;
+revoke all on function public.ocued_agent_is_admin_or_service_role() from public, anon, authenticated;
+
+create or replace function public.ocued_agent_claim_next(
+  p_worker_id text,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_cfg public.ocued_agent_runtime_config%rowtype;
+  v_task public.ocued_agent_tasks%rowtype;
+  v_run public.ocued_agent_runs%rowtype;
+  v_token uuid;
+  v_now timestamptz := clock_timestamp();
+  v_lease integer;
+begin
+  if not public.ocued_agent_is_admin_or_service_role() then
+    raise exception using errcode = '42501', message = 'administrator_required';
+  end if;
+  if p_worker_id is null or length(btrim(p_worker_id)) not between 1 and 80
+     or p_idempotency_key is null or length(p_idempotency_key) not between 8 and 120 then
+    raise exception using errcode = '22023', message = 'invalid_claim_arguments';
+  end if;
+
+  select * into v_cfg from public.ocued_agent_runtime_config where singleton = true for update;
+  if not found or not v_cfg.enabled or v_cfg.kill_switch then
+    return jsonb_build_object('claimed', false, 'reason', 'runtime_disabled');
+  end if;
+  v_lease := v_cfg.lease_seconds;
+
+  -- Idempotent retry after a lost response returns the same active claim.
+  select * into v_run from public.ocued_agent_runs
+   where idempotency_key = p_idempotency_key and status = 'running'
+     and lease_expires_at > v_now and worker_id = p_worker_id
+   limit 1;
+  if found then
+    select * into v_task from public.ocued_agent_tasks
+     where id = v_run.task_id and status = 'in_progress'
+       and claim_token = v_run.claim_token;
+    if found then
+      return jsonb_build_object(
+        'claimed', true, 'task_id', v_task.id, 'run_id', v_run.id,
+        'claim_token', v_run.claim_token, 'task_type', v_task.task_type,
+        'title', v_task.title, 'attempt', v_run.attempt,
+        'lease_expires_at', v_run.lease_expires_at
+      );
+    end if;
+  end if;
+
+  if exists (select 1 from public.ocued_agent_runs where idempotency_key = p_idempotency_key) then
+    return jsonb_build_object('claimed', false, 'reason', 'idempotency_key_already_used');
+  end if;
+
+  -- Recover expired leases. Retries are bounded and delayed exponentially (capped at 15 min).
+  for v_task in
+    select * from public.ocued_agent_tasks
+     where status = 'in_progress' and (lease_expires_at is null or lease_expires_at <= v_now)
+     for update skip locked
+  loop
+    update public.ocued_agent_runs
+       set status = 'failed', finished_at = v_now,
+           error_code = 'lease_expired', summary = 'Worker lease expired; task recovered.'
+     where task_id = v_task.id and status = 'running';
+    update public.ocued_agent_tasks
+       set status = case when attempt_count < max_attempts then 'queued' else 'failed' end,
+           retry_after = v_now + make_interval(secs => least(900, 30 * (2 ^ greatest(attempt_count - 1, 0))::integer)),
+           claimed_by = null, claim_token = null, lease_expires_at = null,
+           heartbeat_at = null, last_error_code = 'lease_expired', updated_at = v_now
+     where id = v_task.id;
+    insert into public.ocued_agent_events(task_id, actor_kind, event_type, payload)
+    values (v_task.id, 'system', 'task.lease_expired',
+      jsonb_build_object('attempt_count', v_task.attempt_count, 'max_attempts', v_task.max_attempts));
+  end loop;
+
+  if (select count(*) from public.ocued_agent_runs where status = 'running' and lease_expires_at > v_now)
+      >= v_cfg.max_concurrent_runs then
+    return jsonb_build_object('claimed', false, 'reason', 'concurrency_limit');
+  end if;
+
+  select * into v_task from public.ocued_agent_tasks
+   where status = 'queued' and retry_after <= v_now and attempt_count < max_attempts
+   order by case priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,
+            created_at, id
+   for update skip locked
+   limit 1;
+  if not found then
+    return jsonb_build_object('claimed', false, 'reason', 'queue_empty');
+  end if;
+
+  v_token := gen_random_uuid();
+  update public.ocued_agent_tasks
+     set status = 'in_progress', attempt_count = attempt_count + 1,
+         claimed_by = p_worker_id, claim_token = v_token,
+         lease_expires_at = v_now + make_interval(secs => v_lease),
+         heartbeat_at = v_now, updated_at = v_now
+   where id = v_task.id returning * into v_task;
+
+  insert into public.ocued_agent_runs(
+    task_id, status, attempt, trigger_source, started_at,
+    idempotency_key, worker_id, claim_token, lease_expires_at, heartbeat_at
+  ) values (
+    v_task.id, 'running', v_task.attempt_count, 'resume', v_now,
+    p_idempotency_key, p_worker_id, v_token,
+    v_now + make_interval(secs => v_lease), v_now
+  ) returning * into v_run;
+
+  insert into public.ocued_agent_events(task_id, run_id, actor_kind, event_type, payload)
+  values (v_task.id, v_run.id, 'agent', 'task.claimed',
+    jsonb_build_object('worker_id', p_worker_id, 'attempt', v_task.attempt_count,
+                       'lease_expires_at', v_run.lease_expires_at));
+
+  return jsonb_build_object(
+    'claimed', true, 'task_id', v_task.id, 'run_id', v_run.id,
+    'claim_token', v_token, 'task_type', v_task.task_type,
+    'title', v_task.title, 'attempt', v_task.attempt_count,
+    'lease_expires_at', v_run.lease_expires_at
+  );
+end;
+$$;
+
+create or replace function public.ocued_agent_heartbeat(
+  p_task_id uuid, p_run_id uuid, p_claim_token uuid
+) returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_lease integer;
+  v_expiry timestamptz;
+begin
+  if not public.ocued_agent_is_admin_or_service_role() then
+    raise exception using errcode = '42501', message = 'administrator_required';
+  end if;
+  select lease_seconds into v_lease from public.ocued_agent_runtime_config
+   where singleton = true and enabled = true and kill_switch = false;
+  if not found then
+    raise exception using errcode = '55000', message = 'runtime_disabled';
+  end if;
+
+  update public.ocued_agent_tasks
+     set heartbeat_at = clock_timestamp(),
+         lease_expires_at = clock_timestamp() + make_interval(secs => v_lease),
+         updated_at = clock_timestamp()
+   where id = p_task_id and status = 'in_progress' and claim_token = p_claim_token
+     and lease_expires_at > clock_timestamp();
+  if not found then
+    raise exception using errcode = '55000', message = 'claim_expired_or_invalid';
+  end if;
+  update public.ocued_agent_runs
+     set heartbeat_at = clock_timestamp(),
+         lease_expires_at = clock_timestamp() + make_interval(secs => v_lease)
+   where id = p_run_id and task_id = p_task_id and status = 'running'
+     and claim_token = p_claim_token;
+  if not found then
+    raise exception using errcode = '55000', message = 'run_not_active';
+  end if;
+  select lease_expires_at into v_expiry from public.ocued_agent_tasks where id = p_task_id;
+  insert into public.ocued_agent_events(task_id, run_id, actor_kind, event_type, payload)
+  values (p_task_id, p_run_id, 'agent', 'task.heartbeat', jsonb_build_object('lease_expires_at', v_expiry));
+  return v_expiry;
+end;
+$$;
+
+create or replace function public.ocued_agent_finish(
+  p_task_id uuid, p_run_id uuid, p_claim_token uuid,
+  p_outcome text, p_summary text default null, p_error_code text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task public.ocued_agent_tasks%rowtype;
+  v_run public.ocued_agent_runs%rowtype;
+  v_now timestamptz := clock_timestamp();
+  v_task_status text;
+  v_run_status text;
+begin
+  if not public.ocued_agent_is_admin_or_service_role() then
+    raise exception using errcode = '42501', message = 'administrator_required';
+  end if;
+  if p_outcome is null or p_outcome not in ('succeeded','failed','blocked','cancelled')
+     or (p_summary is not null and length(p_summary) > 4000)
+     or (p_error_code is not null and length(p_error_code) > 120) then
+    raise exception using errcode = '22023', message = 'invalid_finish_arguments';
+  end if;
+
+  select * into v_task from public.ocued_agent_tasks
+   where id = p_task_id and status = 'in_progress'
+     and claim_token = p_claim_token and lease_expires_at > v_now
+   for update;
+  if not found then
+    raise exception using errcode = '55000', message = 'claim_expired_or_invalid';
+  end if;
+  select * into v_run from public.ocued_agent_runs
+   where id = p_run_id and task_id = p_task_id and status = 'running'
+     and claim_token = p_claim_token for update;
+  if not found then
+    raise exception using errcode = '55000', message = 'run_not_active';
+  end if;
+
+  v_task_status := case
+    when p_outcome = 'succeeded' then 'completed'
+    when p_outcome = 'blocked' then 'blocked'
+    when p_outcome = 'cancelled' then 'cancelled'
+    when v_task.attempt_count < v_task.max_attempts then 'queued'
+    else 'failed' end;
+  v_run_status := case when p_outcome = 'succeeded' then 'succeeded'
+                       when p_outcome = 'cancelled' then 'cancelled' else 'failed' end;
+
+  update public.ocued_agent_runs
+     set status = v_run_status, finished_at = v_now,
+         summary = p_summary, error_code = case when p_outcome = 'failed' then coalesce(p_error_code,'task_failed') else p_error_code end
+   where id = p_run_id;
+
+  update public.ocued_agent_tasks
+     set status = v_task_status,
+         retry_after = case when p_outcome = 'failed' and v_task_status = 'queued'
+           then v_now + make_interval(secs => least(900, 30 * (2 ^ greatest(v_task.attempt_count - 1, 0))::integer))
+           else retry_after end,
+         claimed_by = null, claim_token = null, lease_expires_at = null,
+         heartbeat_at = null,
+         last_error_code = case when p_outcome = 'failed' then coalesce(p_error_code,'task_failed') else null end,
+         updated_at = v_now
+   where id = p_task_id;
+
+  insert into public.ocued_agent_events(task_id, run_id, actor_kind, event_type, payload)
+  values (p_task_id, p_run_id, 'agent', 'task.' || p_outcome,
+    jsonb_build_object('task_status', v_task_status, 'summary', p_summary,
+                       'error_code', p_error_code, 'attempt', v_task.attempt_count));
+  return jsonb_build_object('task_id', p_task_id, 'run_id', p_run_id,
+                            'task_status', v_task_status, 'run_status', v_run_status);
+end;
+$$;
+
+grant execute on function public.ocued_agent_claim_next(text,text) to service_role;
+grant execute on function public.ocued_agent_heartbeat(uuid,uuid,uuid) to service_role;
+grant execute on function public.ocued_agent_finish(uuid,uuid,uuid,text,text,text) to service_role;
+
+comment on function public.ocued_agent_is_admin_or_service_role() is
+  'Internal authorization predicate: OcuEd administrator JWT or trusted Supabase service-role context. Service-role access is intended only behind the OcuEd GitHub OIDC worker gateway.';
+comment on function public.ocued_agent_claim_next(text,text) is
+  'Atomic allowlisted task claim with idempotency, lease recovery, bounded retries and concurrency cap. OcuEd admin or trusted OIDC gateway only.';
+comment on function public.ocued_agent_heartbeat(uuid,uuid,uuid) is
+  'Extends a valid active task lease; OcuEd admin or trusted OIDC gateway only.';
+comment on function public.ocued_agent_finish(uuid,uuid,uuid,text,text,text) is
+  'Finishes a valid leased run and applies bounded retry policy; OcuEd admin or trusted OIDC gateway only.';
+
+-- ======================================================================
+-- 20261221_011_thesis_selection_workspace.sql
+-- ======================================================================
+-- OcuEd migration 011: administrator-only thesis selection workspace
+-- Stores structured human-reviewed topic feasibility and protocol recommendations.
+
+do $$
+begin
+  if to_regclass('public.thesis_requests') is null
+     or to_regprocedure('public.is_ocued_admin()') is null then
+    raise exception 'OcuEd 011: apply the core Command Centre migrations first';
+  end if;
+end $$;
+
+create table if not exists public.thesis_selection_cases (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null unique references public.thesis_requests(id) on delete restrict,
+  research_question text not null default '' check (char_length(research_question) <= 5000),
+  pico jsonb not null default '{"population":"","intervention":"","comparison":"","outcome":""}'::jsonb
+    check (jsonb_typeof(pico) = 'object' and pg_column_size(pico) <= 12000),
+  objectives jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(objectives) = 'array' and pg_column_size(objectives) <= 12000),
+  suggested_design text not null default '' check (char_length(suggested_design) <= 2000),
+  study_population text not null default '' check (char_length(study_population) <= 3000),
+  feasibility jsonb not null default '{"clinical":"","sample_access":"","time":"","resources":"","ethics":""}'::jsonb
+    check (jsonb_typeof(feasibility) = 'object' and pg_column_size(feasibility) <= 16000),
+  sample_size_notes text not null default '' check (char_length(sample_size_notes) <= 5000),
+  recommendation text not null default '' check (char_length(recommendation) <= 10000),
+  decision text not null default 'draft'
+    check (decision in ('draft','needs_revision','recommended','deferred')),
+  created_by uuid default auth.uid(),
+  updated_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists thesis_selection_cases_updated_idx
+  on public.thesis_selection_cases(updated_at desc);
+
+alter table public.thesis_selection_cases enable row level security;
+alter table public.thesis_selection_cases no force row level security;
+drop policy if exists "thesis selection admin access" on public.thesis_selection_cases;
+create policy "thesis selection admin access" on public.thesis_selection_cases
+  for all to authenticated
+  using (public.is_ocued_admin())
+  with check (public.is_ocued_admin());
+
+revoke all on public.thesis_selection_cases from anon, authenticated;
+grant select, insert, update on public.thesis_selection_cases to authenticated;
+
+create or replace function public.ocued_selection_touch()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid();
+    new.created_at := now();
+  end if;
+  new.updated_by := auth.uid();
+  new.updated_at := now();
+  return new;
+end $$;
+revoke all on function public.ocued_selection_touch() from public, anon, authenticated;
+drop trigger if exists thesis_selection_touch on public.thesis_selection_cases;
+create trigger thesis_selection_touch before insert or update
+  on public.thesis_selection_cases for each row
+  execute function public.ocued_selection_touch();
+
+-- ======================================================================
+-- 20261221_012_thesis_illustrations.sql
+-- ======================================================================
+-- OcuEd migration 012: admin-only Thesis Production Images & Illustrations
+-- ------------------------------------------------------------------
+-- Adds a private image bucket, illustration metadata, immutable asset versions,
+-- rights / consent checks and a human approval workflow. Students have no access.
+-- Safe to re-run; does not change or delete existing production data.
+
+do $$
+begin
+  if to_regclass('public.production_projects') is null
+     or to_regprocedure('public.is_ocued_admin()') is null then
+    raise exception 'OcuEd 012: apply core thesis production migrations first';
+  end if;
+end $$;
+
+create table if not exists public.production_illustrations (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.production_projects(id) on delete restrict,
+  item_type text not null default 'figure' check (item_type in ('figure','table')),
+  sequence_no int not null default 1 check (sequence_no > 0),
+  asset_kind text not null default 'diagram' check (asset_kind in
+    ('clinical_image','diagram','illustration','graph','bar_chart','pie_chart','flowchart','table_image','other')),
+  title text not null check (char_length(title) between 3 and 300),
+  caption text not null default '' check (char_length(caption) <= 3000),
+  legend text not null default '' check (char_length(legend) <= 5000),
+  alt_text text not null default '' check (char_length(alt_text) <= 1000),
+  source_type text not null default 'original' check (source_type in
+    ('original','licensed','public_domain','ai_generated','patient_image')),
+  source_url text check (source_url is null or (source_url ~* '^https://\S+$' and char_length(source_url) <= 1000)),
+  source_citation text check (source_citation is null or char_length(source_citation) <= 2000),
+  rights_status text not null default 'unknown' check (rights_status in
+    ('original_work','public_domain','cc_by','cc_by_sa','cc_by_nc','permission_granted','ai_generated','unknown')),
+  rights_notes text not null default '' check (char_length(rights_notes) <= 3000),
+  rights_evidence_url text check (rights_evidence_url is null or (rights_evidence_url ~* '^https://\S+$' and char_length(rights_evidence_url) <= 1000)),
+  patient_identifiable boolean not null default false,
+  deidentified boolean not null default false,
+  consent_status text not null default 'not_applicable' check (consent_status in
+    ('not_applicable','documented','pending','not_obtained')),
+  consent_notes text check (consent_notes is null or char_length(consent_notes) <= 2000),
+  current_version_no int not null default 0 check (current_version_no >= 0),
+  status text not null default 'draft' check (status in ('draft','pending_review','approved','changes_requested','rejected')),
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_notes text check (review_notes is null or char_length(review_notes) <= 5000),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (project_id,item_type,sequence_no),
+  check (not patient_identifiable),
+  check (source_type <> 'patient_image' or asset_kind = 'clinical_image'),
+  check (not (asset_kind = 'clinical_image' and source_type = 'ai_generated'))
+);
+
+create index if not exists production_illustrations_project_idx
+  on public.production_illustrations(project_id,item_type,sequence_no);
+
+create table if not exists public.production_illustration_versions (
+  id uuid primary key default gen_random_uuid(),
+  illustration_id uuid not null references public.production_illustrations(id) on delete restrict,
+  version_no int not null check (version_no > 0),
+  storage_path text not null unique check (storage_path ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.(png|jpg|jpeg|webp)$'),
+  mime_type text not null check (mime_type in ('image/png','image/jpeg','image/webp')),
+  file_size bigint not null check (file_size between 1 and 20971520),
+  sha256 text check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$'),
+  change_note text check (change_note is null or char_length(change_note) <= 1000),
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  unique (illustration_id,version_no)
+);
+
+create or replace function public.prod_illustration_prepare()
+returns trigger language plpgsql set search_path = '' as $$
+declare v_next int;
+begin
+  perform 1 from public.production_projects p where p.id = new.project_id for update;
+  if not found then raise exception 'Production project not found' using errcode = 'P0002'; end if;
+  select coalesce(max(i.sequence_no),0)+1 into v_next
+    from public.production_illustrations i
+   where i.project_id = new.project_id and i.item_type = new.item_type;
+  new.sequence_no := v_next;
+  new.current_version_no := 0;
+  new.status := 'draft';
+  new.reviewed_by := null; new.reviewed_at := null; new.review_notes := null;
+  new.created_by := auth.uid();
+  return new;
+end $$;
+revoke all on function public.prod_illustration_prepare() from public, anon, authenticated;
+drop trigger if exists production_illustration_prepare on public.production_illustrations;
+create trigger production_illustration_prepare before insert on public.production_illustrations
+  for each row execute function public.prod_illustration_prepare();
+
+create or replace function public.prod_illustration_guard()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if (new.project_id,new.item_type,new.sequence_no,new.created_by,new.created_at)
+     is distinct from (old.project_id,old.item_type,old.sequence_no,old.created_by,old.created_at) then
+    raise exception 'Project, item type, sequence and creator are immutable' using errcode = '42501';
+  end if;
+  if (new.title,new.asset_kind,new.caption,new.legend,new.alt_text,new.source_type,new.source_url,
+      new.source_citation,new.rights_status,new.rights_notes,new.rights_evidence_url,
+      new.patient_identifiable,new.deidentified,new.consent_status,new.consent_notes)
+     is distinct from
+     (old.title,old.asset_kind,old.caption,old.legend,old.alt_text,old.source_type,old.source_url,
+      old.source_citation,old.rights_status,old.rights_notes,old.rights_evidence_url,
+      old.patient_identifiable,old.deidentified,old.consent_status,old.consent_notes) then
+    new.status := 'draft';
+    new.reviewed_by := null; new.reviewed_at := null; new.review_notes := null;
+  end if;
+  return new;
+end $$;
+revoke all on function public.prod_illustration_guard() from public, anon, authenticated;
+drop trigger if exists production_illustration_guard on public.production_illustrations;
+create trigger production_illustration_guard before update on public.production_illustrations
+  for each row execute function public.prod_illustration_guard();
+
+create or replace function public.prod_illustration_touch()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+revoke all on function public.prod_illustration_touch() from public, anon, authenticated;
+drop trigger if exists production_illustration_touch on public.production_illustrations;
+create trigger production_illustration_touch before update on public.production_illustrations
+  for each row execute function public.prod_illustration_touch();
+
+create or replace function public.prod_illustration_audit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.ocued_audit_write('production_illustrations',new.id,'illustration_metadata_updated',
+    to_jsonb(old),to_jsonb(new));
+  return new;
+end $$;
+revoke all on function public.prod_illustration_audit() from public,anon,authenticated;
+drop trigger if exists production_illustration_audit on public.production_illustrations;
+create trigger production_illustration_audit after update on public.production_illustrations
+  for each row execute function public.prod_illustration_audit();
+
+create or replace function public.prod_illustration_version_prepare()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_next int;
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  perform 1 from public.production_illustrations i where i.id = new.illustration_id for update;
+  if not found then raise exception 'Illustration not found' using errcode = 'P0002'; end if;
+  select coalesce(max(v.version_no),0)+1 into v_next
+    from public.production_illustration_versions v where v.illustration_id = new.illustration_id;
+  new.version_no := v_next;
+  new.created_by := auth.uid();
+  update public.production_illustrations
+     set current_version_no = v_next, status = 'draft',
+         reviewed_by = null, reviewed_at = null, review_notes = null
+   where id = new.illustration_id;
+  return new;
+end $$;
+revoke all on function public.prod_illustration_version_prepare() from public, anon, authenticated;
+drop trigger if exists production_illustration_version_prepare on public.production_illustration_versions;
+create trigger production_illustration_version_prepare before insert on public.production_illustration_versions
+  for each row execute function public.prod_illustration_version_prepare();
+
+create or replace function public.prod_illustration_version_immutable()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  raise exception 'Illustration versions are immutable; upload a replacement version' using errcode = '42501';
+end $$;
+revoke all on function public.prod_illustration_version_immutable() from public, anon, authenticated;
+drop trigger if exists production_illustration_version_immutable on public.production_illustration_versions;
+create trigger production_illustration_version_immutable before update or delete
+  on public.production_illustration_versions for each row execute function public.prod_illustration_version_immutable();
+
+create or replace function public.prod_illustration_set_status(p_id uuid,p_status text,p_notes text default null,p_attest boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v public.production_illustrations%rowtype;
+  n text := nullif(left(trim(coalesce(p_notes,'')),5000),'');
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  select * into v from public.production_illustrations where id=p_id for update;
+  if not found then raise exception 'Illustration not found' using errcode = 'P0002'; end if;
+
+  if p_status='pending_review' then
+    if v.status not in ('draft','changes_requested') then
+      raise exception 'Only a draft or requested revision can be submitted for review' using errcode = '22023';
+    end if;
+    if v.current_version_no=0 then raise exception 'Upload an image file first' using errcode = '22023'; end if;
+    if char_length(trim(v.caption))<5 or char_length(trim(v.alt_text))<5 then
+      raise exception 'Add a meaningful caption and accessibility description' using errcode = '22023';
+    end if;
+    if v.rights_status='unknown' or char_length(trim(v.rights_notes))<10 then
+      raise exception 'Document the source and usage rights before review' using errcode = '22023';
+    end if;
+    if (v.source_type='original' and v.rights_status<>'original_work')
+       or (v.source_type='licensed' and v.rights_status not in ('cc_by','cc_by_sa','cc_by_nc','permission_granted','public_domain'))
+       or (v.source_type='public_domain' and v.rights_status<>'public_domain')
+       or (v.source_type='ai_generated' and v.rights_status<>'ai_generated')
+       or (v.source_type='patient_image' and v.rights_status not in ('original_work','permission_granted')) then
+      raise exception 'The rights status does not match the declared source type' using errcode = '22023';
+    end if;
+    if v.rights_status in ('public_domain','cc_by','cc_by_sa','cc_by_nc','permission_granted')
+       and v.source_url is null and v.rights_evidence_url is null then
+      raise exception 'Add a source or licence evidence URL' using errcode = '22023';
+    end if;
+    if v.patient_identifiable then raise exception 'Identifiable patient images are not allowed' using errcode = '22023'; end if;
+    if v.asset_kind='clinical_image' and
+       (not v.deidentified or v.consent_status not in ('documented','not_applicable')
+        or char_length(trim(coalesce(v.consent_notes,'')))<10) then
+      raise exception 'Clinical images must be de-identified with documented consent or a recorded not-applicable rationale' using errcode = '22023';
+    end if;
+    if v.source_type='patient_image' and
+       (v.asset_kind<>'clinical_image' or not v.deidentified or v.consent_status<>'documented'
+        or char_length(trim(coalesce(v.consent_notes,'')))<10) then
+      raise exception 'Clinical patient images must be de-identified and have documented consent notes' using errcode = '22023';
+    end if;
+    update public.production_illustrations set status='pending_review',reviewed_by=null,reviewed_at=null,review_notes=null where id=p_id;
+  elsif p_status='approved' then
+    if v.status<>'pending_review' then raise exception 'Submit the item for review first' using errcode = '22023'; end if;
+    if not coalesce(p_attest,false) or n is null or char_length(n)<10 then
+      raise exception 'Approval requires human attestation and review notes (at least 10 characters)' using errcode = '22023';
+    end if;
+    if v.current_version_no=0 or v.rights_status='unknown' or char_length(trim(v.rights_notes))<10
+       or char_length(trim(v.caption))<5 or char_length(trim(v.alt_text))<5 then
+      raise exception 'Required image, caption, accessibility or rights details are incomplete' using errcode = '22023';
+    end if;
+    if v.patient_identifiable or (v.source_type='patient_image' and
+       (not v.deidentified or v.consent_status<>'documented' or char_length(trim(coalesce(v.consent_notes,'')))<10)) then
+      raise exception 'Patient privacy and consent requirements are not satisfied' using errcode = '22023';
+    end if;
+    update public.production_illustrations
+       set status='approved',reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n
+     where id=p_id;
+  elsif p_status in ('changes_requested','rejected') then
+    if v.status<>'pending_review' then raise exception 'Only an item pending review can receive this decision' using errcode = '22023'; end if;
+    if n is null or char_length(n)<10 then raise exception 'Record the reason (at least 10 characters)' using errcode = '22023'; end if;
+    update public.production_illustrations
+       set status=p_status,reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n
+     where id=p_id;
+  elsif p_status='draft' then
+    if v.status not in ('pending_review','changes_requested') then raise exception 'This item cannot return to draft from its current status' using errcode = '22023'; end if;
+    update public.production_illustrations set status='draft',reviewed_by=null,reviewed_at=null,review_notes=null where id=p_id;
+  else
+    raise exception 'Unknown illustration status' using errcode = '22023';
+  end if;
+  perform public.ocued_audit_write('production_illustrations',p_id,'illustration_'||p_status,null,
+    jsonb_build_object('project_id',v.project_id,'item_type',v.item_type,'sequence_no',v.sequence_no,'notes',n));
+  return p_status;
+end $$;
+
+alter table public.production_illustrations enable row level security;
+alter table public.production_illustrations no force row level security;
+alter table public.production_illustration_versions enable row level security;
+alter table public.production_illustration_versions no force row level security;
+
+drop policy if exists "ocued admins read production illustrations" on public.production_illustrations;
+create policy "ocued admins read production illustrations" on public.production_illustrations
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add production illustrations" on public.production_illustrations;
+create policy "ocued admins add production illustrations" on public.production_illustrations
+  for insert to authenticated with check (public.is_ocued_admin());
+drop policy if exists "ocued admins edit production illustrations" on public.production_illustrations;
+create policy "ocued admins edit production illustrations" on public.production_illustrations
+  for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+
+drop policy if exists "ocued admins read illustration versions" on public.production_illustration_versions;
+create policy "ocued admins read illustration versions" on public.production_illustration_versions
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add illustration versions" on public.production_illustration_versions;
+create policy "ocued admins add illustration versions" on public.production_illustration_versions
+  for insert to authenticated with check (public.is_ocued_admin());
+
+revoke all on public.production_illustrations,public.production_illustration_versions from public,anon,authenticated;
+grant select on public.production_illustrations,public.production_illustration_versions to authenticated;
+grant insert (id,project_id,item_type,asset_kind,title,caption,legend,alt_text,source_type,source_url,source_citation,
+  rights_status,rights_notes,rights_evidence_url,patient_identifiable,deidentified,consent_status,consent_notes)
+  on public.production_illustrations to authenticated;
+grant update (asset_kind,title,caption,legend,alt_text,source_type,source_url,source_citation,
+  rights_status,rights_notes,rights_evidence_url,patient_identifiable,deidentified,consent_status,consent_notes)
+  on public.production_illustrations to authenticated;
+grant insert (illustration_id,storage_path,mime_type,file_size,sha256,change_note)
+  on public.production_illustration_versions to authenticated;
+revoke all on function public.prod_illustration_set_status(uuid,text,text,boolean) from public,anon;
+grant execute on function public.prod_illustration_set_status(uuid,text,text,boolean) to authenticated;
+
+create or replace function public.prod_illustration_storage_ready()
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare v_ok boolean;
+begin
+  if to_regclass('storage.buckets') is null then return true; end if;
+  if to_regclass('storage.objects') is null or not exists (
+    select 1 from pg_class where oid=to_regclass('storage.objects') and relrowsecurity
+  ) then return false; end if;
+  execute $q$select exists(select 1 from storage.buckets where id='ocued-thesis-figures'
+    and public=false and file_size_limit=20971520
+    and allowed_mime_types @> array['image/png','image/jpeg','image/webp'])$q$ into v_ok;
+  if not coalesce(v_ok,false) then return false; end if;
+  select count(*)=2 into v_ok from pg_policies
+   where schemaname='storage' and tablename='objects'
+     and policyname in ('ocued admins read thesis figures','ocued admins upload thesis figures')
+     and roles = array['authenticated']::name[]
+     and cmd in ('SELECT','INSERT')
+     and coalesce(qual,with_check) ~ 'is_ocued_admin'
+     and coalesce(with_check,qual) ~ 'is_ocued_admin';
+  return coalesce(v_ok,false);
+end $$;
+revoke all on function public.prod_illustration_storage_ready() from public,anon,authenticated;
+
+-- Supabase Storage is private. In lightweight PostgreSQL test fixtures the storage schema
+-- may not exist; the website's Supabase project provides these objects in production.
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    execute $q$
+      insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+      values ('ocued-thesis-figures','ocued-thesis-figures',false,20971520,
+              array['image/png','image/jpeg','image/webp'])
+      on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,
+        allowed_mime_types=excluded.allowed_mime_types
+    $q$;
+  end if;
+  if to_regclass('storage.objects') is not null then
+    execute 'drop policy if exists "ocued admins read thesis figures" on storage.objects';
+    execute $q$create policy "ocued admins read thesis figures" on storage.objects
+      for select to authenticated using (bucket_id='ocued-thesis-figures' and public.is_ocued_admin())$q$;
+    execute 'drop policy if exists "ocued admins upload thesis figures" on storage.objects';
+    execute $q$create policy "ocued admins upload thesis figures" on storage.objects
+      for insert to authenticated with check (bucket_id='ocued-thesis-figures' and public.is_ocued_admin())$q$;
+  end if;
+end $$;
