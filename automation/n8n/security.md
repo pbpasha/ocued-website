@@ -46,3 +46,8 @@ Require explicit owner approval for production deployments, migrations, RLS/gran
 ## Hosting gate
 
 A hosting option is acceptable only if persistent execution, HTTPS/webhook reachability as needed, storage persistence, backup/export and ongoing cost are verified at ₹0. A time-limited free trial or a free tier that sleeps and misses schedules is not an acceptable production automation host.
+
+
+## GitHub repository-dispatch credential
+
+OAE-02 is inactive and contains no credential. After the GitHub execution workflow is merged and a persistent zero-cost n8n host is verified, use a narrowly scoped GitHub App installation token limited to this repository and the minimum permission required to dispatch the event. Store it only in n8n's credential manager. Do not use a broad personal access token, do not place the token in workflow JSON, and do not send it through Telegram. The GitHub Actions workflow itself remains `contents: read` and executes only its fixed task-type allowlist.
