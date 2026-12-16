@@ -56,3 +56,11 @@
 - Added the Supabase Storage `storage.foldername(text)` helper to the disposable PostgreSQL test stub after CI showed the thesis-intake storage migration depended on it.
 - Test-only change; no production migration, storage policy, database or student data was changed.
 - Awaiting a fresh full PostgreSQL CI run; no pass is claimed.
+
+
+## 2026-12-16 — GitHub OIDC worker gateway (source only)
+
+- Added the OcuEd GitHub Actions OIDC trust gateway and narrowly scoped service-role RPC authorization for the existing Master Agent control plane.
+- Added a manual-only, single-concurrency GitHub Actions worker with fixed task-type allowlists; no arbitrary task commands, model calls, student/manuscript content or service-role credentials enter GitHub Actions.
+- Added OIDC verification and handler tests, function-specific JWT configuration, and the migration 027 deployment-bundle entry. Reconciled the deployment bundle with the SQL delimiter fix.
+- No staging/production migration, Edge Function deployment, secret setup, repository variable setup, schedule activation or runtime enablement was performed. CI remains the validation gate.
