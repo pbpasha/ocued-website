@@ -14,13 +14,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  regression:
-    name: Full regression suite (isolated CI only)
+  safe-regression:
+    name: Provider-free application regression
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -29,21 +31,20 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Install isolated test dependencies
+      - name: Install isolated UI test dependency
+        run: (cd tests/admin-sidebar && npm ci)
+      - name: Run stable application regression suites
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql
-          (cd tests/admin-sidebar && npm ci)
-          npm install --global playwright@1
-          npx playwright install --with-deps chromium
-      - name: Run OcuEd regression suites
-        env:
-          CI: "true"
-        run: |
-          export PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
-          export NODE_PATH="$(npm root -g)"
-          export DENO="$(command -v deno)"
-          tests/run_all.sh
+          set -euo pipefail
+          node tests/phase2/phase2.test.js
+          node tests/admin-sidebar/regression.test.js index.html draft
+          node tests/production/production_core.test.mjs
+          node tests/production/edge_function_e2e.mjs
+          E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
+          tests/orie/run_orie_tests.sh
+          tests/orie/orie_deploy_test.sh
+          node --no-warnings tests/orie/orie_lib.test.mjs
+          node tests/orie/orie_ui.test.js
       - name: Publish safe run summary
         if: always()
         run: |
@@ -51,10 +52,10 @@ jobs:
             echo "## OcuEd safe automation"
             echo
             echo "- Trigger: \`${{ github.event_name }}\`"
-            echo
             echo "- Commit: \`${{ github.sha }}\`"
-            echo "- Scope: repository regression tests only"
+            echo "- Scope: provider-free application tests only"
             echo "- Production access: none"
             echo "- Supabase credentials: none"
             echo "- AI provider: none"
+            echo "- Database security/deploy regressions: covered by dedicated PostgreSQL workflows"
           } >> "$GITHUB_STEP_SUMMARY"
