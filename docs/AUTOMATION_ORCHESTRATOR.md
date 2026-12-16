@@ -6,6 +6,8 @@ The repository-side deterministic orchestrator is implemented as a zero-provider
 ## Runtime
 - Runs on pull requests, pushes to main, and daily at 02:17 UTC.
 - Manual dispatch supports only the task IDs shown in the workflow.
+- Scheduled runs rotate deterministically through `repository_health`, `student_regression` and `orie_regression` by UTC day-of-year, so every allowlisted suite runs at least once every three daily runs.
+- Pull-request and main-push events continue to run the fast `repository_health` task.
 - Task IDs resolve through a hard-coded allowlist in `scripts/automation/orchestrator.mjs`.
 - Each task consists of fixed executable/argument arrays. Shell interpolation and arbitrary task commands are not accepted.
 - A failing step stops the task immediately.
@@ -15,6 +17,8 @@ The repository-side deterministic orchestrator is implemented as a zero-provider
 - `repository_health`: syntax checks for existing application scripts.
 - `student_regression`: student/admin navigation regression.
 - `orie_regression`: provider-free ORIE parser, UI and scheduler handler tests.
+
+The rotation is based on UTC calendar dates, not runner-local time, and is covered by unit tests for consecutive dates and cycle wraparound.
 
 ## Telegram notifications
 The workflow can notify the existing Telegram bot after every run, including failures. It reads only two GitHub Actions repository secrets:
