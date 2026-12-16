@@ -85,10 +85,17 @@
       const ordered=list?.tagName?.toLowerCase()==='ol';
       const itemNumber=ordered?[...list.children].filter(child=>child.tagName==='LI').indexOf(node)+1:0;
       const marker=ordered?(itemNumber+'. '):'• ';
-      return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run(marker+(node.innerText||node.textContent))+'</w:p>';
+      const bookmarkId=Number(node.dataset.manualBookmarkId||0);
+      const pageRef=bookmarkId>0?'<w:r><w:tab/></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF _TocChapter'+bookmarkId+' \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>':'';
+      return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/>'+(bookmarkId>0?'<w:tabs><w:tab w:val="right" w:pos="9360"/></w:tabs>':'')+'</w:pPr>'+run(marker+(node.innerText||node.textContent))+pageRef+'</w:p>';
     }
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
-    if (['div','section','header','footer','nav'].includes(tag)) return pageBreak+(children || (node.innerText?paragraph(node.innerText):''));
+    if (['div','section','header','footer','nav'].includes(tag)) {
+      const bookmarkId=tag==='section'&&node.classList.contains('manual-thesis-fot-chapter')?Number(node.dataset.manualBookmarkId||0):0;
+      const bookmarkStart=bookmarkId>0?'<w:bookmarkStart w:id="'+bookmarkId+'" w:name="_TocChapter'+bookmarkId+'"/>':'';
+      const bookmarkEnd=bookmarkId>0?'<w:bookmarkEnd w:id="'+bookmarkId+'"/>':'';
+      return pageBreak+bookmarkStart+(children || (node.innerText?paragraph(node.innerText):''))+bookmarkEnd;
+    }
     if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='u'||tag==='span') return children || run(node.textContent,nextStyle);
     return children;
   }
