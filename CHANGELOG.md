@@ -42,3 +42,10 @@
 - Replaced permissive 36-character UUID matching with canonical UUID shape validation and explicit string type checks.
 - Required ISO-8601 lease timestamps with timezone information; natural-language and timezone-less date strings are rejected.
 - Added deterministic negative and positive contract tests. Runtime remains disconnected and disabled.
+
+
+## 2026-12-16 — bound Master Agent child-process duration
+
+- Added a 120-second timeout and SIGTERM expiry signal to each fixed allowlisted command.
+- Added a contract test for timeout configuration and propagation of spawn timeout errors.
+- No queue integration, credentials, database access, deployment or runtime activation.

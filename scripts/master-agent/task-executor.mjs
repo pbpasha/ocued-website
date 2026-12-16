@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const NODE = process.execPath;
+const COMMAND_TIMEOUT_MS = 120_000;
 
 const COMMANDS = Object.freeze({
   repository_health: Object.freeze([
@@ -56,6 +57,8 @@ export function executeTask(task, runner = spawnSync) {
       cwd: ROOT,
       shell: false,
       windowsHide: true,
+      timeout: COMMAND_TIMEOUT_MS,
+      killSignal: 'SIGTERM',
       encoding: 'utf8',
       env: { PATH: process.env.PATH || '', CI: '1' },
       stdio: 'inherit'

@@ -93,3 +93,8 @@ The active workflow does not read or mutate the Supabase task queue, does not cl
 3. Check open PRs and CI status live.
 4. Resume the first incomplete priority item without asking the owner to restate the blueprint.
 5. Update the checkpoint before ending the batch.
+
+
+### Bounded command execution
+
+The fixed-command adapter applies a 120-second timeout to each child process and requests `SIGTERM` on expiry. A timeout error is propagated as a failed execution rather than allowing the worker process to wait indefinitely. The timeout is per command, so a multi-command task has a bounded duration per allowlisted step. This does not authorize a queue poller or enable the runtime.
