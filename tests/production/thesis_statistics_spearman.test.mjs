@@ -35,6 +35,25 @@ test('Spearman excludes incomplete pairs and requires three complete observation
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 1], [2, ''], [3, '']] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /at least three complete pairs/);
 });
 
+test('analysis report contains aggregate provenance, assumptions and interpretation but no raw rows', () => {
+  const report = window.__OcuEdStatsTestApi.formatAnalysisReport({
+    run_type: 'spearman_correlation',
+    title: 'Association of two measures',
+    variables: ['measure_a', 'measure_b'],
+    dataset_sha256: 'abc123',
+    parameters: { variable_a: 'measure_a', variable_b: 'measure_b' },
+    results: { n: 12, spearman_rho: 0.8, p_value_approximation: 0.01 },
+    warnings: ['Small sample approximation.'],
+    assumptions: ['Independent observations.']
+  }, 'Reviewed by administrator.', '2026-12-16T12:00:00.000Z');
+  assert.match(report, /Dataset SHA-256: abc123/);
+  assert.match(report, /spearman_rho/);
+  assert.match(report, /Independent observations/);
+  assert.match(report, /Reviewed by administrator/);
+  assert.match(report, /Raw observations are not included/);
+  assert.doesNotMatch(report, /patient_name|raw_patient_row/);
+});
+
 test('Spearman refuses a variable with no rank variation', () => {
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 4], [1, 3], [1, 2]] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /no rank variation/);
 });
