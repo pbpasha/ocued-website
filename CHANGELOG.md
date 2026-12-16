@@ -72,3 +72,11 @@
 - Reviewed the changed-file overlap: PRs #89, #91 and #94 are incremental changes to the same executor/test files; PR #72 is the self-contained control-plane and existing Intelligence-panel candidate; PR #38 overlaps older Intelligence work and remains open.
 - Opened PR #96 for staging source/live audit evidence and additional synthetic lifecycle edge-case regression assertions. Its CI was not yet visible at checkpoint; no pass claimed.
 - No PRs merged, no runtime activation, no secrets or deployment changes.
+
+
+## 2026-12-17 — OADE concurrent claim regression
+
+- Added a disposable-PostgreSQL multi-session race test to `tests/rls/run_rls_tests.sh`. Two authenticated claim sessions wait behind a deterministic lock barrier on the singleton runtime row; the test requires exactly one successful claim and one `concurrency_limit` response.
+- The test harness restores runtime defaults to disabled, kill switch engaged, one concurrent run and a 300-second lease after the race.
+- Updated the staging audit and durable queue. GitHub Actions validation for this new test is pending.
+- No live database changes, credentials, deployment, worker activation, or student/manuscript data access.
