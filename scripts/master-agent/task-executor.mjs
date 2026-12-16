@@ -25,6 +25,9 @@ const COMMANDS = Object.freeze({
   ])
 });
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ISO_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/;
+
 export function resolveTaskCommands(task) {
   if (!task || typeof task !== 'object' || Array.isArray(task)) {
     throw new TypeError('task must be an object');
@@ -34,12 +37,12 @@ export function resolveTaskCommands(task) {
     throw new TypeError('task envelope contains unsupported fields');
   }
   if (typeof task.task_type !== 'string') throw new TypeError('task_type is required');
-  if (task.task_id !== undefined && !/^[0-9a-f-]{36}$/i.test(task.task_id)) throw new TypeError('invalid task_id');
-  if (task.run_id !== undefined && !/^[0-9a-f-]{36}$/i.test(task.run_id)) throw new TypeError('invalid run_id');
-  if (task.claim_token !== undefined && !/^[0-9a-f-]{36}$/i.test(task.claim_token)) throw new TypeError('invalid claim_token');
+  if (task.task_id !== undefined && (typeof task.task_id !== 'string' || !UUID.test(task.task_id))) throw new TypeError('invalid task_id');
+  if (task.run_id !== undefined && (typeof task.run_id !== 'string' || !UUID.test(task.run_id))) throw new TypeError('invalid run_id');
+  if (task.claim_token !== undefined && (typeof task.claim_token !== 'string' || !UUID.test(task.claim_token))) throw new TypeError('invalid claim_token');
   if (task.title !== undefined && (typeof task.title !== 'string' || task.title.length > 180)) throw new TypeError('invalid title');
   if (task.attempt !== undefined && (!Number.isInteger(task.attempt) || task.attempt < 1 || task.attempt > 5)) throw new TypeError('invalid attempt');
-  if (task.lease_expires_at !== undefined && (typeof task.lease_expires_at !== 'string' || !Number.isFinite(Date.parse(task.lease_expires_at)))) throw new TypeError('invalid lease_expires_at');
+  if (task.lease_expires_at !== undefined && (typeof task.lease_expires_at !== 'string' || !ISO_TIMESTAMP.test(task.lease_expires_at) || !Number.isFinite(Date.parse(task.lease_expires_at)))) throw new TypeError('invalid lease_expires_at');
   const commands = COMMANDS[task.task_type];
   if (!commands) throw new TypeError('task_type is not in the execution allowlist');
   return commands.map(([file, args]) => Object.freeze({ file, args: [...args] }));
