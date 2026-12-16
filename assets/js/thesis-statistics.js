@@ -779,8 +779,8 @@
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
       for(let i=0;i<a.length;i++)if(!missing(a[i])&&!missing(b[i]))pairs.push([String(a[i]).trim(),String(b[i]).trim()]);
       if(pairs.length<2)throw new Error('Cohen kappa requires at least two complete paired ratings.');
-      const levels=[...new Set(pairs.flat())],levelsB=new Set(pairs.map(pair=>pair[1]));
-      if(levels.length<2||levels.some(level=>!levelsB.has(level))||pairs.some(pair=>!levels.includes(pair[0])))throw new Error('Cohen kappa requires both raters to use the same observed category set.');
+      const levels=[...new Set(pairs.flat())],levelsA=new Set(pairs.map(pair=>pair[0])),levelsB=new Set(pairs.map(pair=>pair[1]));
+      if(levels.length<2||levelsA.size!==levelsB.size||levels.some(level=>!levelsA.has(level)||!levelsB.has(level)))throw new Error('Cohen kappa requires both raters to use the same observed category set.');
       if(levels.length>20)throw new Error('Cohen kappa is limited to 20 categories; combine categories only with a documented rationale.');
       const table=levels.map(()=>levels.map(()=>0));
       pairs.forEach(([x,y])=>table[levels.indexOf(x)][levels.indexOf(y)]++);
