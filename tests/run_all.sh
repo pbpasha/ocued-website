@@ -22,6 +22,7 @@ run node tests/production/manual_thesis_fot_editor.test.mjs
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_visual.py "${TMPDIR:-/tmp}/ocued-visual" || echo 'SKIP manual thesis visual check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_fot_editor.py "${TMPDIR:-/tmp}/ocued-fot-editor" || echo 'SKIP FOT editor browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_subsection_images.py "${TMPDIR:-/tmp}/ocued-subsection-images" || echo 'SKIP subsection image browser check (needs Python Playwright and Chrome)'
+python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/dashboard_counts.py || echo 'SKIP dashboard count browser check (needs Python Playwright and Chrome)'
 run node --test tests/manual-thesis-docx-footer.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
