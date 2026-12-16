@@ -125,3 +125,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - No task descriptions, event payloads, student/manuscript data, credentials, or prompts are returned. The UI has no runtime enable/disable or task mutation control.
 - Function is source-only; it has not been deployed. Runtime remains disabled with kill switch engaged in staging; production remains untouched.
 - Worker RPC search paths were tightened to the empty path after the first CI run exposed a strict security regression; validation for the amended head is pending.
+
+
+## Master Agent lifecycle regression coverage — 2026-12-16
+
+- Added `tests/rls/rls_tests_master_agent_worker_behavior.sql` to the existing disposable PostgreSQL RLS test harness.
+- The synthetic-only test covers default-disabled behavior, student denial, one successful claim, idempotent replay without duplicate runs, heartbeat event recording, successful finish, delayed retry after failure, kill-switch enforcement and expired-lease recovery.
+- Tests are wired automatically by the existing `run_rls_tests.sh` wildcard for `rls_tests_*.sql`; no production or staging database is used by this test.
+- Commit: `9a3927488b1d73a51636d2dc50526dcb2ddcb0dd` on `feature/ocued-master-agent-worker-foundation`. GitHub Actions result has not yet appeared; do not treat this test as passing until CI confirms it.
