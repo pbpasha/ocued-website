@@ -1,5 +1,5 @@
 {
-  "name": "OAE-02 — OcuEd Safe GitHub Task Handoff (manual template)",
+  "name": "OAE-02 — OcuEd Master Agent Wake-up (manual template)",
   "nodes": [
     {
       "id": "e2a41e8b-8c6d-4d20-aac1-000000000001",
@@ -14,7 +14,7 @@
     },
     {
       "id": "e2a41e8b-8c6d-4d20-aac1-000000000002",
-      "name": "Select allowlisted task",
+      "name": "Mark wake-up source",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -26,8 +26,8 @@
           "assignments": [
             {
               "id": "e2a41e8b-8c6d-4d20-aac1-000000000003",
-              "name": "task_type",
-              "value": "repository_health",
+              "name": "source",
+              "value": "n8n",
               "type": "string"
             }
           ]
@@ -37,7 +37,7 @@
     },
     {
       "id": "e2a41e8b-8c6d-4d20-aac1-000000000004",
-      "name": "Dispatch safe task to GitHub",
+      "name": "Wake GitHub OIDC worker",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -65,7 +65,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { event_type: 'ocued_safe_task', client_payload: { task_type: $json.task_type } } }}",
+        "jsonBody": "={{ { event_type: 'ocued-agent-task', client_payload: { source: $json.source } } }}",
         "options": {}
       }
     }
@@ -75,18 +75,18 @@
       "main": [
         [
           {
-            "node": "Select allowlisted task",
+            "node": "Mark wake-up source",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Select allowlisted task": {
+    "Mark wake-up source": {
       "main": [
         [
           {
-            "node": "Dispatch safe task to GitHub",
+            "node": "Wake GitHub OIDC worker",
             "type": "main",
             "index": 0
           }
