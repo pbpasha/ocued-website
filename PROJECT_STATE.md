@@ -1,3 +1,12 @@
+## Current development checkpoint — 2026-12-16
+
+- Active statistical-analysis batch: PR #108 (https://github.com/pbpasha/ocued-website/pull/108), branch `feat/statistics-spearman-main`, base `main`, open and mergeable at last check.
+- PR #108 adds Spearman, exact McNemar, one-way ANOVA, Kruskal–Wallis, Cohen kappa, ICC(2,1), ROC/AUC with explicit positive class, and downloadable aggregate reports. Regression tests are included in the provider-free CI and full test runner.
+- CI: provider-free safe-check run #142 and related Student Launch / ORIE workflows were pending or queued at last inspection. An earlier run was cancelled after newer commits; no passing result is claimed for PR #108 yet.
+- FOT direct editing, undo/redo, autosave, conflict protection and revision comparison already exist on `main` in `assets/js/manual-thesis-fot-editor.js`; FOT editor tests and mobile visual tests are recorded in `CHANGELOG.md`. Older blueprint status/report sections that still call FOT editing unimplemented are stale and should be reconciled.
+- Remaining statistical work: direct `.xlsx` import, study-design method recommendation, and cross-checking thesis values against approved statistics outputs.
+- No production website deployment or Supabase changes were made in this batch. No secrets, paid services or AI provider were added.
+
 # OcuEd — durable project state
 
 **Checkpoint:** 2026-12-16  
