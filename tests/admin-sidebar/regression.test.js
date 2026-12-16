@@ -165,7 +165,8 @@ async function load(role, hash = '') {
 
   // ---------- Sidebar structure (draft only) ----------
   if (isDraft) {
-    console.log('\n[Navigation structure]');
+    check('Thesis Production offers a guarded complete approved-thesis Markdown export', SRC.includes('data-prod-download-approved') && SRC.includes('stages.length !== PROD_STAGES.length') && SRC.includes("s.status !== 'approved'") && SRC.includes('production_versions'));
+    console.log('\\n[Navigation structure]');
     const p = await load('admin');
     const links = [...p.d.querySelectorAll('#adminNav a[data-page]')];
     check('admin sidebar has the approved items in order', JSON.stringify(links.map(a => [a.dataset.page, a.dataset.adminTab || a.dataset.prodTab || a.dataset.orieTab || '', a.querySelector('.nav-text').textContent])) === JSON.stringify(ADMIN_NAV),

@@ -3825,7 +3825,9 @@ function renderApprovedResearchHandoff(loadError = '') {
   const statCards = outputs.statistics.map(s => '<div class="item"><div><strong>' + esc(s.title) + '</strong><div class="muted">' + esc(String(s.run_type || '').replace(/_/g, ' ')) + ' · Approved statistical output</div></div><button class="btn small ghost" type="button" data-prod-insert-output="statistics" data-output-id="' + esc(s.id) + '">Insert into thesis</button></div>').join('');
   return '<section class="panel" style="margin:12px 0;padding:14px"><h4 class="subhead">Approved research outputs</h4><p class="hint">Only human-approved aggregate tables and statistical outputs are available. Insert selected items into the compilation draft, review the wording and save a new version.</p>' +
     (tableCards + statCards || '<div class="empty">No approved tables or statistical outputs are available for this project yet.</div>') +
-    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div></section>';
+    '<div class="hint">' + outputs.tables.length + ' approved table(s) · ' + outputs.statistics.length + ' approved analysis output(s)</div>' +
+    '<div class="row-actions" style="margin-top:12px"><button class="btn small ghost" type="button" data-prod-download-approved>Download complete approved thesis draft (.md)</button></div>' +
+    '<p class="hint">Available only when all eight stage versions are approved. The export contains approved text and verified project references; it is a Markdown draft, not a university-formatted DOCX/PDF.</p></section>';
 }
 function insertApprovedResearchOutput(kind, id) {
   const outputs = prodState.researchOutputs || { tables: [], statistics: [] };
@@ -3859,6 +3861,65 @@ function insertApprovedResearchOutput(kind, id) {
   setStatus(byId('prodStageStatus'), 'success', 'Approved output inserted into the draft. Review it and save as a new manual version.');
   editor.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+async function downloadApprovedThesisDraft() {
+  const projectId = prodState.projectId;
+  if (!projectId || !currentUser || !isOcuEdAdmin) return;
+  const status = byId('prodStageStatus');
+  setStatus(status, 'info', 'Checking all eight approved thesis stages…');
+  const { data: stages, error: stageError } = await client.from('production_stages')
+    .select('id,stage_key,position,status,approved_version_id')
+    .eq('project_id', projectId).order('position', { ascending: true });
+  if (stageError) { setStatus(status, 'error', errText(stageError)); return; }
+  if (!Array.isArray(stages) || stages.length !== PROD_STAGES.length ||
+      stages.some(s => s.status !== 'approved' || !s.approved_version_id)) {
+    setStatus(status, 'error', 'Export blocked: all eight stages must have an approved version first.');
+    return;
+  }
+  const versionIds = stages.map(s => s.approved_version_id);
+  const [versionResult, referenceResult, projectResult] = await Promise.all([
+    client.from('production_versions').select('id,version_no,content,validation,created_at').in('id', versionIds),
+    client.from('production_references').select('citation,doi,pmid,url,verification_status').eq('project_id', projectId).eq('verification_status', 'verified').order('created_at', { ascending: true }),
+    client.from('production_projects').select('title,specialty').eq('id', projectId).maybeSingle()
+  ]);
+  if (versionResult.error || referenceResult.error || projectResult.error || !projectResult.data) {
+    setStatus(status, 'error', errText(versionResult.error || referenceResult.error || projectResult.error || { message: 'Project not found' }));
+    return;
+  }
+  const byId = new Map((versionResult.data || []).map(v => [v.id, v]));
+  const missing = stages.filter(s => !byId.has(s.approved_version_id));
+  if (missing.length) { setStatus(status, 'error', 'Export blocked: an approved stage version could not be loaded. Refresh and retry.'); return; }
+  const versions = stages.map(s => ({ stage: s, version: byId.get(s.approved_version_id) }));
+  const blocked = versions.filter(x => x.version.validation && x.version.validation.has_blocking === true);
+  if (blocked.length) { setStatus(status, 'error', 'Export blocked: a stage still has server-detected placeholders or blocking checks.'); return; }
+  const title = String(projectResult.data.title || 'OcuEd thesis').trim();
+  const sections = ['# ' + title, '', '**Specialty:** ' + (projectResult.data.specialty || 'Ophthalmology'), '',
+    '> Compiled from the eight human-approved stage versions in OcuEd. Review university formatting, authorship, ethics statements and all source details before submission.', ''];
+  for (const item of versions) {
+    const label = PROD_STAGE_TITLE.get(item.stage.stage_key) || item.stage.stage_key;
+    sections.push('## ' + item.stage.position + '. ' + label, '', item.version.content.trim(), '',
+      '*Approved version ' + item.version.version_no + ' · ' + fmtDateTime(item.version.created_at) + '*', '');
+  }
+  const refs = referenceResult.data || [];
+  if (refs.length) {
+    sections.push('## Verified project references', '');
+    refs.forEach((ref, i) => {
+      const ids = [ref.doi ? 'DOI: ' + ref.doi : '', ref.pmid ? 'PMID: ' + ref.pmid : '', ref.url || ''].filter(Boolean);
+      sections.push((i + 1) + '. ' + ref.citation + (ids.length ? ' (' + ids.join('; ') + ')' : ''), '');
+    });
+  } else sections.push('## References', '', '[No project references are marked verified. Add and verify references before submission.]', '');
+  const blob = new Blob([sections.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = title.replace(/[^\w-]+/g, '_').slice(0, 70) + '_approved_draft.md';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus(status, 'success', 'Approved Markdown draft exported. It is not a DOCX/PDF and still requires final institutional formatting and human checks.');
+}
+document.addEventListener('click', event => {
+  const exportButton = event.target.closest('[data-prod-download-approved]');
+  if (exportButton) downloadApprovedThesisDraft().catch(error => setStatus(byId('prodStageStatus'), 'error', friendlyError(error)));
+});
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-prod-insert-output]');
   if (button) insertApprovedResearchOutput(button.dataset.prodInsertOutput, button.dataset.outputId);
