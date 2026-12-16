@@ -61,10 +61,12 @@ function setup() {
     OCUED_AGENT_GITHUB_REPOSITORY: 'pbpasha/ocued-website',
     OCUED_AGENT_GITHUB_WORKFLOW_REF: 'pbpasha/ocued-website/.github/workflows/ocued-task-execution.yml@refs/heads/main',
     OCUED_AGENT_GITHUB_REF: 'refs/heads/main',
+    OCUED_AGENT_GITHUB_REPOSITORY_ID: '1492699147',
+    OCUED_AGENT_GITHUB_OWNER_ID: '266500118',
   };
   const calls: Array<{name:string,args:Record<string,unknown>}> = [];
   const db: WorkerDb = { rpc: async (name,args) => { calls.push({name,args}); return { data: { claimed:false, reason:'runtime_disabled' }, error:null }; } };
-  const claims = { repository:'pbpasha/ocued-website', workflow_ref:values.OCUED_AGENT_GITHUB_WORKFLOW_REF, ref:'refs/heads/main', event_name:'workflow_dispatch', run_id:'12345', run_attempt:'2' };
+  const claims = { repository:'pbpasha/ocued-website', repository_id:'1492699147', repository_owner_id:'266500118', workflow_ref:values.OCUED_AGENT_GITHUB_WORKFLOW_REF, ref:'refs/heads/main', event_name:'workflow_dispatch', run_id:'12345', run_attempt:'2' };
   const deps = {
     env: { get: (key:string) => values[key] },
     verifyOidc: async (token:string,aud:string) => token === 'signed-test-token' && aud === 'ocued-agent-worker' ? claims : Promise.reject(new Error('bad token')),
