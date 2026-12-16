@@ -143,6 +143,19 @@ check('a clean thesis has no blocking issues', () => {
   assert.equal(r.blocking, 0, JSON.stringify(r.checks.filter(x => x.severity === 'blocking')));
 });
 
+check('approved statistics tables are copied exactly, with provenance', () => {
+  const html = Q.statisticsTableHtml({ title: 'Age distribution', columns_data: [{ label: 'Age' }, { label: 'Eyes, n (%)' }], rows_data: [['40–50', '12 (30.0)'], ['51–60', '28 (70.0)']],
+    footnotes: 'Percentages of eyes.', source_note: 'Master chart v2', reviewed_at: '2026-12-15T10:00:00Z' }, esc);
+  assert.equal(html, '<table><caption>Table 1 — Age distribution</caption><thead><tr><th>Age</th><th>Eyes, n (%)</th></tr></thead><tbody><tr><td>40–50</td><td>12 (30.0)</td></tr><tr><td>51–60</td><td>28 (70.0)</td></tr></tbody></table><p>Percentages of eyes. Source: Master chart v2 (Approved Statistical Analysis table, approved 2026-12-15.)</p>');
+});
+check('approved statistical results keep every stored value unchanged and name the test', () => {
+  const html = Q.statisticsRunHtml({ title: 'IOP before and after', run_type: 'paired_t', variables: ['iop_pre', 'iop_post'], dataset_sha256: 'ab'.repeat(32),
+    results: { n: 40, mean_difference: 2.3456, ci: { lower: 1.1, upper: 3.6 }, p_value: 0.0004, admin_interpretation: 'IOP fell after treatment.' } }, esc);
+  for (const cell of ['<td>N</td><td>40</td>', '<td>Mean difference</td><td>2.3456</td>', '<td>CI — Lower</td><td>1.1</td>', '<td>CI — Upper</td><td>3.6</td>', '<td>P value</td><td>0.0004</td>']) assert.ok(html.includes(cell), cell);
+  assert.ok(html.includes('<p>IOP fell after treatment.</p>'));
+  assert.ok(html.includes('Paired t of iop_pre, iop_post; dataset fingerprint abababababab'));
+});
+
 // The chapter sanitizer in index.html keeps citations and placeholders but nothing unsafe.
 const start = page.indexOf('function manualThesisSanitizeHtml(input) {');
 const end = page.indexOf('\nfunction manualThesisRenumberElements', start);

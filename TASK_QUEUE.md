@@ -39,7 +39,7 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [x] FOT caption double-numbering; RLS CI for migration 023; Word export formatting, style order and table grid.
 - [x] Migration 027: references with verification, chapter archiving, append-only QC reviews (staging applied and live-tested).
 - [x] Citations, Vancouver numbering, bibliography, figure placeholders, ORIE local quality checks and approval gate.
-- [ ] Send approved Statistical Analysis tables/results into a Manual Thesis chapter.
+- [x] Send approved Statistical Analysis tables/results into a Manual Thesis chapter (exact values, provenance kept).
 - [ ] FOT direct editing, undo/redo, version comparison.
 - [ ] Statistics: .xlsx upload, McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC, method recommendation, downloadable report.
 - [ ] Cross-check thesis numbers against approved statistics outputs.

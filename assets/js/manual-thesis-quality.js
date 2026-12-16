@@ -245,7 +245,33 @@
     return { version: 1, generated_at: new Date().toISOString(), blocking, warnings, checks };
   }
 
-  const api = { vancouverFromMetadata, citationLabel, numberCitations, bibliographyHtml, runQualityChecks, STATUS_LABEL, MISSPELLINGS };
+  // Approved Statistical Analysis outputs rendered for a thesis chapter. Values are copied exactly as
+  // approved (never recalculated or rounded here) and the provenance stays with the table.
+  const humanKey = k => String(k).replace(/_/g, ' ').replace(/\b(sd|se|ci|df|n|p|iqr|or|rr|loa)\b/gi, m => m.toUpperCase()).replace(/^\w/, c => c.toUpperCase());
+  function statisticsTableHtml(t, esc) {
+    const cols = Array.isArray(t.columns_data) ? t.columns_data : [], rows = Array.isArray(t.rows_data) ? t.rows_data : [];
+    const note = [t.footnotes, t.source_note ? 'Source: ' + t.source_note : ''].filter(Boolean).join(' ');
+    return '<table><caption>Table 1 — ' + esc(t.title) + '</caption><thead><tr>' + cols.map(c => '<th>' + esc(c.label || c.key || '') + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + cols.map((_, i) => '<td>' + esc(r[i] ?? '') + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
+      '<p>' + esc((note ? note + ' ' : '') + '(Approved Statistical Analysis table' + (t.reviewed_at ? ', approved ' + String(t.reviewed_at).slice(0, 10) : '') + '.)') + '</p>';
+  }
+  function statisticsRunHtml(r, esc) {
+    const rows = [];
+    const walk = (obj, prefix) => Object.entries(obj || {}).forEach(([k, v]) => {
+      if (k === 'admin_interpretation') return;
+      if (v !== null && typeof v === 'object' && !Array.isArray(v)) return walk(v, prefix + humanKey(k) + ' — ');
+      if (Array.isArray(v)) { if (v.length && v.every(x => typeof x !== 'object')) rows.push([prefix + humanKey(k), v.join(', ')]); return; }
+      rows.push([prefix + humanKey(k), String(v)]);
+    });
+    walk(r.results, '');
+    const interp = r.results && r.results.admin_interpretation;
+    return '<table><caption>Table 1 — ' + esc(r.title) + '</caption><thead><tr><th>Statistic</th><th>Value</th></tr></thead><tbody>' +
+      rows.slice(0, 60).map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + esc(v) + '</td></tr>').join('') + '</tbody></table>' +
+      (interp ? '<p>' + esc(interp) + '</p>' : '') +
+      '<p>' + esc('(Approved Statistical Analysis output: ' + humanKey(r.run_type) + (r.variables && r.variables.length ? ' of ' + r.variables.join(', ') : '') + (r.dataset_sha256 ? '; dataset fingerprint ' + r.dataset_sha256.slice(0, 12) : '') + '.)') + '</p>';
+  }
+
+  const api = { statisticsTableHtml, statisticsRunHtml, vancouverFromMetadata, citationLabel, numberCitations, bibliographyHtml, runQualityChecks, STATUS_LABEL, MISSPELLINGS };
   if (typeof window !== 'undefined') window.OcuEdManualThesisQuality = api;
   if (typeof document === 'undefined' || typeof client === 'undefined' || window.__OcuEdQualityTest) return;
 
@@ -332,6 +358,24 @@
     if (error) return setStatus(byId('manualThesisRefStatus'), 'error', 'Verification could not be saved. ' + (error.code === '22023' ? 'Record how the reference was checked.' : friendlyError(error)));
     setStatus(byId('manualThesisRefStatus'), 'success', 'Verification recorded.');
     await loadReferences();
+  }
+
+  // Approved statistics into the chapter editor.
+  async function loadApprovedStatistics() {
+    const select = byId('manualThesisStatsSelect'); if (!select) return;
+    const [tables, runs] = await Promise.all([
+      client.from('production_research_tables').select('id,title,columns_data,rows_data,footnotes,source_note,reviewed_at,project_id').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(100),
+      client.from('production_statistics_runs').select('id,title,run_type,variables,results,dataset_sha256,reviewed_at,project_id').eq('review_status', 'approved').order('reviewed_at', { ascending: false }).limit(100)
+    ]);
+    state.stats = [...(tables.data || []).map(t => ({ kind: 'table', item: t })), ...(runs.data || []).map(r => ({ kind: 'run', item: r }))];
+    select.innerHTML = '<option value="">' + (tables.error && runs.error ? 'Statistical Analysis is not available' : 'Choose an approved table or result…') + '</option>' +
+      state.stats.map((x, i) => '<option value="' + i + '">' + esc((x.kind === 'table' ? 'Table: ' : 'Result: ') + x.item.title) + '</option>').join('');
+  }
+  function insertStatistics() {
+    const pick = state.stats && state.stats[Number(byId('manualThesisStatsSelect').value)];
+    if (!pick || byId('manualThesisStatsSelect').value === '') return manualThesisNotice('error', 'Choose an approved Statistical Analysis table or result.');
+    manualThesisInsertAtCursor((pick.kind === 'table' ? statisticsTableHtml(pick.item, esc) : statisticsRunHtml(pick.item, esc)) + '<p></p>');
+    manualThesisNotice('success', 'Approved statistics inserted exactly as approved. Save the chapter to keep it as a new revision.');
   }
 
   // Citations and figure placeholders in the chapter editor.
@@ -456,7 +500,11 @@
       tools.insertAdjacentHTML('beforeend', html`<div class="field"><label for="manualThesisCiteSelect">Cite a project reference</label><select id="manualThesisCiteSelect"><option value="">Choose a project reference…</option></select></div>
         <button class="btn small ghost" type="button" id="manualThesisInsertCitation">Insert citation at cursor</button>
         <div class="field"><label for="manualThesisPlaceholderText">Planned figure (placeholder)</label><input id="manualThesisPlaceholderText" maxlength="300" placeholder="Describe the figure to add later"></div>
-        <button class="btn small ghost" type="button" id="manualThesisInsertPlaceholder">Insert figure placeholder</button>`);
+        <button class="btn small ghost" type="button" id="manualThesisInsertPlaceholder">Insert figure placeholder</button>
+        <div class="field"><label for="manualThesisStatsSelect">Insert approved statistics</label><select id="manualThesisStatsSelect"><option value="">Choose an approved table or result…</option></select></div>
+        <button class="btn small ghost" type="button" id="manualThesisInsertStats">Insert statistics at cursor</button>`);
+      byId('manualThesisInsertStats').addEventListener('mousedown', e => { if (typeof manualThesisRememberSelection === 'function') manualThesisRememberSelection(); e.preventDefault(); });
+      byId('manualThesisInsertStats').addEventListener('click', insertStatistics);
       byId('manualThesisInsertCitation').addEventListener('mousedown', e => { if (typeof manualThesisRememberSelection === 'function') manualThesisRememberSelection(); e.preventDefault(); });
       byId('manualThesisInsertPlaceholder').addEventListener('mousedown', e => { if (typeof manualThesisRememberSelection === 'function') manualThesisRememberSelection(); e.preventDefault(); });
       byId('manualThesisInsertCitation').addEventListener('click', insertCitation);
@@ -479,7 +527,7 @@
   function onProjectChange() {
     const panel = byId('manualThesisRefPanel');
     if (panel) panel.hidden = !projectId() || byId('manualThesisProjectDetail').hidden;
-    if (projectId()) loadReferences();
+    if (projectId()) { loadReferences(); loadApprovedStatistics(); }
   }
 
   Object.assign(api, { install, loadReferences, prepareAssembly, afterAssembly, onProjectChange, insertCitation, insertPlaceholder });

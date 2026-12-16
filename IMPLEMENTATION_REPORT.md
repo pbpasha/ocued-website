@@ -33,7 +33,8 @@ Status words: **COMPLETE** = built and verified · **PARTIAL** = built but incom
 ### Phase 4 — Statistical Analysis
 - COMPLETE: variable typing, data dictionary, validation, participant/eye integrity audit, cluster-aware paired t, random-intercept Bland–Altman, Wilcoxon guard; 11 tests and 5 sample-size calculators; approval workflow.
 - PARTIAL: CSV and paste-from-Excel only (no .xlsx upload); bar charts only; interpretation typed by the admin; no downloadable analysis report.
-- NOT IMPLEMENTED: method recommendation from study design; ANOVA, Kruskal–Wallis, McNemar, Spearman, regression, kappa, ICC, ROC; **transfer of approved results into Manual Thesis chapters**.
+- COMPLETE: **approved tables and results can be inserted into a Manual Thesis chapter** ("Insert approved statistics"), copied exactly as approved with their provenance; saving the chapter records a new revision.
+- NOT IMPLEMENTED: method recommendation from study design; ANOVA, Kruskal–Wallis, McNemar, Spearman, regression, kappa, ICC, ROC.
 
 ### Phase 5 — FOT
 - COMPLETE: tab named "FOT – Final Organising & Thesis Review" (blueprint name; the only label changed); assembly of saved chapters, skipping archived ones; cover, contents, lists of figures and tables; generated bibliography; originals preserved.
@@ -73,11 +74,11 @@ Status words: **COMPLETE** = built and verified · **PARTIAL** = built but incom
 |---|---|---|
 | RLS, all migrations (PostgreSQL 16) | simulated | 317 / 317 |
 | RLS, deploy file + rollback round trip | simulated | 317 / 317, rollback identical (164 items) |
-| Manual Thesis quality | simulated | 18 / 18 |
+| Manual Thesis quality (incl. statistics insertion) | simulated | 20 / 20 |
 | Manual Thesis DOCX export (+ python-docx, LibreOffice render) | simulated | 12 / 12 |
 | Manual Thesis FOT numbering | simulated | 4 / 4 |
 | DOCX source checks | simulated | 14 / 14 |
-| Visual regression (Chrome, desktop + mobile) | simulated | 26 / 26 |
+| Visual regression (Chrome, desktop + mobile) | simulated | 28 / 28 |
 | production_core, ORIE lib, statistics UI | simulated | 86/86, 123/123, pass |
 | assets | simulated | 58 / 59 — the failure exists on `main` too (an `<img>` without width/height) |
 | Migration 027 behaviour on staging | **live** | 9 / 9 (rolled back) |
@@ -99,7 +100,6 @@ Status words: **COMPLETE** = built and verified · **PARTIAL** = built but incom
 - Owner decision (design directive): the duplicate "Manual Thesis Production" sidebar link.
 
 ## Next implementation tasks
-1. Statistical Analysis → Manual Thesis: send approved tables/results into a chapter as a new revision.
-2. FOT direct editing with undo/redo and version comparison.
-3. .xlsx upload (browser-native unzip), more tests (McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC), method recommendation.
-4. Cross-check thesis statistics against approved Statistical Analysis outputs.
+1. FOT direct editing with undo/redo and version comparison.
+2. .xlsx upload (browser-native unzip), more tests (McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC), method recommendation.
+3. Cross-check thesis statistics against approved Statistical Analysis outputs.

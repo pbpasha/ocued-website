@@ -107,6 +107,12 @@ with sync_playwright() as p:
     check('Old notes' in page.text_content('#manualThesisArchivedChapters'), 'archived chapter can be restored from "Archived chapters"')
     cites = page.eval_on_selector_all('#manualThesisCiteSelect option', 'els => els.length')
     check(cites == 3, 'citation list offers the project references', cites)
+    stats = page.eval_on_selector_all('#manualThesisStatsSelect option', 'els => els.map(e => e.textContent)')
+    check(stats == ['Choose an approved table or result…', 'Table: Age distribution of eyes', 'Result: IOP before and after treatment'], 'approved statistics are offered in the editor', stats)
+    page.click('#manualThesisChapterBody'); page.keyboard.press('End')
+    page.select_option('#manualThesisStatsSelect', '0'); click(page, '#manualThesisInsertStats'); page.wait_for_timeout(300)
+    body = page.inner_html('#manualThesisChapterBody')
+    check('Age distribution of eyes' in body and '<td>28</td>' in body, 'approved table is inserted into the chapter exactly', body[-300:])
     check(not errs, 'no script errors during the workflow', errs)
     ctx.close(); browser.close()
 

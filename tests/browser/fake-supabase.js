@@ -24,7 +24,9 @@
       { id: R1, project_id: P, title: 'Global prevalence of glaucoma', vancouver_text: 'Tham YC, Li X, Wong TY, et al. Global prevalence of glaucoma. Ophthalmology. 2014;121(11):2081-90. doi:10.1016/j.ophtha.2014.05.013', doi: '10.1016/j.ophtha.2014.05.013', verification_status: 'verified', verification_note: 'Matched Crossref record', created_at: now },
       { id: R2, project_id: P, title: 'Sample unverified reference', vancouver_text: 'Sample A. Sample unverified reference. J Test. 2020;1:1-5.', verification_status: 'unverified', created_at: now }
     ],
-    manual_thesis_qc_reviews: []
+    manual_thesis_qc_reviews: [],
+    production_research_tables: [{ id: 't1', project_id: 'pp1', title: 'Age distribution of eyes', status: 'approved', reviewed_at: now, columns_data: [{ label: 'Age' }, { label: 'Eyes' }], rows_data: [['40–50', '12'], ['51–60', '28']], footnotes: '', source_note: 'Master chart' }],
+    production_statistics_runs: [{ id: 's1', project_id: 'pp1', title: 'IOP before and after treatment', run_type: 'paired_t', review_status: 'approved', reviewed_at: now, variables: ['iop_pre', 'iop_post'], results: { n: 40, p_value: 0.0004 } }]
   };
   const matches = (row, filters) => filters.every(([op, col, val]) =>
     op === 'eq' ? row[col] === val : op === 'in' ? val.includes(row[col]) : op === 'is' ? (row[col] ?? null) === val : true);
