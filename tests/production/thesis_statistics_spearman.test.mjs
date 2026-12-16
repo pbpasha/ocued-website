@@ -121,6 +121,23 @@ test('ICC(2,1) requires at least three complete paired subjects', () => {
   assert.throws(() => analyse({ headers: ['a','b'], rows: [[1,2],[2,3]] }, 'icc_absolute_agreement', { variable_a: 'a', variable_b: 'b' }), /at least three complete paired subjects/);
 });
 
+test('ROC calculates AUC and Youden sensitivity/specificity with explicit positive label', () => {
+  const out = analyse({ headers: ['score', 'status'], rows: [
+    [1,'Negative'],[2,'Negative'],[8,'Positive'],[9,'Positive']
+  ] }, 'roc_auc', { outcome: 'score', group: 'status', positive_label: 'Positive' });
+  assert.equal(out.results.auc, 1);
+  assert.equal(out.results.n_positive, 2);
+  assert.equal(out.results.n_negative, 2);
+  assert.equal(out.results.sensitivity_at_youden, 1);
+  assert.equal(out.results.specificity_at_youden, 1);
+});
+
+test('ROC requires an explicit valid positive category', () => {
+  const parsed = { headers: ['score', 'status'], rows: [[1,'No'],[2,'No'],[8,'Yes'],[9,'Yes']] };
+  assert.throws(() => analyse(parsed, 'roc_auc', { outcome: 'score', group: 'status' }), /exact positive outcome category/);
+  assert.throws(() => analyse(parsed, 'roc_auc', { outcome: 'score', group: 'status', positive_label: 'Maybe' }), /positive label must match/);
+});
+
 test('Spearman refuses a variable with no rank variation', () => {
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 4], [1, 3], [1, 2]] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /no rank variation/);
 });
