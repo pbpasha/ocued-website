@@ -51,9 +51,15 @@
     if (tag==='img') { const image=imageMap.get(node); return image ? imageDrawing(image) : paragraph('[Image unavailable for DOCX export: '+(node.getAttribute('alt')||'figure')+']'); }
     if (tag==='br') return '<w:r><w:br/></w:r>';
     if (tag==='table') {
-      const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tr')];
-      const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>'<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>'+paragraph(cell.innerText||cell.textContent)+'</w:tc>').join('')+'</w:tr>').join('');
-      return '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
+      const caption=node.querySelector(':scope > caption');
+      const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : '';
+      const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
+      const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>{
+        const cellContent=[...cell.childNodes].map(child=>nodeXml(child,imageMap)).join('') || paragraph(cell.innerText||cell.textContent);
+        const header=cell.tagName==='TH' ? '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="E8EEF3"/></w:tcPr>' : '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>';
+        return '<w:tc>'+header+cellContent+'</w:tc>';
+      }).join('')+'</w:tr>').join('');
+      return captionXml+'<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
     const children=[...node.childNodes].map(child=>nodeXml(child,imageMap)).join('');
     const pageBreak=['manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'].some(name=>node.classList.contains(name)) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
