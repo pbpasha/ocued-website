@@ -89,3 +89,13 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-17 — OADE source-to-live staging RPC audit
+
+- Queried only PostgreSQL catalogs and the singleton runtime config in OcuEd-Staging; no student/manuscript rows were read.
+- Confirmed existing claim/heartbeat/finish RPCs, live SECURITY DEFINER `search_path=public, pg_temp`, admin-only body checks, anon EXECUTE denied, authenticated/service_role EXECUTE granted.
+- Inspected RLS policies and constraints for tasks, runs, approvals, events and runtime config. Documented fixed task allowlist, attempt caps, payload bounds, lease bounds and append-only event policy surface.
+- Confirmed runtime disabled, kill switch engaged, concurrency 1, lease 300 seconds.
+- PR #114 head CI evidence: safe checks #202 passed; ORIE PostgreSQL #1289 passed; ORIE regression #1323 failed. Worker deployment remains blocked pending failure triage and true concurrent/negative-authorization tests.
+- Added `docs/OADE_STAGING_RPC_AUDIT_2026-12-17.md` and updated durable state/queue. Read-only only; no migration, function deployment, secret operation or worker activation.
