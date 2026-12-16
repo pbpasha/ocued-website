@@ -109,6 +109,18 @@ test('Cohen kappa refuses mismatched category sets', () => {
   assert.throws(() => analyse({ headers: ['a','b'], rows: [['Yes','Yes'],['No','No'],['Maybe','Yes']] }, 'cohens_kappa', { variable_a: 'a', variable_b: 'b' }), /same observed category set/);
 });
 
+test('ICC(2,1) computes two-way random absolute agreement', () => {
+  const out = analyse({ headers: ['method_a', 'method_b'], rows: [[1,2],[2,3],[3,4],[4,5]] }, 'icc_absolute_agreement', { variable_a: 'method_a', variable_b: 'method_b' });
+  assert.equal(out.results.n_subjects, 4);
+  assert.equal(out.results.raters, 2);
+  assert.ok(Math.abs(out.results.icc_2_1_absolute_agreement - (10 / 13)) < 1e-10);
+  assert.ok(out.warnings.some(w => w.includes('absolute-agreement ICC(2,1)')));
+});
+
+test('ICC(2,1) requires at least three complete paired subjects', () => {
+  assert.throws(() => analyse({ headers: ['a','b'], rows: [[1,2],[2,3]] }, 'icc_absolute_agreement', { variable_a: 'a', variable_b: 'b' }), /at least three complete paired subjects/);
+});
+
 test('Spearman refuses a variable with no rank variation', () => {
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 4], [1, 3], [1, 2]] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /no rank variation/);
 });
