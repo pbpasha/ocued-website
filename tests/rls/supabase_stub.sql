@@ -26,9 +26,14 @@
 create extension if not exists pgcrypto;
 create schema if not exists extensions;
 create or replace function extensions.hmac(data bytea, key bytea, type text)
-returns bytea language sql immutable strict as $$
-  select case when name = '' then array[]::text[] else string_to_array(name, '/') end
-$$;
+returns bytea language sql immutable strict as $test_hmac$
+  select public.hmac(data, key, type)
+$test_hmac$;
+create schema if not exists storage;
+create or replace function storage.foldername(object_name text) returns text[]
+language sql immutable strict as $foldername$
+  select case when object_name = '' then array[]::text[] else string_to_array(object_name, '/') end
+$foldername$;
 grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 create table if not exists storage.buckets (
   id text primary key,
