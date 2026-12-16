@@ -122,3 +122,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 ### Correction to earlier Master Agent notes
 
 The earlier preliminary audit text above stated that no atomic task-claim/lease RPC existed. A later read-only catalog audit confirmed the existing staging RPCs `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`. The runtime is `enabled=false`, `kill_switch=true`, concurrency 1. The unresolved issues are independent non-admin worker identity, source/live SECURITY DEFINER search_path discrepancy, and complete behavioral/deploy CI including a true multi-session claim race test. See `docs/MASTER_AGENT_LIFECYCLE_AUDIT.md` and PRs #72/#96. Do not use the stale preliminary statement as current truth.
+
+
+## OAE-02 n8n GitHub handoff template (2026-12-16)
+
+- Added inactive `automation/n8n/workflows/OAE-02-github-safe-task-handoff.json`: Manual Trigger → fixed task type → GitHub repository-dispatch API.
+- The workflow sends only event type `ocued_safe_task` and a task type; it contains no credential and no free-form task content.
+- Static validation passed: JSON parses, all node connection targets exist, workflow inactive and no credential object embedded.
+- OAE-02 cannot be imported/run until persistent n8n hosting at ₹0 and a narrowly scoped GitHub App credential are available.
+- GitHub execution endpoint is being implemented separately in PR #112. It is read-only, fixed-command and does not mutate the Supabase task queue.
