@@ -31,7 +31,7 @@ jobs:
           node-version: "22"
 
       - name: Validate fixed executor contract
-        run: node --test tests/master-agent/task-executor.test.mjs
+        run: node --test tests/master-agent/task-executor.test.mjs scripts/master-agent/lease-heartbeat.test.mjs
 
       - name: Obtain GitHub OIDC token and claim one queued task
         id: claim
@@ -96,7 +96,7 @@ jobs:
         if: steps.claim.outputs.claimed == 'true'
         env:
           OCUED_TASK_TYPE: ${{ steps.claim.outputs.task_type }}
-        run: node scripts/master-agent/run-task.mjs
+        run: node scripts/master-agent/run-task-with-heartbeat.mjs
 
       - name: Finish task lease
         if: always() && steps.claim.outputs.claimed == 'true'
