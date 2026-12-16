@@ -88,6 +88,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
   let user = UID ? {id: UID, email: ROLE + '@example.test', user_metadata:{}} : null;
   const OPTS = ${JSON.stringify(opts)};
   window.__authCalls = [];
+  window.__storageCalls = [];
   function become(role) {
     ROLE = role; UID = role === 'admin' ? 'a1' : role === 'student' ? 's1' : null;
     user = UID ? {id: UID, email: role + '@example.test', user_metadata:{}} : null;
@@ -101,6 +102,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     switch (table) {
       case 'profiles': return r.id === UID;
       case 'thesis_requests': return r.student_id === UID;
+      case 'thesis_request_details': return r.student_id === UID;
       case 'thesis_updates': return r.visible_to_student && own(r.request_id);
       case 'thesis_messages': case 'payments': return own(r.request_id);
       case 'conferences': return r.published;
@@ -115,6 +117,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
     if (table === 'thesis_requests' && op === 'insert') return row.student_id === UID;
     if (table === 'profiles' && op === 'update') return true;
     if (table === 'profiles' && op === 'insert') return row.id === UID;
+    if (table === 'thesis_request_details' && op === 'upsert') return row.student_id === UID && own(row.request_id);
     return false;
   }
   // Emulates trigger prod_prepare_version (migration 003): server-assigned version_no, server placeholder count.
@@ -139,7 +142,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
   function builder(table){
     const q = {table, ops:[]};
     const b = {};
-    for (const m of ['select','order','eq','in','lte','gte','limit','update','insert','delete','maybeSingle'])
+    for (const m of ['select','order','eq','in','lte','gte','limit','update','insert','upsert','delete','maybeSingle'])
       b[m] = (...a) => { q.ops.push([m, ...a]); return b; };
     b.then = (res, rej) => {
       window.__calls.push(q);
@@ -167,6 +170,17 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
           ? inserted.map(row => ({id: row.id}))
           : null;
         return {data:selected, error:null};
+      }
+      const ups = q.ops.find(o => o[0] === 'upsert');
+      if (ups) {
+        const list = Array.isArray(ups[1]) ? ups[1] : [ups[1]];
+        for (const row of list) if (!canWrite(table, 'upsert', row)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy'}};
+        for (const row of list) {
+          const index = rows.findIndex(existing => existing.request_id === row.request_id);
+          if (index >= 0) Object.assign(rows[index], row);
+          else rows.push(Object.assign({id:'n' + (++seq)}, row));
+        }
+        return {data:null, error:null};
       }
       const upd = q.ops.find(o => o[0] === 'update');
       if (upd) {
@@ -220,6 +234,17 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       updateUser: async (a) => { window.__authCalls.push({updateUser:Object.keys(a)}); return {data:{user}, error: user ? null : {message:'Auth session missing'}}; },
       resend: async (a) => { window.__authCalls.push({resend:a.email, type:a.type}); return OPTS.resendError ? {data:null, error:{message:OPTS.resendError}} : {data:{}, error:null}; }
     },
+    storage: { from(bucket) { return {
+      upload: async (path, file, options) => {
+        window.__storageCalls.push({action:'upload', bucket, path, size:file?.size, options});
+        return OPTS.storageUploadError ? {data:null, error:{message:OPTS.storageUploadError}} : {data:{path}, error:null};
+      },
+      remove: async paths => { window.__storageCalls.push({action:'remove', bucket, paths}); return {data:[], error:null}; },
+      createSignedUrl: async (path, expiresIn) => {
+        window.__storageCalls.push({action:'signed-url', bucket, path, expiresIn, role:ROLE});
+        return ROLE === 'admin' ? {data:{signedUrl:'https://storage.example.test/signed/' + encodeURIComponent(path)}, error:null} : {data:null, error:{message:'Access denied'}};
+      }
+    }; } },
     rpc: async (name, args) => {
       window.__calls.push({rpc:name, args});
       if (name === 'is_ocued_admin') return {data: ROLE === 'admin', error:null};
@@ -724,6 +749,36 @@ async function load(role, hash = '', opts = {}) {
     check('Thesis Update refreshes immediately after submission without navigation', /Dry eye/.test(p.text('#myRequests')));
     await p.clickNav('updates');
     check('new request remains visible on Thesis Update after navigation', /Dry eye/.test(p.text('#myRequests')));
+  }
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('submit');
+    const f = p.$('#requestForm');
+    f.elements.service.value = 'Statistical Analysis';
+    f.elements.topic.value = 'Private upload success case';
+    Object.defineProperty(f.elements.attachment, 'files', {configurable:true, value:[new p.w.File(['harmless test file'], 'sample.pdf', {type:'application/pdf'})]});
+    await p.submit(f);
+    const request = p.db().thesis_requests.find(r => r.thesis_topic === 'Private upload success case');
+    const upload = p.w.__storageCalls.find(c => c.action === 'upload');
+    const detail = (p.db().thesis_request_details || []).find(r => r.request_id === request?.id);
+    check('private attachment upload uses the authenticated student/request folder', !!request && upload?.bucket === 'thesis-intake' && upload.path.startsWith('s1/' + request.id + '/'), upload?.path || 'no upload');
+    check('private attachment metadata is linked to the created request', !!detail && detail.student_id === 's1' && detail.document_path === upload?.path, JSON.stringify(detail));
+    check('successful attachment request shows one success confirmation', /Success!/.test(p.text('#requestSuccess')));
+  }
+  {
+    const p = await load('student', '', {storageUploadError:'simulated storage outage'});
+    p.enter();
+    await p.clickNav('submit');
+    const f = p.$('#requestForm');
+    f.elements.service.value = 'Statistical Analysis';
+    f.elements.topic.value = 'Private upload failure case';
+    Object.defineProperty(f.elements.attachment, 'files', {configurable:true, value:[new p.w.File(['harmless test file'], 'sample.pdf', {type:'application/pdf'})]});
+    await p.submit(f);
+    const requests = p.db().thesis_requests.filter(r => r.thesis_topic === 'Private upload failure case');
+    check('upload failure clearly preserves the already-created request reference', requests.length === 1 && new RegExp(requests[0].id).test(p.text('#requestSuccess')));
+    check('upload failure tells the student not to resubmit and contact support', /Do not submit this request again/.test(p.text('#requestSuccess')) && /Contact OcuEd support/.test(p.text('#requestSuccess')));
+    check('upload failure resets the form after preserving the request', f.elements.topic.value === '');
   }
   {
     const p = await load('anon', '#submit');
