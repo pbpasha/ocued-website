@@ -705,7 +705,7 @@ input,select,textarea{
 <section class="page active" id="home">
   <div class="welcome-card">
     <span class="welcome-ico"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg></span>
-    <div><h1 id="welcomeTitle">Welcome to OcuEd</h1><p id="welcomeCourse">Ophthalmology postgraduate</p></div>
+    <div><h1 id="welcomeTitle">Welcome to OcuEd</h1><p id="welcomeCourse">Ophthalmology postgraduate</p><p class="hint" id="profileCompletionHint" role="status" hidden></p><a class="btn ghost small" id="profileCompletionLink" href="#profile" data-page="profile" hidden>Complete your profile</a></div>
     <div class="hero-art"><img src="assets/brand/ocued-symbol-web.png" alt="" width="261" height="215"></div>
   </div>
   <section class="panel student-summary" id="studentOverview" aria-live="polite">
@@ -1860,6 +1860,18 @@ function showWelcome(profile) {
   const name = accountName();
   byId('welcomeTitle').textContent = name ? 'Welcome, ' + name : 'Welcome to OcuEd';
   byId('welcomeCourse').textContent = profile?.course || 'Ophthalmology postgraduate';
+  const missingProfileFields = [
+    ['full_name', 'name'], ['mobile', 'mobile number'], ['college', 'college / hospital'], ['university', 'university']
+  ].filter(([key]) => !String(profile?.[key] || '').trim());
+  const completionHint = byId('profileCompletionHint');
+  const completionLink = byId('profileCompletionLink');
+  if (completionHint && completionLink) {
+    completionHint.hidden = missingProfileFields.length === 0;
+    completionLink.hidden = missingProfileFields.length === 0;
+    completionHint.textContent = missingProfileFields.length
+      ? 'Complete your profile to speed up thesis requests. Missing: ' + missingProfileFields.map(([, label]) => label).join(', ') + '.'
+      : '';
+  }
   if (currentUser && !isOcuEdAdmin) byId('userMenuName').textContent = name || 'Account';
 }
 
