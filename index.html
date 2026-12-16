@@ -2467,6 +2467,11 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   try {
     const profileError = await saveOwnProfile(profile, userId);
     if (profileError) throw profileError;
+    // Do not continue a submission if the visitor signed out, changed accounts, or
+    // entered the admin session while the profile save was in flight.
+    if (currentUser?.id !== userId || isOcuEdAdmin) {
+      throw new Error('Your session changed before the request was submitted. Please log in again and retry.');
+    }
 
     const { data: createdRequest, error } = await client
       .from('thesis_requests')
@@ -2474,6 +2479,12 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       .select('id');
 
     if (error) throw error;
+    if (currentUser?.id !== userId || isOcuEdAdmin) {
+      message.style.color = '#735d2d';
+      message.style.background = '#fff8e8';
+      message.textContent = 'Your request was submitted successfully. Your session changed before the dashboard could refresh; log in again to view it.';
+      return;
+    }
 
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
@@ -2485,6 +2496,10 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     form.reset();
     prefillRequestForm(lastProfile);
     scrollToEl(message);
+
+    // Keep Home and Thesis Update current immediately after a successful submission.
+    // Refresh failures must not turn a committed request into a misleading failure message.
+    await Promise.allSettled([loadStudentOverview(), loadMyRequests()]);
 
   } catch (error) {
     message.style.color = '#8b2525';

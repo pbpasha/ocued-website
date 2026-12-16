@@ -720,8 +720,10 @@ async function load(role, hash = '', opts = {}) {
     check('success mentions Thesis Update page', /Thesis Update page/.test(p.text('#requestSuccess')));
     check('submission confirmation displays the database-generated request reference', /Reference: n\d+/.test(p.text('#requestSuccess')));
     check('request insert asks the database to return its generated reference', p.calls('thesis_requests','insert').some(c => c.ops.some(o => o[0] === 'select' && o[1] === 'id')));
+    check('Home overview refreshes immediately after submission', p.text('#studentRequestCount') === '3');
+    check('Thesis Update refreshes immediately after submission without navigation', /Dry eye/.test(p.text('#myRequests')));
     await p.clickNav('updates');
-    check('new request appears on Thesis Update', /Dry eye/.test(p.text('#myRequests')));
+    check('new request remains visible on Thesis Update after navigation', /Dry eye/.test(p.text('#myRequests')));
   }
   {
     const p = await load('anon', '#submit');
