@@ -82,7 +82,7 @@
       }
       return { data: null, error: null };
     },
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: PNG }, error: null }), upload: async (path, file) => { (window.__fakeUploads = window.__fakeUploads || []).push({ path, file }); return { data: {}, error: null }; }, remove: async () => ({ error: null }), download: async () => ({ data: null, error: null }) }) },
+    storage: { from: () => ({ createSignedUrl: async (path) => { const u = (window.__fakeUploads || []).find(x => x.path === path); return { data: { signedUrl: u ? URL.createObjectURL(u.file) : PNG }, error: null }; }, upload: async (path, file) => { (window.__fakeUploads = window.__fakeUploads || []).push({ path, file }); return { data: {}, error: null }; }, remove: async () => ({ error: null }), download: async () => ({ data: null, error: null }) }) },
     functions: { invoke: async () => ({ data: { status: 'complete', groups: [{ records: [{ provider: 'crossref', metadata: { title: 'Central corneal thickness and glaucoma risk', authors: [{ family: 'Brandt', given: 'James D' }], journal: 'Am J Ophthalmol', year: '2004', volume: '138', issue: '5', pages: '717-22', doi: '10.1016/j.ajo.2004.07.036' } }], conflicts: {} }], protocol_note: 'A search result is not verification (ORIE-RVP-001).' }, error: null }) },
     channel() { const c = { on() { return c; }, subscribe() { return c; }, unsubscribe() {} }; return c; }, removeChannel() {}
   }) };

@@ -108,7 +108,7 @@
     e.preventDefault();
     if(!window.__OcuEdSelectionReady||!window.__OcuEdSelectionAdmin){status('error','Administrator access required.');return;}
     if(!activeRequest){status('error','Select a thesis request first.');return;}
-    const f=e.currentTarget, b=f.querySelector('button[type=submit]');
+    const f=e.target.closest('form'), b=f.querySelector('button[type=submit]');
     const pico={},feasibility={};
     ['population','intervention','comparison','outcome'].forEach(k=>pico[k]=f.elements['pico_'+k].value.trim());
     ['clinical','sample_access','time','resources','ethics'].forEach(k=>feasibility[k]=f.elements['feas_'+k].value.trim());

@@ -8,7 +8,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 FAKE = (ROOT / 'tests/browser/fake-supabase.js').read_text()
-HTML = re.sub(r'(supabase-js@[^"]+"[^>]*?) integrity="[^"]+"', r'\1', (ROOT / 'index.html').read_text())
+HTML0 = re.sub(r'(supabase-js@[^"]+"[^>]*?) integrity="[^"]+"', r'\1', (ROOT / 'index.html').read_text())
+HTML = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', HTML0)  # blob: downloads of the fake private CSV
 MIME = {'.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png'}
 results = []
 def check(ok, name, detail=''):
@@ -63,6 +64,17 @@ with sync_playwright() as p:
         check(lines[1] == 'S001,42,F,2026-03-05,14.2,540,TRUE,0.3,28.4', f'[{dev}] values: date as YYYY-MM-DD, decimals as shown, formula results, TRUE/FALSE', lines[1:2])
         check(lines[3].startswith('S003,,F,2026-04-01,16,,TRUE,2,32') and len(lines) == 4, f'[{dev}] empty cells stay empty; 3 data rows', lines[3:])
         check('3 rows and 9 variables' in page.text_content('#statsStatus'), f'[{dev}] the upload reports rows and variables', page.text_content('#statsStatus'))
+        # Run analysis (descriptive statistics) on the uploaded chart, then the sample-size calculator.
+        page.evaluate("() => { const d = window.__fakeDb.production_datasets.at(-1); d.status = 'validated'; }")
+        page.evaluate("() => document.getElementById('statsProject').dispatchEvent(new Event('change', { bubbles: true }))"); page.wait_for_timeout(900)
+        page.locator('[data-stats-dataset]').first.click(); page.wait_for_timeout(900)
+        page.select_option('#statsAnalysisType', index=0); page.wait_for_timeout(300)
+        page.locator('#statsAnalysisForm button[type=submit]').click(); page.wait_for_timeout(1500)
+        st = page.text_content('#statsStatus'); out = page.text_content('#statsAnalysisOutput') or ''
+        check('FormData' not in st and 'Analysis calculated' in st and len(out.strip()) > 20, f'[{dev}] Run analysis works and shows a result', [st, out[:120]])
+        page.locator('#statsSampleForm button[type=submit]').click(); page.wait_for_timeout(800)
+        st2 = page.text_content('#statsStatus') or ''
+        check('FormData' not in st2 and st2.strip() != '', f'[{dev}] the sample-size calculator answers (result or a clear message), no FormData error', st2)
         # Old .xls and a missing heading are refused with clear advice.
         f.locator('[name=file]').set_input_files(str(FIX / 'master-chart-old.xls')); f.locator('[name=display_name]').fill('Old'); f.locator('[name=deidentified_attested]').check()
         page.click('#statsUpload'); page.wait_for_timeout(800)
