@@ -163,3 +163,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - This is a source-only change on `automation/oidc-worker-identity-phase1`. It does not enable the runtime or deploy the Edge Function/migration. The branch remains stacked on `feature/ocued-master-agent-worker-foundation`.
 
 - Follow-up review also found the worker workflow referenced a missing `scripts/master-agent/run-task.mjs` and missing `tests/master-agent/task-executor.test.mjs`. Added both: a four-type source-controlled command map using `spawn(..., shell:false)` and tests for unknown-type rejection, command immutability, shell-free execution and failed-command propagation. No task-provided command or task payload is executed.
+
+
+## 2026-12-17 — OIDC worker rollback regression follow-up
+
+- Inspected failed PR #114 ORIE regression run #1323 and its job log. The failure was the disposable core deploy/rollback test: migration 026 seeds the default disabled `ocued_agent_runtime_config` singleton, and the generic rollback correctly refuses to drop any non-empty control-plane table.
+- Updated `tests/rls/run_rls_tests.sh` on this PR branch to assert that refusal explicitly, then remove only the exact disabled default singleton from the isolated throwaway PostgreSQL database before the empty-schema rollback round-trip. The live/staging database is never targeted by this script.
+- Latest test-harness commit: `8e86115cb721bc21c6aad3acf8814e110c77a692`. CI for this exact commit has not yet been returned; no pass is claimed.
+- Existing PR #114 remains stacked on `feature/ocued-master-agent-worker-foundation`; runtime remains disabled and no migration/function deployment or secret setup was performed.
