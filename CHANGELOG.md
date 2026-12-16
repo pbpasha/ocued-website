@@ -42,3 +42,10 @@
 ## 2026-12-16
 - Added read-only OcuEd Intelligence admin panel integration for Master Agent runtime/task health; no runtime controls or execution enablement.
 - Hardened worker RPC SECURITY DEFINER search paths to the empty path following CI feedback.
+
+
+## 2026-12-16 — Master Agent deploy bundle syntax repair
+
+- Repaired five truncated PL/pgSQL dollar-quote terminators in the generated core deploy bundle (`$;` → `$$;`).
+- Added an early deterministic guard to the ORIE deploy regression script for a direct diagnostic if the malformed artifact returns.
+- Validation is delegated to the existing PR CI suites; no live database migration or deployment was run.
