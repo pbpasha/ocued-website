@@ -65,3 +65,15 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## GitHub execution handoff — implementation batch
+
+- [x] Add a fixed-command provider-free executor for repository health, student regression, ORIE regression and documentation checks.
+- [x] Add a GitHub Actions workflow with manual dispatch and authenticated `repository_dispatch` entry point.
+- [x] Restrict workflow permissions to `contents: read`; do not provide Supabase, production, AI or deployment credentials.
+- [x] Validate event input against a fixed task-type allowlist; reject arbitrary command fields; use `shell: false` and bounded process timeouts.
+- [ ] Validate the new workflow and executor tests on the PR's exact head SHA.
+- [ ] Provision a narrowly scoped GitHub App credential for a trusted n8n instance only after a persistent zero-cost host is verified.
+- [ ] Integrate the existing Supabase claim/heartbeat/finish lifecycle only after an independent non-admin worker identity is implemented and tested.
+- [ ] Add multi-session concurrent claim race coverage and resolve Master Agent deployment SQL CI failures.
