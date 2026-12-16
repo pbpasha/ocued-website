@@ -37,3 +37,8 @@
 - Applied migrations 024–026 to OcuEd-Staging only. The worker catalog/RLS/grant regression SQL passed.
 - An authenticated-admin smoke test confirmed the claim RPC returns `runtime_disabled`; no task was claimed.
 - No worker, scheduler, model provider, external API, production migration, production deployment or production data change.
+
+
+## 2026-12-16
+- Added read-only OcuEd Intelligence admin panel integration for Master Agent runtime/task health; no runtime controls or execution enablement.
+- Hardened worker RPC SECURITY DEFINER search paths to the empty path following CI feedback.
