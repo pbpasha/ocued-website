@@ -9,3 +9,11 @@
 - Recorded that the independent worker is not implemented and the runtime remains disabled.
 - No Supabase data/schema, Cloudflare Worker, production resource, secret or deployment was changed.
 - Validation in this batch: documentation and repository state inspection only; no application test suite was run because application code was not changed.
+
+## 2026-12-16 — preliminary staging control-plane audit
+
+- Read the live RLS policy and table-grant catalog for the four existing Master Agent tables.
+- Confirmed the inspected policies are admin-gated for authenticated users; events have authenticated INSERT/SELECT only and no authenticated UPDATE/DELETE grant.
+- Found no public-schema task/agent RPC in the inspected function-name query; atomic task claiming/leases are not implemented.
+- Audit remains incomplete pending source-to-live constraint comparison and negative authorization tests.
+- Read-only inspection only; no database writes.
