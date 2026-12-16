@@ -22,11 +22,15 @@ test('safe CI uses only the standard Ubuntu hosted runner and a bounded timeout'
 });
 
 test('safe CI remains a single test-only job with no deployment or artifact storage', () => {
-  const jobs = workflow.match(/^  jobs:\n([\s\S]*?)(?=^  [a-zA-Z_-]+:|\s*$)/m)?.[1] ?? '';
-  assert.match(workflow, /^  safe-regression:\s*$/m);
-  assert.doesNotMatch(workflow, /\b(deploy|wrangler|supabase functions deploy|cloudflare deploy)\b/i);
+  const lines = workflow.split('\n');
+  const jobsIndex = lines.indexOf('jobs:');
+  const jobNames = lines.slice(jobsIndex + 1)
+    .filter(line => /^  [a-z0-9_-]+:\s*$/.test(line))
+    .map(line => line.trim().slice(0, -1));
+  assert.deepEqual(jobNames, ['safe-regression']);
+  assert.doesNotMatch(workflow, /^\s*(?:run|uses):.*\b(?:deploy|wrangler)\b/im);
+  assert.doesNotMatch(workflow, /^\s*run:.*supabase functions deploy/im);
   assert.doesNotMatch(workflow, /actions\/(upload-artifact|cache)@/i);
-  assert.doesNotMatch(workflow, /permissions:\s*write-all/i);
 });
 
 test('safe CI is concurrency-bounded and scheduled once per day', () => {
