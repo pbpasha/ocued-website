@@ -430,7 +430,7 @@
     if(error)throw error;await loadResearchTables();tableStatus('success','Table status updated: '+next.replace('_',' ')+'.');
   }
   function suggestedClusterKey(vars,rowCount){
-    const repeated=vars.filter(v=>Number(v.unique_count)>=2&&Number(v.unique_count)<Number(rowCount));
+    const repeated=vars.filter(v=>isPseudonymousCodeHeader(v.variable_name)&&Number(v.unique_count)>=2&&Number(v.unique_count)<Number(rowCount));
     return repeated.length===1?repeated[0].variable_name:'';
   }
   function variablesOf(type){
