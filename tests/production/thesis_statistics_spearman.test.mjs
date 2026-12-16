@@ -95,6 +95,20 @@ test('ANOVA and Kruskal-Wallis refuse fewer than three groups', () => {
   assert.throws(() => analyse(parsed, 'kruskal_wallis', { outcome: 'value', group: 'group' }), /at least three observed independent groups/);
 });
 
+test('Cohen kappa reports observed and expected agreement', () => {
+  const out = analyse({ headers: ['rater_a', 'rater_b'], rows: [
+    ['Yes','Yes'],['Yes','Yes'],['No','No'],['No','No'],['Yes','No'],['No','Yes']
+  ] }, 'cohens_kappa', { variable_a: 'rater_a', variable_b: 'rater_b' });
+  assert.equal(out.results.n, 6);
+  assert.equal(out.results.observed_agreement, 4 / 6);
+  assert.equal(out.results.expected_agreement, 0.5);
+  assert.ok(Math.abs(out.results.cohens_kappa - 1 / 3) < 1e-10);
+});
+
+test('Cohen kappa refuses mismatched category sets', () => {
+  assert.throws(() => analyse({ headers: ['a','b'], rows: [['Yes','Yes'],['No','No'],['Maybe','Yes']] }, 'cohens_kappa', { variable_a: 'a', variable_b: 'b' }), /same observed category set/);
+});
+
 test('Spearman refuses a variable with no rank variation', () => {
   assert.throws(() => analyse({ headers: ['x', 'y'], rows: [[1, 4], [1, 3], [1, 2]] }, 'spearman_correlation', { variable_a: 'x', variable_b: 'y' }), /no rank variation/);
 });
