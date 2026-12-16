@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../assets/js/manual-thesis-docx.js', import.meta.url), 'utf8');
+const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('DOCX package declares the footer content type', () => {
   assert.ok(source.includes('PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"'));
@@ -25,4 +26,11 @@ test('footer contains a centered dynamic PAGE field, not a fixed page number', (
 test('DOCX preserves explicit page breaks for contents, lists and chapters', () => {
   assert.ok(source.includes("'manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'"));
   assert.ok(source.includes('<w:br w:type="page"/>'));
+});
+
+test('FOT strips existing figure and table labels before renumbering', () => {
+  assert.ok(indexSource.includes("replace(/^Figure\\\\s+\\\\d+\\\\s*[—–:-]\\\\s*/i"));
+  assert.ok(indexSource.includes("replace(/^Table\\\\s+\\\\d+\\\\s*[—–:-]\\\\s*/i"));
+  assert.ok(!indexSource.includes("replace(/^Figure\\\\\\\\s+"));
+  assert.ok(!indexSource.includes("replace(/^Table\\\\\\\\s+"));
 });
