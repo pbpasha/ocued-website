@@ -85,6 +85,12 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 grant select on storage.buckets to authenticated,service_role;
 grant select,insert on storage.objects to anon,authenticated,service_role;
+-- Same result as Supabase's storage.foldername(): the folder parts of an object path, without the file name.
+create or replace function storage.foldername(name text) returns text[]
+language sql immutable as $$
+  select (string_to_array(name,'/'))[1:greatest(coalesce(array_length(string_to_array(name,'/'),1),0)-1,0)]
+$$;
+grant execute on function storage.foldername(text) to anon,authenticated,service_role;
 
 -- ---------- baseline application schema (live-like): the same file a new project would use ----------
 \ir deploy/fresh_project/00_base_schema.sql

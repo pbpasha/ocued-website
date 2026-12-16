@@ -1,5 +1,6 @@
 -- Private student thesis-intake document storage for production.
 -- Files are stored under <auth.uid()>/<request_id>/<filename>.
+begin;
 create table if not exists public.thesis_request_details (
   request_id uuid primary key references public.thesis_requests(id) on delete cascade,
   student_id uuid not null references auth.users(id) on delete cascade,
@@ -15,6 +16,10 @@ create table if not exists public.thesis_request_details (
   )
 );
 alter table public.thesis_request_details enable row level security;
+-- Same privilege pattern as the other OcuEd tables: visitors get nothing; signed-in users
+-- get only what the policies below allow (no delete, no truncate).
+revoke all on public.thesis_request_details from public, anon, authenticated;
+grant select, insert, update on public.thesis_request_details to authenticated;
 drop policy if exists "Students read own thesis request details" on public.thesis_request_details;
 create policy "Students read own thesis request details" on public.thesis_request_details
   for select to authenticated using (student_id = (select auth.uid()));
@@ -82,3 +87,4 @@ create policy "Students delete own thesis intake documents" on storage.objects
   for delete to authenticated using (
     bucket_id = 'thesis-intake' and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+commit;
