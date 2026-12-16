@@ -805,7 +805,7 @@ input,select,textarea{
 <div class="conf-hero"><div><span class="eyebrow">OcuEd · Academic calendar</span><h2>Ophthalmology Conferences</h2><p>Upcoming meetings, registration dates and official event information.</p></div><div class="conf-hero-mark" aria-hidden="true">◷</div></div>
 <div class="conf-toolbar"><label class="conf-search"><span class="sr-only">Search conferences</span><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="confSearch" type="search" placeholder="Search by conference or location" autocomplete="off"></label>
 <div class="conf-filters" role="group" aria-label="Filter conferences"><button type="button" class="conf-filter active" data-conf-filter="upcoming" aria-pressed="true">Upcoming</button><button type="button" class="conf-filter" data-conf-filter="deadlines" aria-pressed="false">Registration deadlines</button><button type="button" class="conf-filter" data-conf-filter="past" aria-pressed="false">Past events</button></div></div>
-<div class="conf-results-head"><p id="confCount" aria-live="polite">Loading published events…</p><span class="tag">Official listings</span></div><div id="confList" class="conf-grid"></div>
+<div class="conf-results-head"><p id="confCount" aria-live="polite">Loading published events…</p><button class="btn ghost small" type="button" id="confRefresh">Refresh conferences</button><span class="tag">Official listings</span></div><div id="confStatus" class="status-msg" role="status"></div><div id="confList" class="conf-grid"></div>
 <div class="panel"><div class="empty" id="confEmpty" style="display:none"><strong>No conferences match this view.</strong><br>Try another filter or search term. New events appear after admin review and publication.</div></div>
 </section>
 <section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div id="journalStatus" class="status-msg" role="status"></div><div id="journalList" class="item-list"></div><div class="panel"><div class="empty" id="journalEmpty"><strong>No journal highlights published yet.</strong><br>Verified journal updates will appear here when published by the OcuEd team.</div></div><div class="notice">Each highlight should include its original publication or abstract link, publication date and a concise evidence-based summary. Summaries must distinguish authors’ findings from editorial interpretation. Full text is linked only where legally available.</div></section>
@@ -5576,20 +5576,13 @@ function renderPublicConferences() {
     const link = safeUrl(c.website), location = [c.city,c.state].filter(Boolean).join(', ');
     const deadline = c.registration_deadline ? '<div class="conf-fact"><span class="conf-fact-label">Registration deadline</span><strong>' + esc(fmtDate(c.registration_deadline)) + '</strong></div>' : '';
     const fee = c.fees ? '<div class="conf-fact"><span class="conf-fact-label">Fee</span><strong>' + esc(c.fees) + '</strong></div>' : '';
-    return '<article class="conf-card"><div class="conf-card-top"><span class="conf-kicker">' + (publicConferenceFilter === 'past' ? 'Past meeting' : 'Ophthalmology meeting') + '</span><span class="conf-date">' + esc(dateRange(c)) + '</span></div>' +
+    return '<article class="conf-card item"><div class="conf-card-top"><span class="conf-kicker">' + (publicConferenceFilter === 'past' ? 'Past meeting' : 'Ophthalmology meeting') + '</span><span class="conf-date">' + esc(dateRange(c)) + '</span></div>' +
       '<h3>' + esc(c.name) + '</h3>' + (location ? '<p class="conf-location">' + esc(location) + '</p>' : '') +
       '<div class="conf-facts">' + deadline + fee + '</div>' + (c.notes ? '<p class="conf-notes">' + esc(c.notes) + '</p>' : '') +
       (link ? '<a class="btn conf-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Visit official website ↗</a>' : '<span class="conf-no-link">Official link not provided</span>') + '</article>';
   }).join('');
 }
-async function loadPublicConferences() {
-  if (!client) return;
-  const list = byId('confList'), empty = byId('confEmpty');
-  const { data, error } = await client.from('conferences').select('*').eq('published', true).order('start_date', { ascending: true });
-  if (error) { console.error('Conferences load error:', error); list.innerHTML = ''; empty.style.display = ''; byId('confCount').textContent = 'Could not load published conferences.'; return; }
-  publicConferenceRows = data || [];
-  renderPublicConferences();
-}
+
 byId('confSearch').addEventListener('input', renderPublicConferences);
 document.querySelectorAll('[data-conf-filter]').forEach(button => button.addEventListener('click', () => {
   publicConferenceFilter = button.dataset.confFilter;
@@ -5600,13 +5593,28 @@ document.querySelectorAll('[data-conf-filter]').forEach(button => button.addEven
 }));
 async function loadPublicConferences() {
   const list = byId('confList'), empty = byId('confEmpty');
-  const count = byId('confCount');
-  if (!client) { list.innerHTML = ''; empty.style.display = ''; count.textContent = SERVICE_UNAVAILABLE_MESSAGE; return; }
+  const count = byId('confCount'), status = byId('confStatus');
+  if (!client) {
+    list.innerHTML = ''; empty.style.display = '';
+    count.textContent = SERVICE_UNAVAILABLE_MESSAGE;
+    return setStatus(status, 'error', SERVICE_UNAVAILABLE_MESSAGE);
+  }
+  setStatus(status, null);
   const { data, error } = await client.from('conferences').select('*').eq('published', true).order('start_date', { ascending: true });
-  if (error) { console.error('Conferences load error:', error); list.innerHTML = ''; empty.style.display = ''; count.textContent = 'Conference updates could not be loaded: ' + friendlyError(error); return; }
+  if (error) {
+    console.error('Conferences load error:', error);
+    list.innerHTML = ''; empty.style.display = '';
+    count.textContent = 'Could not load published conferences.';
+    return setStatus(status, 'error', 'Conference updates could not be loaded: ' + friendlyError(error));
+  }
   publicConferenceRows = data || [];
+  const today = localISODate();
+  const upcoming = publicConferenceRows.filter(c => String(c.end_date || c.start_date || '') >= today).length;
+  setStatus(status, 'success', upcoming + ' upcoming conference' + (upcoming === 1 ? '' : 's') + ' published.');
   renderPublicConferences();
 }
+byId('confRefresh').addEventListener('click', () => loadPublicConferences());
+
 let quizRows = [];
 async function loadPublicQuiz() {
   if (!client) return;
