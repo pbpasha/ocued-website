@@ -41,3 +41,18 @@ test('Manual Thesis sanitizer removes executable embedded markup and sanitizes d
   assert.ok(indexSource.includes("const safeHtml=html?manualThesisSanitizeHtml(html):'';"));
   assert.ok(indexSource.includes("clipboard?.getData('text/html')"));
 });
+
+test('Manual Thesis editor remembers and restores the insertion range', () => {
+  assert.ok(indexSource.includes('savedRange: null'));
+  assert.ok(indexSource.includes('function manualThesisRememberSelection()'));
+  assert.ok(indexSource.includes('function manualThesisRestoreSelection()'));
+  assert.ok(indexSource.includes('selection.getRangeAt(0).cloneRange()'));
+  assert.ok(indexSource.includes('selection.addRange(saved)'));
+});
+
+test('formatting and insertion controls preserve the editor selection', () => {
+  assert.ok(indexSource.includes('if(!manualThesisRestoreSelection()) byId(\'manualThesisChapterBody\').focus();'));
+  assert.ok(indexSource.includes('btn.addEventListener(\'mousedown\',e=>{manualThesisRememberSelection();e.preventDefault();});'));
+  assert.ok(indexSource.includes('byId(\'manualThesisFigureSelect\').addEventListener(\'focus\',manualThesisRememberSelection)'));
+  assert.ok(indexSource.includes('manualThesisRememberSelection();manualThesisUpdatePreview();'));
+});
