@@ -1215,7 +1215,7 @@ input,select,textarea{
     </section>
   </div>
   <div id="manualThesisImagesPanel" data-manual-panel="images" hidden>
-    <section class="panel"><h3 class="subhead">Image Gallery and source register</h3><p>Images uploaded under a project appear here with their caption, source and authorization record. They remain private and can later be inserted at the intended paragraph position in the chapter editor.</p><div id="manualThesisGallery" class="item-list"><div class="empty">Loading project images…</div></div></section>
+    <section class="panel"><div class="panel-head"><div><h3 class="subhead">Image Gallery and source register</h3><p class="muted" id="manualThesisGalleryProject">Open a project to upload images to it.</p></div><button class="btn" type="button" id="manualThesisGalleryUpload">Upload image</button></div><p>Images uploaded under a project appear here with their caption, source and authorization record. They remain private and can be inserted with “+ Image” beside any subheading or “+ Image here” at the cursor.</p><div id="manualThesisGalleryStatus" class="status-msg" role="status"></div><div id="manualThesisGallery" class="item-list"><div class="empty">Loading project images…</div></div></section>
   </div>
 </section>
 
@@ -2693,10 +2693,18 @@ function manualThesisNotice(type, message) { setStatus(byId('manualThesisNotice'
 function manualThesisTab(tab) {
   const allowed = ['dashboard','projects','fot','images'];
   if (!allowed.includes(tab)) tab = 'dashboard';
+  if (tab === 'images') {
+    const project = manualThesisState.projects.find(p => p.id === manualThesisState.projectId);
+    const label = byId('manualThesisGalleryProject');
+    if (label) label.textContent = project ? 'Uploading to: ' + project.title : 'Open a project (Thesis Projects → Open project) to upload images to it.';
+    Promise.resolve().then(loadManualThesisGallery).catch(err => console.error('Gallery load error:', err));
+  }
+  // FOT and the Image Gallery sit outside the workspace in the markup: keep them direct workspace
+  // children (moved BEFORE panels are shown or hidden) so hidden project/editor panels cannot hide them.
+  byId('admin-manual-thesis').appendChild(byId('manualThesisFotPanel'));
+  byId('admin-manual-thesis').appendChild(byId('manualThesisImagesPanel'));
   document.querySelectorAll('#admin-manual-thesis [data-manual-panel]').forEach(el => { el.hidden = el.dataset.manualPanel !== tab; });
-  // Keep FOT as a direct workspace child so hidden project/editor panels cannot hide it.
-byId('admin-manual-thesis').appendChild(byId('manualThesisFotPanel'));
-document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
+  document.querySelectorAll('#admin-manual-thesis [data-manual-thesis-tab]').forEach(el => {
     const active = el.dataset.manualThesisTab === tab;
     el.classList.toggle('active', active);
     if (el.tagName === 'A') active ? el.setAttribute('aria-current','page') : el.removeAttribute('aria-current');
@@ -3392,6 +3400,19 @@ byId('manualThesisRecent').addEventListener('click', e => {
 byId('manualThesisDocuments').addEventListener('click', e => {
   const b = e.target.closest('[data-manual-thesis-document]');
   if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
+});
+byId('manualThesisGalleryUpload').addEventListener('click', () => {
+  if (!manualThesisState.projectId) {
+    setStatus(byId('manualThesisGalleryStatus'), 'error', 'First open the project the image belongs to: Thesis Projects → Open project. Then come back and tap Upload image.');
+    return;
+  }
+  setStatus(byId('manualThesisGalleryStatus'), null);
+  manualThesisTab('projects');
+  const type = byId('manualThesisDocumentType'); if (type) type.value = 'figure';
+  const form = byId('manualThesisUploadForm');
+  form.scrollIntoView({behavior:'smooth', block:'start'});
+  byId('manualThesisFile').click(); // opens the phone or computer file picker straight away
+  manualThesisNotice('info', 'Choose the image, add its caption and source, tick the permission box (and consent for clinical images), then tap Upload private document.');
 });
 byId('manualThesisQuickEditor').addEventListener('click', () => byId('manualThesisOpenEditor').click());
 byId('manualThesisQuickFot').addEventListener('click', async () => {
@@ -6248,10 +6269,10 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/verified-publications.js" defer></script>
 <script src="assets/js/thesis-illustrations.js" defer></script>
 <script src="assets/js/thesis-statistics.js" defer></script>
-<script src="assets/js/manual-thesis-docx.js?v=20261216c" defer></script>
-<script src="assets/js/manual-thesis-quality.js?v=20261216c" defer></script>
-<script src="assets/js/manual-thesis-subsection-images.js?v=20261216c" defer></script>
-<script src="assets/js/manual-thesis-fot-editor.js?v=20261216c" defer></script>
+<script src="assets/js/manual-thesis-docx.js?v=20261216d" defer></script>
+<script src="assets/js/manual-thesis-quality.js?v=20261216d" defer></script>
+<script src="assets/js/manual-thesis-subsection-images.js?v=20261216d" defer></script>
+<script src="assets/js/manual-thesis-fot-editor.js?v=20261216d" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>

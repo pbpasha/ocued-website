@@ -1,5 +1,12 @@
 # OcuEd development changelog
 
+## 2026-12-16 — Image Gallery tab fixed; Upload image button
+
+- Fixed: the Image Gallery tab was blank. Its panel sits outside the workspace in the markup and was moved in only after the tabs had been switched, so the first opening always showed nothing (FOT had the same ordering). Both panels are now moved before switching.
+- The gallery loads every time its tab opens (it previously loaded only when a project was opened).
+- New "Upload image" button in the gallery: opens the file picker for the open project with the type set to Figure; asks to open a project first if none is open.
+- Tests: subsection images 44/44, FOT editor 47/47, visual 28/28.
+
 ## 2026-12-16 — "+ Image here" at the cursor; phones always load the latest scripts
 
 - Chapter editor and FOT editing: wherever the cursor is, a "+ Image here" button appears beside that line. The chosen image goes right after that paragraph (never inside a sentence); with the cursor in a figure placeholder it replaces the placeholder and keeps its caption. Works with touch.
