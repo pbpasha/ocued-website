@@ -141,3 +141,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Added a test-only `storage.foldername(text)` implementation and execute grants to `tests/rls/supabase_stub.sql`; this does not alter production SQL or hosted databases.
 - Commit: `462d1d071fcf7e3cf23257bfc10a9421629df8d4`.
 - CI has not yet rerun on this commit. Keep the behavior suite pending until the full PostgreSQL job passes. The separate generated deployment-bundle delimiter defect is tracked in PR #85 and also awaits CI validation.
+
+
+## Staging Master Agent source-to-live inspection — 2026-12-16
+
+- Re-inspected live OcuEd-Staging using read-only catalog queries. Existing claim/heartbeat/finish RPCs are present; all require a signed-in admin check, are SECURITY DEFINER, deny anon EXECUTE and grant authenticated EXECUTE. Live config remains disabled with kill switch engaged (1 concurrent run, 300-second lease).
+- Live RLS policies, grants, constraints and partial unique idempotency indexes match the worker schema intent. Events remain append-only for authenticated users; runtime config is read-only to authenticated users.
+- Found one source/live discrepancy: migration source declares an empty function search_path, while live `pg_proc.proconfig` reports `search_path=public, pg_temp`. Public schema CREATE is revoked from anon, authenticated and PUBLIC. Documented for explicit migration-provenance review; no database changes made.
+- Added synthetic regression assertions for cross-worker idempotency-key reuse, concurrency ceiling, terminal-key replay, mismatched run IDs and heartbeat after finish. CI pending.
+- Independent worker credential path remains unproven; runtime remains disabled. No student/manuscript rows or payloads accessed.
