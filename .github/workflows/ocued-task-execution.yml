@@ -1,6 +1,7 @@
 name: OcuEd bounded task execution
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       task_type:
