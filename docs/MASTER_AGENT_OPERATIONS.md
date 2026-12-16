@@ -4,7 +4,7 @@
 
 Make OcuEd development and operations resilient to long or interrupted ChatGPT conversations. The project repository and durable task records—not the chat transcript—must preserve the current plan, work queue, decisions and evidence.
 
-This document describes the intended system. It does not claim that an autonomous coding worker is currently deployed.
+The first deterministic GitHub Actions runner is active. It executes a validated set of provider-free application tests and reports results even when ChatGPT is closed. It is not the Supabase task-queue processor and does not autonomously write code.
 
 ## Components
 
@@ -14,7 +14,8 @@ This document describes the intended system. It does not claim that an autonomou
 | GitHub repository | Source of truth for code, plans, checkpoints, tests and PRs | Active |
 | Supabase staging control plane | Durable task, run, event and approval records | Tables exist; last inspected empty |
 | OcuEd Intelligence panel | Existing admin-only operational interface | Read-only status panel exists in the staged Master Agent work |
-| Deterministic runner | Executes allowlisted scripts/tests and records results | Not implemented |
+| GitHub Actions safe runner | Executes provider-free regression suites on PRs, main pushes and daily schedule | Active; successful PR run #4. Read-only repository scope, no Supabase credentials, no production access. |
+| Supabase task worker | Claims and completes `ocued_agent_tasks` with leases and events | Not implemented; no atomic claim RPC or secure worker credential path yet |
 | Model provider | Optional reasoning/code generation | None installed by default; disabled |
 | Production environment | Live student/admin service | Protected; no autonomous writes |
 
@@ -74,12 +75,16 @@ The initial worker should not implement protected actions at all. Approval-gated
 
 ## Zero-cost implementation strategy
 
-1. Use GitHub Actions for deterministic CI and repository automation where its current free/public-repository terms permit.
+1. The active GitHub Actions workflow runs provider-free regression suites on PRs, main pushes, manual dispatch and a daily UTC schedule. It has read-only repository permissions and no secrets. Continue using GitHub Actions for deterministic CI where the current free/public-repository terms permit.
 2. Use the existing Supabase staging tables as the task ledger; do not create a second database.
 3. Do not use a Supabase paid branch; development must target the already existing staging project.
 4. Do not assume Cloudflare Sandbox, Containers or Workflows are free or enabled. Verify product availability and account billing before selecting them.
 5. Keep model-assisted work optional. The user's ChatGPT subscription does not automatically provide an API key for a website worker. No provider is installed or enabled by default.
 6. If no zero-cost independent coding runtime is available, deliver deterministic automation and durable checkpoints honestly; use ChatGPT as a human-supervised code author rather than falsely claiming full autonomy.
+
+## Current runner boundary
+
+The active workflow does not read or mutate the Supabase task queue, does not claim tasks, does not call a model, does not edit code, and cannot deploy. This boundary is intentional. The next safe implementation stage is an atomic staging-only task claim/lease RPC plus a worker identity restricted to allowlisted task types. Do not give the worker a production key or general service-role capability. The full legacy aggregate test script currently has stale failures; the workflow runs the independently validated suites while those are repaired.
 
 ## Recovery after an interrupted chat
 
