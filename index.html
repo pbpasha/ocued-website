@@ -2421,18 +2421,19 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 
   const attachment = form.elements.attachment.files?.[0] || null;
-  const allowedExtensions = new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','csv']);
+  const mimeByExtension = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    csv: 'text/csv'
+  };
   const fileExtension = attachment?.name?.split('.').pop()?.toLowerCase() || '';
-  const allowedTypes = new Set([
-    'application/pdf','application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.ms-powerpoint',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    'text/csv','application/octet-stream',''
-  ]);
-  if (attachment && (attachment.size > 20 * 1024 * 1024 || !allowedExtensions.has(fileExtension) || !allowedTypes.has(attachment.type))) {
+  const uploadMimeType = mimeByExtension[fileExtension] || '';
+  if (attachment && (attachment.size > 20 * 1024 * 1024 || !uploadMimeType)) {
     message.style.color = '#8b2525';
     message.style.background = '#fff0f0';
     message.textContent = 'Please choose a PDF, Word, Excel, PowerPoint or CSV file no larger than 20 MB.';
@@ -2501,7 +2502,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\.+/, '').slice(-120) || 'document';
       const objectPath = userId + '/' + createdRequest[0].id + '/' + Date.now() + '-' + safeName;
       const uploaded = await client.storage.from('thesis-intake').upload(objectPath, attachment, {
-        cacheControl: '3600', upsert: false, contentType: attachment.type
+        cacheControl: '3600', upsert: false, contentType: uploadMimeType
       });
       if (uploaded.error) throw new Error('Your thesis request was received, but the document upload failed. Please contact OcuEd support to attach it securely.');
       const detail = await client.from('thesis_request_details').upsert({
