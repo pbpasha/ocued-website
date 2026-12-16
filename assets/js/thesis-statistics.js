@@ -27,6 +27,7 @@
     kruskal_wallis:'Kruskal–Wallis (3+ independent groups)',
     mcnemar:'McNemar exact test (paired binary data)',
     cohens_kappa:'Cohen kappa (two categorical raters)',
+    icc_absolute_agreement:'ICC(2,1) absolute agreement',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
@@ -536,6 +537,7 @@
     else if((method==='welch_t'||method==='mann_whitney_u'||method==='one_way_anova'||method==='kruskal_wallis')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Grouping variable',cats);
     else if(method==='mcnemar'&&cats.length>=2)root.innerHTML=select('variable_a','Paired binary measure A',cats)+select('variable_b','Paired binary measure B',cats)+'<p class="hint">Each row must represent one participant measured twice. Both variables must use the same two category labels. Discordant pairs are tested with a two-sided exact binomial test.</p>';
     else if(method==='cohens_kappa'&&cats.length>=2)root.innerHTML=select('variable_a','Rater / method A',cats)+select('variable_b','Rater / method B',cats)+'<p class="hint">Each row must be one independently sampled subject rated by both methods. Both variables must use the same category set. This is unweighted Cohen kappa.</p>';
+    else if(method==='icc_absolute_agreement'&&nums.length>=2)root.innerHTML=select('variable_a','Rater / method A (numeric)',nums)+select('variable_b','Rater / method B (numeric)',nums)+'<p class="hint">Two-way random-effects, absolute-agreement, single-measure ICC(2,1). Each row must be one independent subject with both ratings. Missing pairs are excluded; clustered/repeated eyes need a suitable multilevel model.</p>';
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -774,6 +776,23 @@
       return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
         warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
         assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='icc_absolute_agreement'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)pairs.push([x,y]);}
+      if(pairs.length<3)throw new Error('ICC(2,1) requires at least three complete paired subjects.');
+      const n=pairs.length,k=2,all=pairs.flat(),grand=mean(all),rowMeans=pairs.map(pair=>mean(pair)),columnMeans=[mean(pairs.map(pair=>pair[0])),mean(pairs.map(pair=>pair[1]))];
+      const ssRows=k*rowMeans.reduce((sum,value)=>sum+(value-grand)**2,0);
+      const ssColumns=n*columnMeans.reduce((sum,value)=>sum+(value-grand)**2,0);
+      let ssError=0;
+      pairs.forEach((pair,i)=>pair.forEach((value,j)=>{ssError+=(value-rowMeans[i]-columnMeans[j]+grand)**2;}));
+      const msRows=ssRows/(n-1),msColumns=ssColumns/(k-1),msError=ssError/((n-1)*(k-1));
+      const denominator=msRows+(k-1)*msError+k*(msColumns-msError)/n;
+      if(Math.abs(denominator)<1e-12)throw new Error('ICC(2,1) is undefined because the variance-component denominator is zero.');
+      const icc=(msRows-msError)/denominator;
+      return {results:{n_subjects:n,raters:k,icc_2_1_absolute_agreement:icc,mean_rater_a:columnMeans[0],mean_rater_b:columnMeans[1],ms_subjects:msRows,ms_raters:msColumns,ms_error:msError},
+        warnings:['This is a single-measure, two-way random-effects absolute-agreement ICC(2,1); do not report it as a consistency ICC.','Confidence interval and F-test are not calculated.','Rows are assumed independent subjects. If both eyes or repeated observations belong to one participant, use a validated multilevel ICC method instead.'],
+        assumptions:['Two raters/methods measure the same subjects.','Subjects are independent and representative of the intended population.','Complete paired numeric measurements only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='cohens_kappa'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
