@@ -30,7 +30,10 @@
     const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(count),...u16(count),...u32(centralSize),...u32(offset),...u16(0)]);
     return new Blob([...local,...central,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   }
-  const run = text => '<w:r><w:t xml:space="preserve">'+xml(text)+'</w:t></w:r>';
+  const run = (text, style={}) => {
+    const props=[style.bold?'<w:b/>':'',style.italic?'<w:i/>':'',style.underline?'<w:u w:val="single"/>':''].filter(Boolean).join('');
+    return '<w:r>'+(props?'<w:rPr>'+props+'</w:rPr>':'')+'<w:t xml:space="preserve">'+xml(text)+'</w:t></w:r>';
+  };
   function paragraph(text, style) {
     return '<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+run(text)+'</w:p>';
   }
@@ -40,10 +43,13 @@
     const name=xml(image.path.split('/').pop()),alt=xml(image.alt||'Thesis figure');
     return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+image.id+'" name="'+name+'" descr="'+alt+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+image.relId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   };
-  function nodeXml(node, imageMap) {
+  function nodeXml(node, imageMap, style={}) {
     if (node.nodeType===Node.TEXT_NODE) {
-      const value=node.nodeValue.replace(/\s+/g,' ').trim();
-      return value ? run(value) : '';
+      // Keep boundary spaces around inline emphasis/formatting nodes; trimming each
+      // text node independently can concatenate words in the exported Word file.
+      const raw=node.nodeValue||'';
+      if (!raw.trim()) return '';
+      return run(raw.replace(/\s+/g,' '),style);
     }
     if (node.nodeType!==Node.ELEMENT_NODE) return '';
     const tag=node.tagName.toLowerCase();
@@ -51,21 +57,76 @@
     if (tag==='img') { const image=imageMap.get(node); return image ? imageDrawing(image) : paragraph('[Image unavailable for DOCX export: '+(node.getAttribute('alt')||'figure')+']'); }
     if (tag==='br') return '<w:r><w:br/></w:r>';
     if (tag==='table') {
-      const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tr')];
-      const tableRows=rows.map(tr=>'<w:tr>'+[...tr.children].map(cell=>'<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>'+paragraph(cell.innerText||cell.textContent)+'</w:tc>').join('')+'</w:tr>').join('');
-      return '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
+      const caption=node.querySelector(':scope > caption');
+      const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : '';
+      const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
+      const activeMerges=new Map();
+      const tableRows=rows.map(tr=>{
+        const cells=[];let column=0,cellIndex=0;
+        const cellXml=(cell,merge={})=>{
+          const cellParts=[];let inlineRuns='';
+          const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};
+          [...(cell?.childNodes||[])].forEach(child=>{
+            const inline=child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE && ['strong','b','em','i','u','span','br','a'].includes(child.tagName.toLowerCase()));
+            if(inline) inlineRuns+=nodeXml(child,imageMap,style);
+            else {flushInline();cellParts.push(nodeXml(child,imageMap,style));}
+          });
+          flushInline();
+          const cellContent=cellParts.join('') || (cell?paragraph(cell.innerText||cell.textContent):paragraph(''));
+          const span=Math.max(1,Number(merge.colSpan||cell?.colSpan||1));
+          const gridSpan=span>1?'<w:gridSpan w:val="'+span+'"/>':'';
+          const vMerge=merge.continuation?'<w:vMerge w:val="continue"/>':merge.restart?'<w:vMerge w:val="restart"/>':'';
+          const header=cell?.tagName==='TH'&&!merge.continuation;
+          const tcPr='<w:tcPr><w:tcW w:w="'+(2400*span)+'" w:type="dxa"/>'+gridSpan+vMerge+(header?'<w:shd w:fill="E8EEF3"/>':'')+'</w:tcPr>';
+          return '<w:tc>'+tcPr+cellContent+'</w:tc>';
+        };
+        while(column<64){
+          const active=activeMerges.get(column);
+          if(active){
+            cells.push(cellXml(null,{continuation:true,colSpan:active.span}));
+            for(let offset=0;offset<active.span;offset++){
+              const entry=activeMerges.get(column+offset);
+              if(entry){if(entry.remaining<=1)activeMerges.delete(column+offset);else activeMerges.set(column+offset,{...entry,remaining:entry.remaining-1});}
+            }
+            column+=active.span;continue;
+          }
+          const cell=tr.children[cellIndex++];
+          if(!cell)break;
+          const colSpan=Math.max(1,Number(cell.colSpan||1)),rowSpan=Math.max(1,Number(cell.rowSpan||1));
+          cells.push(cellXml(cell,{colSpan,restart:rowSpan>1}));
+          if(rowSpan>1)for(let offset=0;offset<colSpan;offset++)activeMerges.set(column+offset,{start:column,span:colSpan,remaining:rowSpan-1});
+          column+=colSpan;
+        }
+        return '<w:tr>'+cells.join('')+'</w:tr>';
+      }).join('');
+      return captionXml+'<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
-    const children=[...node.childNodes].map(child=>nodeXml(child,imageMap)).join('');
+    const nextStyle={...style,bold:style.bold||tag==='strong'||tag==='b',italic:style.italic||tag==='em'||tag==='i',underline:style.underline||tag==='u'};
+    const children=[...node.childNodes].map(child=>nodeXml(child,imageMap,nextStyle)).join('');
+    const pageBreak=['manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'].some(name=>node.classList.contains(name)) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
-    if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
+    if (tag==='li') {
+      const list=node.parentElement;
+      const ordered=list?.tagName?.toLowerCase()==='ol';
+      const itemNumber=ordered?[...list.children].filter(child=>child.tagName==='LI').indexOf(node)+1:0;
+      const marker=ordered?(itemNumber+'. '):'• ';
+      const bookmarkId=Number(node.dataset.manualBookmarkId||0);
+      const pageRef=bookmarkId>0?'<w:r><w:tab/></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF _TocChapter'+bookmarkId+' \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>':'';
+      return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/>'+(bookmarkId>0?'<w:tabs><w:tab w:val="right" w:pos="9360"/></w:tabs>':'')+'</w:pPr>'+run(marker+(node.innerText||node.textContent))+pageRef+'</w:p>';
+    }
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
-    if (['div','section','header','footer'].includes(tag)) return children || (node.innerText?paragraph(node.innerText):'');
-    if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='span') return children || run(node.textContent);
+    if (['div','section','header','footer','nav'].includes(tag)) {
+      const bookmarkId=tag==='section'&&node.classList.contains('manual-thesis-fot-chapter')?Number(node.dataset.manualBookmarkId||0):0;
+      const bookmarkStart=bookmarkId>0?'<w:bookmarkStart w:id="'+bookmarkId+'" w:name="_TocChapter'+bookmarkId+'"/>':'';
+      const bookmarkEnd=bookmarkId>0?'<w:bookmarkEnd w:id="'+bookmarkId+'"/>':'';
+      return pageBreak+bookmarkStart+(children || (node.innerText?paragraph(node.innerText):''))+bookmarkEnd;
+    }
+    if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='u'||tag==='span') return children || run(node.textContent,nextStyle);
     return children;
   }
   function buildDocument(host, imageMap) {
     const content=[...host.children].map(node=>nodeXml(node,imageMap)).join('') || paragraph('No assembled thesis content.');
-    const sect='<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="2160" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>';
+    const sect='<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="2160" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+sect+'</w:body></w:document>';
   }
   async function prepareImages(host) {
@@ -111,11 +172,12 @@
     const title=host.querySelector('.manual-thesis-fot-cover h1')?.textContent?.trim()||'OcuEd Thesis';
     const prepared=await prepareImages(host);
     const files={
-      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>',
       '_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-      'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+prepared.relationships.join('')+'</Relationships>',
+      'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+prepared.relationships.join('')+'<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>',
+      'word/footer1.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>',
       'word/document.xml':buildDocument(host,prepared.map),
-      'word/styles.xml':'<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="480" w:lineRule="auto" w:after="0"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:pPr><w:jc w:val="center"/><w:keepNext/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style></w:styles>',
+      'word/styles.xml':'<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="480" w:lineRule="auto" w:after="0"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:pPr><w:jc w:val="center"/><w:keepNext/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="Caption"/><w:basedOn w:val="Normal"/><w:rPr><w:i/><w:sz w:val="20"/></w:rPr><w:pPr><w:jc w:val="center"/><w:keepNext/></w:pPr></w:style></w:styles>',
       'docProps/core.xml':'<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+xml(title)+'</dc:title><dc:creator>OcuEd</dc:creator></cp:coreProperties>'
     };
     Object.assign(files,prepared.files);
