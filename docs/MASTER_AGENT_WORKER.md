@@ -42,3 +42,8 @@ Run `tests/rls/rls_tests_master_agent_worker.sql` after applying the migration t
 - Executed `tests/rls/rls_tests_master_agent_worker.sql`: passed (catalog, grants, RLS, default-off gate and RPC checks).
 - Executed an authenticated-admin smoke test of `ocued_agent_claim_next`: it returned `runtime_disabled` as required; no task was claimed or inserted.
 - OcuEd-Production was not changed. No worker, scheduler, model provider, API key or external action was enabled.
+
+
+## Admin Intelligence status panel
+
+The existing admin overview includes the read-only OcuEd Intelligence panel. Its `ocued-intelligence` Edge Function uses the signed-in administrator JWT and the existing `adminGate`; database reads remain subject to RLS. The Master Agent section reports runtime enabled/kill-switch state, concurrency and lease configuration, task/run status counts, active leases, latest heartbeat, last successful run, pending approvals, and recent event type/time only. It deliberately omits task descriptions, event payloads, student/manuscript data, credentials, and prompts. The panel has no enable/disable or task mutation controls. The gateway is source-only in this PR and has not been deployed to either Supabase project.
