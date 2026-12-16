@@ -125,3 +125,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - No task descriptions, event payloads, student/manuscript data, credentials, or prompts are returned. The UI has no runtime enable/disable or task mutation control.
 - Function is source-only; it has not been deployed. Runtime remains disabled with kill switch engaged in staging; production remains untouched.
 - Worker RPC search paths were tightened to the empty path after the first CI run exposed a strict security regression; validation for the amended head is pending.
+
+
+## 2026-12-16 — Master Agent deploy bundle validation
+
+- PR #72 CI exposed five malformed PL/pgSQL function terminators in `deploy/02_ocued_deploy.sql` (`$;` instead of `$$;`). ORIE deploy, student deploy-safety and browser-before/after-deploy jobs failed at PostgreSQL parsing before their later assertions.
+- A dedicated follow-up branch repairs only the generated SQL artifact and adds an early regression guard to the throwaway-PostgreSQL ORIE deploy test.
+- No live database was accessed or changed, no migration was applied, and the Master Agent runtime remains disabled. CI must confirm the syntax repair.
