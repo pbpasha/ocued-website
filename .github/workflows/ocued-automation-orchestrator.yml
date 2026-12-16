@@ -61,8 +61,8 @@ jobs:
         run: |
           {
             echo "## OcuEd Automation Orchestrator"
-            echo "- Task: `$TASK_NAME`"
-            echo "- Result: `$RESULT`"
+            echo "- Task: $TASK_NAME"
+            echo "- Result: $RESULT"
             echo "- Execution: deterministic allowlist; no AI provider"
             echo "- Permissions: contents:read only"
             echo "- Production / Supabase write access: none"
