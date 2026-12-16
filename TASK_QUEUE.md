@@ -1,5 +1,13 @@
 # OcuEd — persistent implementation queue
 
+## Immediate priority — Student Dashboard end-to-end completion
+
+- [ ] Validate current PR #105 head `507a22d274bf549d1a64dba8de6124bd9bcb091b` with all refreshed GitHub workflows; do not merge until checks are green.
+- [ ] Complete real staging acceptance with a dedicated owner-controlled test account: Auth/email confirmation, profile, private file upload, admin review/quotation, student accept/decline, progress, two-way messages, completion, and second-student isolation.
+- [ ] Verify actual Supabase Auth Site URL/Redirect URLs and confirmation/reset email delivery; database connector access cannot verify Auth dashboard settings.
+- [ ] Complete Android Chrome, tablet and desktop visual QA, including slow-network/reload and empty/error states.
+- [ ] Production merge/deploy and production Auth changes remain explicit owner approval gates.
+
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
 ## Priority 0 — establish reliable continuity and safe execution
