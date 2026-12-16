@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: "22"
       - uses: denoland/setup-deno@v2
-        if: github.event_name == 'workflow_dispatch' && inputs.task == 'orie_regression'
+        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'orie_regression') || (github.event_name == 'schedule' && steps.task.outputs.name == 'orie_regression')
         with:
           deno-version: v2.x
       - name: Test orchestrator policy
@@ -48,7 +48,9 @@ jobs:
         id: task
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "pull_request" || "${{ github.event_name }}" == "push" ]]; then
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            echo "name=$(node --input-type=module -e 'import("./scripts/automation/orchestrator.mjs").then(m => console.log(m.scheduledTaskForDate(new Date())))')" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "pull_request" || "${{ github.event_name }}" == "push" ]]; then
             echo "name=repository_health" >> "$GITHUB_OUTPUT"
           else
             echo "name=${{ inputs.task }}" >> "$GITHUB_OUTPUT"
