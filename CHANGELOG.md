@@ -1,5 +1,11 @@
 # OcuEd development changelog
 
+## 2026-12-16 — "+ Image here" at the cursor; phones always load the latest scripts
+
+- Chapter editor and FOT editing: wherever the cursor is, a "+ Image here" button appears beside that line. The chosen image goes right after that paragraph (never inside a sentence); with the cursor in a figure placeholder it replaces the placeholder and keeps its caption. Works with touch.
+- Manual Thesis scripts are loaded with a version number so phones do not keep an old copy.
+- Tests: subsection/cursor images (desktop + mobile, mouse and touch) 44/44; FOT editor 47/47; visual regression 28/28.
+
 ## 2026-12-16 — "+ Image" on every subheading
 
 - Chapter editor and FOT editing: every subheading (H2/H3/H4) has its own "+ Image" button and every figure placeholder has "Add image here". The chosen approved gallery image goes at the end of that subsection (before the next subheading of the same or higher level) or replaces the placeholder, keeping its caption. No cursor placement needed. Buttons are drawn in a separate layer and are never saved or exported. New `assets/js/manual-thesis-subsection-images.js`.

@@ -42,7 +42,7 @@ const doc = createDocument('');
 {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const js = readFileSync(new URL('../../assets/js/manual-thesis-fot-editor.js', import.meta.url), 'utf8');
-  ok(html.includes('<script src="assets/js/manual-thesis-fot-editor.js" defer></script>'), 'index.html loads the FOT editor');
+  ok(/<script src="assets\/js\/manual-thesis-fot-editor\.js(\?v=[\w.-]+)?" defer><\/script>/.test(html), 'index.html loads the FOT editor');
   ok(html.indexOf('manual-thesis-quality.js') < html.indexOf('manual-thesis-fot-editor.js'), 'FOT editor loads after the quality module');
   ok(js.includes("client.rpc('manual_thesis_save_chapter'") && !/\.delete\(\)/.test(js) && !/\.remove\(\[/.test(js), 'FOT saves through the revisioned RPC and never deletes');
   ok(js.includes('manualThesisSanitizeHtml(body.innerHTML)'), 'FOT sanitizes content before saving');

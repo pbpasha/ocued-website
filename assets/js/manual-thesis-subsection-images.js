@@ -57,7 +57,23 @@
     return fig;
   }
 
-  const api = { subsectionEnd, insertImage, figureHtml, topLevel };
+  // Insert an image where the cursor is: in place of a placeholder the cursor is in, otherwise right
+  // after the paragraph / heading / figure / table the cursor is in (never inside a sentence).
+  function insertAtCursor(root, node, asset, doc) {
+    const el = node && (node.nodeType === 1 ? node : node.parentNode);
+    const placeholder = el && el.closest ? el.closest('figure[data-manual-placeholder]') : null;
+    if (placeholder && root.contains(placeholder)) return insertImage(root, placeholder, asset, doc);
+    const holder = doc.createElement('div');
+    holder.innerHTML = figureHtml(asset);
+    const fig = holder.firstElementChild;
+    const block = node && node !== root ? topLevel(root, node) : null;
+    if (block && block.nextSibling) root.insertBefore(fig, block.nextSibling);
+    else if (block) root.appendChild(fig);
+    else root.insertBefore(fig, root.firstChild);
+    return fig;
+  }
+
+  const api = { subsectionEnd, insertImage, insertAtCursor, figureHtml, topLevel };
   if (typeof window !== 'undefined') window.OcuEdSubsectionImages = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || window.__OcuEdSubsectionTest) return;
@@ -66,6 +82,7 @@
   const style = document.createElement('style');
   style.textContent =
     '[data-subsection-images]>h2,[data-subsection-images]>h3,[data-subsection-images]>h4{padding-right:96px}' +
+    '[data-subsection-images] figure[data-manual-placeholder]{padding-top:42px}' +
     '.subsection-image-layer{position:absolute;inset:0;pointer-events:none;overflow:visible}' +
     '.subsection-image-layer>button{position:absolute;right:8px;pointer-events:auto;z-index:2}' +
     '.subsection-image-picker{position:absolute;right:8px;left:8px;max-width:420px;margin-left:auto;pointer-events:auto;z-index:3;max-height:320px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.18)}' +
@@ -94,15 +111,16 @@
       const wr = wrap.getBoundingClientRect(), er = editable.getBoundingClientRect();
       const list = targets();
       // Reuse buttons: one per target, in order.
-      while (layer.querySelectorAll(':scope > button').length > list.length) layer.querySelector(':scope > button:last-of-type').remove();
-      const buttons = [...layer.querySelectorAll(':scope > button')];
+      const own = () => [...layer.querySelectorAll(':scope > button:not([data-sub-here])')];
+      while (own().length > list.length) own().pop().remove();
+      const buttons = own();
       list.forEach((t, i) => {
         let b = buttons[i];
         if (!b) {
           b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost';
           b.addEventListener('mousedown', e => e.preventDefault());
           b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openPicker(b.__target, b); });
-          if (picker) layer.insertBefore(b, picker); else layer.appendChild(b);
+          layer.insertBefore(b, here);
         }
         const isPlaceholder = t.tagName === 'FIGURE';
         b.__target = t;
@@ -116,7 +134,7 @@
       });
       if (picker && picker.__button) {
         const br = picker.__button.getBoundingClientRect();
-        if (picker.__button.style.display === 'none') closePicker();
+        if (picker.__button.style.display === 'none' && picker.__button !== here) closePicker();
         else picker.style.top = (br.bottom - wr.top + 4) + 'px';
       }
     }
@@ -130,7 +148,9 @@
       picker = document.createElement('div');
       picker.className = 'panel subsection-image-picker';
       picker.__button = button;
-      const label = target.tagName === 'FIGURE' ? 'Replace this placeholder with:' : 'Add an image at the end of “' + escapeHtml((target.textContent || '').trim().slice(0, 60)) + '”:';
+      const inPlaceholder = target.cursor && target.node && (target.node.nodeType === 1 ? target.node : target.node.parentNode)?.closest?.('figure[data-manual-placeholder]');
+      const label = inPlaceholder ? 'Replace this placeholder with:' : target.cursor ? 'Insert an image here (after this paragraph):'
+        : target.tagName === 'FIGURE' ? 'Replace this placeholder with:' : 'Add an image at the end of “' + escapeHtml((target.textContent || '').trim().slice(0, 60)) + '”:';
       picker.innerHTML = '<div class="panel-head"><strong>' + label + '</strong><button class="btn small ghost" type="button" data-sub-close>Close</button></div>' +
         (assets.length
           ? '<div class="item-list">' + assets.map(a => '<div class="item" role="button" tabindex="0" data-sub-asset="' + escapeHtml(a.id) + '" style="display:flex;gap:10px;align-items:center"><img src="' + escapeHtml(a.signedUrl) + '" alt=""><span>' + escapeHtml(a.caption || a.original_name) + '</span></div>').join('') + '</div>'
@@ -144,8 +164,15 @@
         const row = e.target.closest('[data-sub-asset]');
         if (!row) return;
         const asset = assets.find(a => a.id === row.dataset.subAsset);
-        if (!asset || !editable.contains(target)) return closePicker();
-        const fig = insertImage(editable, target, asset, document);
+        if (!asset) return closePicker();
+        let fig;
+        if (target.cursor) {
+          if (target.node && !editable.contains(target.node)) return closePicker();
+          fig = insertAtCursor(editable, target.node, asset, document);
+        } else {
+          if (!editable.contains(target)) return closePicker();
+          fig = insertImage(editable, target, asset, document);
+        }
         closePicker();
         opts.onChange?.(fig);
         fig.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -156,6 +183,37 @@
       layer.appendChild(picker);
       place();
     }
+
+    // "+ Image here" follows the cursor inside this editor.
+    const here = document.createElement('button');
+    here.type = 'button'; here.className = 'btn small'; here.textContent = '+ Image here';
+    here.title = 'Insert an image where the cursor is';
+    here.style.display = 'none'; here.setAttribute('data-sub-here', '');
+    layer.appendChild(here);
+    let cursorNode = null, hideTimer = 0;
+    const keep = e => { e.preventDefault(); clearTimeout(hideTimer); };
+    here.addEventListener('pointerdown', keep); here.addEventListener('mousedown', keep); here.addEventListener('touchstart', () => clearTimeout(hideTimer), { passive: true });
+    here.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(hideTimer); openPicker({ cursor: true, node: cursorNode }, here); });
+    function placeHere() {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !editable.contains(sel.anchorNode)) {
+        if (picker && picker.__button === here) return;
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => { if (!(picker && picker.__button === here)) here.style.display = 'none'; }, 400);
+        return;
+      }
+      clearTimeout(hideTimer);
+      cursorNode = sel.anchorNode;
+      const range = sel.getRangeAt(0).cloneRange(); range.collapse(true);
+      let r = range.getBoundingClientRect();
+      if (!r || (!r.top && !r.bottom)) { const el = cursorNode.nodeType === 1 ? cursorNode : cursorNode.parentElement; r = el.getBoundingClientRect(); }
+      const wr = wrap.getBoundingClientRect(), er = editable.getBoundingClientRect();
+      if (r.bottom < er.top || r.top > er.bottom) { here.style.display = 'none'; return; }
+      here.style.top = Math.min(er.bottom - wr.top - 34, r.bottom - wr.top + 6) + 'px';
+      here.style.display = '';
+    }
+    document.addEventListener('selectionchange', placeHere);
+    editable.addEventListener('scroll', () => { if (here.style.display !== 'none') placeHere(); }, { passive: true });
 
     editable.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('scroll', schedule, { passive: true });
