@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TASKS, resolveTask, runTask } from '../../scripts/automation/orchestrator.mjs';
+import { TASKS, resolveTask, runTask, scheduledTaskForDate } from '../../scripts/automation/orchestrator.mjs';
 
 test('only explicitly allowlisted deterministic tasks can be resolved', () => {
   assert.deepEqual(Object.keys(TASKS).sort(), ['orie_regression', 'repository_health', 'student_regression']);
@@ -37,4 +37,15 @@ test('runner rejects injected command strings before execution', () => {
     return { status: 0 };
   }), /allowlist/);
   assert.equal(calls, 0);
+});
+
+test('scheduled rotation covers every allowlisted task over three UTC days', () => {
+  assert.equal(scheduledTaskForDate(new Date('2026-12-16T00:00:00Z')), 'repository_health');
+  assert.equal(scheduledTaskForDate(new Date('2026-12-17T00:00:00Z')), 'student_regression');
+  assert.equal(scheduledTaskForDate(new Date('2026-12-18T00:00:00Z')), 'orie_regression');
+  assert.equal(scheduledTaskForDate(new Date('2026-12-19T23:59:00Z')), 'repository_health');
+});
+
+test('scheduled rotation rejects invalid dates', () => {
+  assert.throws(() => scheduledTaskForDate(new Date('invalid')), /valid Date/);
 });
