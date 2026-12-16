@@ -169,6 +169,16 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
 - [x] GitHub Actions student-launch regression passed on commit `5d3dcdd39dc3226755aba5af51b902207f8f3f0a`: Phase 2 student/admin tests 341 passed, 0 failed (including disabled-upload and patient-data warning checks); draft navigation/access suite 210 passed, 0 failed; PostgreSQL RLS and deploy/rollback safety passed.
 
+## Post-merge verification — 2026-12-16
+
+- [x] PR #50 merged to `main` as merge commit `b3549b22798827c4053c4f3da04cef69d5c66ac5`.
+- [x] All three pre-merge CI regression workflows passed on PR head `b41f7dd1c7ed7b48f1bad57dc581e95177018c97`: student launch, ORIE regression, and ORIE PostgreSQL regression.
+- [x] Post-merge deployment workflow verified the build and deployed the merged main commit to the isolated `ocued-staging` Worker.
+- [x] Staging HTTP smoke test passed for the secure-upload-disabled intake warning and Thesis Selection approval marker.
+- [ ] Production deployment was skipped because the merge-triggered push workflow intentionally deploys staging only. Production requires a separate approved manual workflow dispatch.
+- [ ] Staging Auth email delivery and full live student journey remain unverified. Supabase's built-in hosted SMTP only sends to project-team addresses; use configured custom SMTP for student addresses and test against a real staging inbox.
+- [ ] No production deployment, schema change, or production data mutation was performed by this merge workflow.
+
 ## Baseline gaps to close
 
 The current student UI already contains registration/login, profile, thesis request submission, request tracking, quotation response, progress, messages, payment display, conferences, digest, and server-checked quiz pathways. Automated CI is green (341 Phase 2 tests and 210 navigation/access tests; PostgreSQL RLS and rollback checks passed). Both Supabase environments are healthy and have no critical linter findings. However, the following need attention before promotion:
@@ -179,7 +189,7 @@ The current student UI already contains registration/login, profile, thesis requ
 - The quiz page now displays a neutral empty state until a real quiz is published.
 - Thesis document upload is disabled; keep it disabled until secure upload is implemented.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
-- Real Auth email verification/password-reset delivery is not yet tested; the connector used for this audit cannot create a test Auth user or inspect Auth SMTP/redirect configuration.
+- Real Auth email verification/password-reset delivery is not yet tested. Supabase's built-in hosted SMTP is restricted to project-team addresses and is not suitable for general student delivery; configure custom SMTP in the Supabase Dashboard, keep credentials out of chat/repository files, and verify confirmation plus password-reset messages in a real staging inbox.
 - Supabase leaked-password protection is disabled in both environments. Supabase documents this feature as Pro and above; do not incur an upgrade under the ₹0 budget. Confirm server-side minimum password length and rate limits, then record this as a residual risk if the feature is unavailable.
 - The home page now includes a private activity overview; continue mobile/device QA and live staging validation.
 
