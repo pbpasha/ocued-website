@@ -1,3 +1,9 @@
+## 2026-12-16 — Master Agent periodic lease renewal
+
+- Added a non-overlapping 60-second heartbeat loop around the allowlisted task runner. Each renewal obtains a fresh GitHub Actions OIDC token and calls only the existing worker heartbeat endpoint.
+- A failed renewal terminates the child process so work cannot continue after lease loss. Added deterministic Node tests for repeated renewals, failure propagation and invalid intervals.
+- Source-only on the existing OIDC worker PR branch. CI has not yet validated this change; no staging migration/function deployment or runtime activation occurred.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Master Agent recovery foundation
