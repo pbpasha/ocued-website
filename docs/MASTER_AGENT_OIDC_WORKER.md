@@ -22,6 +22,8 @@ The service-role authorization predicate is internal and has no execute grant fo
   - `SUPABASE_URL`
   - `SUPABASE_SERVICE_ROLE_KEY`
   - `OCUED_AGENT_GITHUB_REPOSITORY=pbpasha/ocued-website`
+  - `OCUED_AGENT_GITHUB_REPOSITORY_ID=1492699147`
+  - `OCUED_AGENT_GITHUB_OWNER_ID=266500118`
   - `OCUED_AGENT_GITHUB_WORKFLOW_REF=pbpasha/ocued-website/.github/workflows/ocued-agent-worker.yml@refs/heads/main`
   - `OCUED_AGENT_GITHUB_REF=refs/heads/main`
   - `OCUED_AGENT_GITHUB_EVENTS=workflow_dispatch,repository_dispatch`
