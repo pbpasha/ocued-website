@@ -103,6 +103,18 @@ assert.ok(Math.abs(agreement.results.sd_of_differences - 0.5) < 1e-12);
 assert.ok(Math.abs(agreement.results.lower_95_percent_limit_of_agreement - 0.27) < 1e-12);
 assert.ok(Math.abs(agreement.results.upper_95_percent_limit_of_agreement - 2.23) < 1e-12);
 assert.match(agreement.assumptions.join(' '), /Rows are assumed independent/);
+const bilateral = api.analyse(api.parseCsv('study_code,method_a,method_b\nS001,10,9\nS001,12,11\nS002,14,13\nS002,16,14\n'), 'bland_altman', { variable_a: 'method_a', variable_b: 'method_b', cluster_id: 'study_code' });
+assert.equal(bilateral.results.n_pairs, 4);
+assert.equal(bilateral.results.n_clusters, 2);
+assert.equal(bilateral.results.clusters_with_repeated_pairs, 2);
+assert.ok(bilateral.variables.includes('study_code'));
+assert.match(bilateral.warnings.join(' '), /not cluster-adjusted/);
+assert.throws(
+  () => api.analyse(api.parseCsv('study_code,a,b\n,10,9\nS001,12,11\n'), 'bland_altman', { variable_a: 'a', variable_b: 'b', cluster_id: 'study_code' }),
+  /no patient\/cluster key/
+);
+assert.match(source, /Patient \/ cluster key \(recommended for two-eye studies\)/);
+console.log('PASS Bland–Altman cluster audit: bilateral/repeated rows are counted and non-cluster-adjusted inference is explicitly flagged');
 assert.throws(() => api.analyse(api.parseCsv('a,b\n1,1\n'), 'bland_altman', { variable_a: 'a', variable_b: 'b' }), /at least two complete paired measurements/);
 assert.match(source, /bland_altman:'Bland–Altman analysis/);
 console.log('PASS Bland–Altman: paired bias, sample SD, 95% limits of agreement and minimum-pair validation');
