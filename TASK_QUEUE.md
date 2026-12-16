@@ -4,7 +4,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Priority 0 — establish reliable continuity and safe execution
 
-- [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
+- [ ] Consolidate the Master Agent PR chain (#38, #72, #89, #91, #94) against current main. PR #72 contains the self-contained existing control-plane + Intelligence panel candidate; #89/#91/#94 are incremental executor/test changes to the same files and PR #94 safe CI run #81 passed. PR #38 overlaps older Intelligence work and remains open. No PRs merged; inspect ancestry and review before any consolidation.
 - [ ] Complete the staging `ocued_agent_*` source-to-live audit. Catalog review confirms constraints, partial unique idempotency indexes, RLS/grants and admin-gated RPCs; remaining discrepancy: migration source pins an empty SECURITY DEFINER search path but live catalog reports `public, pg_temp`. Reconcile migration provenance before marking parity complete. See `docs/MASTER_AGENT_STAGING_AUDIT.md`.
 - [x] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history (PR #72; migrations 024–026 applied and verified on staging).
 - [x] Define a strict task allowlist for repository health, student regression, ORIE regression and documentation tasks; no arbitrary commands or student/manuscript payloads (PR #72).
@@ -47,3 +47,11 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. Atomic claim/lease RPCs now exist, but a secure staging-only worker credential path and worker deployment are still required. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## Latest automation checkpoint — 2026-12-16
+
+- PR #96: https://github.com/pbpasha/ocued-website/pull/96 — source/live audit and additional synthetic lifecycle edge-case tests. Stacked on PR #72; CI pending at checkpoint.
+- PR #94 safe CI run #81 passed, including the fixed-command adapter test.
+- Staging runtime remains `enabled=false`, `kill_switch=true`, one concurrent run, 300-second lease. No independent worker credential path has been proven.
+- PR #95 Telegram delivery remains blocked on owner-provided repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; no secret values were accessed.
