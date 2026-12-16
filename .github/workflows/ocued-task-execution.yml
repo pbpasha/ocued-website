@@ -13,43 +13,43 @@ on:
           - orie_regression
           - documentation
   repository_dispatch:
-    types: [ocued_safe_task]
+    types:
+      - ocued_safe_task
 
 permissions:
   contents: read
-
-concurrency:
-  group: ocued-safe-task-${{ github.event.client_payload.task_type || inputs.task_type || 'invalid' }}-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   execute-allowlisted-task:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      OCUED_TASK_TYPE: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.task_type || inputs.task_type }}
     steps:
       - name: Check out requested repository revision
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
       - name: Validate task executor contract
         run: node --test tests/master-agent/task-executor.test.mjs
+
       - name: Install isolated student regression dependency
-        if: env.OCUED_TASK_TYPE == 'student_regression'
+        if: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type == 'student_regression') || inputs.task_type == 'student_regression' }}
         run: npm ci --prefix tests/admin-sidebar
+
       - name: Execute fixed allowlisted task
         env:
-          OCUED_TASK_TYPE: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.task_type || inputs.task_type }}
+          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type }}
         run: node scripts/master-agent/run-task.mjs
+
       - name: Publish safe execution summary
         if: always()
         env:
-          OCUED_TASK_TYPE: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.task_type || inputs.task_type }}
+          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type }}
         run: |
           {
             echo "## OcuEd bounded task execution"
