@@ -1,13 +1,10 @@
 # OcuEd — durable project state
 
-**Checkpoint:** 2026-12-16  
-**Repository:** https://github.com/pbpasha/ocued-website  
-**Default branch:** `main`  
-**Current documentation branch:** `ops/master-agent-live-checkpoint`  
-**Production Supabase project:** `lnmkirecnigsybzbcqeg`  
-**Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
+**Checkpoint:** 2026-12-16 — reconciled against live repository state
+**Repository:** https://github.com/pbpasha/ocued-website
+**Default branch:** `main`
 
-This file is the first stop for every new development session. Update it at the end of each meaningful batch. Never infer live state from an old handover document when a current API or deployment check is available.
+This file is the evidence-based checkpoint. Recheck mutable GitHub and staging state before relying on it.
 
 ## Operating rules
 
@@ -26,18 +23,11 @@ This file is the first stop for every new development session. Update it at the 
 
 ### GitHub
 
-- Repository exists and is public: `pbpasha/ocued-website`.
-- Default branch is `main`; latest inspected main commit before this checkpoint update: `4f0cdb83372cd6e4de6247e84845bd56376d648a`.
-- PR #68 merged successfully as `4f0cdb83372cd6e4de6247e84845bd56376d648a`; it adds durable project checkpoints and the first safe CI runner.
-- Main branch protection was reported disabled by the existing Shared Brain PR; re-check before relying on required reviews.
-- Existing open work must be reviewed before starting overlapping work. In particular:
-  - PR #38: extends existing OcuEd Intelligence toward Master Agent; staging control-plane foundation and read-only status panel are described in its deployment notes. It remains open/unmerged.
-  - PR #43: admin-only, read-only OcuEd Intelligence gateway.
-  - PR #44: Shared Brain documentation/monitoring proposal; merged.
-  - PR #64: Bland–Altman persistence fix; open at last inspection.
-  - PR #66: master-chart participant/eye-level integrity audit; open at last inspection.
-  - PR #67: guarded DOCX export for approved thesis; open at last inspection.
-- There are many historical feature/fix branches. Do not assume a branch is current merely because its name sounds relevant. Compare commit ancestry and PR state before reusing it.
+- Current open PR inspection on 2026-12-16 found active work including #120 (student dashboard navigation fix), #114 (OIDC Master Agent worker proposal), #116 (worker review checkpoint), #112 (bounded provider-free task execution handoff), #110 (inactive n8n templates), #105 (student thesis intake), and #95 (optional PR/CI Telegram notifications).
+- PR #112 is a bounded test-execution handoff with fixed task types; it does not claim or finish Supabase queue tasks.
+- PR #114 is a proposed independent staging worker. It is not deployed or active; review and migration/credential gates remain.
+- PR #120 is current student-dashboard work and remains open. Do not assume the historical PR list below is current.
+- Historical PR references (#38, #89, #91, #94) must be checked for current open/closed state and ancestry before consolidation.
 
 ### Supabase
 
