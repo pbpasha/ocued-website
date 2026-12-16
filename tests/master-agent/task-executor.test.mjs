@@ -20,9 +20,15 @@ test('only the four declared task types resolve to fixed commands', () => {
   }
 });
 
+test('accepts the documented claim envelope but ignores metadata and title for execution', () => {
+  const envelope = { task_id: '12345678-1234-1234-1234-123456789abc', run_id: '22345678-1234-1234-1234-123456789abc', claim_token: '32345678-1234-1234-1234-123456789abc', task_type: 'repository_health', title: 'Health check', attempt: 1, lease_expires_at: '2026-12-16T08:00:00Z' };
+  assert.equal(resolveTaskCommands(envelope).length, 2);
+});
+
 test('rejects arbitrary command fields and unsupported task types', () => {
-  assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', command: 'rm -rf /' }), /task envelope/);
+  assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', command: 'rm -rf /' }), /unsupported fields/);
   assert.throws(() => resolveTaskCommands({ task_type: 'shell' }), /allowlist/);
+  assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', attempt: 999 }), /attempt/);
   assert.throws(() => resolveTaskCommands(null), /object/);
 });
 
