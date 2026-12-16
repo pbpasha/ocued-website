@@ -2562,6 +2562,21 @@ function adminEscape(value) {
   })[c]);
 }
 
+async function loadAdminAttachments() {
+  adminData.attachments = new Map();
+  const ids = adminData.requests.map(r => r.id);
+  if (!ids.length) return;
+  const { data, error } = await client.from('thesis_request_details')
+    .select('request_id,document_path').in('request_id', ids);
+  if (error) {
+    if (!isMissingTable(error)) console.error('Student document metadata:', error);
+    return;
+  }
+  for (const item of data || []) {
+    if (item.document_path) adminData.attachments.set(String(item.request_id), item.document_path);
+  }
+}
+
 async function loadAdminDashboard() {
   const message = document.getElementById('adminMessage');
   const list = document.getElementById('adminRequestsList');
@@ -2577,6 +2592,7 @@ async function loadAdminDashboard() {
 
   try {
     await fetchAdminCore();
+    await loadAdminAttachments();
     const { profiles, requests } = adminData;
 
     document.getElementById('adminStudentCount').textContent = profiles.length;
@@ -3553,7 +3569,7 @@ function showSignedOut(message, isError = false) {
 
 /* ---------- admin: shared data ---------- */
 
-const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map() };
+const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map(), attachments: new Map() };
 
 // Review decisions on a request. Each one is an ordinary status update (allowed for admins only by
 // row-level security and the guard trigger); clarification and rejection reasons go to the student
@@ -3571,6 +3587,25 @@ function requestDecisionButtons(r) {
 }
 
 document.getElementById('adminRequestsList').addEventListener('click', async e => {
+  const documentButton = e.target.closest('[data-open-intake-document]');
+  if (documentButton) {
+    if (!requireAdmin()) return;
+    const objectPath = adminData.attachments.get(String(documentButton.dataset.openIntakeDocument));
+    if (!objectPath) return setStatus(byId('adminSaveStatus'), 'error', 'This document is no longer available. Refresh the request list.');
+    await withBusy(documentButton, 'Preparing link…', async () => {
+      const { data, error } = await client.storage.from('thesis-intake').createSignedUrl(objectPath, 60);
+      if (error || !data?.signedUrl) return setStatus(byId('adminSaveStatus'), 'error', 'Could not create a private document link. ' + friendlyError(error));
+      const link = document.createElement('a');
+      link.href = data.signedUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = documentButton.className;
+      link.textContent = 'Open private document (expires in 60 seconds)';
+      documentButton.replaceWith(link);
+      setStatus(byId('adminSaveStatus'), 'success', 'A short-lived private document link is ready.');
+    });
+    return;
+  }
   const b = e.target.closest('[data-req-action]');
   if (!b || !requireAdmin()) return;
   const d = REQUEST_DECISIONS[b.dataset.reqAction];
@@ -3728,6 +3763,9 @@ function renderAdminRequests() {
           <div><dt>Mobile</dt><dd>${esc(student.mobile || '—')}</dd></div>
           <div><dt>College</dt><dd>${esc(student.college || '—')}</dd></div>
           <div><dt>Submitted</dt><dd>${esc(fmtDateTime(r.created_at))}</dd></div>
+          <div class="wide"><dt>Student document</dt><dd>${adminData.attachments.has(String(r.id))
+            ? '<button type="button" class="btn ghost small" data-open-intake-document="' + esc(r.id) + '">Generate private access link</button>'
+            : 'No document attached'}</dd></div>
         </dl>
         <form class="adminRequestForm admin-form" data-id="${esc(r.id)}">
           <label>Workflow status<input type="text" value="${esc(statusLabel(r.status))}" disabled></label>
