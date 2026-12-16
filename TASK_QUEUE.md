@@ -47,3 +47,5 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. Atomic claim/lease RPCs now exist, but a secure staging-only worker credential path and worker deployment are still required. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+- [x] Provide the worker's referenced source-controlled task dispatcher and its allowlist tests; unknown task types fail closed and commands run without a shell (PR #114 branch; CI pending).
