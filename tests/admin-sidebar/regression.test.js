@@ -129,7 +129,7 @@ function check(name, cond, detail = '') {
 }
 
 async function load(role, hash = '') {
-  const html = SRC.replace(CDN, mockScript(role)).replace(/<script src="(assets\/js\/[^"]+)"[^>]*><\/script>/g, (_, asset) => '<script>' + fs.readFileSync(require('path').resolve(__dirname, '..', '..', asset), 'utf8') + '\n</script>');
+  const html = SRC.replace(CDN, mockScript(role)).replace(/<script src="(assets\/js\/[^"?]+)(?:\?[^"]*)?"[^>]*><\/script>/g, (_, asset) => '<script>' + fs.readFileSync(require('path').resolve(__dirname, '..', '..', asset), 'utf8') + '\n</script>');
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true,
     url: 'http://localhost/index.html' + hash,

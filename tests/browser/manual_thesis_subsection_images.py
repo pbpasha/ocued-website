@@ -51,14 +51,34 @@ with sync_playwright() as p:
         vis(page, '#manualThesisProjectList [data-manual-thesis-open]').click(); page.wait_for_timeout(600)
         page.click('#manualThesisQuickEditor'); page.wait_for_timeout(1200)
         page.select_option('#manualThesisChapterSelect', 'c1'); page.wait_for_timeout(1000)
-        btns = page.locator('#manualThesisChapterEditor .subsection-image-layer > button')
+        btns = page.locator('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])')
         labels = btns.evaluate_all('els => els.map(e => e.textContent)')
         check(labels == ['+ Image', '+ Image', '+ Image', '+ Image', '+ Add image here'], f'[{dev}] editor: one button per subheading (4) and per placeholder (1)', labels)
         # Button sits on its heading line.
-        pos = page.evaluate("""() => { const b = document.querySelectorAll('#manualThesisChapterEditor .subsection-image-layer > button')[1];
+        pos = page.evaluate("""() => { const b = document.querySelectorAll('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])')[1];
             const h = document.querySelectorAll('#manualThesisChapterBody > h2')[1]; const br = b.getBoundingClientRect(), hr = h.getBoundingClientRect();
             return [Math.round(br.top), Math.round(br.bottom), Math.round(hr.top), Math.round(hr.bottom)]; }""")
         check(pos[0] < pos[3] and pos[1] > pos[2], f'[{dev}] editor: button is beside its subheading', pos)
+        # Cursor: tap inside a paragraph -> "+ Image here" appears beside it -> image goes right after that paragraph.
+        para = page.locator('#manualThesisChapterBody > p', has_text='four parts')
+        para.click(); page.wait_for_timeout(300)
+        here = page.locator('#manualThesisChapterEditor [data-sub-here]')
+        check(here.is_visible(), f'[{dev}] editor: "+ Image here" appears where the cursor is')
+        hb = here.bounding_box(); pb = para.bounding_box()
+        check(hb and pb and abs(hb['y'] - (pb['y'] + pb['height'])) < 80, f'[{dev}] editor: the button is next to the cursor line', (hb, pb))
+        here.click(); page.wait_for_timeout(300)
+        page.locator('.subsection-image-picker [data-sub-asset]').first.click(); page.wait_for_timeout(400)
+        order = figs(page, '#manualThesisChapterBody')
+        k = next(i for i, x in enumerate(order) if x.startswith('P:The optic nerve'))
+        check(order[k + 1].startswith('FIG:img'), f'[{dev}] editor: image inserted right after the paragraph with the cursor', order)
+        page.evaluate("() => { const b = document.getElementById('manualThesisChapterBody'); b.innerHTML = manualThesisSanitizeHtml(window.__fakeDb.manual_thesis_chapters.find(c => c.id === 'c1').content_html); manualThesisRehydrateImages(); }"); page.wait_for_timeout(300)
+        # Cursor inside a placeholder caption -> replaces the placeholder.
+        page.locator('#manualThesisChapterBody figure[data-manual-placeholder] figcaption').click(); page.wait_for_timeout(300)
+        page.locator('#manualThesisChapterEditor [data-sub-here]').click(); page.wait_for_timeout(300)
+        page.locator('.subsection-image-picker [data-sub-asset]').first.click(); page.wait_for_timeout(400)
+        order = figs(page, '#manualThesisChapterBody')
+        check(not any('placeholder' in x for x in order) and any(x.startswith('FIG:img') and 'RNFL Anatomy' in x for x in order), f'[{dev}] editor: cursor in a placeholder replaces it with the image', order)
+        page.evaluate("() => { const b = document.getElementById('manualThesisChapterBody'); b.innerHTML = manualThesisSanitizeHtml(window.__fakeDb.manual_thesis_chapters.find(c => c.id === 'c1').content_html); manualThesisRehydrateImages(); b.scrollTop = 0; }"); page.wait_for_timeout(300)
         # Insert under "Anatomy of the Optic Nerve" (H2): goes after its H3 child subsection, before "RNFL Anatomy".
         btns.nth(1).click(); page.wait_for_timeout(300)
         check(page.is_visible('.subsection-image-picker'), f'[{dev}] editor: picker opens with the approved images')
@@ -68,7 +88,7 @@ with sync_playwright() as p:
         check(i_fig > 0 and order[i_fig - 1].startswith('P:CSF') and order[i_fig + 1].startswith('H2:RNFL'), f'[{dev}] editor: image lands at the end of that subsection (after its sub-subsection)', order)
         check('Figure 1 — Optic disc photograph · Source: Hospital OPD' in order[i_fig], f'[{dev}] editor: caption, numbering and source filled in', order[i_fig])
         # Insert under the H3: goes right after its paragraph, before the next H2.
-        page.locator('#manualThesisChapterEditor .subsection-image-layer > button').nth(2).click(); page.wait_for_timeout(200)
+        page.locator('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])').nth(2).click(); page.wait_for_timeout(200)
         page.locator('.subsection-image-picker [data-sub-asset]').first.click(); page.wait_for_timeout(400)
         order = figs(page, '#manualThesisChapterBody')
         idx = [i for i, x in enumerate(order) if x.startswith('FIG:img')]
@@ -76,7 +96,7 @@ with sync_playwright() as p:
         caps = [x.split(':', 2)[2] for x in order if x.startswith('FIG:')]
         check([c.split(' — ')[0] for c in caps] == ['Figure 1', 'Figure 2', 'Figure 3'], f'[{dev}] editor: figures renumbered in order', caps)
         # Placeholder: replaced, caption kept.
-        page.locator('#manualThesisChapterEditor .subsection-image-layer > button', has_text='Add image here').click(); page.wait_for_timeout(200)
+        page.locator('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])', has_text='Add image here').click(); page.wait_for_timeout(200)
         page.locator('.subsection-image-picker [data-sub-asset]').first.click(); page.wait_for_timeout(400)
         order = figs(page, '#manualThesisChapterBody')
         check(not any('placeholder' in x for x in order) and any('RNFL Anatomy · Source' in x for x in order), f'[{dev}] editor: placeholder replaced, its caption kept', order)
@@ -86,14 +106,14 @@ with sync_playwright() as p:
         page.screenshot(path=str(OUT / f'editor-{dev}.png'))
         # Close picker without choosing.
         page.evaluate("() => { const b = document.getElementById('manualThesisChapterBody'); b.scrollTop = 0; b.scrollIntoView({block:'center'}); }"); page.wait_for_timeout(300)
-        page.locator('#manualThesisChapterEditor .subsection-image-layer > button').first.click(); page.wait_for_timeout(200)
+        page.locator('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])').first.click(); page.wait_for_timeout(200)
         page.click('.subsection-image-picker [data-sub-close]'); page.wait_for_timeout(200)
         check(page.locator('.subsection-image-picker').count() == 0, f'[{dev}] editor: picker can be closed without inserting')
         # Save, then FOT editing has the same buttons.
         page.click('#manualThesisSaveChapter'); page.wait_for_timeout(700)
         vis(page, '#admin-manual-thesis [data-manual-thesis-tab="fot"]').click(); page.wait_for_timeout(300)
         page.click('#manualThesisFotEditToggle'); page.wait_for_timeout(1500)
-        fot = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] .subsection-image-layer > button')
+        fot = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] .subsection-image-layer > button:not([data-sub-here])')
         check(fot.count() == 4, f'[{dev}] FOT: every subheading of the section has "+ Image"', fot.count())
         page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body]').scroll_into_view_if_needed(); page.wait_for_timeout(300)
         fot.nth(0).click(); page.wait_for_timeout(200)
@@ -101,9 +121,19 @@ with sync_playwright() as p:
         order = figs(page, '#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body]')
         check(order[1].startswith('P:Papilledema') and order[2].startswith('P:Second') and order[3].startswith('FIG:img'), f'[{dev}] FOT: image lands at the end of the first subsection', order[:5])
         check('section(s)' in page.inner_text('#manualThesisFotEditStatus') or 'inserted' in page.inner_text('#manualThesisFotEditStatus'), f'[{dev}] FOT: section marked unsaved')
+        # FOT: cursor button too.
+        fp = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body] > p', has_text='CSF surrounds')
+        fp.click(); page.wait_for_timeout(300)
+        fhere = page.locator('#manualThesisFotSections section[data-chapter-id="c1"] [data-sub-here]')
+        check(fhere.is_visible(), f'[{dev}] FOT: "+ Image here" appears at the cursor')
+        fhere.click(); page.wait_for_timeout(300)
+        page.locator('.subsection-image-picker [data-sub-asset]').first.click(); page.wait_for_timeout(400)
+        order = figs(page, '#manualThesisFotSections section[data-chapter-id="c1"] [data-fot-body]')
+        k = next(i for i, x in enumerate(order) if x.startswith('P:CSF'))
+        check(order[k + 1].startswith('FIG:img'), f'[{dev}] FOT: image inserted right after the paragraph with the cursor', order)
         page.click('#manualThesisFotSave'); page.wait_for_timeout(800)
         saved = page.evaluate("() => window.__fakeDb.manual_thesis_chapters.find(c => c.id === 'c1').content_html")
-        check(saved.count('<figure>') == 4 and 'Image' not in saved.replace('image', ''), f'[{dev}] FOT: saved with the new figure, without buttons', saved.count('<figure>'))
+        check(saved.count('<figure>') == 5 and 'Image' not in saved.replace('image', ''), f'[{dev}] FOT: saved with the new figure, without buttons', saved.count('<figure>'))
         page.screenshot(path=str(OUT / f'fot-{dev}.png'))
         check(not errs, f'[{dev}] no script errors', errs)
         ctx.close()
