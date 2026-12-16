@@ -7,6 +7,8 @@
 - `workflow_dispatch`: owner manually selects one of four fixed task types.
 - `repository_dispatch` event type `ocued_safe_task`: a future trusted orchestrator can request one fixed task type using GitHub's authenticated repository-dispatch API.
 
+Pull requests and pushes to the development branch run the default `repository_health` checks. Manual dispatch selects a task type; authenticated repository dispatch may supply one through `client_payload.task_type`.
+
 The runner executes only source-controlled command vectors from `scripts/master-agent/task-executor.mjs`:
 
 | Task type | Fixed checks |
