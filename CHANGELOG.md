@@ -49,3 +49,10 @@
 - Added synthetic PostgreSQL regression coverage for default-disabled runtime, non-admin denial, claim/idempotency, heartbeat, successful completion, retry backoff, kill switch and expired-lease recovery.
 - The test is discovered by the existing disposable PostgreSQL RLS harness; no staging or production data is used.
 - CI validation is pending; no test pass is claimed yet.
+
+
+## 2026-12-16 — PostgreSQL RLS harness compatibility
+
+- Added the Supabase Storage `storage.foldername(text)` helper to the disposable PostgreSQL test stub after CI showed the thesis-intake storage migration depended on it.
+- Test-only change; no production migration, storage policy, database or student data was changed.
+- Awaiting a fresh full PostgreSQL CI run; no pass is claimed.
