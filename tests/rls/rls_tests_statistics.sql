@@ -51,6 +51,7 @@ values
   'wilcoxon_signed_rank','Wilcoxon signed-rank test','["before","after"]'::jsonb,'{}'::jsonb,'{"w":8,"p_value":0.03}'::jsonb,'[]'::jsonb,'["Paired observations","Normal approximation"]'::jsonb,repeat('a',64));
 select tests.check('statistics: non-parametric tests are accepted as distinct analysis types',
   tests.count($q$select 1 from public.production_statistics_runs where run_type in ('mann_whitney_u','wilcoxon_signed_rank') and review_status='draft'$q$)=2);
+-- Regression fixture: one aggregate draft represents 200 eye-level pairs across 100 participants.
 insert into public.production_statistics_runs(id,project_id,dataset_id,run_type,title,variables,parameters,results,warnings,assumptions,dataset_sha256)
 values ('00000000-0000-0000-0000-000000000705','00000000-0000-0000-0000-000000000103',
  '00000000-0000-0000-0000-000000000401','bland_altman','Bland–Altman agreement analysis',
