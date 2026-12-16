@@ -27,3 +27,32 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — resumable Master Agent worker foundation
+
+- Opened PR #72 from current `main`: adds migrations 024–026, worker safety regression SQL and implementation notes.
+- Implemented an allowlisted technical task type, atomic `SKIP LOCKED` claim, active-claim idempotency, bounded lease/heartbeat, stale-lease recovery, capped exponential retries, run/event recording and a concurrency ceiling.
+- Added a singleton runtime safety gate that defaults to disabled with kill switch engaged; authenticated clients have read-only access to the config.
+- Applied migrations 024–026 to OcuEd-Staging only. The worker catalog/RLS/grant regression SQL passed.
+- An authenticated-admin smoke test confirmed the claim RPC returns `runtime_disabled`; no task was claimed.
+- No worker, scheduler, model provider, external API, production migration, production deployment or production data change.
+
+
+## 2026-12-16
+- Added read-only OcuEd Intelligence admin panel integration for Master Agent runtime/task health; no runtime controls or execution enablement.
+- Hardened worker RPC SECURITY DEFINER search paths to the empty path following CI feedback.
+
+
+## 2026-12-16 — Master Agent lifecycle behavior tests
+
+- Added synthetic PostgreSQL regression coverage for default-disabled runtime, non-admin denial, claim/idempotency, heartbeat, successful completion, retry backoff, kill switch and expired-lease recovery.
+- The test is discovered by the existing disposable PostgreSQL RLS harness; no staging or production data is used.
+- CI validation is pending; no test pass is claimed yet.
+
+
+## 2026-12-16 — PostgreSQL RLS harness compatibility
+
+- Added the Supabase Storage `storage.foldername(text)` helper to the disposable PostgreSQL test stub after CI showed the thesis-intake storage migration depended on it.
+- Test-only change; no production migration, storage policy, database or student data was changed.
+- Awaiting a fresh full PostgreSQL CI run; no pass is claimed.

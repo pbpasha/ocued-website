@@ -6,15 +6,15 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
-- [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
-- [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
+- [x] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history (PR #72; migrations 024–026 applied and verified on staging).
+- [x] Define a strict task allowlist for repository health, student regression, ORIE regression and documentation tasks; no arbitrary commands or student/manuscript payloads (PR #72).
+- [x] Add a kill switch and concurrency limit. Runtime defaults to disabled with kill switch engaged; concurrency defaults to one (PR #72).
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
 - [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
-- [ ] Connect the existing Intelligence panel to truthful worker/task health, last heartbeat, last successful run, queued/blocked counts and recent safe operational events.
-- [ ] Add tests for unauthorized access, replay/idempotency, duplicate claims, stale-run recovery, retry caps, approval enforcement, kill switch and data minimization.
+- [x] Add the admin-only read-only Intelligence panel and gateway for truthful worker configuration, task/run counts, active leases, heartbeat, last successful run, pending approvals and safe event metadata (source only; deployment remains pending).
+- [ ] Complete behavioral regression coverage for unauthorized access, replay/idempotency, stale-lease recovery, retry backoff, finish semantics and kill-switch enforcement. Initial synthetic PostgreSQL test file added. Latest CI exposed a test-harness gap: Supabase's `storage.foldername(text)` helper was missing from the isolated Storage stub; added the helper on 2026-12-16. Re-run the PostgreSQL suite and complete duplicate-claim concurrency, approval-enforcement and data-minimization assertions before marking complete.
 
 ## Priority 1 — dependable development workflow
 
@@ -44,6 +44,6 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Blocked pending evidence
 
-- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. Atomic claim/lease RPCs now exist, but a secure staging-only worker credential path and worker deployment are still required. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.

@@ -103,3 +103,41 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Master Agent worker foundation — 2026-12-16
+
+- PR #72 opened: https://github.com/pbpasha/ocued-website/pull/72 (based directly on current main).
+- Adds the Phase 1 control-plane migration 024 plus worker migrations 025–026, catalog/RLS regression SQL and `docs/MASTER_AGENT_WORKER.md`.
+- Staging migrations 024, 025 and 026 are applied on OcuEd-Staging only. The worker catalog/grant/RLS test passed.
+- An authenticated-admin smoke test called `ocued_agent_claim_next`; it returned `runtime_disabled` as expected. No task was claimed or inserted.
+- Runtime config is initialized `enabled=false`, `kill_switch=true`; authenticated clients cannot change it. Claim/heartbeat/finish RPCs require `is_ocued_admin()`.
+- Task claiming is atomic, idempotent for an active lease, uses bounded leases and heartbeat renewal, recovers expired leases, caps retries and enforces a concurrency ceiling.
+- No worker process, scheduler, AI provider, external API, GitHub executor or Telegram integration is connected. The secure staging-only worker credential/deployment path and negative concurrency/replay tests remain pending.
+- OcuEd-Production was not changed. No production migration, merge, deployment or secret change occurred.
+- The earlier PR #38 branch is stale relative to main and remains separate; PR #72 carries the self-contained schema foundation on a current main-based branch. Do not merge PR #38 or #72 until the active CI and review state are confirmed.
+
+
+## 2026-12-16 — Master Agent Intelligence panel integration
+
+- PR #72 now includes the existing admin overview's read-only OcuEd Intelligence panel and a JWT-forwarding `ocued-intelligence` Edge Function.
+- Master Agent status reads runtime configuration, task/run counts, active leases, last heartbeat, last successful run, pending approvals, and safe event metadata under existing admin RLS.
+- No task descriptions, event payloads, student/manuscript data, credentials, or prompts are returned. The UI has no runtime enable/disable or task mutation control.
+- Function is source-only; it has not been deployed. Runtime remains disabled with kill switch engaged in staging; production remains untouched.
+- Worker RPC search paths were tightened to the empty path after the first CI run exposed a strict security regression; validation for the amended head is pending.
+
+
+## Master Agent lifecycle regression coverage — 2026-12-16
+
+- Added `tests/rls/rls_tests_master_agent_worker_behavior.sql` to the existing disposable PostgreSQL RLS test harness.
+- The synthetic-only test covers default-disabled behavior, student denial, one successful claim, idempotent replay without duplicate runs, heartbeat event recording, successful finish, delayed retry after failure, kill-switch enforcement and expired-lease recovery.
+- Tests are wired automatically by the existing `run_rls_tests.sh` wildcard for `rls_tests_*.sql`; no production or staging database is used by this test.
+- Commit: `9a3927488b1d73a51636d2dc50526dcb2ddcb0dd` on `feature/ocued-master-agent-worker-foundation`. GitHub Actions result has not yet appeared; do not treat this test as passing until CI confirms it.
+
+
+## PostgreSQL harness compatibility repair — 2026-12-16
+
+- CI on PR #72 confirmed the student/admin browser regression passed 22/22 before deploy, but the disposable PostgreSQL RLS suite stopped while applying the already-existing thesis-intake storage migration: the local Supabase stub lacked `storage.foldername(text)`, which Supabase Storage supplies in hosted projects.
+- Added a test-only `storage.foldername(text)` implementation and execute grants to `tests/rls/supabase_stub.sql`; this does not alter production SQL or hosted databases.
+- Commit: `462d1d071fcf7e3cf23257bfc10a9421629df8d4`.
+- CI has not yet rerun on this commit. Keep the behavior suite pending until the full PostgreSQL job passes. The separate generated deployment-bundle delimiter defect is tracked in PR #85 and also awaits CI validation.
