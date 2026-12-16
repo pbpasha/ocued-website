@@ -1715,7 +1715,10 @@ const AUTH_REDIRECT = (() => {
 const INITIAL_PAGE = /^[a-z-]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : '';
 // Where Supabase sends people back after email confirmation / password reset. Must be listed in
 // Supabase -> Authentication -> URL Configuration (see docs/AUTHENTICATION.md).
-const AUTH_REDIRECT_URL = location.origin + location.pathname;
+// Always return Auth email links to a deployed OcuEd origin, never a local/dev host.
+const AUTH_REDIRECT_URL = IS_STAGING_PREVIEW
+  ? 'https://ocued-staging.eeyeboizz.workers.dev/'
+  : 'https://ocued-site.eeyeboizz.workers.dev/';
 
 const client = supabaseAvailable
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -2418,6 +2421,8 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
   }
 
   const attachment = form.elements.attachment.files?.[0] || null;
+  const allowedExtensions = new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','csv']);
+  const fileExtension = attachment?.name?.split('.').pop()?.toLowerCase() || '';
   const allowedTypes = new Set([
     'application/pdf','application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -2425,9 +2430,9 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'application/vnd.ms-powerpoint',
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    'text/csv'
+    'text/csv','application/octet-stream',''
   ]);
-  if (attachment && (attachment.size > 20 * 1024 * 1024 || !allowedTypes.has(attachment.type))) {
+  if (attachment && (attachment.size > 20 * 1024 * 1024 || !allowedExtensions.has(fileExtension) || !allowedTypes.has(attachment.type))) {
     message.style.color = '#8b2525';
     message.style.background = '#fff0f0';
     message.textContent = 'Please choose a PDF, Word, Excel, PowerPoint or CSV file no larger than 20 MB.';
