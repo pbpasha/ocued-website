@@ -10,7 +10,7 @@ const COMMAND_TIMEOUT_MS = 120_000;
 
 const COMMANDS = Object.freeze({
   repository_health: Object.freeze([
-    [NODE, ['--check', 'assets/js/intelligence.js']],
+    [NODE, ['--check', 'assets/js/orie.js']],
     [NODE, ['--check', 'assets/js/verified-publications.js']]
   ]),
   student_regression: Object.freeze([
