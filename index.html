@@ -1301,6 +1301,16 @@ input,select,textarea{
         <div id="statsDatasetMeta" class="stats-dataset-meta"><p class="muted">Select a dataset to inspect its file hash and metadata.</p></div>
         <div class="row-actions"><button class="btn ghost small" id="statsPreviewData" type="button" disabled>Preview master chart</button></div>
         <div id="statsDataPreview" class="stats-output" aria-live="polite"><p class="muted">A verified, read-only preview of the uploaded master chart will appear here.</p></div>
+        <div id="statsRecordAuditControls" class="stats-output" hidden>
+          <h4>Record integrity audit</h4>
+          <p class="hint">Check participant-level row counts and, when an eye/laterality column is available, duplicate participant–eye records. Only aggregate counts are displayed; no patient codes are shown or saved.</p>
+          <div class="form-grid">
+            <label class="field">Participant / cluster key<select id="statsAuditParticipantKey"></select></label>
+            <label class="field">Eye / laterality column<select id="statsAuditEyeKey"><option value="">Not available</option></select></label>
+          </div>
+          <div class="row-actions"><button class="btn ghost small" id="statsAuditRecords" type="button">Run record integrity audit</button></div>
+          <div id="statsRecordAudit" class="stats-output" aria-live="polite"><p class="muted">Choose the participant key and run the audit.</p></div>
+        </div>
         <div class="row-actions"><button class="btn ghost small" id="statsDownload" type="button" disabled>Download private CSV</button><button class="btn small" id="statsValidate" type="button" disabled>Validate dictionary</button></div>
         <form id="statsDictionaryForm" class="stack">
           <div id="statsDictionary"><div class="empty">The data dictionary will appear after you select a dataset.</div></div>
