@@ -68,7 +68,7 @@ function seed() {
       { id: 'q3', question: 'UNPUBLISHED question', option_a: 'a', option_b: 'b', option_c: 'c', option_d: 'd', correct_option: 'A', explanation: '', subspecialty: '', publish_date: today, published: false }
     ],
     digest_posts: [
-      { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.', source: 'https://example.test/rapd', publish_date: today, published: true },
+      { id: 'd1', title: 'Pearl: RAPD', category: 'Clinical Pearls', body: 'Swinging flashlight test.\\n\\nClinical note: compare both eyes.', source: 'https://example.test/rapd', publish_date: today, published: true },
       { id: 'd2', title: 'DRAFT post', category: 'Announcements', body: 'hidden', source: null, publish_date: today, published: false },
       { id: 'd3', title: 'Retinal gene therapy review', category: 'Journal Highlights', body: 'Evidence summary with limitations.\\n\\nClinical takeaway: interpret cautiously.', source: 'https://journal.example.test/article', publish_date: today, published: true },
       { id: 'd4', title: 'Draft Journal update', category: 'Journal Highlights', body: 'Not for students.', source: 'https://journal.example.test/draft', publish_date: today, published: false }
