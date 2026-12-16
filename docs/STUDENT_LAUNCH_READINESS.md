@@ -205,3 +205,34 @@ The current student UI already contains registration/login, profile, thesis requ
 ## Definition of student-launch ready
 
 A student can register, verify email, log in, complete their profile, submit a request, receive and respond to a quotation, track progress, exchange messages, and access all sections that OcuEd advertises as live. They can never access another student's records or admin-only work. The live domain and real email flow are verified, and the owner has approved the release.
+
+
+## Latest checkpoint — 2026-12-16 19:30 IST
+
+The current implementation baseline is main commit 761a7711ed477992469455856486e791c3da11ee. The previous upload PR #92 is open but 52 commits behind main; do not merge it. Its changes have been re-applied on a fresh branch, fix/student-dashboard-e2e-current, with current-main ancestry.
+
+### Implemented in the current development branch (CI pending)
+- Enabled private thesis-intake file selection for PDF, Word, Excel, PowerPoint and CSV, capped at 20 MB and with an explicit warning not to upload patient-identifiable records.
+- Added authenticated request-folder upload to the private thesis-intake bucket and RLS-protected thesis_request_details metadata.
+- Added an admin-only action to generate a 60-second signed link for an attached document. No public object URL is created.
+- Fixed Auth confirmation/reset redirects to the fixed production or staging OcuEd origin rather than the browser's current hostname.
+- Updated student browser regression expectations and Auth setup documentation.
+- Existing dashboard capabilities remain in place: profile, request submission, quote accept/decline, visible progress, messages, payments, and published educational pages.
+
+### Live staging backend verification (read-only)
+Supabase project wkmzwmhwmbzmztktnuhq is healthy. Read-only catalog checks confirmed:
+- All five core student tables exist: profiles, thesis_requests, thesis_updates, thesis_messages and payments.
+- thesis_request_details exists with request_id, student_id and document_path.
+- The thesis-intake bucket is private and configured for 20 MiB.
+- Four metadata-table policies and four Storage object policies exist.
+No student records or file contents were inspected; no database writes were performed.
+
+### Still required before calling the student workflow complete
+- GitHub Actions must pass on the fresh branch; do not claim success until checks report green.
+- Add/run a real staging acceptance test with a dedicated test account: registration and email confirmation, profile save, request with a harmless test attachment, admin review and quotation, student acceptance, progress update, two-way messages, completion, and second-student isolation.
+- Confirm real Supabase Auth Site URL and Redirect URLs in the dashboard and test real confirmation/reset email delivery.
+- Complete Android Chrome, tablet and desktop checks, including slow network/reload and accessible error states.
+- Review published conference/digest/journal/quiz content; empty states are acceptable, fabricated demo content is not.
+- Production merge/deploy and any production Auth configuration remain explicit owner approval gates.
+
+This checkpoint supersedes any older launch-readiness wording that says the private intake bucket or metadata table is absent. It does not mean the public launch or live end-to-end acceptance test is complete.
