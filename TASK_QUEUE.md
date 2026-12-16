@@ -6,7 +6,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
+- [x] Staging has atomic ocued_agent_claim_next, ocued_agent_heartbeat and ocued_agent_finish RPCs with idempotent claims, bounded retries, lease recovery and event history (live-verified 2026-12-16); full source-to-live and negative authorization audit remains open.
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
@@ -20,14 +20,14 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR.
 - [x] Add a provider-free CI workflow for stable application suites on pull requests, main pushes, manual dispatch and daily schedule; it has no deploy job and no secrets.
-- [ ] Add the separate Supabase staging task-queue worker after the atomic claim/lease RPC and least-privilege credential path are implemented.
+- [ ] Add the independent staging task-queue worker after the existing RPCs pass full audit and a secure least-privilege worker credential path/runtime is available.
 - [ ] Add a concise machine-readable task/result format with schema versioning and payload size limits.
 - [ ] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR.
 - [ ] Ensure each completed batch updates `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md`.
 
 ## Priority 2 — future integrations
 
-- [ ] Optional Telegram/JARVIS notification bridge for task status and approval requests. Notifications must not expose student/manuscript data.
+- [ ] Configure the optional Telegram bridge from PR #95 with repository Actions secrets; its PR/CI notification workflow is implemented and CI passed, but delivery was skipped because secrets are not configured. Extend to task-level completed/blocked events only after the worker exists; never include student/manuscript data.
 - [ ] Optional provider adapter for model-assisted drafting/coding, disabled by default and never required for deterministic tasks.
 - [ ] Admin-only task creation and approval UI in the existing Intelligence panel; no duplicate dashboard.
 - [ ] Read-only GitHub PR/CI status in the admin panel.
@@ -44,6 +44,13 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Blocked pending evidence
 
-- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The active GitHub Actions runner executes tests only; staging claim/heartbeat/finish RPCs now exist, but there is no independent queue poller/execution worker or authorised worker credential path. AI code generation is currently performed by the hourly ChatGPT development automation; no separate free model endpoint is configured.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## Verified implementation update — 2026-12-16
+
+- Live staging catalog confirms `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` exist. Their function bodies require `auth.uid()` and `is_ocued_admin()`; `anon` has no EXECUTE privilege and `authenticated` does. Runtime config is `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- PR #95 adds an optional GitHub Actions Telegram bridge for PR/CI events. The workflow itself passed, but delivery is not enabled until `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` are added as repository Actions secrets.
+- The hourly ChatGPT automation has been retargeted to the OcuEd Autonomous Development Engine and remains enabled. It must not claim that the independent worker or Telegram delivery is live until verified.
