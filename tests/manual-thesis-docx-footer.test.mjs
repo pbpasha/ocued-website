@@ -21,3 +21,8 @@ test('footer contains a centered dynamic PAGE field, not a fixed page number', (
   assert.ok(source.includes('<w:fldChar w:fldCharType="begin"/>'));
   assert.ok(source.includes('<w:fldChar w:fldCharType="end"/>'));
 });
+
+test('DOCX preserves explicit page breaks for contents, lists and chapters', () => {
+  assert.ok(source.includes("'manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'"));
+  assert.ok(source.includes('<w:br w:type="page"/>'));
+});
