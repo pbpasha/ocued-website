@@ -3081,8 +3081,12 @@ async function manualThesisAssembleFot() {
     if(!body.textContent.trim()&&!body.querySelector('img,table'))missingContent++;
     body.querySelectorAll('img[data-manual-asset-id]').forEach(img=>{
       const asset=signedAssets.get(img.dataset.manualAssetId);
-      if(asset){img.src=asset.url;img.alt=asset.caption||asset.original_name;}
-      else{unavailableImages++;img.replaceWith(document.createTextNode('[Figure unavailable: permission/consent not confirmed or file missing]'));}
+      if(asset){
+        img.src=asset.url;img.alt=asset.caption||asset.original_name;
+        const fig=img.closest('figure'),cap=fig?.querySelector('figcaption');
+        const source=(asset.source_description||asset.source_url||'').trim();
+        if(cap&&source&&!/\bSource:\s*/i.test(cap.textContent))cap.textContent=cap.textContent.trim()+' · Source: '+source;
+      } else{unavailableImages++;img.replaceWith(document.createTextNode('[Figure unavailable: permission/consent not confirmed or file missing]'));}
     });
     return '<section class="manual-thesis-fot-chapter" data-manual-bookmark-id="'+(index+1)+'"><h1>'+esc(chapter.title.toUpperCase())+'</h1>'+body.innerHTML+'</section>';
   }).join('');
@@ -3095,17 +3099,23 @@ async function manualThesisAssembleFot() {
   doc.querySelector('.manual-thesis-fot-chapters').prepend(lists);
   const host=byId('manualThesisFotDocument');
   host.innerHTML='';host.append(doc);host.hidden=false;
+  const figuresWithoutCaption=doc.querySelectorAll('figure:not(:has(figcaption)),figure figcaption:empty').length;
+  const figuresWithoutSource=[...doc.querySelectorAll('figure')].filter(fig=>! /\bSource:\s*\S/i.test(fig.querySelector('figcaption')?.textContent||'')).length;
+  const tablesWithoutTitle=[...doc.querySelectorAll('table')].filter(table=>!((table.querySelector('caption')?.textContent||'').replace(/^Table\s+\d+\s*[—–:-]\s*/i,'').trim())).length;
   const checks=[
     chapters.length+' saved chapter(s) assembled',
     missingContent+' empty chapter(s) need content',
     unavailableImages+' figure(s) unavailable or not authorized',
     numbering.figures.length+' figure(s) numbered',
     numbering.tables.length+' table(s) numbered',
-    chapters.filter(c=>c.version_no===0).length+' chapter(s) have no saved revision'
+    chapters.filter(c=>c.version_no===0).length+' chapter(s) have no saved revision',
+    figuresWithoutCaption+' figure(s) missing captions',
+    figuresWithoutSource+' figure(s) missing source attribution',
+    tablesWithoutTitle+' table(s) missing descriptive titles'
   ];
-  byId('manualThesisFotChecks').innerHTML=checks.map((x,i)=>'<div class="item"><span>'+esc(x)+'</span><span class="muted">'+(i===1&&missingContent||i===2&&unavailableImages||i===5&&chapters.some(c=>c.version_no===0)?'Review required':'Included')+'</span></div>').join('');
+  byId('manualThesisFotChecks').innerHTML=checks.map((x,i)=>'<div class="item"><span>'+esc(x)+'</span><span class="muted">'+(i===1&&missingContent||i===2&&unavailableImages||i===5&&chapters.some(c=>c.version_no===0)||i===6&&figuresWithoutCaption||i===7&&figuresWithoutSource||i===8&&tablesWithoutTitle?'Review required':'Included')+'</span></div>').join('');
   byId('manualThesisPrintFot').disabled=false;
-  manualThesisFotStatus(missingContent||unavailableImages?'warning':'success','FOT assembled from saved chapter versions. Review the quality checks before printing; no content or approvals were changed.');
+  manualThesisFotStatus(missingContent||unavailableImages||figuresWithoutCaption||figuresWithoutSource||tablesWithoutTitle?'warning':'success','FOT assembled from saved chapter versions. Review content, figure captions and source attributions, and table titles before export; no saved content or approvals were changed.');
 }
 function manualThesisPrintFot() {
   if(!requireAdmin())return;
