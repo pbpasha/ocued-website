@@ -41,7 +41,8 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [x] Citations, Vancouver numbering, bibliography, figure placeholders, ORIE local quality checks and approval gate.
 - [x] Send approved Statistical Analysis tables/results into a Manual Thesis chapter (exact values, provenance kept).
 - [x] FOT direct editing, undo/redo, version comparison, autosave, conflict protection (`assets/js/manual-thesis-fot-editor.js`).
-- [ ] Statistics: .xlsx upload, McNemar, Spearman, ANOVA, Kruskal–Wallis, kappa, ICC, ROC, method recommendation, downloadable report.
+- [ ] Statistics: .xlsx upload, ICC, ROC, method recommendation, and cross-checking against approved thesis outputs.
+- [ ] Verify PR #108 statistical additions (Spearman, exact McNemar, one-way ANOVA, Kruskal–Wallis, Cohen kappa and aggregate report) with CI and academic-statistical review before marking complete.
 - [ ] Cross-check thesis numbers against approved statistics outputs.
 
 ### BLOCKED — needs the owner
