@@ -2484,6 +2484,8 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     button.textContent = 'Submitting...';
   }
 
+  let createdRequestId = null;
+  let attachmentFailure = false;
   try {
     const profileError = await saveOwnProfile(profile, userId);
     if (profileError) throw profileError;
@@ -2499,6 +2501,7 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       .select('id');
 
     if (error) throw error;
+    createdRequestId = createdRequest?.[0]?.id || null;
 
     if (attachment) {
       const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\.+/, '').slice(-120) || 'document';
@@ -2506,13 +2509,17 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       const uploaded = await client.storage.from('thesis-intake').upload(objectPath, attachment, {
         cacheControl: '3600', upsert: false, contentType: uploadMimeType
       });
-      if (uploaded.error) throw new Error('Your thesis request was received, but the document upload failed. Please contact OcuEd support to attach it securely.');
+      if (uploaded.error) {
+        attachmentFailure = true;
+        throw new Error('The document upload failed.');
+      }
       const detail = await client.from('thesis_request_details').upsert({
         request_id: createdRequest[0].id, student_id: userId, document_path: objectPath
       }, { onConflict: 'request_id' });
       if (detail.error) {
         await client.storage.from('thesis-intake').remove([objectPath]);
-        throw new Error('Your thesis request was received, but its document could not be linked securely. Please contact OcuEd support.');
+        attachmentFailure = true;
+        throw new Error('The document could not be linked securely.');
       }
     }
 
@@ -2539,9 +2546,21 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     await Promise.allSettled([loadStudentOverview(), loadMyRequests()]);
 
   } catch (error) {
-    message.style.color = '#8b2525';
-    message.style.background = '#fff0f0';
-    message.textContent = 'Submission failed: ' + friendlyError(error, 'Please try again.');
+    if (attachmentFailure && createdRequestId) {
+      message.style.color = '#735d2d';
+      message.style.background = '#fff8e8';
+      message.textContent = 'Your request was received (reference: ' + createdRequestId + '), but the document could not be attached securely. Do not submit this request again. Contact OcuEd support and quote this reference to arrange secure attachment.';
+      if (currentUser?.id === userId && !isOcuEdAdmin) {
+        lastProfile = { ...profile };
+        form.reset();
+        prefillRequestForm(lastProfile);
+        await Promise.allSettled([loadStudentOverview(), loadMyRequests()]);
+      }
+    } else {
+      message.style.color = '#8b2525';
+      message.style.background = '#fff0f0';
+      message.textContent = 'Submission failed: ' + friendlyError(error, 'Please try again.');
+    }
     scrollToEl(message);
 
   } finally {
