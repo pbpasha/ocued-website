@@ -56,10 +56,11 @@
       return '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
     }
     const children=[...node.childNodes].map(child=>nodeXml(child,imageMap)).join('');
+    const pageBreak=['manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'].some(name=>node.classList.contains(name)) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
     if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
-    if (['div','section','header','footer'].includes(tag)) return children || (node.innerText?paragraph(node.innerText):'');
+    if (['div','section','header','footer','nav'].includes(tag)) return pageBreak+(children || (node.innerText?paragraph(node.innerText):''));
     if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='span') return children || run(node.textContent);
     return children;
   }
