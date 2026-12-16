@@ -81,50 +81,7 @@ elif [ "$MODE" = "--deploy-file" ]; then
       echo "rollback ran while the Master Agent runtime config row existed (must refuse)"; exit 1
     fi
     echo "  PASS rollback refuses while the disabled Master Agent runtime-config row exists"
-    REMOVED=$("${PSQL[@]}" -A -t -c "delete from public.ocued_agent_runtime_config where singleton = true and enabled = false and kill_switch = true and max_concurrent_runs = 1 and lease_seconds = 300 returning 1" | grep -c '^1
-  diff "$WORK/fp_before.txt" "$WORK/fp_after.txt" || { echo "rollback did not restore the baseline exactly (diff above)"; exit 1; }
-  echo "  rollback round trip: catalogue, permissions, policies, triggers, functions and data identical to the baseline ($(wc -l < "$WORK/fp_before.txt") items)"
-  # Refusals: unconfirmed rollback, and rollback with no snapshot.
-  cp "$WORK/sql/deploy/99_rollback.sql" "$WORK/rb_noconfirm.sql"; sed -i "s/'ocued.rollback_confirm', 'YES'/'ocued.rollback_confirm', 'NO'/" "$WORK/rb_noconfirm.sql"
-  if "${PSQL[@]}" -f "$WORK/rb_noconfirm.sql" >/dev/null 2>&1; then echo "unconfirmed rollback ran (must refuse)"; exit 1; fi
-  run_file "$WORK/sql/deploy/02_ocued_deploy.sql"
-  "${PSQL[@]}" -c "alter schema ocued_backup rename to ocued_backup_hidden" >/dev/null
-  if "${PSQL[@]}" -f "$WORK/sql/deploy/99_rollback.sql" >/dev/null 2>&1; then echo "rollback without snapshot ran (must refuse)"; exit 1; fi
-  "${PSQL[@]}" -c "alter schema ocued_backup_hidden rename to ocued_backup" >/dev/null
-  run_file "$WORK/sql/deploy/02_ocued_deploy.sql"   # idempotency
-  fp data_fingerprint.sql > "$WORK/data_deployed.txt"
-  diff "$WORK/data_before.txt" "$WORK/data_deployed.txt" || { echo "existing data changed by the re-deploy"; exit 1; }
-  # ensure_rls still works after the deploy: a new public table gets RLS automatically.
-  RLS_NEW=$("${PSQL[@]}" -A -t -c "create table public.ocued_ensure_rls_probe(id int); select relrowsecurity from pg_class where oid = 'public.ocued_ensure_rls_probe'::regclass; drop table public.ocued_ensure_rls_probe;")
-  [ "$RLS_NEW" = "t" ] || { echo "ensure_rls did not enable RLS on a new table after deploy"; exit 1; }
-  echo "  ensure_rls: a table created after the deploy got RLS automatically"
-  VER=$("${PSQL[@]}" -A -t -F ' | ' -f "$WORK/sql/deploy/03_verify_deploy.sql"); echo "$VER" | sed 's/^/  verify: /'
-  FAILS=$(echo "$VER" | grep -v '^PASS' || true)
-  [ -z "$FAILS" ] || { echo "verify FAIL after deploy: $FAILS"; exit 1; }
-  echo "  deploy file: up to date, preflight without STOP, existing data unchanged, rollback exact, applied twice, verify all PASS"
-else
-  SUITE="all migrations"
-  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
-  # Idempotency: every migration must apply a second time without error.
-  for f in "$WORK"/sql/migrations/*.sql; do case "$f" in *_orie_*) continue;; esac; run_file "$f"; done
-fi
-"${PSQL[@]}" -c "update tests.state set v = '$SUITE' where k = 'suite'" >/dev/null
-run_file "$WORK/sql/seed.sql"
-run_file "$WORK/sql/rls_tests.sql"
-for f in "$WORK"/sql/rls_tests_*.sql; do [ -e "$f" ] && [ "$MODE" != "--only-001" ] && run_file "$f"; done
-if [ "$MODE" = "--deploy-file" ]; then
-  # With OcuEd data present (the seed), the rollback must refuse and change nothing.
-  "${PSQL[@]}" -A -t -f "$WORK/sql/fingerprint.sql" > "$WORK/fp_seeded.txt"
-  if "${PSQL[@]}" -f "$WORK/sql/deploy/99_rollback.sql" >/dev/null 2>&1; then echo "rollback ran with OcuEd data present (must refuse)"; exit 1; fi
-  "${PSQL[@]}" -A -t -f "$WORK/sql/fingerprint.sql" | diff "$WORK/fp_seeded.txt" - >/dev/null || { echo "refused rollback changed something"; exit 1; }
-  echo "  rollback refusals: unconfirmed, no snapshot, OcuEd data present (nothing changed)"
-fi
-
-"${PSQL[@]}" -A -t -F ' ' -c "select case when ok then '  PASS' else '  FAIL' end, name || coalesce(' — ' || detail, '') from tests.results order by id"
-read -r PASS FAIL < <("${PSQL[@]}" -A -t -F ' ' -c "select count(*) filter (where ok), count(*) filter (where not ok) from tests.results")
-echo "RESULT rls ($SUITE, real PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version')): $PASS passed, $FAIL failed"
-if [ "$MODE" != "--only-001" ] && [ "$FAIL" != "0" ]; then exit 1; fi
- || true)
+    REMOVED=$("${PSQL[@]}" -A -t -c "with deleted as (delete from public.ocued_agent_runtime_config where singleton = true and enabled = false and kill_switch = true and max_concurrent_runs = 1 and lease_seconds = 300 returning 1) select count(*) from deleted")
     [ "$REMOVED" = "1" ] || { echo "could not remove exactly the default runtime-config row from disposable test database"; exit 1; }
   fi
   "${PSQL[@]}" -A -t -f "$WORK/sql/deploy/99_rollback.sql" | sed 's/^/  rollback: /'
