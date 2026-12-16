@@ -2,9 +2,9 @@ name: ORIE regression tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/ocued-master-agent-worker-foundation]
   push:
-    branches: [feature/orie-engine, 'work/**']
+    branches: [feature/orie-engine, 'work/**', automation/oidc-worker-identity-phase1]
   workflow_dispatch:
 
 permissions:
