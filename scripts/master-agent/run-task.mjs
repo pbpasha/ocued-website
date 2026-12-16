@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 export const TASK_COMMANDS = Object.freeze({
   repository_health: [
@@ -34,7 +35,7 @@ export async function runTask(taskType, spawnCommand = spawn) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
     const taskType = process.env.OCUED_TASK_TYPE;
     if (typeof taskType !== 'string') throw new Error('task_type_required');
