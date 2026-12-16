@@ -89,3 +89,12 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — OADE OIDC worker security review checkpoint
+
+- Inspected current main (`60c083fe34d091cdd4c7c434480066c88a60b624`), open PRs and the existing project queue.
+- Reviewed PR #114's worker workflow, gateway handler, OIDC verifier, proposed migration, config and deployment documentation.
+- Recorded concrete blockers in PR #114: missing workflow executor path, stacked non-main base, unpinned OIDC bearer-token destination, one-shot rather than periodic lease heartbeat, and incomplete migration/security/concurrency validation.
+- Verified PR #114 Actions run #190 completed successfully for the provider-free application regression job only. No worker-specific workflow or complete PostgreSQL/security pass is claimed.
+- Updated durable OADE queue and project checkpoint on a dedicated documentation branch. No runtime, database, secret, deployment or student-data action occurred.
