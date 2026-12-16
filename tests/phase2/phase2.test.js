@@ -782,7 +782,7 @@ async function load(role, hash = '', opts = {}) {
     await p.go('quiz');
     check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
-    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && !p.$('#confList .item').length);
+    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && p.$('#confList .item').length === 0);
     await p.go('dailyblog');
     check('digest service failure is clearly distinguished from no published posts', /could not be loaded|not set up yet|not available/i.test(p.text('#digestStatus')) && p.$('#digestEmpty').style.display !== 'none');
   }
