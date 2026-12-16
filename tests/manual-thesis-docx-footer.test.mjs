@@ -56,3 +56,17 @@ test('formatting and insertion controls preserve the editor selection', () => {
   assert.ok(indexSource.includes('byId(\'manualThesisFigureSelect\').addEventListener(\'focus\',manualThesisRememberSelection)'));
   assert.ok(indexSource.includes('manualThesisRememberSelection();manualThesisUpdatePreview();'));
 });
+
+test('DOCX exporter retains table captions and rich cell content', () => {
+  assert.ok(source.includes("const caption=node.querySelector(':scope > caption')"));
+  assert.ok(source.includes("const captionXml=caption ? paragraph(caption.innerText||caption.textContent,'Caption') : ''"));
+  assert.ok(source.includes("':scope > tfoot > tr'"));
+  assert.ok(source.includes("[...cell.childNodes].map(child=>nodeXml(child,imageMap)).join('')"));
+  assert.ok(source.includes("cell.tagName==='TH'"));
+});
+
+test('DOCX text serialization preserves spaces around inline formatting nodes', () => {
+  assert.ok(source.includes("if (!raw.trim()) return '';"));
+  assert.ok(source.includes("return run(raw.replace(/\\s+/g,' '));"));
+  assert.ok(!source.includes("node.nodeValue.replace(/\\s+/g,' ').trim()"));
+});
