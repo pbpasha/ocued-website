@@ -64,7 +64,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const item = $input.first()?.json ?? {};\\nconst candidates = [item.data, item.body, item.response, item];\\nconst markdown = candidates.find(v => typeof v === 'string');\\nif (typeof markdown !== 'string') { throw new Error('TASK_QUEUE.md response was not text. Check the HTTP Request response format.'); }\\nconst lines = markdown.split(/\\\\r?\\\\n/);\\nlet section = '';\\nconst eligible = [];\\nfor (const line of lines) {\\n  const heading = line.match(/^\\\\s{0,3}#{1,3}\\\\s+(.+)$/);\\n  if (heading) { section = heading[1].trim(); continue; }\\n  if (!/^Priority\\\\s+[0-2]\\\\b/i.test(section)) continue;\\n  const task = line.match(/^\\\\s*-\\\\s*\\\\[\\\\s\\\\]\\\\s+(.+?)\\\\s*$/);\\n  if (task) eligible.push({ section, title: task[1].trim() });\\n}\\nconst selected = eligible[0] ?? null;\\nreturn [{ json: { hasTask: Boolean(selected), selectedTask: selected, queueUrl: 'https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md', telegramMessage: selected ? `OcuEd task queue\\\\n${selected.section}\\\\nNext eligible task: ${selected.title}\\\\nQueue: https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md` : 'OcuEd task queue: no eligible unchecked task found.' } }];"
+        "jsCode": "const item = $input.first()?.json ?? {};\nconst candidates = [item.data, item.body, item.response, item];\nconst markdown = candidates.find(v => typeof v === 'string');\nif (typeof markdown !== 'string') {\n  throw new Error('TASK_QUEUE.md response was not text. Check the HTTP Request response format.');\n}\nconst lines = markdown.split(/\\r?\\n/);\nlet section = '';\nconst eligible = [];\nfor (const line of lines) {\n  const heading = line.match(/^\\s{0,3}#{1,3}\\s+(.+)$/);\n  if (heading) { section = heading[1].trim(); continue; }\n  if (!/^Priority\\s+[0-2]\\b/i.test(section)) continue;\n  const task = line.match(/^\\s*-\\s*\\[\\s\\]\\s+(.+?)\\s*$/);\n  if (task) eligible.push({ section, title: task[1].trim() });\n}\nconst selected = eligible[0] ?? null;\nreturn [{ json: {\n  hasTask: Boolean(selected),\n  selectedTask: selected,\n  queueUrl: 'https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md',\n  telegramMessage: selected\n    ? 'OcuEd task queue\\n' + selected.section + '\\nNext eligible task: ' + selected.title + '\\nQueue: https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md'\n    : 'OcuEd task queue: no eligible unchecked task found.'\n} }];"
       }
     },
     {
@@ -117,12 +117,6 @@
         "text": "={{ $json.telegramMessage }}",
         "additionalFields": {
           "appendAttribution": false
-        }
-      },
-      "credentials": {
-        "telegramApi": {
-          "id": "CONFIGURE_AFTER_IMPORT",
-          "name": "OcuEd Telegram Bot"
         }
       }
     }
