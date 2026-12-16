@@ -1,5 +1,10 @@
 # OcuEd development changelog
 
+## 2026-12-16 — "+ Image" on every subheading
+
+- Chapter editor and FOT editing: every subheading (H2/H3/H4) has its own "+ Image" button and every figure placeholder has "Add image here". The chosen approved gallery image goes at the end of that subsection (before the next subheading of the same or higher level) or replaces the placeholder, keeping its caption. No cursor placement needed. Buttons are drawn in a separate layer and are never saved or exported. New `assets/js/manual-thesis-subsection-images.js`.
+- Tests: subsection images browser (desktop + mobile) 32/32; FOT editor 47/47; visual regression 28/28.
+
 ## 2026-12-16 — "Open project" visible on phones; quick buttons
 
 - Opening a Manual Thesis project now scrolls to it (it opened below the project list, off screen on phones, so the button seemed to do nothing).

@@ -202,6 +202,13 @@
       body.innerHTML = manualThesisSanitizeHtml(c.content_html);
       hydrate(body);
       host.append(sec);
+      // "+ Image" on every subheading and placeholder of this section (manual-thesis-subsection-images.js).
+      window.OcuEdSubsectionImages?.attach?.(body, {
+        getAssets: () => state.assets,
+        onChange: () => { manualThesisRenumberElements(body); hydrate(body); markDirty(c.id); },
+        notify: (type, msg) => say(type, msg),
+        openGallery: () => { if (typeof manualThesisTab === 'function') manualThesisTab('images'); }
+      });
     });
     refreshState();
   }
