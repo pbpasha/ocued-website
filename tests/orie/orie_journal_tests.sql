@@ -76,15 +76,17 @@ select tests.check('journals: administrator switches automatic publishing on', t
 select tests.superuser();
 delete from public.orie_journal_scans;
 select tests.anon();
-select tests.check('journals: in automatic mode both articles are stored',
+select tests.check('journals: in automatic mode all three articles are stored',
   tests.val($q$select public.orie_ingest_journal_items('00000000-0000-4000-8000-00000000a001', '[
     {"pmid":"40000001","title":"Faricimab versus aflibercept in diabetic macular oedema: a randomised trial","journal":"Ophthalmology","pub_date":"2026-12-01","pub_types":["Journal Article","Randomized Controlled Trial"]},
-    {"pmid":"40000002","title":"Narrative review of dry eye disease management","journal":"Cornea","pub_date":"2026-12-01","pub_types":["Journal Article","Review"]}
-  ]'::jsonb)::text$q$) = '2');
+    {"pmid":"40000002","title":"Placental dysfunction and multiorgan injury in preterm infants","journal":"La Clinica terapeutica","pub_date":"2026-12-01","pub_types":["Journal Article","Systematic Review","Meta-Analysis"]},
+    {"pmid":"40000003","title":"Systematic review of dry eye disease management","journal":"Cornea","pub_date":"2026-12-01","pub_types":["Journal Article","Review"]}
+  ]'::jsonb)::text$q$) = '3');
 select tests.superuser();
-select tests.check('journals: the trial was published automatically, the narrative review waits for approval',
-  (select status from public.orie_journal_items where pmid = '40000001') = 'published' and (select status from public.orie_journal_items where pmid = '40000002') = 'new'
-  and (select items_auto_published from public.orie_journal_scans order by id desc limit 1) = 1);
+select tests.check('journals: articles in eye journals publish automatically; one from a general journal waits for approval',
+  (select status from public.orie_journal_items where pmid = '40000001') = 'published' and (select status from public.orie_journal_items where pmid = '40000003') = 'published'
+  and (select status from public.orie_journal_items where pmid = '40000002') = 'new'
+  and (select items_auto_published from public.orie_journal_scans order by id desc limit 1) = 2);
 select tests.login(tests.id('a1'));
 select tests.check('journals: administrator removes an automatically published article',
   tests.try($q$select public.orie_unpublish_journal_item((select id from public.orie_journal_items where pmid = '40000001'))$q$) = 'OK');
