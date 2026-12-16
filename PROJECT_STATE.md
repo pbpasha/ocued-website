@@ -141,3 +141,15 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Added a test-only `storage.foldername(text)` implementation and execute grants to `tests/rls/supabase_stub.sql`; this does not alter production SQL or hosted databases.
 - Commit: `462d1d071fcf7e3cf23257bfc10a9421629df8d4`.
 - CI has not yet rerun on this commit. Keep the behavior suite pending until the full PostgreSQL job passes. The separate generated deployment-bundle delimiter defect is tracked in PR #85 and also awaits CI validation.
+
+
+## GitHub OIDC worker gateway — source-only implementation
+
+- Added migration 027 with an internal service-role authorization predicate for the existing claim/heartbeat/finish RPCs. The existing admin JWT path remains supported; anon/authenticated cannot execute the predicate. The RPC runtime flag and kill switch still gate every claim.
+- Added `ocued-agent-worker` Edge Function. It verifies GitHub's RS256 OIDC JWT against the published JWKS, checks issuer/audience/time claims and exact repository/workflow/ref/event claims, then calls only the three existing RPCs. The service-role key remains server-side.
+- Added a manual/dispatch-only GitHub Actions workflow with `id-token: write`, serialized execution and fixed allowlisted test commands for the four task types. No task-supplied shell command or AI provider is executed.
+- Added function-specific `verify_jwt = false` configuration because the endpoint performs its own GitHub OIDC verification; no other function's JWT setting is changed.
+- Added Deno tests for OIDC signature and claim validation, request-envelope validation, task idempotency derivation and RPC routing. Added the service-role/default-off PostgreSQL behavior check.
+- Deploy bundle reconciled with the delimiter correction from PR #85 and includes migration 027. CI and the full PostgreSQL deploy-file regression must pass before this can be considered validated.
+- This is source-only. No migration or Edge Function has been deployed to staging or production; no secrets or repository variables were created; no workflow schedule or runtime was enabled. The staging worker credential path is not yet live.
+- Branch: `automation/oidc-worker-identity-phase1`.
