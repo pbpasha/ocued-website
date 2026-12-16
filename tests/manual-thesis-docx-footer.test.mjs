@@ -84,3 +84,9 @@ test('DOCX table cells wrap direct inline content in Word paragraphs', () => {
   assert.ok(source.includes("child.nodeType===Node.TEXT_NODE || (child.nodeType===Node.ELEMENT_NODE"));
   assert.ok(source.includes("const cellContent=cellParts.join('') || paragraph(cell.innerText||cell.textContent)"));
 });
+
+test('DOCX exporter keeps ordered list numbering instead of converting every item to bullets', () => {
+  assert.ok(source.includes("const ordered=list?.tagName?.toLowerCase()==='ol'"));
+  assert.ok(source.includes("const marker=ordered?(itemNumber+'. '):'• '"));
+  assert.ok(source.includes("filter(child=>child.tagName==='LI').indexOf(node)+1"));
+});

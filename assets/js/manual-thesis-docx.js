@@ -80,7 +80,13 @@
     const children=[...node.childNodes].map(child=>nodeXml(child,imageMap,nextStyle)).join('');
     const pageBreak=['manual-thesis-fot-toc','manual-thesis-fot-list','manual-thesis-fot-chapter'].some(name=>node.classList.contains(name)) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '';
     if (/^h[1-3]$/.test(tag)) return '<w:p><w:pPr><w:pStyle w:val="Heading'+tag.slice(1)+'"/></w:pPr>'+run(node.innerText||node.textContent)+'</w:p>';
-    if (tag==='li') return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run('• '+(node.innerText||node.textContent))+'</w:p>';
+    if (tag==='li') {
+      const list=node.parentElement;
+      const ordered=list?.tagName?.toLowerCase()==='ol';
+      const itemNumber=ordered?[...list.children].filter(child=>child.tagName==='LI').indexOf(node)+1:0;
+      const marker=ordered?(itemNumber+'. '):'• ';
+      return '<w:p><w:pPr><w:pStyle w:val="ListParagraph"/></w:pPr>'+run(marker+(node.innerText||node.textContent))+'</w:p>';
+    }
     if (['p','figcaption','caption','blockquote'].includes(tag)) return '<w:p>'+children+'</w:p>';
     if (['div','section','header','footer','nav'].includes(tag)) return pageBreak+(children || (node.innerText?paragraph(node.innerText):''));
     if (tag==='strong'||tag==='b'||tag==='em'||tag==='i'||tag==='u'||tag==='span') return children || run(node.textContent,nextStyle);
