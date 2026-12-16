@@ -153,3 +153,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Deploy bundle reconciled with the delimiter correction from PR #85 and includes migration 027. CI and the full PostgreSQL deploy-file regression must pass before this can be considered validated.
 - This is source-only. No migration or Edge Function has been deployed to staging or production; no secrets or repository variables were created; no workflow schedule or runtime was enabled. The staging worker credential path is not yet live.
 - Branch: `automation/oidc-worker-identity-phase1`.
+
+
+## Worker lease renewal hardening — source-only
+
+- PR #114 worker review found the workflow renewed its 300-second lease only once before execution, while the job timeout is 10 minutes. That was insufficient for longer allowlisted tasks.
+- Added a non-overlapping 60-second heartbeat scheduler and a task supervisor that obtains a fresh GitHub OIDC token for each heartbeat. A rejected/failed heartbeat terminates the child task; task completion still flows through the existing finish action.
+- Added Node tests for repeated non-overlapping renewal, failure handling and interval validation. CI is required; no test pass is claimed yet.
+- This is a source-only change on `automation/oidc-worker-identity-phase1`. It does not enable the runtime or deploy the Edge Function/migration. The branch remains stacked on `feature/ocued-master-agent-worker-foundation`.
