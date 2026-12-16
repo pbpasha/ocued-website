@@ -4,7 +4,7 @@
 The repository-side deterministic orchestrator is implemented as a zero-provider GitHub Actions workflow. It is a safe execution foundation, not yet the full Supabase-backed Master Agent worker or AI planner.
 
 ## Runtime
-- Scheduled daily at 02:17 UTC and on pull requests.
+- Runs on pull requests, pushes to main, and daily at 02:17 UTC.
 - Manual dispatch supports only the task IDs shown in the workflow.
 - Task IDs resolve through a hard-coded allowlist in `scripts/automation/orchestrator.mjs`.
 - Each task consists of fixed executable/argument arrays. Shell interpolation and arbitrary task commands are not accepted.
@@ -16,9 +16,16 @@ The repository-side deterministic orchestrator is implemented as a zero-provider
 - `student_regression`: student/admin navigation regression.
 - `orie_regression`: provider-free ORIE parser, UI and scheduler handler tests.
 
+## Telegram notifications
+The workflow can notify the existing Telegram bot after every run, including failures. It reads only two GitHub Actions repository secrets:
+- `TELEGRAM_BOT_TOKEN`: the existing bot token.
+- `TELEGRAM_CHAT_ID`: the private owner chat ID.
+
+The notification step safely skips when either secret is absent. The bot token is never committed to the repository or printed in workflow logs. Configure the two secrets in the repository's Settings → Secrets and variables → Actions. This repository change does not copy or expose credentials from the Android/Termux installation.
+
 ## Security boundary
 - GitHub token permissions are `contents: read`; checkout does not persist credentials.
-- No Supabase credentials, student records, production deployment, migrations, SQL writes, secrets, external AI calls or paid services.
+- No Supabase credentials, student records, production deployment, migrations, SQL writes, or external AI calls.
 - The task name is an identifier, never a command.
 - Production deployment, schema/security changes, destructive actions and sensitive publication remain outside this runner and require owner approval.
 
