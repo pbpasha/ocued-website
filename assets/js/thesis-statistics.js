@@ -26,6 +26,7 @@
     one_way_anova:'One-way ANOVA (3+ independent groups)',
     kruskal_wallis:'Kruskal–Wallis (3+ independent groups)',
     mcnemar:'McNemar exact test (paired binary data)',
+    cohens_kappa:'Cohen kappa (two categorical raters)',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
@@ -534,6 +535,7 @@
     else if(method==='frequency'&&cats.length)root.innerHTML=select('variable','Categorical variable',cats);
     else if((method==='welch_t'||method==='mann_whitney_u'||method==='one_way_anova'||method==='kruskal_wallis')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Grouping variable',cats);
     else if(method==='mcnemar'&&cats.length>=2)root.innerHTML=select('variable_a','Paired binary measure A',cats)+select('variable_b','Paired binary measure B',cats)+'<p class="hint">Each row must represent one participant measured twice. Both variables must use the same two category labels. Discordant pairs are tested with a two-sided exact binomial test.</p>';
+    else if(method==='cohens_kappa'&&cats.length>=2)root.innerHTML=select('variable_a','Rater / method A',cats)+select('variable_b','Rater / method B',cats)+'<p class="hint">Each row must be one independently sampled subject rated by both methods. Both variables must use the same category set. This is unweighted Cohen kappa.</p>';
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -772,6 +774,24 @@
       return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
         warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
         assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='cohens_kappa'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++)if(!missing(a[i])&&!missing(b[i]))pairs.push([String(a[i]).trim(),String(b[i]).trim()]);
+      if(pairs.length<2)throw new Error('Cohen kappa requires at least two complete paired ratings.');
+      const levels=[...new Set(pairs.flat())],levelsB=new Set(pairs.map(pair=>pair[1]));
+      if(levels.length<2||levels.some(level=>!levelsB.has(level))||pairs.some(pair=>!levels.includes(pair[0])))throw new Error('Cohen kappa requires both raters to use the same observed category set.');
+      if(levels.length>20)throw new Error('Cohen kappa is limited to 20 categories; combine categories only with a documented rationale.');
+      const table=levels.map(()=>levels.map(()=>0));
+      pairs.forEach(([x,y])=>table[levels.indexOf(x)][levels.indexOf(y)]++);
+      const n=pairs.length,rowTotals=table.map(row=>row.reduce((sum,value)=>sum+value,0)),columnTotals=levels.map((_,j)=>table.reduce((sum,row)=>sum+row[j],0));
+      const observed=table.reduce((sum,row,i)=>sum+row[i],0)/n;
+      const expected=rowTotals.reduce((sum,total,i)=>sum+total*columnTotals[i],0)/(n*n);
+      if(Math.abs(1-expected)<1e-12)throw new Error('Cohen kappa is undefined because expected agreement equals 1.');
+      const kappa=(observed-expected)/(1-expected);
+      return {results:{n,rows:levels,columns:levels,table,observed_agreement:observed,expected_agreement:expected,cohens_kappa:kappa},
+        warnings:['Unweighted Cohen kappa treats all disagreements equally; consider weighted kappa for ordinal categories.','Confidence intervals and significance tests are not calculated.','The two ratings must be paired for the same subjects; subjects should be independent.'],
+        assumptions:['Two raters or methods classify the same independent subjects.','Both raters use the same mutually exclusive category set.','Complete paired ratings only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='mcnemar'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
