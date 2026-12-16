@@ -1860,9 +1860,15 @@ function showWelcome(profile) {
   const name = accountName();
   byId('welcomeTitle').textContent = name ? 'Welcome, ' + name : 'Welcome to OcuEd';
   byId('welcomeCourse').textContent = profile?.course || 'Ophthalmology postgraduate';
+  const profileValues = {
+    full_name: lastProfile?.full_name || profile?.full_name || currentUser?.user_metadata?.full_name || '',
+    mobile: lastProfile?.mobile || profile?.mobile || '',
+    college: lastProfile?.college || profile?.college || '',
+    university: lastProfile?.university || profile?.university || ''
+  };
   const missingProfileFields = [
     ['full_name', 'name'], ['mobile', 'mobile number'], ['college', 'college / hospital'], ['university', 'university']
-  ].filter(([key]) => !String(profile?.[key] || '').trim());
+  ].filter(([key]) => !String(profileValues[key] || '').trim());
   const completionHint = byId('profileCompletionHint');
   const completionLink = byId('profileCompletionLink');
   if (completionHint && completionLink) {
