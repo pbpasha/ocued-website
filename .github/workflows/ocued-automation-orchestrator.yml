@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: "22"
       - uses: denoland/setup-deno@v2
-        if: (github.event_name == 'workflow_dispatch' && inputs.task == 'orie_regression') || (github.event_name == 'schedule' && steps.task.outputs.name == 'orie_regression')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'orie_regression')
         with:
           deno-version: v2.x
       - name: Test orchestrator policy
