@@ -1,0 +1,101 @@
+# OcuEd — durable project state
+
+**Checkpoint:** 2026-12-16  
+**Repository:** https://github.com/pbpasha/ocued-website  
+**Default branch:** `main`  
+**Current documentation branch:** `ops/master-agent-recovery-foundation`  
+**Production Supabase project:** `lnmkirecnigsybzbcqeg`  
+**Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
+
+This file is the first stop for every new development session. Update it at the end of each meaningful batch. Never infer live state from an old handover document when a current API or deployment check is available.
+
+## Operating rules
+
+- Owner's standing instruction: proceed with routine implementation without repeatedly asking for permission or sending progress chatter.
+- Use a development branch and staging for changes. Do not commit routine work directly to `main`.
+- Never deploy to production, apply production migrations, alter production security policies, rotate/change secrets, delete data, publish sensitive student/manuscript material, or incur paid costs without explicit owner approval.
+- No paid AI API, subscription, third-party licence or new Supabase project by default. Keep AI optional and provider-independent.
+- Never claim tests, live access, deployments, references or data verification that did not actually happen.
+- Do not expose student identifiers, contact information, manuscript text, credentials or secret values in logs, tasks, Git or chat.
+- Preserve the existing OcuEd Intelligence panel and `ocued_agent_*` control plane. Do not build a duplicate Command Centre or duplicate tables.
+
+## Verified current state
+
+### GitHub
+
+- Repository exists and is public: `pbpasha/ocued-website`.
+- Default branch is `main`; latest inspected main commit: `278c114b85e11ebfbaee9a43b94ea87ef3bb2db4`.
+- Main branch protection was reported disabled by the existing Shared Brain PR; re-check before relying on required reviews.
+- Existing open work must be reviewed before starting overlapping work. In particular:
+  - PR #38: extends existing OcuEd Intelligence toward Master Agent; staging control-plane foundation and read-only status panel are described in its deployment notes. It remains open/unmerged.
+  - PR #43: admin-only, read-only OcuEd Intelligence gateway.
+  - PR #44: Shared Brain documentation/monitoring proposal; merged.
+  - PR #64: Bland–Altman persistence fix; open at last inspection.
+  - PR #66: master-chart participant/eye-level integrity audit; open at last inspection.
+  - PR #67: guarded DOCX export for approved thesis; open at last inspection.
+- There are many historical feature/fix branches. Do not assume a branch is current merely because its name sounds relevant. Compare commit ancestry and PR state before reusing it.
+
+### Supabase
+
+**Staging** (`wkmzwmhwmbzmztktnuhq`):
+- 30 migration-history entries were reported by the prior live inspection.
+- RLS was enabled on the inspected public tables.
+- Four existing Master Agent control-plane tables exist: `ocued_agent_tasks`, `ocued_agent_runs`, `ocued_agent_events`, `ocued_agent_approvals`.
+- Their inspected schemas include bounded metadata, status/action allowlists, idempotency fields and approval records.
+- All four tables were empty at the last count.
+- `ocued-intelligence` Edge Function is ACTIVE v4 with JWT verification enabled.
+- `thesis-ai-draft` is ACTIVE v2 with JWT verification enabled.
+- Master Agent runtime is explicitly disabled. The status endpoint reports no external model calls and no execution runtime.
+- Staging is the only permitted database target for future non-destructive development work.
+
+**Production** (`lnmkirecnigsybzbcqeg`):
+- 19 migration-history entries were reported by the earlier live inspection.
+- RLS was enabled on the inspected public tables.
+- The four `ocued_agent_*` control-plane tables were absent at the last inspection.
+- Four existing Edge Functions were reported active.
+- Do not apply staging control-plane migrations or deploy staging functions to production without explicit approval and a separately reviewed release plan.
+
+### Cloudflare
+
+- Existing Workers include `ocued`, `ocued-site`, `ocued-staging` and supporting site workers.
+- Inspected workers were asset-based fetch handlers; this does not establish a durable code-execution runtime.
+- No Cloudflare worker or deployment was changed in this checkpoint.
+- Cloudflare product documentation lookup did not return usable results in the current inspection. Do not claim Sandbox/Containers/Workflows are available at zero cost until verified against current product documentation and account billing.
+
+### Latest staging security inspection (read-only, 2026-12-16)
+
+- All four `ocued_agent_*` tables have RLS policies scoped to the `authenticated` role and guarded by `is_ocued_admin()` for the inspected SELECT/INSERT/UPDATE operations.
+- No `anon` policy or table grant appeared in the inspected policy/grant catalog results.
+- `ocued_agent_events` grants authenticated users INSERT and SELECT only; no authenticated UPDATE or DELETE grant appeared, consistent with append-only intent.
+- Tasks, runs and approvals grant authenticated INSERT/SELECT/UPDATE, with RLS admin predicates. Approval UPDATE is therefore an admin-controlled database capability and must not be confused with an independent execution permission.
+- Service-role grants are broad, as expected for Supabase's service role; any future worker using privileged credentials must be server-side, narrowly scoped by application logic, and never exposed to the browser.
+- No public-schema function with a name matching `%agent%` or `%task%` was found in the catalog query. In particular, no atomic task-claim/lease RPC currently exists.
+- This was a preliminary catalog inspection only. Constraints, function definitions, migration parity and negative authorization tests still need a full source-to-live audit. No writes were performed.
+
+## Architecture decision
+
+Separate the system into three responsibilities:
+
+1. **ChatGPT:** human-facing planning, implementation support, code review and approval interface. A chat is not a persistent background process.
+2. **OcuEd durable control plane:** Supabase task/run/event/approval records, visible in the existing admin Intelligence panel. It records work and approvals; it does not itself execute code.
+3. **Independent worker:** a separately deployed, bounded runner that claims approved tasks, performs permitted work, records results and can resume after a chat closes. This is not yet implemented or enabled.
+
+The first zero-cost path to investigate is GitHub Actions on this public repository for deterministic CI, scheduled health checks and bounded repository automation. It can run tests and scripted workflows without an LLM API. It cannot independently write high-quality code or reason like an AI agent without a model/provider. Do not imply that a ChatGPT subscription is a website API credential.
+
+A provider-neutral AI adapter may be added later, but the default registry must remain empty and disabled. Do not add a paid provider or require an API key.
+
+## Known limitations / truthfulness
+
+- The Master Agent UI and database control-plane foundation do not mean the autonomous agent is running.
+- GitHub Actions can provide durable deterministic automation; model-driven coding needs a separately authorised model endpoint or a human/ChatGPT-assisted patch workflow.
+- The chat may still stall. Durable repository checkpoints and task records reduce context loss but cannot prevent the ChatGPT app itself from hanging.
+- No production deployment, migration or Cloudflare configuration change was performed as part of this checkpoint.
+
+## Session start protocol
+
+1. Read this file and `TASK_QUEUE.md`.
+2. Check current open PRs and branch heads; never rely solely on this checkpoint for mutable GitHub state.
+3. Inspect only the files and live schema relevant to the next task.
+4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
+5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
+6. Open/update a PR; do not merge or deploy to production without approval.
