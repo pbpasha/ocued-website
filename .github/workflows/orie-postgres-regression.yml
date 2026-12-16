@@ -5,9 +5,11 @@ on:
     branches:
       - feature/orie-engine
       - 'work/**'
+      - automation/oidc-worker-identity-phase1
   pull_request:
     branches:
       - main
+      - feature/ocued-master-agent-worker-foundation
   workflow_dispatch:
 
 permissions:
