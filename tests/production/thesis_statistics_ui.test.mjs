@@ -22,6 +22,17 @@ const window = { __OcuEdStatsTest: true };
 vm.runInNewContext(source, { window, document, console, crypto: { subtle: {} } });
 const api = window.__OcuEdStatsTestApi;
 assert.ok(api, 'test-only statistics API is available when explicitly enabled');
+assert.equal(api.suggestedClusterKey([{ variable_name: 'study_code', unique_count: 100 }], 200), 'study_code',
+  'a single reviewed participant code repeated across bilateral-eye rows is preselected');
+assert.equal(api.suggestedClusterKey([
+  { variable_name: 'study_code', unique_count: 100 },
+  { variable_name: 'patient_code', unique_count: 100 }
+], 200), '',
+'do not silently choose when multiple repeated identifiers could be the participant key');
+assert.equal(api.suggestedClusterKey([{ variable_name: 'eye_code', unique_count: 200 }], 200), '',
+  'do not suggest an eye-level key that is unique for every row');
+assert.equal(api.suggestedClusterKey([{ variable_name: 'invalid_key', unique_count: 1 }], 200), '',
+  'do not suggest a key with fewer than two distinct participants');
 
 const blockedHeaders = ['patient_id','record_id','subject_id','MRN','UHID','patient_name','phone_number','date_of_birth','email_address','case_no','aadhar_number','patientid','recordid','subjectId','hospitalid','patientNumber','ABHAID'];
 assert.deepEqual(Array.from(api.directIdentifierHeaders(blockedHeaders)), blockedHeaders);
