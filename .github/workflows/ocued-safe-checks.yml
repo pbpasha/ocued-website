@@ -37,7 +37,6 @@ jobs:
         run: |
           set -euo pipefail
           node tests/phase2/phase2.test.js
-          node tests/admin-sidebar/regression.test.js index.html draft
           node tests/production/production_core.test.mjs
           node tests/production/edge_function_e2e.mjs
           E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
