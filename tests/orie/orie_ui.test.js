@@ -169,7 +169,7 @@ function setup(clientOpts) {
   check(!/\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=|document\.write|\beval\(|new Function/.test(SRC), 'orie.js never writes HTML strings or evaluates code');
   check(!/service_role|SERVICE_ROLE|sb_secret|apikey/i.test(SRC), 'orie.js holds no keys and no service-role reference');
   check(!/anthropic|openai|gemini|claude/i.test(SRC), 'orie.js has no AI provider');
-  check(/<script src="assets\/js\/orie\.js"><\/script>/.test(HTML) && /<link rel="stylesheet" href="assets\/css\/orie\.css">/.test(HTML), 'index.html loads orie.js and orie.css from the site itself (CSP self)');
+  check(/<script src="assets\/js\/orie\.js(\?v=[0-9a-z]+)?"><\/script>/.test(HTML) && /<link rel="stylesheet" href="assets\/css\/orie\.css">/.test(HTML), 'index.html loads orie.js and orie.css from the site itself (CSP self)');
   const tabs = [...HTML.matchAll(/<a href="#admin-orie" data-orie-tab="([a-z]+)">([^<]+)</g)].map(m => m[1] + ':' + m[2]);
   check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|sources:Source / API Status|audit:Verification Audit History',
     'the ORIE page has the nine sections in order', tabs.join('|'));
