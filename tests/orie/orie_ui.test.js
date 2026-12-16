@@ -53,6 +53,8 @@ function seed() {
     ],
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
+    orie_journal_items: [{ id: U(501), pmid: '39976940', doi: '10.1001/jamaophthalmol.2024.6555', title: 'Semaglutide and NAION ' + EVIL, journal: 'JAMA Ophthalmology', pub_date: '2025-04-01', authors: 'Cai CX, et al.', pub_types: ['Journal Article'], url: 'https://pubmed.ncbi.nlm.nih.gov/39976940/', status: 'new', found_at: '2026-12-16T00:00:00Z' }],
+    orie_journal_scans: [{ ran_at: '2026-12-16T00:00:00Z', items_received: 12, items_new: 1, status: 'succeeded' }],
     orie_conference_sources: [
       { id: U(91), short_code: 'FICT', name: 'Fictional Society', organisation: 'Fict Org', scope: 'national', base_url: 'https://conf.example.org/', allowed_hosts: ['conf.example.org'], access_method: 'jsonld', enabled: false, is_official: false, official_verified_at: null, official_verified_by: null, robots_allows: null, terms_allow: null, policy_reviewed_at: null, policy_reviewed_by: null, consecutive_failures: 0 },
       { id: U(92), short_code: 'RECENT', name: 'Reviewed society', organisation: 'Fict Org', scope: 'international', base_url: 'https://recent.example.org/', allowed_hosts: ['recent.example.org'], access_method: 'jsonld', enabled: true, is_official: true, official_verified_at: '2026-11-01T00:00:00Z', official_verified_by: U(8), robots_allows: true, terms_allow: true, policy_reviewed_at: '2026-11-01T00:00:00Z', policy_reviewed_by: U(8), scan_interval: '7 days', last_scan_at: new Date(Date.now() - 8 * 86400000).toISOString(), consecutive_failures: 0 }
@@ -144,7 +146,7 @@ function fakeClient(opts = {}) {
 
 function setup(clientOpts) {
   const dom = new JSDOM(`<!doctype html><body><section id="admin-orie" data-orie-tab="overview"><nav class="tabbar">${
-    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
+    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
   }</nav><div id="orieNotice"></div><div id="orieBody"></div></section></body>`, { runScripts: 'outside-only', url: 'https://ocued.example/' });
   const w = dom.window;
   w.eval(SRC);
@@ -167,8 +169,8 @@ function setup(clientOpts) {
   check(!/anthropic|openai|gemini|claude/i.test(SRC), 'orie.js has no AI provider');
   check(/<script src="assets\/js\/orie\.js"><\/script>/.test(HTML) && /<link rel="stylesheet" href="assets\/css\/orie\.css">/.test(HTML), 'index.html loads orie.js and orie.css from the site itself (CSP self)');
   const tabs = [...HTML.matchAll(/<a href="#admin-orie" data-orie-tab="([a-z]+)">([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|sources:Source / API Status|audit:Verification Audit History',
-    'the ORIE page has the eight sections in order', tabs.join('|'));
+  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|sources:Source / API Status|audit:Verification Audit History',
+    'the ORIE page has the nine sections in order', tabs.join('|'));
   check(/'admin-orie', 'admin-payments'/.test(HTML) && /if \(id === 'admin-orie'\) return run\(loadOrie\);/.test(HTML), 'admin-orie is an admin page (guarded) with its own loader');
   check((HTML.match(/href="#admin-orie" data-page="admin-orie"/g) || []).length >= 4, 'reachable from the sidebar, Command Centre (quick action and card) and Production tools');
 
@@ -451,6 +453,24 @@ function setup(clientOpts) {
     const input = t.$('#orieBody input[type=search]');
     input.value = 'nothing-matches'; input.dispatchEvent(new t.w.Event('input'));
     check(!/Checked both records/.test(t.body().textContent), 'the audit filter narrows the list');
+  }
+
+
+  // ---- journal updates ----
+  console.log('Journal updates');
+  {
+    const t = setup();
+    await t.ctl.show('journals'); await settle();
+    check(/Semaglutide and NAION/.test(t.body().textContent) && /12 found, 1 new/.test(t.body().textContent) && /never the abstract/.test(t.body().textContent),
+      'journal candidates and the last lookup are listed, with the metadata-only rule stated');
+    check(t.$$('#orieBody a').some(a => a.href === 'https://pubmed.ncbi.nlm.nih.gov/39976940/') && t.$$('#orieBody img').length === 0, 'PubMed link shown; title markup is not rendered');
+    t.$('#orieBody input[name=note]').value = 'Risk smaller than first reported.';
+    t.btn('Publish to students').click(); await settle();
+    const call = t.client.calls.rpc.find(c => c.name === 'orie_publish_journal_item');
+    check(call && call.args.p_item_id === U(501) && call.args.p_note === 'Risk smaller than first reported.', 'Publish calls the admin RPC with the item and note');
+    await t.ctl.show('journals'); await settle();
+    t.btn('Dismiss').click(); await settle();
+    check(t.client.calls.rpc.some(c => c.name === 'orie_dismiss_journal_item') && t.confirms.some(m => /Dismiss this article/.test(m)), 'Dismiss asks for confirmation and calls the admin RPC');
   }
 
   // ---- responsive table layout ----

@@ -9,10 +9,11 @@ import { createHash } from 'node:crypto';
 const sha256 = t => createHash('sha256').update(t, 'utf8').digest('hex');
 import { parsePubmedXml, mapCrossref, mapEuropePmc, pubmedSearch, crossrefSearch, europePmcSearch, crossrefNotices, validateQuery, dateBound, dateRange, daysInMonth } from '../../supabase/functions/_shared/orie/providers.ts';
 import { proposeChecks, previewOutcome, journalMatches, titleSimilarity, CHECK_KEYS } from '../../supabase/functions/_shared/orie/rvp.ts';
-import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny } from '../../supabase/functions/_shared/orie/conference.ts';
+import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny, extractTextListings } from '../../supabase/functions/_shared/orie/conference.ts';
 import { handleLiterature } from '../../supabase/functions/orie-literature/handler.ts';
 import { handleConferenceScan } from '../../supabase/functions/orie-conference-scan/handler.ts';
 import { readFileSync } from 'node:fs';
+import { pubmedTerm, searchUrl, summaryUrl, parseSearch, parseSummary, pubmedDate, findJournalItems, PUBMED_HOST } from '../../supabase/functions/_shared/orie/journals.ts';
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) { pass++; console.log('PASS', name); } else { fail++; console.log('FAIL', name, detail); } };
@@ -561,7 +562,7 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   check('scan: HTML microdata reaches the ingestion RPC as evidence-backed html_rules discovery',
     r.res.status === 200 && r.json.items_found === 1 && ingested.length === 1
     && ingested[0].extraction_method === 'html_rules' && ingested[0].fields.start_date === '2029-01-15'
-    && ingested[0].evidence.start_date?.snippet && ingested[0].extractor_version === 'orie-conf-1.1', JSON.stringify(ingested[0]));
+    && ingested[0].evidence.start_date?.snippet && ingested[0].extractor_version === 'orie-conf-1.2', JSON.stringify(ingested[0]));
 }
 
 {
@@ -584,6 +585,59 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   const net = fakeNet([[/robots\.txt$/, () => ({ status: 404, body: '', type: 'text/plain' })], [/\/events$/, () => ({ body: EVENT_HTML, type: 'text/html' })]]);
   let threw = false; try { await call(handleConferenceScan, { body: { action: 'scan', source_id: SRC }, db, net }); } catch { threw = true; }
   check('scan: an unexpected crash still closes the scan as failed', threw && db.calls.filter(c => c.fn === 'orie_finish_scan').at(-1).args.p_status === 'failed');
+}
+
+
+{
+  // Plain-text calendar listings (AIOS events page and APAO congress calendar layouts).
+  const aios = `<div><span>Dec 18</span><h4><a href="/e1">BOSCON 2026 (Bihar Ophthalmological Society Annual Conference)</a></h4><p><b>from</b> 18-12-2026 <b>-</b> 20-12-2026</p><p>Bihar Ophthalmological Society Annual Conference,Patna</p></div>
+  <div><span>Feb 18</span><h4>AIOC 2027 - 85th Annual Conference of All India Ophthalmological Society</h4><p><b>from</b> 18-02-2027 <b>-</b> 21-02-2027</p><p>AIOC 2027 - 85th Annual Conference of All India Ophthalmological Society Mahatma Mandir, Gandhi Nagar, Gujarat</p></div>
+  <div><span>Feb 18</span><h4>AIOC 2027 - 85th Annual Conference of All India Ophthalmological Society</h4><p>from 18-02-2027 - 21-02-2027</p></div>
+  <p>Copyright 2015-24. Page updated 12-03-2026.</p><script>var x = "from 01-01-2027 - 02-01-2027";</script>`;
+  const items = extractAny(aios, 'text/html', 'https://www.aios.org/aios-events1.php');
+  check('extract: AIOS-style listing reads name, exact dates and venue, de-duplicates, ignores scripts and lone dates',
+    items.length === 2 && items[0].fields.name.startsWith('BOSCON 2026') && items[0].fields.start_date === '2026-12-18' && items[0].fields.end_date === '2026-12-20' && items[0].fields.city === 'Patna'
+    && items[1].fields.city === 'Gandhi Nagar' && items[1].fields.state === 'Gujarat' && items[1].fields.venue === 'Mahatma Mandir, Gandhi Nagar, Gujarat'
+    && items.every(i => i.extraction_method === 'html_rules' && Object.keys(i.fields).every(k => i.evidence[k]?.snippet && i.evidence[k]?.locator)), JSON.stringify(items.map(i => i.fields)));
+  const apao = `<ul><li><strong>APAO 2027</strong><br>Singapore<br>March 18 – 21, 2027</li><li>AAO Mid-Year Forum<br>Washington, D.C.<br>April 7-10, 2027</li><li>Winter Meeting<br>Gold Coast, Australia<br>December 30 – January 2, 2028</li></ul>`;
+  const a = extractTextListings(apao, 'https://apaophth.org/congress/calendar/');
+  check('extract: APAO-style listing (name, place, "Month D – D, YYYY") including a range that crosses the new year',
+    a.length === 3 && a[0].fields.name === 'APAO 2027' && a[0].fields.start_date === '2027-03-18' && a[0].fields.end_date === '2027-03-21' && a[0].fields.city === 'Singapore'
+    && a[1].fields.city === 'Washington' && !a[1].fields.country && a[2].fields.start_date === '2027-12-30' && a[2].fields.end_date === '2028-01-02', JSON.stringify(a.map(i => i.fields)));
+  check('extract: invalid or reversed ranges are never read', extractTextListings('<p>Bad Event</p><p>from 31-02-2027 - 02-03-2027</p><p>Reverse Event</p><p>from 10-03-2027 - 02-03-2027</p>', 'https://x.org/').length === 0);
+  check('extract: structured data still takes precedence over text listings',
+    extractAny('<script type="application/ld+json">{"@type":"Event","name":"Structured Congress","startDate":"2028-06-10"}</script><p>Other</p><p>from 18-12-2026 - 20-12-2026</p>', 'text/html', 'https://x.org/').map(i => i.extraction_method).join() === 'jsonld');
+}
+
+
+{
+  // Journal updates (PubMed metadata only).
+  const term = pubmedTerm();
+  check('journals: the PubMed query covers the chosen journals, strong study types and broad ophthalmology trials, and excludes errata and letters',
+    ['"Indian J Ophthalmol"[ta]', '"JAMA Ophthalmol"[ta]', '"J Cataract Refract Surg"[ta]', 'randomized controlled trial[pt]', 'meta-analysis[pt]', 'eye diseases[mh]', 'NOT (erratum[pt]'].every(x => term.includes(x)));
+  const su = new URL(searchUrl(14, 40));
+  check('journals: search URL is https on the NCBI host with JSON, date window and tool name',
+    su.protocol === 'https:' && su.hostname === PUBMED_HOST && su.searchParams.get('retmode') === 'json' && su.searchParams.get('reldate') === '14' && su.searchParams.get('tool') === 'ocued-orie');
+  check('journals: search ids are validated and capped', JSON.stringify(parseSearch({ esearchresult: { idlist: ['39976940', 'x1', '36786791'] } })) === '["39976940","36786791"]' && parseSearch({}).length === 0);
+  check('journals: PubMed dates parsed from sortpubdate, then pubdate', pubmedDate('2025/04/01 00:00', '2025 Apr') === '2025-04-01' && pubmedDate(null, '2023 Feb 14') === '2023-02-14' && pubmedDate(null, '2024') === '2024-01-01' && pubmedDate(null, 'Spring') === null);
+  const summary = { result: { uids: ['39976940', '1', '36786791'],
+    '39976940': { title: 'Semaglutide and Nonarteritic Anterior Ischemic Optic Neuropathy.', fulljournalname: 'JAMA ophthalmology', sortpubdate: '2025/04/01 00:00', pubdate: '2025 Apr 1',
+      authors: [{ name: 'Cai CX' }, { name: 'Hribar M' }, { name: 'Baxter S' }, { name: 'Goetz K' }], pubtype: ['Journal Article', 'Multicenter Study'],
+      articleids: [{ idtype: 'pubmed', value: '39976940' }, { idtype: 'doi', value: '10.1001/jamaophthalmol.2024.6555' }] },
+    '1': { title: 'x' },
+    '36786791': { title: 'Effect of <i>Low-Concentration</i> Atropine', source: 'JAMA', pubdate: '2023 Feb 14', authors: [], pubtype: ['Randomized Controlled Trial'], articleids: [{ idtype: 'doi', value: 'not a doi' }] } } };
+  const items = parseSummary(summary);
+  check('journals: summaries become metadata-only candidates (title cleaned, 3 authors + et al., DOI checked, no abstract)',
+    items.length === 2 && items[0].title === 'Semaglutide and Nonarteritic Anterior Ischemic Optic Neuropathy' && items[0].authors === 'Cai CX, Hribar M, Baxter S, et al.'
+    && items[0].doi === '10.1001/jamaophthalmol.2024.6555' && items[0].pub_date === '2025-04-01' && items[1].title === 'Effect of Low-Concentration Atropine'
+    && items[1].doi === null && items[1].journal === 'JAMA' && !('abstract' in items[0]), JSON.stringify(items));
+  const calls = [];
+  const net = { fetch: async (u) => { calls.push(u); const body = u.includes('esearch') ? JSON.stringify({ esearchresult: { idlist: ['39976940'] } }) : JSON.stringify(summary);
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=UTF-8' } }); } };
+  const found = await findJournalItems(net, 14);
+  check('journals: lookup makes exactly two requests (search, summary) to NCBI only', calls.length === 2 && calls.every(u => new URL(u).hostname === PUBMED_HOST) && found.length === 2);
+  const empty = await findJournalItems({ fetch: async () => new Response(JSON.stringify({ esearchresult: { idlist: [] } }), { headers: { 'content-type': 'application/json' } }) }, 14);
+  check('journals: no new articles means no summary request', empty.length === 0);
 }
 
 console.log(`RESULT orie_lib: ${pass} passed, ${fail} failed`);

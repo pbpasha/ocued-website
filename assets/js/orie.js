@@ -13,10 +13,10 @@
 (function (global) {
   'use strict';
 
-  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'sources', 'audit'];
+  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'sources', 'audit'];
   const TAB_LABELS = {
     overview: 'Overview', literature: 'Literature Search', queue: 'Reference Verification Queue', evidence: 'Evidence Library',
-    workspace: 'Research Workspace', conferences: 'Conference Intelligence', sources: 'Source / API Status', audit: 'Verification Audit History'
+    workspace: 'Research Workspace', conferences: 'Conference Intelligence', journals: 'Journal Updates', sources: 'Source / API Status', audit: 'Verification Audit History'
   };
   const PROTOCOL = 'ORIE-RVP-001 v1.0';
   const CHECKS = [
@@ -313,13 +313,14 @@
 
     // ---------- 1. Overview ----------
     async function renderOverview() {
-      const [refs, provs, changes, confs, sources, discoveries] = await Promise.all([
+      const [refs, provs, changes, confs, sources, discoveries, journalNew] = await Promise.all([
         q(client.from('orie_references').select('id,current_outcome').limit(2000)),
         q(client.from('orie_providers').select('code,name,enabled,last_success_at,last_failure_at,consecutive_failures')),
         q(client.from('orie_conference_change_logs').select('id').eq('review_status', 'pending').limit(500)).catch(() => []),
         q(client.from('orie_conferences').select('id,status').limit(2000)).catch(() => []),
         q(client.from('orie_conference_sources').select('id,enabled,name').limit(500)).catch(() => []),
-        q(client.from('orie_conference_discoveries').select('id,name,source_id,source_url,match_status,created_at').order('created_at', { ascending: false }).limit(8)).catch(() => [])
+        q(client.from('orie_conference_discoveries').select('id,name,source_id,source_url,match_status,created_at').order('created_at', { ascending: false }).limit(8)).catch(() => []),
+        q(client.from('orie_journal_items').select('id').eq('status', 'new').limit(500)).catch(() => [])
       ]);
       const count = o => refs.filter(r => (r.current_outcome || null) === o).length;
       const stat = (label, value, tab) => h('article', { class: 'card stat orie-stat' }, h('h3', null, label),
@@ -334,6 +335,7 @@
           stat('Conference records to review', confs.filter(c => ['discovered', 'verification', 'pending_approval'].includes(c.status)).length, 'conferences'),
           stat('Pending detected changes', changes.length, 'conferences'),
           stat('Enabled conference sources', `${sources.filter(s => s.enabled).length} / ${sources.length}`, 'sources'),
+          stat('Journal articles to review', journalNew.length, 'journals'),
           stat('Providers with recent failures', failing.length, 'sources')),
         panel('Conference discovery alerts',
           discoveries.length ? h('div', { class: 'item-list' }, discoveries.map(d => {
@@ -1350,8 +1352,45 @@
         field('Filter', search), body);
     }
 
+
+    // ---------- Journal Updates: PubMed candidates found by the scheduler; an admin publishes to students ----------
+    async function renderJournals() {
+      const statusFilter = state.journalStatus || 'new';
+      const [items, scans] = await Promise.all([
+        q(client.from('orie_journal_items').select('id,pmid,doi,title,journal,pub_date,authors,pub_types,url,status,admin_note,found_at,reviewed_at')
+          .eq('status', statusFilter).order('found_at', { ascending: false }).order('pub_date', { ascending: false }).limit(100)),
+        q(client.from('orie_journal_scans').select('ran_at,items_received,items_new,status,error').order('ran_at', { ascending: false }).limit(5))
+      ]);
+      const last = scans[0];
+      const filter = select('journal_status', [['new', 'New — waiting for review'], ['published', 'Published to students'], ['dismissed', 'Dismissed']], statusFilter,
+        { on: { change: e => { state.journalStatus = e.target.value; reload(); } } });
+      const cards = items.map(it => {
+        const msg = status();
+        const note = h('input', { name: 'note', maxlength: 1000, placeholder: 'Optional: one line on why it matters for residents' });
+        const pub = h('button', { type: 'button', class: 'btn small' }, 'Publish to students');
+        const dis = h('button', { type: 'button', class: 'btn small ghost' }, 'Dismiss');
+        pub.addEventListener('click', action(pub, msg, async () => { await rpc('orie_publish_journal_item', { p_item_id: it.id, p_note: note.value.trim() || null }); return 'Published to the student Journal Updates tab.'; }, reload));
+        dis.addEventListener('click', action(dis, msg, async () => { if (!confirmFn('Dismiss this article? Students will not see it.')) return false; await rpc('orie_dismiss_journal_item', { p_item_id: it.id }); return 'Dismissed.'; }, reload));
+        return h('article', { class: 'item' },
+          h('div', null,
+            h('strong', null, it.title),
+            h('div', { class: 'muted' }, [it.journal, fmtDay(it.pub_date), (it.pub_types || []).join(', ')].filter(Boolean).join(' · ')),
+            it.authors ? h('div', { class: 'muted' }, it.authors) : null,
+            h('div', { class: 'row-actions' }, link(it.url, 'Open on PubMed'), it.doi ? link(doiUrl(it.doi), 'DOI ' + it.doi) : null),
+            it.status === 'published' && it.admin_note ? h('p', { class: 'hint' }, 'Note: ' + it.admin_note) : null),
+          it.status === 'new' ? h('div', null, field('Note for students (optional)', note), h('div', { class: 'row-actions' }, pub, dis), msg)
+            : h('span', { class: 'muted' }, (it.status === 'published' ? 'Published ' : 'Dismissed ') + fmt(it.reviewed_at)));
+      });
+      return h('div', null,
+        panel('How journal updates work',
+          h('p', { class: 'muted' }, 'Every day ORIE looks up new articles on PubMed from the Indian Journal of Ophthalmology, major international and subspecialty journals (trials, reviews, guidelines, multicentre studies) and ophthalmology trials and meta-analyses anywhere on PubMed. Only the citation details are stored, never the abstract. Nothing reaches students until an administrator taps Publish.'),
+          h('p', { class: 'muted' }, last ? `Last lookup: ${fmt(last.ran_at)} · ${last.status === 'succeeded' ? `${last.items_received} found, ${last.items_new} new` : 'failed: ' + (last.error || 'unknown error')}` : 'No lookup has run yet. The first runs with the next scheduled ORIE scan (every 6 hours).')),
+        panel('Articles', field('Show', filter),
+          cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, statusFilter === 'new' ? 'No new articles waiting. New ones appear after the next daily lookup.' : 'Nothing here yet.')));
+    }
+
     const RENDER = { overview: renderOverview, literature: renderLiterature, queue: renderQueue, evidence: renderEvidence, workspace: renderWorkspace,
-      conferences: renderConferences, sources: renderSources, audit: renderAudit };
+      conferences: renderConferences, journals: renderJournals, sources: renderSources, audit: renderAudit };
     return { show, reload, state, setTab, exportMarkdown };
   }
 

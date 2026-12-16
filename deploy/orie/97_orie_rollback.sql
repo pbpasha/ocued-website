@@ -29,6 +29,8 @@ select set_config('ocued.orie_rollback_archive', 'NO', true) as archive_data;   
 do $$
 declare
   v_tables text[] := array[
+    -- 029 (journal updates)
+    'orie_journal_items', 'orie_journal_scans',
     -- 009 / 008 (scheduler ledger and conference children first)
     'orie_scheduler_ticks',
     'orie_conference_change_logs', 'orie_conference_discoveries', 'orie_conferences', 'orie_conference_scan_logs', 'orie_conference_sources',
