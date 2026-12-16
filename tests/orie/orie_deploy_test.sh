@@ -35,7 +35,7 @@ yes_file() { sed -e "s/'$2', 'NO'/'$2', 'YES'/" "$1" > "$3"; [ ${#RUNAS[@]} -eq 
 [ ${#RUNAS[@]} -eq 0 ] || chown -R postgres "$WORK/sql"
 
 PASS=0; FAIL=0
-if grep -n '^\\$;ok()   { echo "  PASS $1"; PASS=$((PASS + 1)); }
+ok()   { echo "  PASS $1"; PASS=$((PASS + 1)); }
 bad()  { echo "  FAIL $1"; FAIL=$((FAIL + 1)); }
 expect() { if [ "$1" = 0 ]; then ok "$2"; else bad "$2${3:+ — $3}"; fi; }
 fingerprint() {
@@ -56,8 +56,16 @@ ORIE_RE='orie_'
 
 echo "ORIE deploy-module test (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version'))"
 
-# 0. The committed deploy file is the build of the ORIE migrations; the core deploy contains no ORIE.
-"$ROOT/deploy/orie/build_orie_deploy.sh" "$WORK/fresh.sql" >/dev/null
+# Check the checked-in core bundle against its migration source before using it.
+CORE_FRESH="$WORK/fresh-core-deploy.sql"
+"$ROOT/deploy/build_deploy.sh" "$CORE_FRESH" >/dev/null || exit 1
+if cmp -s "$CORE_FRESH" "$ROOT/deploy/02_ocued_deploy.sql"; then
+  expect 0 "core deploy bundle is reproducible from migration sources"
+else
+  diff -u "$ROOT/deploy/02_ocued_deploy.sql" "$CORE_FRESH" | head -40 || true
+  expect 1 "core deploy bundle is reproducible from migration sources"
+fi
+if grep -n '^\\$;"$ROOT/deploy/orie/build_orie_deploy.sh" "$WORK/fresh.sql" >/dev/null
 if cmp -s "$WORK/fresh.sql" "$ROOT/deploy/orie/02_orie_deploy.sql"; then
   expect 0 "deploy/orie/02_orie_deploy.sql is up to date (rebuild is identical)"
 else
@@ -193,29 +201,7 @@ echo "RESULT orie_deploy (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show ser
  "$ROOT/deploy/02_ocued_deploy.sql"; then
   echo "  FAIL generated core deploy contains a truncated PL/pgSQL dollar-quote terminator"
   exit 1
-else
-  ok "generated core deploy has no truncated PL/pgSQL dollar-quote terminator"
 fi
-ok()   { echo "  PASS $1"; PASS=$((PASS + 1)); }
-bad()  { echo "  FAIL $1"; FAIL=$((FAIL + 1)); }
-expect() { if [ "$1" = 0 ]; then ok "$2"; else bad "$2${3:+ — $3}"; fi; }
-fingerprint() {
-  "${PSQL[@]}" -A -t -f "$WORK/sql/fingerprint.sql"
-  "${PSQL[@]}" -A -t -c "select 'index ' || indexrelid::regclass::text || ' ' || pg_get_indexdef(indexrelid)
-                         from pg_index i join pg_class c on c.oid = i.indrelid where c.relnamespace = 'public'::regnamespace"
-  "${PSQL[@]}" -A -t -c "select 'schema ' || nspname from pg_namespace where nspname not like 'pg\_%' and nspname <> 'information_schema'"
-  local q
-  q=$("${PSQL[@]}" -A -t -c "select string_agg(format('select %L || '' '' || count(*) || '' '' || md5(coalesce(string_agg(t::text, ''|'' order by t::text), '''')) from public.%I t',
-                              'rows ' || relname, relname), ' union all ') from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'")
-  "${PSQL[@]}" -A -t -c "$q"
-}
-fp() { fingerprint | sort > "$WORK/$1"; }
-source_fingerprint() {
-  "${PSQL[@]}" -A -t -c "select md5(coalesce(string_agg((to_jsonb(s) - 'id' - 'created_at' - 'updated_at')::text, '|' order by short_code), '')) from public.orie_conference_sources s"
-}
-ORIE_RE='orie_'
-
-echo "ORIE deploy-module test (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version'))"
 
 # 0. The committed deploy file is the build of the ORIE migrations; the core deploy contains no ORIE.
 "$ROOT/deploy/orie/build_orie_deploy.sh" "$WORK/fresh.sql" >/dev/null
