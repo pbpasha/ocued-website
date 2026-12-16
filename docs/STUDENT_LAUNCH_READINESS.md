@@ -70,7 +70,7 @@ Production currently has existing profile, thesis-request, update, and message r
 - [ ] Confirm the request is associated with the authenticated user, regardless of client-supplied values.
 - [ ] Confirm the request appears in the admin queue.
 - [ ] Show the request reference and submitted details to the student.
-- [ ] Keep document upload explicitly unavailable until private storage, file limits, malware/content handling, and RLS are implemented and tested.
+- [x] Implement private thesis-intake upload in PR #105: authenticated student/request folder, private Storage bucket, 20 MiB limit, extension/MIME allowlist, RLS-protected metadata, and admin-only 60-second signed access. [ ] Live staging upload and admin-download acceptance remains outstanding. No malware scanning is provided; students must not upload patient-identifiable records or executable files.
 - [ ] Never request patient-identifiable data through the current text form.
 
 ## Phase 4 — Thesis tracking and communication
@@ -163,7 +163,7 @@ Use a dedicated test account on staging (never a real student's account and neve
 - [x] Added a private home dashboard overview for the signed-in student's own request totals, active requests, pending quotations, latest request, latest student-visible progress update, and latest OcuEd reply.
 - [x] Added a dedicated **Manual Thesis Production** entry under the admin Thesis Production Studio sidebar, opening the manual stage editor.
 - [x] Added regression assertions for ownership filtering, no cross-student leakage, visible-update filtering, and tracking shortcuts.
-- [x] Added student intake regression checks confirming document upload remains disabled and the form warns against patient-identifiable records.
+- [x] Added student intake regression checks for the private document picker, 20 MiB/type restrictions, private Storage upload path, metadata link and admin-only short-lived signed access. Added a failure-path regression to ensure a committed request is not resubmitted when attachment upload fails.
 - [x] Connected the student Journal Updates page to published Journal Highlights posts without a database migration.
 - [x] Removed the public landing-page claim “AI Assisted Production” while AI drafting is disabled.
 - [x] Added GitHub Actions workflow `.github/workflows/student-launch-regression.yml` for Phase 2 student/admin browser tests, navigation/access regression, real PostgreSQL RLS tests, and deploy/rollback verification.
@@ -196,7 +196,7 @@ The current student UI already contains registration/login, profile, thesis requ
 - WhatsApp support is configured. The official Telegram community link remains optional and unpublished until verified.
 - Production currently has no published conference, digest, or quiz records, so those live content paths need real reviewed content and validation.
 - The quiz page now displays a neutral empty state until a real quiz is published.
-- Thesis document upload is disabled; keep it disabled until secure upload is implemented.
+- PR #105 implements private thesis document upload on its development branch. It is not yet on the deployed production site; merge/deploy and real staging acceptance remain release gates.
 - No student email notifications are currently available; provide clear in-dashboard status/message visibility.
 - Real Auth email verification/password-reset delivery is not yet tested. Supabase's built-in hosted SMTP is restricted to project-team addresses and is not suitable for general student delivery; configure custom SMTP in the Supabase Dashboard, keep credentials out of chat/repository files, and verify confirmation plus password-reset messages in a real staging inbox.
 - Supabase leaked-password protection is disabled in both environments. Supabase documents this feature as Pro and above; do not incur an upgrade under the ₹0 budget. Confirm server-side minimum password length and rate limits, then record this as a residual risk if the feature is unavailable.
@@ -236,3 +236,14 @@ No student records or file contents were inspected; no database writes were perf
 - Production merge/deploy and any production Auth configuration remain explicit owner approval gates.
 
 This checkpoint supersedes any older launch-readiness wording that says the private intake bucket or metadata table is absent. It does not mean the public launch or live end-to-end acceptance test is complete.
+
+
+## Student dashboard update — 2026-12-16 (PR #105)
+
+- Current implementation branch: `fix/student-dashboard-e2e-current`; current head: `f60f05393b5cca190120c378cdd1fd84dd19697a`.
+- Private thesis-intake uploads are implemented for PDF, Word, Excel, PowerPoint and CSV up to 20 MiB. Files are stored in the private `thesis-intake` bucket under the authenticated student's request folder; metadata is stored in `thesis_request_details`; administrators generate 60-second signed links.
+- A failed attachment upload after request creation now preserves and displays the request reference, resets the form, refreshes the dashboard and explicitly tells the student not to submit a duplicate. Functional tests cover the success and failure paths.
+- The staging schema, policy predicates and private bucket configuration were inspected read-only. No student records or file contents were read or changed.
+- CI on the current head is still running; the previous PR head passed the four reported workflows. Do not claim the new test batch passes until CI completes.
+- The PR is 14 commits ahead and 5 commits behind current `main`. Refresh/rebase and rerun checks before merge.
+- Remaining launch blockers: real staging account/email confirmation, full student→admin→student workflow including second-student isolation, real Auth URL/email verification, and Android/tablet/desktop visual QA. Production merge/deployment remains owner-approved only.
