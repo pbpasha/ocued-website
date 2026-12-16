@@ -9,7 +9,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
-- [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
+- [x] Add a provider-free fixed-command execution adapter for the four allowlisted task types; contract-tested and CI-wired. Queue polling/lease integration remains separate and disabled.
 - [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
