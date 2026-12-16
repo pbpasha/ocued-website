@@ -1,0 +1,5 @@
+# OcuEd Supabase CLI configuration.
+# This endpoint validates GitHub Actions OIDC itself; Supabase JWT verification must be
+# disabled only for this function. Never disable verification for other functions.
+[functions.ocued-agent-worker]
+verify_jwt = false
