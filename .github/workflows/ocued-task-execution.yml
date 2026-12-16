@@ -1,0 +1,62 @@
+name: OcuEd bounded task execution
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_type:
+        description: Fixed safe task type
+        required: true
+        type: choice
+        options:
+          - repository_health
+          - student_regression
+          - orie_regression
+          - documentation
+  repository_dispatch:
+    types: [ocued_safe_task]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-safe-task-{{ github.event.client_payload.task_type || inputs.task_type || 'invalid' }}-{{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  execute-allowlisted-task:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out requested repository revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate task executor contract
+        run: node --test tests/master-agent/task-executor.test.mjs
+      - name: Install isolated student regression dependency
+        if: env.OCUED_TASK_TYPE == 'student_regression'
+        run: npm ci --prefix tests/admin-sidebar
+      - name: Execute fixed allowlisted task
+        env:
+          OCUED_TASK_TYPE: {{ github.event_name == 'repository_dispatch' && github.event.client_payload.task_type || inputs.task_type }}
+        run: node scripts/master-agent/run-task.mjs
+      - name: Publish safe execution summary
+        if: always()
+        env:
+          OCUED_TASK_TYPE: {{ github.event_name == 'repository_dispatch' && github.event.client_payload.task_type || inputs.task_type }}
+        run: |
+          {
+            echo "## OcuEd bounded task execution"
+            echo
+            echo "- Task type: `$OCUED_TASK_TYPE`"
+            echo "- Commit: `{{ github.sha }}`"
+            echo "- Permissions: contents:read"
+            echo "- Supabase credentials: none"
+            echo "- Production access: none"
+            echo "- AI provider: none"
+            echo "- Arbitrary shell input: not accepted"
+          } >> "$GITHUB_STEP_SUMMARY"
