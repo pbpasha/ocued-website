@@ -55,3 +55,18 @@ test('successful fixed task reports only exit codes', () => {
   const result = executeTask({ task_type: 'repository_health' }, () => ({ status: 0 }));
   assert.deepEqual(result, { ok: true, results: [{ exit_code: 0 }, { exit_code: 0 }] });
 });
+
+test('rejects malformed UUID claim identifiers instead of coercing arbitrary strings', () => {
+  for (const field of ['task_id', 'run_id', 'claim_token']) {
+    assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', [field]: '-'.repeat(36) }), new RegExp('invalid ' + field));
+    assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', [field]: 123 }), new RegExp('invalid ' + field));
+  }
+});
+
+test('requires an explicit ISO-8601 lease timestamp with a timezone', () => {
+  for (const lease_expires_at of ['tomorrow', '2026-12-16', '2026-12-16T08:00:00', 'not-a-date']) {
+    assert.throws(() => resolveTaskCommands({ task_type: 'repository_health', lease_expires_at }), /invalid lease_expires_at/);
+  }
+  assert.equal(resolveTaskCommands({ task_type: 'repository_health', lease_expires_at: '2026-12-16T08:00:00Z' }).length, 2);
+  assert.equal(resolveTaskCommands({ task_type: 'repository_health', lease_expires_at: '2026-12-16T13:30:00+05:30' }).length, 2);
+});
