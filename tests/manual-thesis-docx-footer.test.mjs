@@ -29,8 +29,8 @@ test('DOCX preserves explicit page breaks for contents, lists and chapters', () 
 });
 
 test('FOT strips existing figure and table labels before renumbering', () => {
-  assert.ok(indexSource.includes("replace(/^Figure\\\\s+\\\\d+\\\\s*[—–:-]\\\\s*/i"));
-  assert.ok(indexSource.includes("replace(/^Table\\\\s+\\\\d+\\\\s*[—–:-]\\\\s*/i"));
-  assert.ok(!indexSource.includes("replace(/^Figure\\\\\\\\s+"));
-  assert.ok(!indexSource.includes("replace(/^Table\\\\\\\\s+"));
+  assert.ok(indexSource.includes(String.raw`replace(/^Figure\s+\d+\s*[—–:-]\s*/i`));
+  assert.ok(indexSource.includes(String.raw`replace(/^Table\s+\d+\s*[—–:-]\s*/i`));
+  assert.ok(!indexSource.includes(String.raw`replace(/^Figure\\s+`));
+  assert.ok(!indexSource.includes(String.raw`replace(/^Table\\s+`));
 });
