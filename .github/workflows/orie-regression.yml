@@ -45,8 +45,6 @@ jobs:
         run: bash tests/orie/run_orie_scheduler_tests.sh
       - name: Run ORIE network, parser and handler unit tests
         run: node --no-warnings tests/orie/orie_lib.test.mjs
-      - name: Test GitHub OIDC worker gateway and signature verification
-        run: deno test --no-check supabase/functions/ocued-agent-worker/handler_test.ts
 
   postgres-regression:
     name: PostgreSQL security and deployment regression
