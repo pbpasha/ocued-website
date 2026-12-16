@@ -1,3 +1,22 @@
+## Current OADE priority order — 2026-12-17 (supersedes stale queue statements below)
+
+1. **Consolidate existing PRs without duplication:** review #38 and #72 against current `main`; then reconcile #89 → #91 → #94 in dependency order. Do not merge protected work or create a second control plane/Intelligence panel.
+2. **Finish source-to-live lifecycle assurance:** existing claim/heartbeat/finish RPCs are present. Validate authorization negatives, true concurrent claims, idempotency, stale-lease recovery, retry caps, approval enforcement and finish semantics in disposable PostgreSQL. Resolve the empty-source-search-path versus live `public, pg_temp` discrepancy only through a separately reviewed migration proposal.
+3. **Prove worker identity before implementation/deployment:** PR #114 is a draft proposal, not a deployed worker. Require short-lived OIDC validation bound to repository/owner IDs where available, expected workflow/ref/event and audience; pin the HTTPS token destination and reject redirects. Do not use a long-lived personal JWT or expose service-role credentials.
+4. **Keep the execution adapter provider-neutral:** fixed allowlisted commands only; provider registry empty/disabled. No student/manuscript data to external models.
+5. **Use the existing Intelligence panel:** add truthful worker/task/heartbeat status there only after a worker exists; no duplicate dashboard.
+6. **Telegram after worker exists:** PR #95 covers PR/CI events only. Task-level completed/blocked messages remain deferred. Owner-only secret names: `OCUED_TELEGRAM_BOT_TOKEN`, `OCUED_TELEGRAM_CHAT_ID`.
+7. **Maintain provider-free CI and verify account-level free allowance** without enabling paid runners/resources.
+
+### Verified blockers / guardrails
+- Live staging runtime is disabled with kill switch engaged (one concurrent run; 300-second lease).
+- The three RPCs exist; do not mark atomic claim/heartbeat/finish as missing or recreate them.
+- Independent worker credential and deployment are not established. No worker activation.
+- GitHub OIDC immutable subject claims include owner/repository IDs for repositories created after 2026-07-15 or opted-in repositories; support the actual configured legacy or immutable form and reject unknown forms.
+- No production migrations/deployments, schema/RLS/grant/Auth changes, secrets, destructive data operations, external model calls or paid resources.
+
+---
+
 # OcuEd — persistent implementation queue
 
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
