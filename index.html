@@ -3009,7 +3009,7 @@ function manualThesisFotRenumber(root) {
   root.querySelectorAll('figure').forEach(fig=>{
     figureNo++;
     const cap=fig.querySelector('figcaption');
-    const label=(cap?.textContent||'Caption required').replace(/^Figure\\s+\\d+\\s*[—–:-]\\s*/i,'').trim();
+    const label=(cap?.textContent||'Caption required').replace(/^Figure\s+\d+\s*[—–:-]\s*/i,'').trim();
     if(cap)cap.textContent='Figure '+figureNo+' — '+label;
     figures.push({number:figureNo,label});
   });
@@ -3017,7 +3017,7 @@ function manualThesisFotRenumber(root) {
     tableNo++;
     let cap=table.querySelector('caption');
     if(!cap){cap=document.createElement('caption');table.prepend(cap);}
-    const label=(cap.textContent||'Title required').replace(/^Table\\s+\\d+\\s*[—–:-]\\s*/i,'').trim();
+    const label=(cap.textContent||'Title required').replace(/^Table\s+\d+\s*[—–:-]\s*/i,'').trim();
     cap.textContent='Table '+tableNo+' — '+label;
     tables.push({number:tableNo,label});
   });
