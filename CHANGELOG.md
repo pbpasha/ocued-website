@@ -1,5 +1,14 @@
 # OcuEd development changelog
 
+## 2026-12-16 — Student Dashboard private intake reliability
+
+- Added private thesis document upload for PDF, Word, Excel, PowerPoint and CSV up to 20 MiB; uploads are stored under the authenticated student's request folder in the private `thesis-intake` bucket.
+- Added RLS-protected request-document metadata and admin-only 60-second signed access links. No public document URL is generated.
+- Fixed Auth confirmation/reset redirect destinations to the fixed production and staging origins.
+- Fixed the partial-success case: if a request is committed but attachment upload/linking fails, the student sees the request reference, is told not to resubmit, and the form/dashboard refresh safely.
+- Added functional regression coverage for successful private upload, metadata association and attachment failure. Current refreshed CI is pending/in progress; no pass is claimed yet.
+- No production database, Auth setting, secret, student record, or production deployment was changed.
+
 ## 2026-12-16 — Image Gallery tab fixed; Upload image button
 
 - Fixed: the Image Gallery tab was blank. Its panel sits outside the workspace in the markup and was moved in only after the tabs had been switched, so the first opening always showed nothing (FOT had the same ordering). Both panels are now moved before switching.
