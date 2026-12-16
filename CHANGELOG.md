@@ -76,3 +76,12 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — bounded GitHub execution handoff
+
+- Added `.github/workflows/ocued-task-execution.yml` with manual and authenticated repository-dispatch triggers.
+- Added fixed-command executor, workflow entry point and contract tests for four safe task types.
+- Added documentation for least-privilege permissions, allowlisted task types, bounded execution and future n8n integration.
+- No Supabase, production, AI or deployment credentials are available to the workflow; no task state or repository files are mutated by task execution.
+- Exact-head CI validation is pending. The handoff is not yet a Supabase task worker or autonomous coding agent.
