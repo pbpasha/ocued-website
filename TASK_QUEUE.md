@@ -73,4 +73,4 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - Wired the guard test into `.github/workflows/ocued-safe-checks.yml`; no dependency or new service added.
 - Documented public standard-runner billing policy and the remaining owner-only account billing check in `docs/OADE_ZERO_COST_CI.md`.
 - The repository is public; standard GitHub-hosted runners for public repositories are documented as free. Account billing settings were not inspected. See [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage).
-- CI validation is pending on the PR; no local repository test execution is claimed.
+- GitHub Actions run #151 (run ID `49822073216`) completed the new OADE cost-boundary test step successfully; the broader application regression step was still running at checkpoint. No local repository test execution is claimed.
