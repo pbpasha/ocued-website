@@ -2479,7 +2479,12 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       .select('id');
 
     if (error) throw error;
-    if (currentUser?.id !== userId || isOcuEdAdmin) return;
+    if (currentUser?.id !== userId || isOcuEdAdmin) {
+      message.style.color = '#735d2d';
+      message.style.background = '#fff8e8';
+      message.textContent = 'Your request was submitted successfully. Your session changed before the dashboard could refresh; log in again to view it.';
+      return;
+    }
 
     message.style.color = '#176044';
     message.style.background = '#e8f6f0';
