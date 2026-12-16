@@ -4,7 +4,7 @@ The editable DOCX exporter creates a dependency-free OOXML package in the browse
 
 ## Page numbering
 
-The document section references a default footer part containing a centered Word PAGE field. Microsoft Word and compatible editors calculate the displayed page number when the document is opened or fields are updated; the field is not a fixed numeral. The footer is included in the package content types and document relationships.
+The document section references a default footer part containing a centered Word PAGE field. Microsoft Word and compatible editors calculate the displayed page number when the document is opened or fields are updated; the field is not a fixed numeral. The footer is included in the package content types and document relationships. The exporter also inserts explicit page breaks before the table of contents, List of Figures, List of Tables and each chapter, matching the assembled review structure.
 
 ## Validation
 
