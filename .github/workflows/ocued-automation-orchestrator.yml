@@ -3,6 +3,8 @@ name: OcuEd Automation Orchestrator
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       task:
@@ -46,7 +48,7 @@ jobs:
         id: task
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "pull_request" ]]; then
+          if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "pull_request" || "${{ github.event_name }}" == "push" ]]; then
             echo "name=repository_health" >> "$GITHUB_OUTPUT"
           else
             echo "name=${{ inputs.task }}" >> "$GITHUB_OUTPUT"
@@ -67,3 +69,25 @@ jobs:
             echo "- Permissions: contents:read only"
             echo "- Production / Supabase write access: none"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Notify existing Telegram bot
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TASK_NAME: ${{ steps.task.outputs.name }}
+          RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          if [[ -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
+            echo "Telegram notification skipped: repository Telegram secrets are not configured."
+            exit 0
+          fi
+          MESSAGE="OcuEd automation: $RESULT
+          Task: $TASK_NAME
+          Run: $RUN_URL"
+          curl --fail --silent --show-error --request POST \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$MESSAGE" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --output /dev/null
