@@ -2133,10 +2133,13 @@ document.getElementById('profileForm').addEventListener('submit', async e => {
 // Update the signed-in user's profile row; create it if it does not exist yet.
 // (An UPDATE that matches no row is not an error in PostgREST, so check the result.)
 // Returns null on success or the Supabase error.
-async function saveOwnProfile(profile) {
-  const upd = await client.from('profiles').update(profile).eq('id', currentUser.id).select('id');
+async function saveOwnProfile(profile, userId) {
+  if (!userId) return new Error('Your session has ended. Please log in again.');
+  const upd = await client.from('profiles').update(profile).eq('id', userId).select('id');
   if (upd.error) return upd.error;
   if (upd.data && upd.data.length) return null;
+  // PostgREST returns an empty array when the profile row does not exist.
+  // Insert against the captured session ID, never a later active account.
   const ins = await client.from('profiles').insert({ id: userId, ...profile });
   return ins.error || null;
 }
