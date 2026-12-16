@@ -88,3 +88,17 @@ grant select,insert on storage.objects to anon,authenticated,service_role;
 
 -- ---------- baseline application schema (live-like): the same file a new project would use ----------
 \ir deploy/fresh_project/00_base_schema.sql
+-- Supabase Storage helper used by production storage-object RLS policies.
+-- Keep this in the isolated test stub; production provides it via Supabase Storage.
+create or replace function storage.foldername(name text)
+returns text[]
+language sql
+immutable
+strict
+as $storage_foldername$
+  select case
+    when position('/' in name) = 0 then array[]::text[]
+    else string_to_array(regexp_replace(name, '/[^/]*$', ''), '/')
+  end
+$storage_foldername$;
+grant execute on function storage.foldername(text) to anon, authenticated, service_role;
