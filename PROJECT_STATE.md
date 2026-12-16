@@ -103,3 +103,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Safe execution adapter checkpoint (2026-12-16)
+
+- Added `scripts/master-agent/task-executor.mjs`, a fixed-command dispatcher for the existing four task types.
+- The adapter accepts only `task_type`; arbitrary command fields, descriptions and metadata are rejected.
+- Commands run with `shell: false`, a minimal environment, and stop-on-first-failure behavior. Results contain exit codes only.
+- Added contract tests and wired them into the provider-free safe-check workflow.
+- This is an execution primitive only: it is not connected to Supabase task polling or lease RPCs. No credentials, provider, network, database, deployment or publication capability is included.
