@@ -18,6 +18,10 @@ n8n Community Edition has no licence fee, but its hosting, uptime, storage, back
 
 The workflow export in `workflows/OAE-01-task-queue-dispatcher.json` is an inactive import template. It is not proof that an n8n instance exists or that Telegram credentials have been configured.
 
+## Master Agent lifecycle audit
+
+See `docs/MASTER_AGENT_LIFECYCLE_AUDIT.md` for the read-only staging audit of the existing `ocued_agent_*` control plane, verified runtime-off state, security boundaries and prerequisites for a real worker. The existing Supabase tables and RPCs are the only task control plane; this project adds no duplicate queue. No database changes were made by the audit.
+
 ## GitHub Actions companion
 
 `.github/workflows/ocued-task-queue-companion.yml` adds a read-only queue snapshot job. It runs when `TASK_QUEUE.md` changes on `main`, or by manual dispatch. It writes the eligible Priority 0–2 task count and next task to the GitHub Actions run summary. It has `contents: read` permission, sends no Telegram messages, and does not claim or execute tasks. This deliberately avoids duplicate notifications until durable deduplication is available.
