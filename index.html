@@ -3091,6 +3091,15 @@ async function manualThesisAssembleFot() {
     return '<section class="manual-thesis-fot-chapter" data-manual-bookmark-id="'+(index+1)+'"><h1>'+esc(chapter.title.toUpperCase())+'</h1>'+body.innerHTML+'</section>';
   }).join('');
   doc.innerHTML='<header class="manual-thesis-fot-cover"><h1>'+esc(project?.title||'Thesis')+'</h1><p>'+esc([project?.student_name,project?.university,project?.degree].filter(Boolean).join(' · '))+'</p></header><nav class="manual-thesis-fot-toc"><h1>TABLE OF CONTENTS</h1><ol>'+chapters.map((c,index)=>'<li data-manual-bookmark-id="'+(index+1)+'">'+esc(c.title)+'</li>').join('')+'</ol></nav><div class="manual-thesis-fot-chapters">'+chapterMarkup+'</div>';
+  const referenceChapter=chapters.find(c=>/^(references|bibliography|references and bibliography)$/i.test((c.title||'').trim()));
+  let referenceEntryCount=0;
+  if(referenceChapter){
+    const referenceRoot=document.createElement('div');
+    referenceRoot.innerHTML=manualThesisSanitizeHtml(referenceChapter.content_html);
+    const explicitEntries=referenceRoot.querySelectorAll('ol > li, ul > li').length;
+    const paragraphEntries=[...referenceRoot.querySelectorAll('p')].filter(p=>p.textContent.trim()).length;
+    referenceEntryCount=explicitEntries||paragraphEntries;
+  }
   const numbering=manualThesisFotRenumber(doc);
   const figureList=numbering.figures.length?numbering.figures.map(f=>'<li>'+esc('Figure '+f.number+' — '+f.label)+'</li>').join(''):'<li>No figures inserted.</li>';
   const tableList=numbering.tables.length?numbering.tables.map(t=>'<li>'+esc('Table '+t.number+' — '+t.label)+'</li>').join(''):'<li>No tables inserted.</li>';
@@ -3099,7 +3108,7 @@ async function manualThesisAssembleFot() {
   doc.querySelector('.manual-thesis-fot-chapters').prepend(lists);
   const host=byId('manualThesisFotDocument');
   host.innerHTML='';host.append(doc);host.hidden=false;
-  const figuresWithoutCaption=doc.querySelectorAll('figure:not(:has(figcaption)),figure figcaption:empty').length;
+  const figuresWithoutCaption=[...doc.querySelectorAll('figure')].filter(fig=>{const caption=fig.querySelector('figcaption');return !caption||!caption.textContent.trim();}).length;
   const figuresWithoutSource=[...doc.querySelectorAll('figure')].filter(fig=>! /\bSource:\s*\S/i.test(fig.querySelector('figcaption')?.textContent||'')).length;
   const tablesWithoutTitle=[...doc.querySelectorAll('table')].filter(table=>!((table.querySelector('caption')?.textContent||'').replace(/^Table\s+\d+\s*[—–:-]\s*/i,'').trim())).length;
   const checks=[
@@ -3111,11 +3120,12 @@ async function manualThesisAssembleFot() {
     chapters.filter(c=>c.version_no===0).length+' chapter(s) have no saved revision',
     figuresWithoutCaption+' figure(s) missing captions',
     figuresWithoutSource+' figure(s) missing source attribution',
-    tablesWithoutTitle+' table(s) missing descriptive titles'
+    tablesWithoutTitle+' table(s) missing descriptive titles',
+    (referenceChapter?referenceEntryCount+' bibliography reference entry/entries found':'No References/Bibliography chapter found')
   ];
-  byId('manualThesisFotChecks').innerHTML=checks.map((x,i)=>'<div class="item"><span>'+esc(x)+'</span><span class="muted">'+(i===1&&missingContent||i===2&&unavailableImages||i===5&&chapters.some(c=>c.version_no===0)||i===6&&figuresWithoutCaption||i===7&&figuresWithoutSource||i===8&&tablesWithoutTitle?'Review required':'Included')+'</span></div>').join('');
+  byId('manualThesisFotChecks').innerHTML=checks.map((x,i)=>'<div class="item"><span>'+esc(x)+'</span><span class="muted">'+(i===1&&missingContent||i===2&&unavailableImages||i===5&&chapters.some(c=>c.version_no===0)||i===6&&figuresWithoutCaption||i===7&&figuresWithoutSource||i===8&&tablesWithoutTitle||i===9&&(!referenceChapter||referenceEntryCount===0)?'Review required':'Included')+'</span></div>').join('');
   byId('manualThesisPrintFot').disabled=false;
-  manualThesisFotStatus(missingContent||unavailableImages||figuresWithoutCaption||figuresWithoutSource||tablesWithoutTitle?'warning':'success','FOT assembled from saved chapter versions. Review content, figure captions and source attributions, and table titles before export; no saved content or approvals were changed.');
+  manualThesisFotStatus(missingContent||unavailableImages||figuresWithoutCaption||figuresWithoutSource||tablesWithoutTitle||!referenceChapter||referenceEntryCount===0?'warning':'success','FOT assembled from saved chapter versions. Review content, figure captions and source attributions, table titles, and the bibliography before export. Presence of references is not independent source verification; no saved content or approvals were changed.');
 }
 function manualThesisPrintFot() {
   if(!requireAdmin())return;
