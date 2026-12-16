@@ -116,3 +116,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - No worker process, scheduler, AI provider, external API, GitHub executor or Telegram integration is connected. The secure staging-only worker credential/deployment path and negative concurrency/replay tests remain pending.
 - OcuEd-Production was not changed. No production migration, merge, deployment or secret change occurred.
 - The earlier PR #38 branch is stale relative to main and remains separate; PR #72 carries the self-contained schema foundation on a current main-based branch. Do not merge PR #38 or #72 until the active CI and review state are confirmed.
+
+
+## 2026-12-16 — Master Agent Intelligence panel integration
+
+- PR #72 now includes the existing admin overview's read-only OcuEd Intelligence panel and a JWT-forwarding `ocued-intelligence` Edge Function.
+- Master Agent status reads runtime configuration, task/run counts, active leases, last heartbeat, last successful run, pending approvals, and safe event metadata under existing admin RLS.
+- No task descriptions, event payloads, student/manuscript data, credentials, or prompts are returned. The UI has no runtime enable/disable or task mutation control.
+- Function is source-only; it has not been deployed. Runtime remains disabled with kill switch engaged in staging; production remains untouched.
+- Worker RPC search paths were tightened to the empty path after the first CI run exposed a strict security regression; validation for the amended head is pending.
