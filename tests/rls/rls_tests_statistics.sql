@@ -71,6 +71,15 @@ values ('00000000-0000-0000-0000-000000000702','00000000-0000-0000-0000-00000000
 select tests.check('statistics: sample-size calculations do not require or attach a patient dataset',
   tests.val($q$select dataset_id::text from public.production_statistics_runs where id='00000000-0000-0000-0000-000000000702'$q$) is null);
 
+insert into public.production_statistics_runs(id,project_id,dataset_id,run_type,title,variables,parameters,results,warnings,assumptions,dataset_sha256)
+values ('00000000-0000-0000-0000-000000000705','00000000-0000-0000-0000-000000000103',
+ '00000000-0000-0000-0000-000000000401','bland_altman','Bland–Altman agreement analysis',
+ '["method_a","method_b","study_code"]'::jsonb,'{"cluster_key":"study_code"}'::jsonb,
+ '{"n_pairs":200,"n_clusters":100,"agreement_method":"repeated_measures_random_intercept_mom"}'::jsonb,
+ '[]'::jsonb,'["Paired eye-level observations","Patient-clustered repeated-measures limits"]'::jsonb,repeat('a',64));
+select tests.check('statistics: Bland–Altman agreement outputs can be persisted for a validated dataset',
+  tests.count($q$select 1 from public.production_statistics_runs where id='00000000-0000-0000-0000-000000000705' and run_type='bland_altman' and review_status='draft'$q$)=1);
+
 select tests.anon();
 select tests.check('statistics: anonymous users cannot read or upload private dataset objects',
   tests.count($q$select 1 from storage.objects where bucket_id='ocued-thesis-datasets'$q$)=0
