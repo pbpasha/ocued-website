@@ -47,3 +47,8 @@ The workflow finishes the lease with a bounded outcome. The runtime must remain 
 ## Cost and data policy
 
 This uses GitHub Actions' available repository minutes and Supabase's existing project. It introduces no paid AI API, subscription, third-party licence or separate database. Actual free-tier quotas and hosting limits still apply. Task results are operational metadata only; do not include student/manuscript content in task titles, summaries or event payloads.
+
+
+## Lease renewal during execution
+
+The worker workflow must not rely on a single pre-execution heartbeat: the configured staging lease is 300 seconds and the GitHub job timeout is longer. `scripts/master-agent/run-task-with-heartbeat.mjs` renews the lease every 60 seconds using a fresh short-lived GitHub OIDC token for each request. Heartbeats are serialized; a rejected renewal terminates the child process and makes the step fail. `lease-heartbeat.test.mjs` covers repeated non-overlapping renewals, failure propagation and interval validation. These checks remain pending until GitHub Actions runs on the updated branch.
