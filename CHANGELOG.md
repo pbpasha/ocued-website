@@ -70,3 +70,9 @@
 - Added a manual-only, single-concurrency GitHub Actions worker with fixed task-type allowlists; no arbitrary task commands, model calls, student/manuscript content or service-role credentials enter GitHub Actions.
 - Added OIDC verification and handler tests, function-specific JWT configuration, and the migration 027 deployment-bundle entry. Reconciled the deployment bundle with the SQL delimiter fix.
 - No staging/production migration, Edge Function deployment, secret setup, repository variable setup, schedule activation or runtime enablement was performed. CI remains the validation gate.
+
+## 2026-12-16 — Fixed Master Agent worker executor entrypoint
+
+- Added the missing `scripts/master-agent/run-task.mjs` entrypoint referenced by the OIDC worker workflow, with four fixed task-type command maps and shell-free child execution.
+- Added `tests/master-agent/task-executor.test.mjs` for allowlist boundaries, unknown task rejection, command-copy isolation and failure propagation.
+- Combined with the periodic lease supervisor, this resolves two source-level gaps found during PR #114 review. GitHub Actions validation for the latest head is still pending; no pass is claimed.
