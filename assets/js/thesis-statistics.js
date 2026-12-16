@@ -549,8 +549,16 @@
       const bias=mean(differences),sd=Math.sqrt(variance(differences));
       const nClusters=clusterColumn?new Set(clusters).size:null;
       if(clusterColumn&&nClusters<2)throw new Error('Cluster audit requires at least two distinct patient/cluster keys.');
-      const clusterIds=clusterColumn?[...new Set(clusters)]:[];
-      const clusterRows=clusterColumn?clusterIds.map(id=>differences.filter((_,i)=>clusters[i]===id)): [];
+      const clusterRows=[];
+      if(clusterColumn){
+        const byCluster=new Map();
+        for(let i=0;i<differences.length;i++){
+          const id=clusters[i];
+          if(!byCluster.has(id))byCluster.set(id,[]);
+          byCluster.get(id).push(differences[i]);
+        }
+        clusterRows.push(...byCluster.values());
+      }
       const repeatedClusters=clusterColumn?clusterRows.filter(rows=>rows.length>1).length:0;
       let agreementSd=sd,betweenSubjectVariance=null,withinSubjectVariance=null,agreementMethod='conventional';
       if(clusterColumn&&repeatedClusters>0){
