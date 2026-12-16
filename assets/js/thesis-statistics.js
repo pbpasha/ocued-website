@@ -225,7 +225,7 @@
   }
   function renderDataPreview(parsed,page=0){
     const root=$('statsDataPreview');if(!root||!parsed)return;
-    const view=previewSlice(parsed,page);previewPage=view.page;
+    const view=previewSlice(parsed,page);previewPage=view.page;renderRecordAuditControls(parsed);
     const head='<thead><tr><th scope="col">Source row</th>'+parsed.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead>';
     const body=view.rows.map((row,i)=>'<tr><th scope="row">'+(view.start+i+2)+'</th>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('');
     root.innerHTML='<div class="stats-preview-toolbar"><span>'+view.start+'–'+view.end+' of '+parsed.rows.length+' data rows · '+parsed.headers.length+' variables</span><span>Page '+(view.page+1)+' of '+view.totalPages+'</span></div>'+
@@ -428,6 +428,80 @@
     }else if(!confirm('Submit this aggregate table for human review?'))return;
     const {error}=await client.rpc('prod_research_table_set_status',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
     if(error)throw error;await loadResearchTables();tableStatus('success','Table status updated: '+next.replace('_',' ')+'.');
+  }
+  function auditMasterChart(parsed,participantKey,eyeKey=''){
+    if(!parsed||!Array.isArray(parsed.headers)||!Array.isArray(parsed.rows))throw new Error('A parsed master chart is required.');
+    const participantIndex=parsed.headers.indexOf(participantKey);
+    if(participantIndex<0)throw new Error('Select a valid participant / cluster key.');
+    const eyeIndex=eyeKey?parsed.headers.indexOf(eyeKey):-1;
+    if(eyeKey&&eyeIndex<0)throw new Error('Select a valid eye / laterality column.');
+    const counts=new Map(),pairCounts=new Map();
+    let missingParticipantRows=0,missingEyeRows=0,unrecognisedEyeRows=0;
+    const canonicalEye=value=>{
+      const v=String(value??'').trim().toLowerCase().replace(/[._ -]+/g,'');
+      if(['l','left','os','lefteye'].includes(v))return 'left';
+      if(['r','right','od','righteye'].includes(v))return 'right';
+      return '';
+    };
+    for(const row of parsed.rows){
+      const participant=String(row[participantIndex]??'').trim();
+      if(missing(participant)){missingParticipantRows++;continue;}
+      counts.set(participant,(counts.get(participant)||0)+1);
+      if(eyeIndex>=0){
+        const eye=String(row[eyeIndex]??'').trim();
+        if(missing(eye)){missingEyeRows++;continue;}
+        const normalized=canonicalEye(eye);
+        if(!normalized){unrecognisedEyeRows++;continue;}
+        const key=participant+'\\u0000'+normalized;
+        pairCounts.set(key,(pairCounts.get(key)||0)+1);
+      }
+    }
+    let participantsWithOneRow=0,participantsWithTwoRows=0,participantsWithMoreThanTwoRows=0;
+    for(const n of counts.values()){
+      if(n===1)participantsWithOneRow++;
+      else if(n===2)participantsWithTwoRows++;
+      else if(n>2)participantsWithMoreThanTwoRows++;
+    }
+    const duplicateParticipantEyeRows=[...pairCounts.values()].reduce((sum,n)=>sum+Math.max(0,n-1),0);
+    return {
+      total_rows:parsed.rows.length,
+      participants:counts.size,
+      missing_participant_rows:missingParticipantRows,
+      participants_with_one_row:participantsWithOneRow,
+      participants_with_two_rows:participantsWithTwoRows,
+      participants_with_more_than_two_rows:participantsWithMoreThanTwoRows,
+      eye_column_checked:eyeIndex>=0,
+      missing_eye_rows:eyeIndex>=0?missingEyeRows:null,
+      unrecognised_eye_rows:eyeIndex>=0?unrecognisedEyeRows:null,
+      duplicate_participant_eye_rows:eyeIndex>=0?duplicateParticipantEyeRows:null
+    };
+  }
+  function renderRecordAuditControls(parsed){
+    const root=$('statsRecordAuditControls'),participant=$('statsAuditParticipantKey'),eye=$('statsAuditEyeKey');
+    if(!root||!participant||!eye)return;
+    const previousParticipant=participant.value,previousEye=eye.value;
+    const candidate=suggestedClusterKey(dictionary,parsed.rows.length);
+    participant.innerHTML='<option value="">Select participant key</option>'+parsed.headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+    participant.value=parsed.headers.includes(previousParticipant)?previousParticipant:(candidate||'');
+    const eyeCandidate=parsed.headers.find(h=>/(?:^|_)(?:eye|laterality|side)(?:_|$)/i.test(normalizedHeaderName(h)))||'';
+    eye.innerHTML='<option value="">Not available</option>'+parsed.headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+    eye.value=parsed.headers.includes(previousEye)?previousEye:eyeCandidate;
+    root.hidden=false;
+    $('statsRecordAudit').innerHTML='<p class="muted">Choose the participant key and run the audit.</p>';
+  }
+  function runRecordAudit(){
+    const parsed=parsedCache;if(!parsed)throw new Error('Load the verified master chart preview first.');
+    const participantKey=$('statsAuditParticipantKey').value,eyeKey=$('statsAuditEyeKey').value;
+    const r=auditMasterChart(parsed,participantKey,eyeKey);
+    const rows=[
+      ['Data rows',r.total_rows],['Unique participants',r.participants],['Rows missing participant key',r.missing_participant_rows],
+      ['Participants with 1 row',r.participants_with_one_row],['Participants with 2 rows',r.participants_with_two_rows],
+      ['Participants with more than 2 rows',r.participants_with_more_than_two_rows]
+    ];
+    if(r.eye_column_checked)rows.push(['Rows missing eye/laterality',r.missing_eye_rows],['Rows with unrecognised eye labels',r.unrecognised_eye_rows],['Duplicate participant–eye rows',r.duplicate_participant_eye_rows]);
+    $('statsRecordAudit').innerHTML='<div class="stats-table-wrap"><table class="stats-table"><tbody>'+rows.map(([label,value])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+esc(value)+'</td></tr>').join('')+'</tbody></table></div>'+
+      '<p class="hint">'+(r.missing_participant_rows||r.missing_eye_rows||r.unrecognised_eye_rows||r.duplicate_participant_eye_rows?'Review the flagged counts and correct the source chart before analysis.':'No missing participant keys or duplicate participant–eye records were detected in the selected fields.')+
+      ' This is a structural check, not a clinical or statistical validation. The audit is calculated locally and is not saved.</p>';
   }
   function suggestedClusterKey(vars,rowCount){
     const repeated=vars.filter(v=>isPseudonymousCodeHeader(v.variable_name)&&Number(v.unique_count)>=2&&Number(v.unique_count)<Number(rowCount));
@@ -861,6 +935,7 @@
     const rv=e.target.closest('[data-stat-review]');if(rv)reviewRun(rv.dataset.statId,rv.dataset.statReview).catch(err=>status('error',err.message));
     if(e.target.closest('#statsValidate'))validateDataset().catch(err=>status('error',err.message));
     if(e.target.closest('#statsPreviewData'))getData().then(parsed=>{renderDataPreview(parsed,0);status('success','Verified master chart preview loaded.');}).catch(err=>status('error',err.message));
+    if(e.target.closest('#statsAuditRecords')){try{runRecordAudit();status('success','Record integrity audit completed locally.');}catch(err){status('error',err.message);}}
     if(e.target.closest('#statsPreparePaste'))preparePastedUpload();
     if(e.target.closest('#statsDownloadTemplate'))downloadMasterChartTemplate();
     const previewPageButton=e.target.closest('[data-stats-preview-page]');if(previewPageButton&&!previewPageButton.disabled){if(parsedCache)renderDataPreview(parsedCache,Number(previewPageButton.dataset.statsPreviewPage));else getData().then(parsed=>renderDataPreview(parsed,Number(previewPageButton.dataset.statsPreviewPage))).catch(err=>status('error',err.message));}
@@ -879,7 +954,7 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
