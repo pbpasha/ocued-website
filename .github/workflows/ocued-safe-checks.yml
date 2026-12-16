@@ -1,0 +1,60 @@
+name: OcuEd autonomous safe checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-safe-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Full regression suite (isolated CI only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install isolated test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          (cd tests/admin-sidebar && npm ci)
+          npm install --global playwright@1
+          npx playwright install --with-deps chromium
+      - name: Run OcuEd regression suites
+        env:
+          CI: "true"
+        run: |
+          export PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          export NODE_PATH="$(npm root -g)"
+          export DENO="$(command -v deno)"
+          tests/run_all.sh
+      - name: Publish safe run summary
+        if: always()
+        run: |
+          {
+            echo "## OcuEd safe automation"
+            echo
+            echo "- Trigger: \`${{ github.event_name }}\`"
+            echo
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Scope: repository regression tests only"
+            echo "- Production access: none"
+            echo "- Supabase credentials: none"
+            echo "- AI provider: none"
+          } >> "$GITHUB_STEP_SUMMARY"
