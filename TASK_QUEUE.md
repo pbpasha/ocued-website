@@ -5,6 +5,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
+- [ ] Resolve PR #72's generated core deploy syntax failure: five PL/pgSQL function terminators were truncated to `$;`, breaking deploy regression jobs. Verify the corrected bundle in CI; do not apply migrations or enable the runtime.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
 - [x] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history (PR #72; migrations 024–026 applied and verified on staging).
 - [x] Define a strict task allowlist for repository health, student regression, ORIE regression and documentation tasks; no arbitrary commands or student/manuscript payloads (PR #72).

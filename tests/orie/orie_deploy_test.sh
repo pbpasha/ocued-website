@@ -56,6 +56,19 @@ ORIE_RE='orie_'
 
 echo "ORIE deploy-module test (throwaway PostgreSQL $("${PSQL[@]}" -A -t -c 'show server_version'))"
 
+# Verify the checked-in core bundle is reproducible from the migration sources.
+CORE_FRESH="$WORK/fresh-core-deploy.sql"
+"$ROOT/deploy/build_deploy.sh" "$CORE_FRESH" >/dev/null || exit 1
+if cmp -s "$CORE_FRESH" "$ROOT/deploy/02_ocued_deploy.sql"; then
+  expect 0 "core deploy bundle is reproducible from migration sources"
+else
+  diff -u "$ROOT/deploy/02_ocued_deploy.sql" "$CORE_FRESH" | head -40 || true
+  expect 1 "core deploy bundle is reproducible from migration sources"
+fi
+if grep -Fxq '$;' "$ROOT/deploy/02_ocued_deploy.sql"; then
+  echo "  FAIL generated core deploy contains a truncated PL/pgSQL dollar-quote terminator"
+  exit 1
+fi
 # 0. The committed deploy file is the build of the ORIE migrations; the core deploy contains no ORIE.
 "$ROOT/deploy/orie/build_orie_deploy.sh" "$WORK/fresh.sql" >/dev/null
 if cmp -s "$WORK/fresh.sql" "$ROOT/deploy/orie/02_orie_deploy.sql"; then

@@ -3684,7 +3684,7 @@ begin
     'lease_expires_at', v_run.lease_expires_at
   );
 end;
-$;
+$$;
 
 create or replace function public.ocued_agent_heartbeat(
   p_task_id uuid, p_run_id uuid, p_claim_token uuid
@@ -3728,7 +3728,7 @@ begin
   values (p_task_id, p_run_id, 'agent', 'task.heartbeat', jsonb_build_object('lease_expires_at', v_expiry));
   return v_expiry;
 end;
-$;
+$$;
 
 create or replace function public.ocued_agent_finish(
   p_task_id uuid, p_run_id uuid, p_claim_token uuid,
@@ -3800,7 +3800,7 @@ begin
   return jsonb_build_object('task_id', p_task_id, 'run_id', p_run_id,
                             'task_status', v_task_status, 'run_status', v_run_status);
 end;
-$;
+$$;
 
 revoke all on function public.ocued_agent_claim_next(text,text) from public, anon;
 revoke all on function public.ocued_agent_heartbeat(uuid,uuid,uuid) from public, anon;
@@ -3942,7 +3942,7 @@ begin
     'lease_expires_at', v_run.lease_expires_at
   );
 end;
-$;
+$$;
 
 
 create or replace function public.ocued_agent_finish(
@@ -4015,6 +4015,6 @@ begin
   return jsonb_build_object('task_id', p_task_id, 'run_id', p_run_id,
                             'task_status', v_task_status, 'run_status', v_run_status);
 end;
-$;
+$$;
 
 commit;
