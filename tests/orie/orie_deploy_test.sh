@@ -141,8 +141,8 @@ else fp t2.txt; cmp -s "$WORK/t.txt" "$WORK/t2.txt"; expect $? "ORIE rollback re
 # 8. Re-deploy, then use ORIE (data in every part), and check the rollback refusals and archive mode.
 run_file "$WORK/sql/deploy/orie/02_orie_deploy.sql"; fp t.txt
 SOURCE_REDEPLOY=$(source_fingerprint)
-diff "$WORK/after.txt" "$WORK/t.txt" | grep '^[<>]' | grep -v '^[<>] rows orie_providers ' | grep -v '^[<>] rows orie_conference_sources ' > "$WORK/redeploy.diff"
-[ ! -s "$WORK/redeploy.diff" ] && [ "$SOURCE_BASELINE" = "$SOURCE_REDEPLOY" ]; expect $? "re-deploy restores the same logical catalogue (generated source IDs/timestamps and provider timestamps normalized)" "$(head -4 "$WORK/redeploy.diff")"
+diff "$WORK/after.txt" "$WORK/t.txt" | grep '^[<>]' | grep -v '^[<>] rows orie_providers ' | grep -v '^[<>] rows orie_conference_sources ' | grep -v '^[<>] rows orie_journal_settings ' > "$WORK/redeploy.diff"
+[ ! -s "$WORK/redeploy.diff" ] && [ "$SOURCE_BASELINE" = "$SOURCE_REDEPLOY" ]; expect $? "re-deploy restores the same logical catalogue (generated source IDs/timestamps, provider and journal-setting timestamps normalized)" "$(head -4 "$WORK/redeploy.diff")"
 "${PSQL[@]}" -c "update tests.state set v = 'orie deploy (orie in use)' where k = 'suite'; delete from tests.results" >/dev/null
 for f in "$WORK"/sql/orie/orie_*_tests.sql; do run_file "$f"; done
 read -r OP OF < <("${PSQL[@]}" -A -t -F ' ' -c "select count(*) filter (where ok), count(*) filter (where not ok) from tests.results")
@@ -168,7 +168,7 @@ SCHEMA=$("${PSQL[@]}" -A -t -c "select nspname from pg_namespace where nspname l
 [ -n "$SCHEMA" ]; expect $? "archive mode: ORIE data copied into schema $SCHEMA"
 ARCH_COUNTS=$("${PSQL[@]}" -A -t -c "select string_agg(relname || '=' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', '$SCHEMA', relname), false, true, '')))[1]::text, ',' order by relname)
                                      from pg_class where relnamespace = '$SCHEMA'::regnamespace and relkind = 'r'")
-[ "$ORIE_COUNTS" = "$ARCH_COUNTS" ]; expect $? "archive mode: every ORIE table and row is kept (26 tables, row counts identical)" "$ORIE_COUNTS vs $ARCH_COUNTS"
+[ "$ORIE_COUNTS" = "$ARCH_COUNTS" ]; expect $? "archive mode: every ORIE table and row is kept (27 tables, row counts identical)" "$ORIE_COUNTS vs $ARCH_COUNTS"
 [ -n "$CR0" ] && [ "$(CORE_ROWS)" = "$CR0" ]; expect $? "archive mode: calendar, project references and publication packages unchanged (ORIE-published conferences stay on the calendar)"
 [ "$("${PSQL[@]}" -A -t -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'orie\_%'")" = 0 ] \
   && [ "$("${PSQL[@]}" -A -t -c "select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname like 'orie\_%'")" = 0 ]

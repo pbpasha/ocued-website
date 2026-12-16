@@ -1,6 +1,7 @@
 -- ORIE journal updates (migration 029): scheduler stores PubMed metadata; only an admin publishes to students.
 select tests.superuser();
 delete from public.orie_journal_items; delete from public.orie_journal_scans;
+update public.orie_journal_settings set auto_publish = false where id; -- approval mode first
 insert into public.orie_scheduler_ticks(tick_id, scheduled_at, claimed_at) values
   ('00000000-0000-4000-8000-00000000a001', now(), now()),
   ('00000000-0000-4000-8000-00000000a002', now() - interval '2 hours', now() - interval '1 hour')
@@ -61,3 +62,33 @@ select tests.login(tests.id('b1'));
 select tests.check('journals: students see the published highlight and not the dismissed one',
   tests.count($q$select 1 from public.digest_posts where category = 'Journal Highlights' and source like 'https://pubmed.ncbi.nlm.nih.gov/%'$q$) = 1);
 select tests.superuser();
+
+-- Automatic mode (default on): strongest evidence publishes itself; other articles wait; admin can remove.
+select tests.check('journals: automatic publishing is on by default', (select column_default = 'true' from information_schema.columns where table_name = 'orie_journal_settings' and column_name = 'auto_publish'));
+select tests.login(tests.id('b1'));
+select tests.check('journals: students cannot switch automatic publishing', tests.try($q$select public.orie_set_journal_auto_publish(true)$q$) <> 'OK');
+select tests.check('journals: students cannot remove a published article',
+  tests.try($q$select public.orie_unpublish_journal_item((select id from public.orie_journal_items where pmid = '39976940'))$q$) <> 'OK');
+select tests.check('journals: students cannot call the internal publisher', tests.try($q$select public.orie__journal_publish(gen_random_uuid(), null, null)$q$) <> 'OK');
+select tests.superuser();
+select tests.login(tests.id('a1'));
+select tests.check('journals: administrator switches automatic publishing on', tests.try($q$select public.orie_set_journal_auto_publish(true)$q$) = 'OK');
+select tests.superuser();
+delete from public.orie_journal_scans;
+select tests.anon();
+select tests.check('journals: in automatic mode both articles are stored',
+  tests.val($q$select public.orie_ingest_journal_items('00000000-0000-4000-8000-00000000a001', '[
+    {"pmid":"40000001","title":"Faricimab versus aflibercept in diabetic macular oedema: a randomised trial","journal":"Ophthalmology","pub_date":"2026-12-01","pub_types":["Journal Article","Randomized Controlled Trial"]},
+    {"pmid":"40000002","title":"Narrative review of dry eye disease management","journal":"Cornea","pub_date":"2026-12-01","pub_types":["Journal Article","Review"]}
+  ]'::jsonb)::text$q$) = '2');
+select tests.superuser();
+select tests.check('journals: the trial was published automatically, the narrative review waits for approval',
+  (select status from public.orie_journal_items where pmid = '40000001') = 'published' and (select status from public.orie_journal_items where pmid = '40000002') = 'new'
+  and (select items_auto_published from public.orie_journal_scans order by id desc limit 1) = 1);
+select tests.login(tests.id('a1'));
+select tests.check('journals: administrator removes an automatically published article',
+  tests.try($q$select public.orie_unpublish_journal_item((select id from public.orie_journal_items where pmid = '40000001'))$q$) = 'OK');
+select tests.superuser();
+select tests.check('journals: the removed article is hidden from students',
+  (select not published from public.digest_posts where id = (select digest_post_id from public.orie_journal_items where pmid = '40000001'))
+  and (select status from public.orie_journal_items where pmid = '40000001') = 'dismissed');

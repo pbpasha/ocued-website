@@ -30,7 +30,7 @@ do $$
 declare
   v_tables text[] := array[
     -- 029 (journal updates)
-    'orie_journal_items', 'orie_journal_scans',
+    'orie_journal_items', 'orie_journal_scans', 'orie_journal_settings',
     -- 009 / 008 (scheduler ledger and conference children first)
     'orie_scheduler_ticks',
     'orie_conference_change_logs', 'orie_conference_discoveries', 'orie_conferences', 'orie_conference_scan_logs', 'orie_conference_sources',
@@ -78,7 +78,10 @@ begin
   -- 2. Data: refuse, or archive when asked.
   foreach t in array v_tables loop
     if to_regclass('public.' || t) is not null then
-      if t = 'orie_providers' then
+      if t = 'orie_journal_settings' then
+        -- The single settings row is created by migration 029; only an administrator's change counts as data.
+        execute 'select count(*) from public.orie_journal_settings where updated_by is not null' into v_rows;
+      elsif t = 'orie_providers' then
         execute 'select count(*) from public.orie_providers where code not in (''pubmed'',''crossref'',''europepmc'',''pmc'',''publisher'')
                    or last_success_at is not null or last_failure_at is not null' into v_rows;
       elsif t = 'orie_conference_sources' then
