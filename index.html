@@ -2860,7 +2860,14 @@ function manualThesisSanitizeHtml(input) {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.TEXT_NODE) return;
       if (child.nodeType !== Node.ELEMENT_NODE) { child.remove(); return; }
+      // Never retain executable or embedded document content from pasted/imported HTML.
+      if (['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','TEMPLATE','SVG','MATH'].includes(child.tagName)) {
+        child.remove();
+        return;
+      }
       if (!allowed.has(child.tagName)) {
+        // Sanitize descendants before unwrapping an unsupported formatting container.
+        walk(child);
         child.replaceWith(...child.childNodes);
         return;
       }
@@ -3189,8 +3196,18 @@ byId('manualThesisChapterTitle').addEventListener('input',()=>{manualThesisEdito
 byId('manualThesisChapterOrder').addEventListener('input',()=>{manualThesisEditorState.dirty=true;});
 byId('manualThesisChapterBody').addEventListener('paste',e=>{
   e.preventDefault();
-  const plain=(e.clipboardData||window.clipboardData).getData('text/plain');
-  document.execCommand('insertText',false,plain);
+  const clipboard=e.clipboardData||window.clipboardData;
+  const html=clipboard?.getData('text/html')||'';
+  const plain=clipboard?.getData('text/plain')||'';
+  // Preserve supported Word/browser formatting, but pass it through the same strict
+  // allow-list as saved chapter content. Unsupported and executable markup is removed.
+  const safeHtml=html?manualThesisSanitizeHtml(html):'';
+  if(safeHtml && safeHtml.replace(/<[^>]*>/g,'').trim()) manualThesisInsertAtCursor(safeHtml);
+  else if(plain) {
+    manualThesisEditorState.dirty=true;
+    document.execCommand('insertText',false,plain);
+    manualThesisUpdatePreview();
+  }
 });
 byId('manualThesisFont').addEventListener('change',manualThesisUpdatePreview);
 byId('manualThesisLineSpacing').addEventListener('change',manualThesisUpdatePreview);
