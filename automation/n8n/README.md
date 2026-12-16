@@ -18,12 +18,16 @@ n8n Community Edition has no licence fee, but its hosting, uptime, storage, back
 
 The workflow export in `workflows/OAE-01-task-queue-dispatcher.json` is an inactive import template. It is not proof that an n8n instance exists or that Telegram credentials have been configured.
 
+## GitHub Actions companion
+
+`.github/workflows/ocued-task-queue-companion.yml` adds a read-only queue snapshot job. It runs when `TASK_QUEUE.md` changes on `main`, or by manual dispatch. It writes the eligible Priority 0–2 task count and next task to the GitHub Actions run summary. It has `contents: read` permission, sends no Telegram messages, and does not claim or execute tasks. This deliberately avoids duplicate notifications until durable deduplication is available.
+
 ## Phase 1 scope
 
 1. Prepare and review this architecture on a development branch.
 2. Import OAE-01 into a verified zero-cost n8n instance when one is available.
 3. Configure GitHub public-read access to `TASK_QUEUE.md` and the existing Telegram bot credential inside n8n.
-4. Run manually first; then enable the 30-minute schedule only after a successful test.
+4. Run manually first. Keep the n8n workflow manual-only until durable notification deduplication and a safe task-state mechanism are implemented and tested.
 5. Dispatcher is read-only: it selects and reports the next eligible unchecked task. It does not claim, edit, execute, commit, merge or deploy tasks.
 6. Keep GitHub Actions as the authoritative CI runner.
 
