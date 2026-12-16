@@ -159,3 +159,13 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - PR #38 remains open and overlaps the older Intelligence/Master Agent proposal. Consolidation against the current main branch is not complete; PR #72 is the current self-contained implementation candidate, so do not merge the stale duplicate branch.
 - PR #96 adds source/live audit documentation and lifecycle edge-case tests; its CI has not appeared yet. It is stacked on PR #72 and remains open.
 - PR #95 provides optional PR/CI Telegram notifications only. Delivery remains blocked until the owner configures repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; no secrets were created or read.
+
+
+## OADE automation run — 2026-12-17
+
+- Re-inspected live GitHub PRs and staging catalog. PR #114 remains open/draft and based on `feature/ocued-master-agent-worker-foundation`; its latest inspected head is `3d8a643856060e96351c7b26ba2990590bd68e9b`.
+- PR #114 latest observed Actions: OcuEd safe checks #230, ORIE PostgreSQL #1313 and ORIE regression #1347 all completed successfully. This verifies those workflows on that head only; no deployment or worker activation.
+- PR #127 latest observed Actions: safe checks #227, Student Launch #280, ORIE PostgreSQL #1305 and ORIE regression #1339 all completed successfully.
+- Live staging re-check: project ACTIVE_HEALTHY; migrations 024–026 present; claim/heartbeat/finish functions are SECURITY DEFINER with `search_path=public, pg_temp`; anon EXECUTE false, authenticated and service_role EXECUTE true. Runtime remains disabled, kill switch true, concurrency 1, lease 300 seconds.
+- Added a deterministic two-session claim race to the disposable PostgreSQL harness on the existing PR #96 branch. The test serializes two authenticated sessions behind a runtime-row lock barrier and expects one claim plus one `concurrency_limit`; CI has not yet validated this new test.
+- No staging writes, migrations, secrets, deployments, production changes, or student/manuscript reads occurred.
