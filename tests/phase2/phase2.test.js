@@ -781,6 +781,30 @@ async function load(role, hash = '', opts = {}) {
     check('upload failure resets the form after preserving the request', f.elements.topic.value === '');
   }
   {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('submit');
+    const f = p.$('#requestForm');
+    f.elements.topic.value = 'Rejected unsupported attachment';
+    Object.defineProperty(f.elements.attachment, 'files', {configurable:true, value:[new p.w.File(['test'], 'payload.exe', {type:'application/octet-stream'})]});
+    await p.submit(f);
+    check('unsupported attachment extension is rejected before creating a request', !p.db().thesis_requests.some(r => r.thesis_topic === 'Rejected unsupported attachment') && /PDF, Word, Excel, PowerPoint or CSV/.test(p.text('#requestSuccess')));
+    check('unsupported attachment never reaches private storage', p.w.__storageCalls.length === 0);
+  }
+  {
+    const p = await load('student');
+    p.enter();
+    await p.clickNav('submit');
+    const f = p.$('#requestForm');
+    f.elements.topic.value = 'Oversized attachment';
+    const file = new p.w.File(['test'], 'large.pdf', {type:'application/pdf'});
+    Object.defineProperty(file, 'size', {configurable:true, value:20 * 1024 * 1024 + 1});
+    Object.defineProperty(f.elements.attachment, 'files', {configurable:true, value:[file]});
+    await p.submit(f);
+    check('attachment larger than 20 MiB is rejected before creating a request', !p.db().thesis_requests.some(r => r.thesis_topic === 'Oversized attachment') && /no larger than 20 MB/.test(p.text('#requestSuccess')));
+    check('oversized attachment never reaches private storage', p.w.__storageCalls.length === 0);
+  }
+  {
     const p = await load('anon', '#submit');
     check('signed-out deep link #submit stays on the landing page', !p.$('#appShell').classList.contains('entered') && p.d.getElementById('welcomeScreen').style.display !== 'none');
     await p.submit(p.$('#requestForm'));
