@@ -27,3 +27,10 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+## 2026-12-16 — development recovery workflow
+
+- Added `docs/DEVELOPMENT_RECOVERY_WORKFLOW.md` as the standard start, safety-gate, implementation, validation, PR and interrupted-session recovery procedure.
+- Marked the two corresponding Priority 1 documentation items complete in `TASK_QUEUE.md`.
+- Updated `PROJECT_STATE.md` with the current PR #38 review boundary: it remains open/draft and non-mergeable; its control-plane/security migration scope requires separate protected review. No database or deployment action was taken.
+- Validation: documentation-only changes; application test suites were not run. Awaiting repository CI on the PR.
