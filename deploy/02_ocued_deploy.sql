@@ -3255,3 +3255,1033 @@ begin
       for insert to authenticated with check (bucket_id='ocued-thesis-figures' and public.is_ocued_admin())$q$;
   end if;
 end $$;
+
+-- ======================================================================
+-- 20261221_013_thesis_statistics.sql
+-- ======================================================================
+-- OcuEd migration 013: admin-only Thesis Production Tables & Statistics
+-- -----------------------------------------------------------------------
+-- Stores private de-identified CSV masters, a metadata-only data dictionary,
+-- aggregate statistical outputs and human review decisions. Raw observations
+-- are never copied into public database tables.
+
+do $$
+begin
+  if to_regclass('public.production_projects') is null
+     or to_regprocedure('public.is_ocued_admin()') is null
+     or to_regprocedure('public.ocued_audit_write(text,uuid,text,jsonb,jsonb)') is null then
+    raise exception 'OcuEd 013: apply core thesis production and audit migrations first';
+  end if;
+end $$;
+
+create table if not exists public.production_datasets (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.production_projects(id) on delete restrict,
+  display_name text not null check (char_length(display_name) between 3 and 200),
+  storage_path text not null unique check (storage_path ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.csv$'),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  file_size bigint not null check (file_size between 1 and 20971520),
+  row_count int not null check (row_count between 1 and 100000),
+  column_count int not null check (column_count between 1 and 250),
+  deidentified_attested boolean not null check (deidentified_attested),
+  status text not null default 'uploaded' check (status in ('uploaded','validated','archived')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz
+);
+create index if not exists production_datasets_project_idx
+  on public.production_datasets(project_id,created_at desc);
+
+create table if not exists public.production_dataset_variables (
+  id uuid primary key default gen_random_uuid(),
+  dataset_id uuid not null references public.production_datasets(id) on delete restrict,
+  variable_name text not null check (char_length(variable_name) between 1 and 200),
+  display_label text not null check (char_length(display_label) between 1 and 200),
+  data_type text not null check (data_type in ('numeric','categorical','date','text','identifier','boolean')),
+  role text not null default 'covariate' check (role in ('outcome','exposure','covariate','identifier','ignore')),
+  unit text not null default '' check (char_length(unit) <= 100),
+  expected_min numeric,
+  expected_max numeric,
+  observed_min numeric,
+  observed_max numeric,
+  missing_count int not null default 0 check (missing_count >= 0),
+  out_of_range_count int not null default 0 check (out_of_range_count >= 0),
+  invalid_count int not null default 0 check (invalid_count >= 0),
+  unique_count int not null default 0 check (unique_count >= 0),
+  validation_status text not null default 'needs_review' check (validation_status in ('needs_review','reviewed','excluded')),
+  validation_notes text not null default '' check (char_length(validation_notes) <= 2000),
+  created_by uuid default auth.uid(),
+  updated_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(dataset_id,variable_name),
+  check (expected_min is null or expected_max is null or expected_min <= expected_max),
+  check (observed_min is null or observed_max is null or observed_min <= observed_max)
+);
+create index if not exists production_dataset_variables_dataset_idx
+  on public.production_dataset_variables(dataset_id,variable_name);
+
+create table if not exists public.production_statistics_runs (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.production_projects(id) on delete restrict,
+  dataset_id uuid references public.production_datasets(id) on delete restrict,
+  run_type text not null check (run_type in (
+    'descriptive_numeric','frequency','welch_t','paired_t','pearson_correlation','chi_square','fisher_exact','mann_whitney_u','wilcoxon_signed_rank',
+    'sample_size_proportion','sample_size_mean','sample_size_two_proportions','sample_size_two_means',
+    'sample_size_paired_mean','sample_size_correlation')),
+  title text not null check (char_length(title) between 3 and 300),
+  variables jsonb not null default '[]'::jsonb check (jsonb_typeof(variables)='array' and pg_column_size(variables)<=12000),
+  parameters jsonb not null default '{}'::jsonb check (jsonb_typeof(parameters)='object' and pg_column_size(parameters)<=20000),
+  results jsonb not null check (jsonb_typeof(results)='object' and pg_column_size(results)<=100000),
+  warnings jsonb not null default '[]'::jsonb check (jsonb_typeof(warnings)='array' and pg_column_size(warnings)<=20000),
+  assumptions jsonb not null default '[]'::jsonb check (jsonb_typeof(assumptions)='array' and pg_column_size(assumptions)<=20000),
+  dataset_sha256 text check (dataset_sha256 is null or dataset_sha256 ~ '^[0-9a-f]{64}$'),
+  review_status text not null default 'draft' check (review_status in ('draft','pending_review','approved','changes_requested','rejected')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_notes text check (review_notes is null or char_length(review_notes)<=5000),
+  check ((run_type like 'sample_size_%' and dataset_id is null)
+      or (run_type not like 'sample_size_%' and dataset_id is not null))
+);
+create index if not exists production_statistics_runs_project_idx
+  on public.production_statistics_runs(project_id,created_at desc);
+
+create or replace function public.prod_dataset_prepare()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  new.created_by := auth.uid();
+  new.status := 'uploaded';
+  new.archived_at := null;
+  return new;
+end $$;
+revoke all on function public.prod_dataset_prepare() from public,anon,authenticated;
+drop trigger if exists production_dataset_prepare on public.production_datasets;
+create trigger production_dataset_prepare before insert on public.production_datasets
+  for each row execute function public.prod_dataset_prepare();
+
+create or replace function public.prod_dataset_guard()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if (new.project_id,new.storage_path,new.sha256,new.file_size,new.row_count,new.column_count,
+      new.deidentified_attested,new.created_by,new.created_at)
+     is distinct from
+     (old.project_id,old.storage_path,old.sha256,old.file_size,old.row_count,old.column_count,
+      old.deidentified_attested,old.created_by,old.created_at) then
+    raise exception 'Dataset file identity and provenance are immutable; upload a new dataset version' using errcode='42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.prod_dataset_guard() from public,anon,authenticated;
+drop trigger if exists production_dataset_guard on public.production_datasets;
+create trigger production_dataset_guard before update on public.production_datasets
+  for each row execute function public.prod_dataset_guard();
+
+create or replace function public.prod_dataset_touch()
+returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+revoke all on function public.prod_dataset_touch() from public,anon,authenticated;
+drop trigger if exists production_dataset_touch on public.production_datasets;
+create trigger production_dataset_touch before update on public.production_datasets
+  for each row execute function public.prod_dataset_touch();
+
+create or replace function public.prod_dataset_audit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.ocued_audit_write('production_datasets',new.id,'dataset_status_updated',to_jsonb(old),to_jsonb(new));
+  return new;
+end $$;
+revoke all on function public.prod_dataset_audit() from public,anon,authenticated;
+drop trigger if exists production_dataset_audit on public.production_datasets;
+create trigger production_dataset_audit after update on public.production_datasets
+  for each row execute function public.prod_dataset_audit();
+
+create or replace function public.prod_dataset_variable_prepare()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  new.created_by := auth.uid(); new.updated_by := auth.uid();
+  update public.production_datasets set status='uploaded',archived_at=null where id=new.dataset_id and status='validated';
+  return new;
+end $$;
+revoke all on function public.prod_dataset_variable_prepare() from public,anon,authenticated;
+drop trigger if exists production_dataset_variable_prepare on public.production_dataset_variables;
+create trigger production_dataset_variable_prepare before insert on public.production_dataset_variables
+  for each row execute function public.prod_dataset_variable_prepare();
+
+create or replace function public.prod_dataset_variable_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if (new.dataset_id,new.variable_name,new.created_by,new.created_at)
+     is distinct from (old.dataset_id,old.variable_name,old.created_by,old.created_at) then
+    raise exception 'Dataset and source variable names are immutable' using errcode='42501';
+  end if;
+  new.updated_by := auth.uid(); new.updated_at := now();
+  update public.production_datasets set status='uploaded',archived_at=null where id=new.dataset_id and status='validated';
+  return new;
+end $$;
+revoke all on function public.prod_dataset_variable_guard() from public,anon,authenticated;
+drop trigger if exists production_dataset_variable_guard on public.production_dataset_variables;
+create trigger production_dataset_variable_guard before update on public.production_dataset_variables
+  for each row execute function public.prod_dataset_variable_guard();
+
+create or replace function public.prod_dataset_variable_audit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.ocued_audit_write('production_dataset_variables',new.id,'dataset_variable_updated',to_jsonb(old),to_jsonb(new));
+  return new;
+end $$;
+revoke all on function public.prod_dataset_variable_audit() from public,anon,authenticated;
+drop trigger if exists production_dataset_variable_audit on public.production_dataset_variables;
+create trigger production_dataset_variable_audit after update on public.production_dataset_variables
+  for each row execute function public.prod_dataset_variable_audit();
+
+create or replace function public.prod_dataset_set_status(p_id uuid,p_status text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v public.production_datasets%rowtype; v_count int; v_pending int;
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  select * into v from public.production_datasets where id=p_id for update;
+  if not found then raise exception 'Dataset not found' using errcode='P0002'; end if;
+  if p_status='validated' then
+    if v.status<>'uploaded' then raise exception 'Only an uploaded dataset can be validated' using errcode='22023'; end if;
+    select count(*),count(*) filter(where validation_status='needs_review')
+      into v_count,v_pending from public.production_dataset_variables where dataset_id=p_id;
+    if v_count<>v.column_count or v_pending>0 then
+      raise exception 'Review every data-dictionary variable before validation (% of % reviewed)',v_count-v_pending,v.column_count using errcode='22023';
+    end if;
+    update public.production_datasets set status='validated' where id=p_id;
+  elsif p_status='archived' then
+    update public.production_datasets set status='archived',archived_at=now() where id=p_id;
+  else raise exception 'Unknown dataset status' using errcode='22023';
+  end if;
+  perform public.ocued_audit_write('production_datasets',p_id,'dataset_'||p_status,null,
+    jsonb_build_object('project_id',v.project_id,'sha256',v.sha256,'rows',v.row_count,'columns',v.column_count));
+  return p_status;
+end $$;
+
+create or replace function public.prod_statistics_run_prepare()
+returns trigger language plpgsql set search_path = '' as $$
+declare v public.production_datasets%rowtype;
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  if new.dataset_id is not null then
+    select * into v from public.production_datasets where id=new.dataset_id;
+    if not found or v.project_id<>new.project_id or v.status<>'validated' then
+      raise exception 'Select a validated dataset from this production project' using errcode='22023';
+    end if;
+    if new.dataset_sha256 is distinct from v.sha256 then
+      raise exception 'Analysis dataset hash does not match the validated source file' using errcode='22023';
+    end if;
+  elsif new.run_type not like 'sample_size_%' then
+    raise exception 'This analysis requires a validated dataset' using errcode='22023';
+  end if;
+  new.created_by := auth.uid(); new.review_status := 'draft';
+  new.reviewed_by := null; new.reviewed_at := null; new.review_notes := null;
+  return new;
+end $$;
+revoke all on function public.prod_statistics_run_prepare() from public,anon,authenticated;
+drop trigger if exists production_statistics_run_prepare on public.production_statistics_runs;
+create trigger production_statistics_run_prepare before insert on public.production_statistics_runs
+  for each row execute function public.prod_statistics_run_prepare();
+
+create or replace function public.prod_statistics_review(p_id uuid,p_status text,p_notes text default null,p_attest boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v public.production_statistics_runs%rowtype; n text:=nullif(left(trim(coalesce(p_notes,'')),5000),'');
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  select * into v from public.production_statistics_runs where id=p_id for update;
+  if not found then raise exception 'Statistics run not found' using errcode='P0002'; end if;
+  if p_status='pending_review' then
+    if v.review_status not in ('draft','changes_requested') then raise exception 'Run cannot be submitted from this status' using errcode='22023'; end if;
+    update public.production_statistics_runs set review_status='pending_review' where id=p_id;
+  elsif p_status='approved' then
+    if v.review_status<>'pending_review' or not coalesce(p_attest,false) or n is null or char_length(n)<10 then
+      raise exception 'Approval requires a pending run, human attestation and review notes' using errcode='22023';
+    end if;
+    update public.production_statistics_runs set review_status='approved',reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n where id=p_id;
+  elsif p_status in ('changes_requested','rejected') then
+    if v.review_status<>'pending_review' or n is null or char_length(n)<10 then
+      raise exception 'Record review notes before requesting changes or rejecting' using errcode='22023';
+    end if;
+    update public.production_statistics_runs set review_status=p_status,reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n where id=p_id;
+  else raise exception 'Unknown statistics review status' using errcode='22023';
+  end if;
+  perform public.ocued_audit_write('production_statistics_runs',p_id,'statistics_'||p_status,null,
+    jsonb_build_object('project_id',v.project_id,'dataset_id',v.dataset_id,'run_type',v.run_type,'dataset_sha256',v.dataset_sha256,'notes',n));
+  return p_status;
+end $$;
+
+alter table public.production_datasets enable row level security;
+alter table public.production_datasets no force row level security;
+alter table public.production_dataset_variables enable row level security;
+alter table public.production_dataset_variables no force row level security;
+alter table public.production_statistics_runs enable row level security;
+alter table public.production_statistics_runs no force row level security;
+
+drop policy if exists "ocued admins read production datasets" on public.production_datasets;
+create policy "ocued admins read production datasets" on public.production_datasets
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add production datasets" on public.production_datasets;
+create policy "ocued admins add production datasets" on public.production_datasets
+  for insert to authenticated with check (public.is_ocued_admin());
+drop policy if exists "ocued admins update production datasets" on public.production_datasets;
+create policy "ocued admins update production datasets" on public.production_datasets
+  for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+-- Retire the earlier broad policy only after equivalent admin-only read/add/update policies exist.
+drop policy if exists "admins manage production datasets" on public.production_datasets;
+
+drop policy if exists "ocued admins read dataset variables" on public.production_dataset_variables;
+create policy "ocued admins read dataset variables" on public.production_dataset_variables
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add dataset variables" on public.production_dataset_variables;
+create policy "ocued admins add dataset variables" on public.production_dataset_variables
+  for insert to authenticated with check (public.is_ocued_admin());
+drop policy if exists "ocued admins update dataset variables" on public.production_dataset_variables;
+create policy "ocued admins update dataset variables" on public.production_dataset_variables
+  for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+
+drop policy if exists "ocued admins read statistics runs" on public.production_statistics_runs;
+create policy "ocued admins read statistics runs" on public.production_statistics_runs
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add statistics runs" on public.production_statistics_runs;
+create policy "ocued admins add statistics runs" on public.production_statistics_runs
+  for insert to authenticated with check (public.is_ocued_admin());
+
+revoke all on public.production_datasets,public.production_dataset_variables,public.production_statistics_runs from public,anon,authenticated;
+grant select on public.production_datasets,public.production_dataset_variables,public.production_statistics_runs to authenticated;
+grant insert (id,project_id,display_name,storage_path,sha256,file_size,row_count,column_count,deidentified_attested)
+  on public.production_datasets to authenticated;
+grant update (display_name) on public.production_datasets to authenticated;
+grant insert (id,dataset_id,variable_name,display_label,data_type,role,unit,expected_min,expected_max,
+  observed_min,observed_max,missing_count,out_of_range_count,invalid_count,unique_count,validation_status,validation_notes)
+  on public.production_dataset_variables to authenticated;
+grant update (display_label,data_type,role,unit,expected_min,expected_max,observed_min,observed_max,out_of_range_count,invalid_count,validation_status,validation_notes)
+  on public.production_dataset_variables to authenticated;
+grant insert (id,project_id,dataset_id,run_type,title,variables,parameters,results,warnings,assumptions,dataset_sha256)
+  on public.production_statistics_runs to authenticated;
+revoke all on function public.prod_dataset_set_status(uuid,text) from public,anon;
+grant execute on function public.prod_dataset_set_status(uuid,text) to authenticated;
+revoke all on function public.prod_statistics_review(uuid,text,text,boolean) from public,anon;
+grant execute on function public.prod_statistics_review(uuid,text,text,boolean) to authenticated;
+
+create or replace function public.prod_statistics_storage_ready()
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare v_ok boolean;
+begin
+  if to_regclass('storage.buckets') is null then return true; end if;
+  if to_regclass('storage.objects') is null or not exists (
+    select 1 from pg_class where oid=to_regclass('storage.objects') and relrowsecurity
+  ) then return false; end if;
+  execute $q$select exists(select 1 from storage.buckets where id='ocued-thesis-datasets'
+    and public=false and file_size_limit=20971520
+    and allowed_mime_types @> array['text/csv','application/vnd.ms-excel','text/plain'])$q$ into v_ok;
+  if not coalesce(v_ok,false) then return false; end if;
+  select count(*)=2 into v_ok from pg_policies
+   where schemaname='storage' and tablename='objects'
+     and policyname in ('ocued admins read thesis datasets','ocued admins upload thesis datasets')
+     and roles = array['authenticated']::name[]
+     and cmd in ('SELECT','INSERT')
+     and coalesce(qual,with_check) ~ 'is_ocued_admin'
+     and coalesce(with_check,qual) ~ 'is_ocued_admin';
+  return coalesce(v_ok,false);
+end $$;
+revoke all on function public.prod_statistics_storage_ready() from public,anon,authenticated;
+
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    execute $q$
+      insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+      values ('ocued-thesis-datasets','ocued-thesis-datasets',false,20971520,
+              array['text/csv','application/vnd.ms-excel','text/plain'])
+      on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,
+        allowed_mime_types=excluded.allowed_mime_types
+    $q$;
+  end if;
+  if to_regclass('storage.objects') is not null then
+    execute 'drop policy if exists "ocued admins read thesis datasets" on storage.objects';
+    execute $q$create policy "ocued admins read thesis datasets" on storage.objects
+      for select to authenticated using (bucket_id='ocued-thesis-datasets' and public.is_ocued_admin())$q$;
+    execute 'drop policy if exists "ocued admins upload thesis datasets" on storage.objects';
+    execute $q$create policy "ocued admins upload thesis datasets" on storage.objects
+      for insert to authenticated with check (bucket_id='ocued-thesis-datasets' and public.is_ocued_admin())$q$;
+  end if;
+end $$;
+
+-- ======================================================================
+-- 20261221_014_thesis_research_tables.sql
+-- ======================================================================
+-- OcuEd migration 014: admin-only thesis research tables.
+-- Table cells should contain approved aggregate or derived results, not patient-level records.
+
+do $$
+begin
+  if to_regclass('public.production_projects') is null
+     or to_regprocedure('public.is_ocued_admin()') is null
+     or to_regprocedure('public.ocued_audit_write(text,uuid,text,jsonb,jsonb)') is null then
+    raise exception 'OcuEd 014: apply core thesis production and audit migrations first';
+  end if;
+end $$;
+
+create table if not exists public.production_research_tables (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.production_projects(id) on delete restrict,
+  table_no int not null default 0 check (table_no>0),
+  title text not null check (char_length(title) between 3 and 300),
+  purpose text not null default '' check (char_length(purpose)<=2000),
+  columns_data jsonb not null default '[]'::jsonb
+    check (case when jsonb_typeof(columns_data)='array' then jsonb_array_length(columns_data) between 2 and 30 and pg_column_size(columns_data)<=30000 else false end),
+  rows_data jsonb not null default '[]'::jsonb
+    check (case when jsonb_typeof(rows_data)='array' then jsonb_array_length(rows_data) between 1 and 1000 and pg_column_size(rows_data)<=200000 else false end),
+  footnotes text not null default '' check (char_length(footnotes)<=5000),
+  source_note text not null default '' check (char_length(source_note)<=2000),
+  aggregate_attested boolean not null default false,
+  status text not null default 'draft' check (status in ('draft','pending_review','approved','changes_requested','rejected')),
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_notes text check (review_notes is null or char_length(review_notes)<=5000),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(project_id,table_no)
+);
+create index if not exists production_research_tables_project_idx
+  on public.production_research_tables(project_id,table_no);
+
+create or replace function public.prod_research_table_prepare()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_next int;
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  perform 1 from public.production_projects p where p.id=new.project_id for update;
+  if not found then raise exception 'Production project not found' using errcode='P0002'; end if;
+  select coalesce(max(t.table_no),0)+1 into v_next from public.production_research_tables t where t.project_id=new.project_id;
+  new.table_no:=v_next;new.created_by:=auth.uid();new.status:='draft';
+  new.reviewed_by:=null;new.reviewed_at:=null;new.review_notes:=null;
+  return new;
+end $$;
+revoke all on function public.prod_research_table_prepare() from public,anon,authenticated;
+drop trigger if exists production_research_table_prepare on public.production_research_tables;
+create trigger production_research_table_prepare before insert on public.production_research_tables
+  for each row execute function public.prod_research_table_prepare();
+
+create or replace function public.prod_research_table_guard()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if (new.project_id,new.table_no,new.created_by,new.created_at)
+     is distinct from (old.project_id,old.table_no,old.created_by,old.created_at) then
+    raise exception 'Project, table number and creator are immutable' using errcode='42501';
+  end if;
+  if (new.title,new.purpose,new.columns_data,new.rows_data,new.footnotes,new.source_note,new.aggregate_attested)
+     is distinct from (old.title,old.purpose,old.columns_data,old.rows_data,old.footnotes,old.source_note,old.aggregate_attested) then
+    new.status:='draft';new.reviewed_by:=null;new.reviewed_at:=null;new.review_notes:=null;
+  end if;
+  return new;
+end $$;
+revoke all on function public.prod_research_table_guard() from public,anon,authenticated;
+drop trigger if exists production_research_table_guard on public.production_research_tables;
+create trigger production_research_table_guard before update on public.production_research_tables
+  for each row execute function public.prod_research_table_guard();
+
+create or replace function public.prod_research_table_touch()
+returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at:=now();return new;end $$;
+revoke all on function public.prod_research_table_touch() from public,anon,authenticated;
+drop trigger if exists production_research_table_touch on public.production_research_tables;
+create trigger production_research_table_touch before update on public.production_research_tables
+  for each row execute function public.prod_research_table_touch();
+
+create or replace function public.prod_research_table_audit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.ocued_audit_write('production_research_tables',new.id,'research_table_updated',to_jsonb(old),to_jsonb(new));
+  return new;
+end $$;
+revoke all on function public.prod_research_table_audit() from public,anon,authenticated;
+drop trigger if exists production_research_table_audit on public.production_research_tables;
+create trigger production_research_table_audit after update on public.production_research_tables
+  for each row execute function public.prod_research_table_audit();
+
+create or replace function public.prod_research_table_set_status(p_id uuid,p_status text,p_notes text default null,p_attest boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v public.production_research_tables%rowtype;n text:=nullif(left(trim(coalesce(p_notes,'')),5000),'');
+begin
+  if not public.is_ocued_admin() then raise exception 'Administrator access required' using errcode='42501'; end if;
+  select * into v from public.production_research_tables where id=p_id for update;
+  if not found then raise exception 'Research table not found' using errcode='P0002'; end if;
+  if p_status='pending_review' then
+    if v.status not in ('draft','changes_requested') then raise exception 'Only a draft or requested revision can be submitted' using errcode='22023'; end if;
+    if jsonb_array_length(v.columns_data)<2 or jsonb_array_length(v.rows_data)<1 then
+      raise exception 'Add at least two columns and one data row' using errcode='22023';
+    end if;
+    if not v.aggregate_attested then raise exception 'Confirm that the table contains aggregate or derived results only' using errcode='22023'; end if;
+    update public.production_research_tables set status='pending_review',reviewed_by=null,reviewed_at=null,review_notes=null where id=p_id;
+  elsif p_status='approved' then
+    if v.status<>'pending_review' or not coalesce(p_attest,false) or n is null or char_length(n)<10 then
+      raise exception 'Approval requires a pending table, human attestation and review notes' using errcode='22023';
+    end if;
+    update public.production_research_tables set status='approved',reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n where id=p_id;
+  elsif p_status in ('changes_requested','rejected') then
+    if v.status<>'pending_review' or n is null or char_length(n)<10 then
+      raise exception 'A pending table and review notes are required' using errcode='22023';
+    end if;
+    update public.production_research_tables set status=p_status,reviewed_by=auth.uid(),reviewed_at=now(),review_notes=n where id=p_id;
+  else raise exception 'Unknown table status' using errcode='22023';
+  end if;
+  perform public.ocued_audit_write('production_research_tables',p_id,'research_table_'||p_status,null,
+    jsonb_build_object('project_id',v.project_id,'table_no',v.table_no,'notes',n));
+  return p_status;
+end $$;
+revoke all on function public.prod_research_table_set_status(uuid,text,text,boolean) from public,anon;
+grant execute on function public.prod_research_table_set_status(uuid,text,text,boolean) to authenticated;
+
+alter table public.production_research_tables enable row level security;
+alter table public.production_research_tables no force row level security;
+drop policy if exists "ocued admins read research tables" on public.production_research_tables;
+create policy "ocued admins read research tables" on public.production_research_tables
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "ocued admins add research tables" on public.production_research_tables;
+create policy "ocued admins add research tables" on public.production_research_tables
+  for insert to authenticated with check (public.is_ocued_admin());
+drop policy if exists "ocued admins edit research tables" on public.production_research_tables;
+create policy "ocued admins edit research tables" on public.production_research_tables
+  for update to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+
+revoke all on public.production_research_tables from public,anon,authenticated;
+grant select on public.production_research_tables to authenticated;
+grant insert (id,project_id,title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
+  on public.production_research_tables to authenticated;
+grant update (title,purpose,columns_data,rows_data,footnotes,source_note,aggregate_attested)
+  on public.production_research_tables to authenticated;
+
+-- ======================================================================
+-- 20261222_015_admin_initiated_publication_projects.sql
+-- ======================================================================
+-- OcuEd migration 015: administrator-initiated research projects for Publication Studio.
+-- Existing student thesis projects are unchanged; request_id becomes nullable only for admin research projects.
+
+alter table public.production_projects
+  alter column request_id drop not null;
+
+alter table public.production_projects
+  add column if not exists project_origin text not null default 'student_thesis',
+  add column if not exists research_question text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'production_projects_project_origin_check'
+                 and conrelid = 'public.production_projects'::regclass) then
+    alter table public.production_projects
+      add constraint production_projects_project_origin_check
+      check (project_origin in ('student_thesis', 'admin_research'));
+  end if;
+end;
+$$;
+
+comment on column public.production_projects.project_origin is
+  'student_thesis for projects created from accepted student requests; admin_research for independent admin-created publication projects.';
+comment on column public.production_projects.specialty is
+  'Ophthalmology subspecialty or research area for the project.';
+comment on column public.production_projects.research_question is
+  'Administrator-entered initial research question or idea; not a substitute for a reviewed protocol.';
+
+create or replace function public.prod_create_research_project(
+  p_title text,
+  p_specialty text default 'Ophthalmology',
+  p_research_question text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_keys text[] := public.prod_stage_keys();
+  v_title text := left(trim(coalesce(p_title, '')), 300);
+  v_specialty text := left(trim(coalesce(p_specialty, '')), 120);
+  v_question text := nullif(left(trim(coalesce(p_research_question, '')), 3000), '');
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  if v_title = '' then
+    raise exception 'A research title or topic is required' using errcode = '22023';
+  end if;
+  if v_specialty = '' then v_specialty := 'Ophthalmology'; end if;
+
+  insert into public.production_projects(
+    request_id, title, created_by, project_origin, specialty, research_question
+  )
+  values (
+    null, v_title, auth.uid(), 'admin_research', v_specialty, v_question
+  )
+  returning id into v_id;
+
+  insert into public.production_stages(project_id, stage_key, position)
+    select v_id, k, i from unnest(v_keys) with ordinality as u(k, i);
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.prod_create_research_project(text, text, text) from public, anon, authenticated;
+grant execute on function public.prod_create_research_project(text, text, text) to authenticated;
+
+-- ======================================================================
+-- 20261222_016_publication_project_specialty.sql
+-- ======================================================================
+-- OcuEd migration 016: allow administrator-selected ophthalmology specialties/subspecialties.
+-- The original project schema constrained specialty to the single value "Ophthalmology".
+-- Independent Publication Studio projects need to identify their actual subspecialty.
+
+alter table public.production_projects
+  drop constraint if exists production_projects_specialty_check;
+
+alter table public.production_projects
+  add constraint production_projects_specialty_check
+  check (char_length(btrim(specialty)) between 1 and 120);
+
+comment on column public.production_projects.specialty is
+  'Ophthalmology specialty or subspecialty, administrator-selected, 1–120 characters.';
+
+-- ======================================================================
+-- 20261223_017_thesis_selection_workflow_fields.sql
+-- ======================================================================
+-- OcuEd migration 017: complete structured thesis selection assessment fields.
+-- Additive only: preserves every existing thesis_selection_cases row and admin-only RLS.
+
+alter table public.thesis_selection_cases
+  add column if not exists proposed_titles jsonb not null default '[]'::jsonb,
+  add column if not exists literature_gap text not null default '',
+  add column if not exists novelty_assessment text not null default '',
+  add column if not exists inclusion_criteria text not null default '',
+  add column if not exists exclusion_criteria text not null default '',
+  add column if not exists statistical_analysis_plan text not null default '';
+
+alter table public.thesis_selection_cases
+  drop constraint if exists thesis_selection_titles_shape,
+  drop constraint if exists thesis_selection_literature_gap_length,
+  drop constraint if exists thesis_selection_novelty_length,
+  drop constraint if exists thesis_selection_inclusion_length,
+  drop constraint if exists thesis_selection_exclusion_length,
+  drop constraint if exists thesis_selection_statistics_plan_length;
+
+alter table public.thesis_selection_cases
+  add constraint thesis_selection_titles_shape
+    check (jsonb_typeof(proposed_titles) = 'array' and pg_column_size(proposed_titles) <= 12000),
+  add constraint thesis_selection_literature_gap_length
+    check (char_length(literature_gap) <= 8000),
+  add constraint thesis_selection_novelty_length
+    check (char_length(novelty_assessment) <= 5000),
+  add constraint thesis_selection_inclusion_length
+    check (char_length(inclusion_criteria) <= 5000),
+  add constraint thesis_selection_exclusion_length
+    check (char_length(exclusion_criteria) <= 5000),
+  add constraint thesis_selection_statistics_plan_length
+    check (char_length(statistical_analysis_plan) <= 8000);
+
+comment on column public.thesis_selection_cases.proposed_titles is 'Admin-proposed thesis title alternatives; JSON array of text.';
+comment on column public.thesis_selection_cases.literature_gap is 'Admin-authored evidence gap summary; source verification remains in ORIE.';
+comment on column public.thesis_selection_cases.novelty_assessment is 'Admin assessment of novelty against reviewed literature.';
+comment on column public.thesis_selection_cases.inclusion_criteria is 'Proposed study inclusion criteria.';
+comment on column public.thesis_selection_cases.exclusion_criteria is 'Proposed study exclusion criteria.';
+comment on column public.thesis_selection_cases.statistical_analysis_plan is 'Proposed statistical analysis plan, subject to statistician review.';
+
+-- ======================================================================
+-- 20261225_020_university_guidelines_production.sql
+-- ======================================================================
+-- Production parity for the admin-only University Guidelines workspace.
+-- The table is intentionally created empty; no student or existing production rows are modified.
+
+CREATE TABLE IF NOT EXISTS public.university_guidelines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  university_name text NOT NULL,
+  course text,
+  specialty text NOT NULL DEFAULT 'Ophthalmology',
+  title text NOT NULL,
+  version_label text NOT NULL,
+  effective_from date,
+  effective_to date,
+  source_url text,
+  document_path text,
+  summary text,
+  status text NOT NULL DEFAULT 'draft',
+  created_by uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT university_guidelines_dates CHECK (effective_to IS NULL OR effective_from IS NULL OR effective_to >= effective_from),
+  CONSTRAINT university_guidelines_path CHECK (document_path IS NULL OR document_path LIKE (id::text || '/%')),
+  CONSTRAINT university_guidelines_status_check CHECK (status IN ('draft','published','archived')),
+  CONSTRAINT university_guidelines_title_check CHECK (length(btrim(title)) BETWEEN 3 AND 240),
+  CONSTRAINT university_guidelines_university_name_check CHECK (length(btrim(university_name)) BETWEEN 2 AND 200),
+  CONSTRAINT university_guidelines_version_label_check CHECK (length(btrim(version_label)) BETWEEN 1 AND 80)
+);
+
+CREATE INDEX IF NOT EXISTS university_guidelines_lookup_idx
+  ON public.university_guidelines (lower(university_name), lower(specialty), status);
+
+ALTER TABLE public.university_guidelines ENABLE ROW LEVEL SECURITY;
+
+-- Keep API-role grants narrow even when default privileges change.
+REVOKE ALL ON TABLE public.university_guidelines FROM anon;
+REVOKE TRUNCATE ON TABLE public.university_guidelines FROM authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.university_guidelines TO authenticated;
+
+DROP POLICY IF EXISTS "admins manage university guidelines" ON public.university_guidelines;
+CREATE POLICY "admins manage university guidelines"
+  ON public.university_guidelines
+  FOR ALL TO authenticated
+  USING (public.is_ocued_admin())
+  WITH CHECK (public.is_ocued_admin());
+
+INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+VALUES (
+  'university-guidelines','university-guidelines',false,20971520,
+  ARRAY[
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ]::text[]
+)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "admins manage guideline documents" ON storage.objects;
+CREATE POLICY "admins manage guideline documents"
+  ON storage.objects
+  FOR ALL TO authenticated
+  USING (bucket_id = 'university-guidelines' AND public.is_ocued_admin())
+  WITH CHECK (bucket_id = 'university-guidelines' AND public.is_ocued_admin());
+
+-- ======================================================================
+-- 20261226_021_manual_thesis_production.sql
+-- ======================================================================
+-- OcuEd migration 021: independent ADMIN-ONLY Manual Thesis Production foundation.
+-- Additive only: does not alter existing Thesis Production or student records.
+
+create table if not exists public.manual_thesis_projects (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 300),
+  student_name text check (student_name is null or char_length(student_name) <= 200),
+  student_id uuid references auth.users(id) on delete set null,
+  request_id uuid references public.thesis_requests(id) on delete set null,
+  university text check (university is null or char_length(university) <= 200),
+  degree text check (degree is null or char_length(degree) <= 120),
+  specialty text not null default 'Ophthalmology' check (specialty = 'Ophthalmology'),
+  study_design text check (study_design is null or char_length(study_design) <= 160),
+  target_date date,
+  internal_notes text check (internal_notes is null or char_length(internal_notes) <= 10000),
+  status text not null default 'planning' check (status in ('planning','in_progress','review','completed','on_hold','archived')),
+  reference_profile text not null default 'THESIS AC -1.docx',
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.manual_thesis_documents (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.manual_thesis_projects(id) on delete restrict,
+  document_type text not null check (document_type in ('reference_thesis','university_guideline','source_document','clinical_image','figure','table_source','other')),
+  original_name text not null check (char_length(original_name) between 1 and 255),
+  storage_path text not null unique check (storage_path !~ '(^/|\.\.|//)'),
+  mime_type text not null check (mime_type in (
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+    'image/jpeg','image/png','image/webp'
+  )),
+  size_bytes bigint not null check (size_bytes between 1 and 20971520),
+  version_no integer not null default 1 check (version_no > 0),
+  caption text check (caption is null or char_length(caption) <= 1000),
+  source_description text check (source_description is null or char_length(source_description) <= 1000),
+  source_url text check (source_url is null or source_url ~* '^https?://[^[:space:]]+$'),
+  rights_confirmed boolean not null default false,
+  consent_confirmed boolean not null default false,
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  unique (project_id, document_type, original_name, version_no)
+);
+
+create index if not exists manual_thesis_projects_status_idx on public.manual_thesis_projects(status, updated_at desc);
+create index if not exists manual_thesis_documents_project_idx on public.manual_thesis_documents(project_id, created_at desc);
+
+drop trigger if exists manual_thesis_projects_touch on public.manual_thesis_projects;
+create trigger manual_thesis_projects_touch before update on public.manual_thesis_projects
+  for each row execute function public.ocued_touch_updated_at();
+
+alter table public.manual_thesis_projects enable row level security;
+alter table public.manual_thesis_projects no force row level security;
+alter table public.manual_thesis_documents enable row level security;
+alter table public.manual_thesis_documents no force row level security;
+
+drop policy if exists "manual thesis admin access projects" on public.manual_thesis_projects;
+create policy "manual thesis admin access projects" on public.manual_thesis_projects
+  for all to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+drop policy if exists "manual thesis admin access documents" on public.manual_thesis_documents;
+create policy "manual thesis admin access documents" on public.manual_thesis_documents
+  for all to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+
+revoke all on public.manual_thesis_projects, public.manual_thesis_documents from public, anon, authenticated;
+grant select, insert, update on public.manual_thesis_projects to authenticated;
+grant select, insert on public.manual_thesis_documents to authenticated;
+
+-- Private bucket. Administrators only; paths begin with the owning project UUID.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'ocued-manual-thesis',
+  'ocued-manual-thesis',
+  false,
+  20971520,
+  array[
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+    'image/jpeg','image/png','image/webp'
+  ]
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 20971520,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "manual thesis admin reads private files" on storage.objects;
+create policy "manual thesis admin reads private files" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'ocued-manual-thesis' and public.is_ocued_admin());
+
+drop policy if exists "manual thesis admin uploads private files" on storage.objects;
+create policy "manual thesis admin uploads private files" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'ocued-manual-thesis'
+    and public.is_ocued_admin()
+    and split_part(name,'/',1) ~* '^[0-9a-f-]{36}$'
+  );
+
+drop policy if exists "manual thesis admin updates private files" on storage.objects;
+create policy "manual thesis admin updates private files" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'ocued-manual-thesis' and public.is_ocued_admin())
+  with check (bucket_id = 'ocued-manual-thesis' and public.is_ocued_admin());
+
+drop policy if exists "manual thesis admin deletes private files" on storage.objects;
+create policy "manual thesis admin deletes private files" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'ocued-manual-thesis' and public.is_ocued_admin());
+
+-- ======================================================================
+-- 20261227_022_manual_thesis_chapter_editor.sql
+-- ======================================================================
+-- OcuEd migration 022: chapter-wise Manual Thesis Production editor and immutable revisions.
+-- Additive and isolated from Thesis Production Studio and Statistical Analysis.
+
+create table if not exists public.manual_thesis_chapters (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.manual_thesis_projects(id) on delete restrict,
+  chapter_key text not null check (char_length(chapter_key) between 1 and 80),
+  title text not null check (char_length(title) between 1 and 250),
+  sort_order integer not null default 0 check (sort_order between 0 and 10000),
+  content_html text not null default '' check (octet_length(content_html) <= 1048576),
+  version_no integer not null default 0 check (version_no >= 0),
+  status text not null default 'draft' check (status in ('draft','review','approved')),
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (project_id, chapter_key)
+);
+
+create table if not exists public.manual_thesis_chapter_versions (
+  id uuid primary key default gen_random_uuid(),
+  chapter_id uuid not null references public.manual_thesis_chapters(id) on delete restrict,
+  version_no integer not null check (version_no > 0),
+  title text not null check (char_length(title) between 1 and 250),
+  content_html text not null check (octet_length(content_html) <= 1048576),
+  change_note text check (change_note is null or char_length(change_note) <= 500),
+  saved_by uuid not null default auth.uid(),
+  saved_at timestamptz not null default now(),
+  unique (chapter_id, version_no)
+);
+
+create index if not exists manual_thesis_chapters_project_order_idx
+  on public.manual_thesis_chapters(project_id, sort_order, created_at);
+create index if not exists manual_thesis_chapter_versions_history_idx
+  on public.manual_thesis_chapter_versions(chapter_id, version_no desc);
+
+drop trigger if exists manual_thesis_chapters_touch on public.manual_thesis_chapters;
+create trigger manual_thesis_chapters_touch before update on public.manual_thesis_chapters
+  for each row execute function public.ocued_touch_updated_at();
+
+alter table public.manual_thesis_chapters enable row level security;
+alter table public.manual_thesis_chapters no force row level security;
+alter table public.manual_thesis_chapter_versions enable row level security;
+alter table public.manual_thesis_chapter_versions no force row level security;
+
+drop policy if exists "manual thesis admin access chapters" on public.manual_thesis_chapters;
+create policy "manual thesis admin access chapters" on public.manual_thesis_chapters
+  for all to authenticated using (public.is_ocued_admin()) with check (public.is_ocued_admin());
+drop policy if exists "manual thesis admin read chapter versions" on public.manual_thesis_chapter_versions;
+create policy "manual thesis admin read chapter versions" on public.manual_thesis_chapter_versions
+  for select to authenticated using (public.is_ocued_admin());
+drop policy if exists "manual thesis admin insert chapter versions" on public.manual_thesis_chapter_versions;
+create policy "manual thesis admin insert chapter versions" on public.manual_thesis_chapter_versions
+  for insert to authenticated with check (public.is_ocued_admin());
+
+revoke all on public.manual_thesis_chapters, public.manual_thesis_chapter_versions from public, anon, authenticated;
+grant select, insert, update on public.manual_thesis_chapters to authenticated;
+grant select, insert on public.manual_thesis_chapter_versions to authenticated;
+
+create or replace function public.manual_thesis_save_chapter(
+  p_project_id uuid,
+  p_chapter_id uuid,
+  p_chapter_key text,
+  p_title text,
+  p_sort_order integer,
+  p_content_html text,
+  p_change_note text default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_version integer;
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  if p_project_id is null or p_title is null or char_length(btrim(p_title)) not between 1 and 250 then
+    raise exception 'A valid project and chapter title are required' using errcode = '22023';
+  end if;
+  if p_chapter_key is null or char_length(btrim(p_chapter_key)) not between 1 and 80 then
+    raise exception 'A valid chapter key is required' using errcode = '22023';
+  end if;
+  if p_content_html is null or octet_length(p_content_html) > 1048576 then
+    raise exception 'Chapter content exceeds the 1 MB limit' using errcode = '22023';
+  end if;
+  if p_change_note is not null and char_length(p_change_note) > 500 then
+    raise exception 'Change note exceeds 500 characters' using errcode = '22023';
+  end if;
+
+  if p_chapter_id is null then
+    insert into public.manual_thesis_chapters
+      (project_id, chapter_key, title, sort_order, content_html, version_no, created_by)
+    values
+      (p_project_id, btrim(p_chapter_key), btrim(p_title), greatest(0,least(10000,coalesce(p_sort_order,0))), p_content_html, 0, auth.uid())
+    returning id into v_id;
+    -- A newly added, empty chapter is an outline placeholder, not a saved content revision.
+    -- Keep version_no at 0 until the administrator first saves actual chapter content.
+    if btrim(p_content_html) = '' then
+      return v_id;
+    end if;
+  else
+    select id, version_no into v_id, v_version
+      from public.manual_thesis_chapters
+      where id = p_chapter_id and project_id = p_project_id
+      for update;
+    if v_id is null then
+      raise exception 'Chapter not found in this project' using errcode = 'P0002';
+    end if;
+  end if;
+
+  select version_no into v_version from public.manual_thesis_chapters where id = v_id;
+  v_version := coalesce(v_version,0) + 1;
+
+  insert into public.manual_thesis_chapter_versions
+    (chapter_id, version_no, title, content_html, change_note, saved_by)
+  values
+    (v_id, v_version, btrim(p_title), p_content_html, nullif(btrim(coalesce(p_change_note,'')),''), auth.uid());
+
+  update public.manual_thesis_chapters
+    set chapter_key = btrim(p_chapter_key),
+        title = btrim(p_title),
+        sort_order = greatest(0,least(10000,coalesce(p_sort_order,0))),
+        content_html = p_content_html,
+        version_no = v_version,
+        status = 'draft'
+    where id = v_id;
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text) from public, anon;
+grant execute on function public.manual_thesis_save_chapter(uuid,uuid,text,text,integer,text,text) to authenticated;
+
+-- Reorder chapters without creating content revisions or changing saved chapter HTML.
+create or replace function public.manual_thesis_reorder_chapter(
+  p_project_id uuid,
+  p_chapter_id uuid,
+  p_direction text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $manual_thesis_reorder$
+declare
+  v_current bigint;
+  v_target bigint;
+  v_count bigint;
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  if p_project_id is null or p_direction is null or p_direction not in ('up','down') then
+    raise exception 'A project and direction (up or down) are required' using errcode = '22023';
+  end if;
+  -- Serialize outline edits for this project so simultaneous reorder actions cannot interleave.
+  perform 1 from public.manual_thesis_projects where id = p_project_id for update;
+  if not found then
+    raise exception 'Manual thesis project not found' using errcode = 'P0002';
+  end if;
+
+  select position, total into v_current, v_count
+  from (
+    select id,
+           row_number() over (order by sort_order, created_at, id) as position,
+           count(*) over () as total
+    from public.manual_thesis_chapters
+    where project_id = p_project_id
+  ) ranked
+  where id = p_chapter_id;
+
+  if v_current is null then
+    raise exception 'Chapter not found in this project' using errcode = 'P0002';
+  end if;
+  v_target := v_current + case when p_direction = 'up' then -1 else 1 end;
+  if v_target < 1 or v_target > v_count then
+    return false;
+  end if;
+
+  with ranked as (
+    select id, row_number() over (order by sort_order, created_at, id) as position
+    from public.manual_thesis_chapters
+    where project_id = p_project_id
+  ),
+  reordered as (
+    select id,
+      case
+        when position = v_current then v_target
+        when position = v_target then v_current
+        else position
+      end as new_position
+    from ranked
+  )
+  update public.manual_thesis_chapters c
+    set sort_order = (r.new_position * 10)::integer
+  from reordered r
+  where c.id = r.id and c.project_id = p_project_id;
+
+  return true;
+end;
+$manual_thesis_reorder$;
+
+revoke all on function public.manual_thesis_reorder_chapter(uuid,uuid,text) from public, anon;
+grant execute on function public.manual_thesis_reorder_chapter(uuid,uuid,text) to authenticated;
+
+commit;
