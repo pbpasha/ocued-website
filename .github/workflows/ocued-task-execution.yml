@@ -46,9 +46,8 @@ jobs:
         run: npm ci --prefix tests/admin-sidebar
 
       - name: Execute fixed allowlisted task
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' }}
         env:
-          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type }}
+          OCUED_TASK_TYPE: ${{ (github.event_name == 'repository_dispatch' && github.event.client_payload.task_type) || inputs.task_type || 'repository_health' }}
         run: node scripts/master-agent/run-task.mjs
 
       - name: Publish safe execution summary
