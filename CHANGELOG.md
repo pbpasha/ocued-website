@@ -35,3 +35,10 @@
 - Rejected arbitrary task fields and unsupported task types; disabled shell interpretation and restricted child-process environment.
 - Added deterministic contract tests and included them in the existing safe CI workflow.
 - Queue polling, authenticated RPC integration and a deployed worker remain unimplemented and disabled. No database, secrets, provider, deployment or production resources were accessed.
+
+
+## 2026-12-16 — strict Master Agent claim-envelope validation
+
+- Replaced permissive 36-character UUID matching with canonical UUID shape validation and explicit string type checks.
+- Required ISO-8601 lease timestamps with timezone information; natural-language and timezone-less date strings are rejected.
+- Added deterministic negative and positive contract tests. Runtime remains disconnected and disabled.
