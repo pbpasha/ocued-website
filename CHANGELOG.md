@@ -1,3 +1,11 @@
+## 2026-12-17 — OADE live-state and queue reconciliation
+
+- Re-checked live staging catalog read-only: claim, heartbeat and finish RPCs all exist, are SECURITY DEFINER, deny anon EXECUTE and grant authenticated EXECUTE; live search path is `public, pg_temp`.
+- Re-checked runtime config: disabled, kill switch engaged, concurrency 1, lease 300 seconds.
+- Superseded stale main-branch statements that atomic task RPCs are missing; preserved older checkpoint text as historical context.
+- Reconciled the current open PR inventory: #96 is a stacked lifecycle audit/test branch; #114 is a draft OIDC worker proposal; #127 remains the main-based durable-state reconciliation; #89/#91/#94 are a stacked executor chain.
+- No task/student/manuscript rows or secret values accessed. No database writes, migrations, deployments, worker activation or production changes.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Dashboard counts open their lists
