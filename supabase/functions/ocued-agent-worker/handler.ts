@@ -29,10 +29,14 @@ function configuredClaimsMatch(claims: OidcClaims, env: Env): boolean {
   const repository = env.get('OCUED_AGENT_GITHUB_REPOSITORY');
   const workflowRef = env.get('OCUED_AGENT_GITHUB_WORKFLOW_REF');
   const ref = env.get('OCUED_AGENT_GITHUB_REF');
+  const repositoryId = env.get('OCUED_AGENT_GITHUB_REPOSITORY_ID');
+  const ownerId = env.get('OCUED_AGENT_GITHUB_OWNER_ID');
   const events = (env.get('OCUED_AGENT_GITHUB_EVENTS') || 'workflow_dispatch,repository_dispatch')
     .split(',').map(x => x.trim()).filter(Boolean);
-  return Boolean(repository && workflowRef && ref)
+  return Boolean(repository && workflowRef && ref && repositoryId && ownerId)
     && claims.repository === repository
+    && String(claims.repository_id) === repositoryId
+    && String(claims.repository_owner_id) === ownerId
     && claims.workflow_ref === workflowRef
     && claims.ref === ref
     && typeof claims.event_name === 'string'
@@ -63,7 +67,8 @@ export async function handleAgentWorker(req: Request, deps: WorkerDeps): Promise
   const url = deps.env.get('SUPABASE_URL');
   const serviceKey = deps.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceKey || !deps.env.get('OCUED_AGENT_GITHUB_REPOSITORY')
-      || !deps.env.get('OCUED_AGENT_GITHUB_WORKFLOW_REF') || !deps.env.get('OCUED_AGENT_GITHUB_REF')) {
+      || !deps.env.get('OCUED_AGENT_GITHUB_WORKFLOW_REF') || !deps.env.get('OCUED_AGENT_GITHUB_REF')
+      || !deps.env.get('OCUED_AGENT_GITHUB_REPOSITORY_ID') || !deps.env.get('OCUED_AGENT_GITHUB_OWNER_ID')) {
     return response(503, { error: 'worker_gateway_not_configured' });
   }
 
