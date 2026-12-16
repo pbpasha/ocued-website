@@ -79,3 +79,6 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [ ] Manually import/test OAE-01 only after hosting is verified; keep all workflows inactive until then.
 - [ ] Prototype OAE-02 planning/policy validation with synthetic tasks and read-only access.
 
+
+- [x] Add inactive OAE-02 n8n import template for authenticated GitHub repository-dispatch using a fixed allowlisted task type; no credential embedded.
+- [ ] Import and manually test OAE-02 only after a verified zero-cost persistent n8n host and narrowly scoped GitHub App credential are available.
