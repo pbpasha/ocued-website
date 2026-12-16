@@ -107,3 +107,18 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## n8n hybrid orchestration update (2026-12-16)
+
+- PR #110 remains open and draft: https://github.com/pbpasha/ocued-website/pull/110
+- The PR now includes `automation/n8n/agent-orchestration-blueprint.md`, updated n8n README/architecture/security docs, and the existing inactive OAE-01 template.
+- n8n is specified as the visual coordinator for bounded agent stages; GitHub Actions remains the deterministic test/build runner; the existing Supabase `ocued_agent_*` control plane remains the sole canonical task/run/approval/event store.
+- No duplicate queue, run ledger, approval/event tables, provider registry or admin dashboard is proposed.
+- Validation performed for this documentation batch: fetched updated docs from the branch; parsed OAE-01 JSON; compiled its Code node JavaScript. The provider-free application regression on the latest PR head was still in progress at the last check.
+- No n8n instance was deployed/imported/activated. Hosting remains blocked until persistent execution and ongoing cost of ₹0 are verified. No model provider is configured.
+- No website UI, brand assets, Supabase schema/data, production resource, secrets, merge or deployment changed.
+
+### Correction to earlier Master Agent notes
+
+The earlier preliminary audit text above stated that no atomic task-claim/lease RPC existed. A later read-only catalog audit confirmed the existing staging RPCs `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`. The runtime is `enabled=false`, `kill_switch=true`, concurrency 1. The unresolved issues are independent non-admin worker identity, source/live SECURITY DEFINER search_path discrepancy, and complete behavioral/deploy CI including a true multi-session claim race test. See `docs/MASTER_AGENT_LIFECYCLE_AUDIT.md` and PRs #72/#96. Do not use the stale preliminary statement as current truth.
