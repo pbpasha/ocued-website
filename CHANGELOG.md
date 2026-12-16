@@ -42,3 +42,10 @@
 ## 2026-12-16
 - Added read-only OcuEd Intelligence admin panel integration for Master Agent runtime/task health; no runtime controls or execution enablement.
 - Hardened worker RPC SECURITY DEFINER search paths to the empty path following CI feedback.
+
+
+## 2026-12-16 — Master Agent lifecycle behavior tests
+
+- Added synthetic PostgreSQL regression coverage for default-disabled runtime, non-admin denial, claim/idempotency, heartbeat, successful completion, retry backoff, kill switch and expired-lease recovery.
+- The test is discovered by the existing disposable PostgreSQL RLS harness; no staging or production data is used.
+- CI validation is pending; no test pass is claimed yet.
