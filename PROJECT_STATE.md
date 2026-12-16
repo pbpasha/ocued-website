@@ -103,3 +103,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Master Agent worker foundation — 2026-12-16
+
+- PR #72 opened: https://github.com/pbpasha/ocued-website/pull/72 (based directly on current main).
+- Adds the Phase 1 control-plane migration 024 plus worker migrations 025–026, catalog/RLS regression SQL and `docs/MASTER_AGENT_WORKER.md`.
+- Staging migrations 024, 025 and 026 are applied on OcuEd-Staging only. The worker catalog/grant/RLS test passed.
+- An authenticated-admin smoke test called `ocued_agent_claim_next`; it returned `runtime_disabled` as expected. No task was claimed or inserted.
+- Runtime config is initialized `enabled=false`, `kill_switch=true`; authenticated clients cannot change it. Claim/heartbeat/finish RPCs require `is_ocued_admin()`.
+- Task claiming is atomic, idempotent for an active lease, uses bounded leases and heartbeat renewal, recovers expired leases, caps retries and enforces a concurrency ceiling.
+- No worker process, scheduler, AI provider, external API, GitHub executor or Telegram integration is connected. The secure staging-only worker credential/deployment path and negative concurrency/replay tests remain pending.
+- OcuEd-Production was not changed. No production migration, merge, deployment or secret change occurred.
+- The earlier PR #38 branch is stale relative to main and remains separate; PR #72 carries the self-contained schema foundation on a current main-based branch. Do not merge PR #38 or #72 until the active CI and review state are confirmed.
