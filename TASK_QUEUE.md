@@ -65,3 +65,16 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+## OADE authoritative priority correction — 2026-12-17
+
+The older Priority 0 statements claiming that atomic task-claim RPCs are absent are superseded. Staging already has `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`; do not recreate them. Their authorization and the disabled runtime values are recorded in the current OADE checkpoint. Reorder work as follows:
+
+1. Consolidate/review the existing Master Agent PR chain (#38, #89, #91, #94 and related #112/#114) against current `main`; do not merge protected work.
+2. Finish source-to-live audit and regression evidence for RPC grants, RLS, constraints, idempotency, concurrent claims, stale-lease recovery, retry caps and negative authorization.
+3. Prove a least-privilege staging worker credential path that uses neither service-role credentials in GitHub nor a long-lived personal JWT. Keep worker disabled pending review and explicit staging enablement.
+4. Keep provider-neutral execution with external providers disabled by default; no student/manuscript data may be sent to an external model.
+5. Integrate truthful run/heartbeat/task status into the existing Intelligence panel only.
+6. Add task-level Telegram messages only after a worker exists. PR #95 is PR/CI notification only; owner may configure `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` later.
+7. Preserve hourly provider-free CI and verify billing/free-tier constraints without enabling paid usage.
+
