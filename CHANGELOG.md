@@ -80,3 +80,11 @@
 - Updated TASK_QUEUE and PROJECT_STATE. OAE-01 JSON and Code node syntax were validated; OAE-01 remains inactive.
 - No n8n hosting, credentials, model provider, database changes, UI changes, merge or deployment was performed. Persistent n8n hosting remains blocked pending verified ₹0 cost.
 
+
+
+## 2026-12-16 — OAE-02 n8n to GitHub handoff template
+
+- Added inactive `automation/n8n/workflows/OAE-02-github-safe-task-handoff.json`.
+- The template uses Manual Trigger → fixed task-type Set node → GitHub repository-dispatch API. It sends only the `ocued_safe_task` event and a fixed allowlisted task type.
+- No credential is embedded. A narrowly scoped GitHub App credential and a verified persistent ₹0 n8n host are prerequisites; the workflow remains inactive.
+- Static validation: JSON parses, all connection targets exist, and no credential is embedded.
