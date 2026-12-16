@@ -33,3 +33,11 @@ A true multi-session race test for simultaneous claims remains outstanding; a si
 - It does not prove any worker or scheduler is deployed or active.
 - It does not inspect student/manuscript rows or task payload contents.
 - It does not authorize enabling the runtime, changing secrets, applying migrations, deploying functions, or changing production.
+
+
+## PR consolidation evidence
+
+- PR #72 is the current self-contained control-plane + existing Intelligence panel candidate, based on main.
+- PRs #89, #91 and #94 incrementally modify the same provider-free executor and its tests; PR #94 safe CI run #81 passed. The chain still requires ancestry/review consolidation and is not merged.
+- PR #38 overlaps the older Intelligence proposal and remains open; do not merge it as a duplicate.
+- PR #96 carries this audit and edge-case tests on top of PR #72. CI is pending.
