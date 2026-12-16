@@ -62,7 +62,7 @@
       const rows=[...node.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')];
       const activeMerges=new Map();
       const tableRows=rows.map(tr=>{
-        const cells=[];let column=0;
+        const cells=[];let column=0,cellIndex=0;
         const cellXml=(cell,merge={})=>{
           const cellParts=[];let inlineRuns='';
           const flushInline=()=>{if(inlineRuns){cellParts.push('<w:p>'+inlineRuns+'</w:p>');inlineRuns='';}};
@@ -90,15 +90,13 @@
             }
             column+=active.span;continue;
           }
-          const cell=tr.children[[...tr.children].findIndex((candidate,index)=>index>=0 && !candidate.dataset.docxConsumed)];
+          const cell=tr.children[cellIndex++];
           if(!cell)break;
-          cell.dataset.docxConsumed='1';
           const colSpan=Math.max(1,Number(cell.colSpan||1)),rowSpan=Math.max(1,Number(cell.rowSpan||1));
           cells.push(cellXml(cell,{colSpan,restart:rowSpan>1}));
           if(rowSpan>1)for(let offset=0;offset<colSpan;offset++)activeMerges.set(column+offset,{start:column,span:colSpan,remaining:rowSpan-1});
           column+=colSpan;
         }
-        [...tr.children].forEach(cell=>delete cell.dataset.docxConsumed);
         return '<w:tr>'+cells.join('')+'</w:tr>';
       }).join('');
       return captionXml+'<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>'+tableRows+'</w:tbl>';
