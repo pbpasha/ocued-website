@@ -19,6 +19,7 @@
     paired_t:'Paired t-test',
     bland_altman:'Bland–Altman analysis (method agreement)',
     pearson_correlation:'Pearson correlation',
+    spearman_correlation:'Spearman rank correlation',
     chi_square:'Pearson chi-square',
     fisher_exact:'Fisher exact (2×2)',
     mann_whitney_u:'Mann–Whitney U (independent groups)',
@@ -537,7 +538,7 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended for two-eye studies)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' When repeated pairs are present, the engine estimates within- and between-participant variance components using a one-way random-intercept method-of-moments model. The key is used locally and is not saved.</p></div>';
       root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">With a cluster key and repeated rows per participant, limits of agreement account for within- and between-participant variation. Review the model warnings and obtain statistical review for confirmatory use.</p>';
     }
-    else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
+    else if((method==='pearson_correlation'||method==='spearman_correlation')&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
   }
@@ -752,6 +753,21 @@
       const t=Math.abs(r)===1?Infinity:r*Math.sqrt((pairs.length-2)/(1-r*r));
       return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},
         warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='spearman_correlation'){
+      const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
+      for(let i=0;i<a.length;i++){const x=safeNumber(a[i]),y=safeNumber(b[i]);if(x!==null&&y!==null)pairs.push([x,y]);}
+      if(pairs.length<3)throw new Error('Spearman correlation requires at least three complete pairs.');
+      const rx=rankValues(pairs.map(pair=>pair[0])).ranks,ry=rankValues(pairs.map(pair=>pair[1])).ranks;
+      const mx=mean(rx),my=mean(ry),cov=rx.reduce((sum,value,i)=>sum+(value-mx)*(ry[i]-my),0);
+      const den=Math.sqrt(rx.reduce((sum,value)=>sum+(value-mx)**2,0)*ry.reduce((sum,value)=>sum+(value-my)**2,0));
+      if(!(den>0))throw new Error('Spearman correlation is undefined because one variable has no rank variation.');
+      const rho=Math.max(-1,Math.min(1,cov/den)),df=pairs.length-2;
+      const t=Math.abs(rho)===1?Infinity:rho*Math.sqrt(df/(1-rho*rho));
+      const tiesX=rankValues(pairs.map(pair=>pair[0])).ties.length>0,tiesY=rankValues(pairs.map(pair=>pair[1])).ties.length>0;
+      return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
+        warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
+        assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='chi_square'||method==='fisher_exact'){
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
