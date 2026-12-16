@@ -1,5 +1,12 @@
 # OcuEd development changelog
 
+## 2026-12-16 — Dashboard counts open their lists
+
+- Admin Command Centre: Total Requests, In Progress, Completed and Pending review open the Requests list with the matching status filter; Payments opens Payments; Students opens the student list; Unread messages opens the message inbox (Update Thesis).
+- Manual Thesis dashboard: Total projects, Planning, In progress and Completed open Thesis Projects filtered to that status, with a "Show all" link.
+- Cards work with the keyboard (Enter/Space). Appearance unchanged (visual regression pixel-identical).
+- Tests: dashboard counts (desktop + mobile) 28/28; subsection images 48/48; FOT editor 47/47; visual 28/28.
+
 ## 2026-12-16 — Choosing an image in the picker works on phones
 
 - Fixed: on phones, tapping an image in the "+ Image here" list did nothing. The keyboard replaces the text under the cursor while typing, and the saved cursor position no longer existed, so the picker closed without inserting. The picker now remembers the paragraph (and its position) and inserts after it; a placeholder the cursor was in is still replaced.

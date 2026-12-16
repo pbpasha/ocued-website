@@ -301,6 +301,10 @@ body.role-admin #appShell > .page{margin-left:248px;width:calc(100% - 248px);min
 .content-card .i{width:28px;height:28px;stroke:var(--navy)}
 .content-card .i.gold{stroke:#c98a1a}
 
+/* Clickable dashboard counts */
+.stat[data-page],.stat[data-manual-filter],.stat-mini [data-page]{cursor:pointer}
+.stat[data-page]:hover,.stat[data-manual-filter]:hover,.stat[data-page]:focus-visible,.stat[data-manual-filter]:focus-visible{border-color:var(--teal)}
+.stat-mini [data-page]:hover,.stat-mini [data-page]:focus-visible{text-decoration:underline}
 /* Independent Manual Thesis Production workspace */
 #admin-manual-thesis .manual-thesis-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding-left:22px}
 #admin-manual-thesis .manual-thesis-steps li{padding:4px 0;color:var(--navy)}
@@ -829,12 +833,12 @@ input,select,textarea{
   <div id="adminSetupNotice" class="notice" style="display:none"></div>
   <div class="tab-panel" data-tab="overview">
     <div class="admin-stats stat-row">
-      <article class="card stat"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
-      <article class="card stat"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><h3>In Progress</h3><p id="adminInProgressCount" class="admin-stat-value">—</p></article>
-      <article class="card stat"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg><h3>Completed</h3><p id="adminCompletedCount" class="admin-stat-value">—</p></article>
-      <article class="card stat"><svg class="i gold" aria-hidden="true"><use href="#i-card"/></svg><h3>Payments</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="" role="link" tabindex="0" title="Show all requests"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="in_progress" role="link" tabindex="0" title="Show requests in progress"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><h3>In Progress</h3><p id="adminInProgressCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="completed" role="link" tabindex="0" title="Show completed requests"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg><h3>Completed</h3><p id="adminCompletedCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin-payments" role="link" tabindex="0" title="Open Payments"><svg class="i gold" aria-hidden="true"><use href="#i-card"/></svg><h3>Payments</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
     </div>
-    <p class="stat-mini"><span>Students <strong id="adminStudentCount">—</strong></span><span>Pending review <strong id="adminPendingCount">—</strong></span><span>Unread messages <strong id="adminUnreadCount">—</strong></span></p>
+    <p class="stat-mini"><span data-page="admin" data-admin-tab="students" role="link" tabindex="0" title="Show students">Students <strong id="adminStudentCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="open" role="link" tabindex="0" title="Show requests waiting for review">Pending review <strong id="adminPendingCount">—</strong></span><span data-page="admin-thesis" role="link" tabindex="0" title="Open the message inbox">Unread messages <strong id="adminUnreadCount">—</strong></span></p>
     <div class="overview-grid">
       <section class="panel">
         <div class="panel-head"><h3>Recent Thesis Requests</h3><a class="link-more" href="#admin" data-page="admin" data-admin-tab="requests">View All →</a></div>
@@ -1065,10 +1069,10 @@ input,select,textarea{
   <div id="manualThesisNotice" class="status-msg" role="status" aria-live="polite"></div>
   <div id="manualThesisDashboard" data-manual-panel="dashboard">
     <div class="admin-stats stat-row">
-      <article class="card stat tint-teal"><h3>Total projects</h3><p id="manualThesisCount" class="admin-stat-value">—</p></article>
-      <article class="card stat tint-blue"><h3>Planning</h3><p id="manualThesisPlanning" class="admin-stat-value">—</p></article>
-      <article class="card stat tint-violet"><h3>In progress</h3><p id="manualThesisProgress" class="admin-stat-value">—</p></article>
-      <article class="card stat tint-green"><h3>Completed</h3><p id="manualThesisCompleted" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-teal" data-manual-filter="" role="link" tabindex="0" title="Show total projects"><h3>Total projects</h3><p id="manualThesisCount" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-blue" data-manual-filter="planning" role="link" tabindex="0" title="Show planning"><h3>Planning</h3><p id="manualThesisPlanning" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-violet" data-manual-filter="in_progress" role="link" tabindex="0" title="Show in progress"><h3>In progress</h3><p id="manualThesisProgress" class="admin-stat-value">—</p></article>
+      <article class="card stat tint-green" data-manual-filter="completed" role="link" tabindex="0" title="Show completed"><h3>Completed</h3><p id="manualThesisCompleted" class="admin-stat-value">—</p></article>
     </div>
     <section class="panel">
       <div class="panel-head"><h3>Manual production workflow</h3><button class="btn small" type="button" data-manual-thesis-tab="projects">Open projects</button></div>
@@ -1101,7 +1105,7 @@ input,select,textarea{
         <div class="row-actions"><button class="btn" type="submit">Create manual project</button><button class="btn ghost" type="reset">Clear form</button></div>
       </form>
     </section>
-    <section class="panel"><h3 class="subhead">All manual thesis projects</h3><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
+    <section class="panel"><h3 class="subhead" id="manualThesisListHead">All manual thesis projects</h3><p class="muted" id="manualThesisFilterNote" hidden></p><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
     <section class="panel" id="manualThesisProjectDetail" hidden>
       <div class="panel-head"><div><h3 id="manualThesisDetailTitle">Project documents</h3><p id="manualThesisDetailMeta" class="muted"></p></div><button class="btn ghost small" type="button" id="manualThesisCloseProject">Close</button></div>
       <div class="row-actions" style="margin-bottom:14px"><button class="btn" type="button" id="manualThesisQuickEditor">Edit chapters</button><button class="btn ghost" type="button" id="manualThesisQuickFot">Open full thesis (FOT)</button></div>
@@ -2685,7 +2689,7 @@ function loadOrie() {
 }
 
 // Independent Manual Thesis Production workspace. This module uses its own tables and private bucket.
-let manualThesisState = { projects: [], projectId: null, loading: false };
+let manualThesisState = { projects: [], projectId: null, loading: false, filter: '' };
 let manualThesisEditorState = { chapters: [], chapterId: null, assets: [], versionNo: 0, dirty: false, savedRange: null };
 const MANUAL_THESIS_BUCKET = 'ocued-manual-thesis';
 const MANUAL_THESIS_MAX_BYTES = 20 * 1024 * 1024;
@@ -2718,10 +2722,19 @@ function renderManualThesisProjects() {
   byId('manualThesisPlanning').textContent = projects.filter(p => p.status === 'planning').length;
   byId('manualThesisProgress').textContent = projects.filter(p => p.status === 'in_progress').length;
   byId('manualThesisCompleted').textContent = projects.filter(p => p.status === 'completed').length;
-  const html = projects.length ? projects.map(p => `<div class="item">
+  const filter = manualThesisState.filter || '';
+  const filterLabel = filter ? statusLabel(filter).replace(/^./, c => c.toUpperCase()) : '';
+  const shown = filter ? projects.filter(p => p.status === filter) : projects;
+  const note = byId('manualThesisFilterNote');
+  if (note) {
+    note.hidden = !filter;
+    note.innerHTML = filter ? 'Showing ' + esc(filterLabel) + ' projects only (' + shown.length + ' of ' + projects.length + '). <a href="#admin-manual-thesis" data-manual-show-all>Show all</a>' : '';
+  }
+  byId('manualThesisListHead').textContent = filter ? filterLabel + ' projects' : 'All manual thesis projects';
+  const html = shown.length ? shown.map(p => `<div class="item">
     <div><strong>${esc(trunc(p.title,100))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(p.university || 'University not entered')} · ${esc(statusLabel(p.status))}</div></div>
     <button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open project</button>
-  </div>`).join('') : '<div class="empty">No manual thesis projects yet. Create the first project below.</div>';
+  </div>`).join('') : (filter ? '<div class="empty">No ' + esc(statusLabel(filter)) + ' projects.</div>' : '<div class="empty">No manual thesis projects yet. Create the first project below.</div>');
   byId('manualThesisProjectList').innerHTML = html;
   byId('manualThesisRecent').innerHTML = projects.slice(0,5).map(p => `<div class="item"><div><strong>${esc(trunc(p.title,90))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(statusLabel(p.status))}</div></div><button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open</button></div>`).join('') || '<div class="empty">No projects created yet.</div>';
 }
@@ -3401,6 +3414,17 @@ byId('manualThesisDocuments').addEventListener('click', e => {
   const b = e.target.closest('[data-manual-thesis-document]');
   if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
 });
+// Dashboard counts open the matching list.
+document.querySelectorAll('#admin-manual-thesis [data-manual-filter]').forEach(card => card.addEventListener('click', () => {
+  manualThesisState.filter = card.dataset.manualFilter || '';
+  renderManualThesisProjects();
+  manualThesisTab('projects');
+  byId('manualThesisListHead').scrollIntoView({behavior:'smooth', block:'center'});
+}));
+byId('manualThesisFilterNote').addEventListener('click', e => {
+  if (!e.target.closest('[data-manual-show-all]')) return;
+  e.preventDefault(); manualThesisState.filter = ''; renderManualThesisProjects();
+});
 byId('manualThesisGalleryUpload').addEventListener('click', () => {
   if (!manualThesisState.projectId) {
     setStatus(byId('manualThesisGalleryStatus'), 'error', 'First open the project the image belongs to: Thesis Projects → Open project. Then come back and tap Upload image.');
@@ -3767,6 +3791,16 @@ function renderAdminStudents() {
 
 byId('adminRequestSearch').addEventListener('input', renderAdminRequests);
 byId('adminStatusFilter').addEventListener('change', renderAdminRequests);
+// Command Centre counts: choose the matching status before the shared page handler opens the Requests tab.
+document.querySelectorAll('#admin [data-request-filter]').forEach(card => card.addEventListener('click', () => {
+  byId('adminStatusFilter').value = card.dataset.requestFilter;
+  byId('adminRequestSearch').value = '';
+  setTimeout(() => { try { renderAdminRequests(); } catch (err) { console.error(err); } }, 0);
+}));
+// Count cards behave like links from the keyboard too.
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.stat[role="link"], .stat-mini [role="link"]')) { e.preventDefault(); e.target.click(); }
+});
 byId('adminStudentSearch').addEventListener('input', renderAdminStudents);
 
 let atPendingId = null;
