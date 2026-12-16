@@ -595,6 +595,7 @@ async function load(role, hash = '', opts = {}) {
     p.enter();
     await tick(120);
     check('home dashboard shows the private thesis activity summary', !!p.$('#studentOverview'));
+    check('complete student profile does not show an unnecessary completion prompt', p.$('#profileCompletionHint').hidden && p.$('#profileCompletionLink').hidden);
     check('student profile loads the authenticated account details', p.$('#profileForm').elements.name.value === 'Asha Rao' && p.$('#profileForm').elements.email.value === 'student@example.test');
     await p.go('profile');
     const profileForm = p.$('#profileForm');
