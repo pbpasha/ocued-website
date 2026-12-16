@@ -64,7 +64,7 @@
     },
     from: builder,
     rpc: async (name, args) => {
-      if (name === 'is_ocued_admin') return { data: true, error: null };
+      if (name === 'is_ocued_admin') return { data: window.__fakeStudent ? false : true, error: null };
       if (name === 'manual_thesis_save_chapter') {
         // Mirrors migration 022: a new chapter starts at v0; every content save adds an immutable revision.
         const rows = db.manual_thesis_chapters; let ch = rows.find(r => r.id === args.p_chapter_id);
