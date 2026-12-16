@@ -46,11 +46,11 @@ OAE-01 is a manual-only, read-only task dispatcher:
 
 Do not activate recurrence until persistent deduplication and safe task-state semantics exist. Do not configure credentials until a zero-cost host is verified and manual testing is approved.
 
-## OAE-02 — manual GitHub safe-task handoff
+## OAE-02 — manual GitHub OIDC worker wake-up
 
-`workflows/OAE-02-github-safe-task-handoff.json` is an inactive import template. It uses a Manual Trigger, a fixed task-type Set node (default `repository_health`) and an HTTP Request to GitHub's repository-dispatch API. The request sends only the event type and allowlisted task type; it contains no token or other credential.
+`workflows/OAE-02-github-safe-task-handoff.json` is an inactive import template. It uses a Manual Trigger and sends the fixed `ocued-agent-task` repository-dispatch event. It sends only a non-sensitive `source: n8n` marker; the GitHub Actions worker ignores caller-supplied task commands and claims the next eligible task from the existing Supabase control plane.
 
-After PR #112 is merged and a verified zero-cost persistent n8n host exists, an owner may select a narrowly scoped GitHub App credential in n8n's credential manager. Do not use a broad personal access token. Keep the workflow inactive until manually tested. This handoff triggers bounded GitHub Actions checks; it does not claim or finish Supabase task records.
+After the OIDC worker PR #114 is reviewed, merged and deployed, and a verified zero-cost persistent n8n host exists, an owner may configure a narrowly scoped GitHub App credential in n8n's credential manager with permission to dispatch this repository event. Do not use a broad personal access token. Keep the workflow inactive until manually tested. It only wakes the worker; it does not create tasks, bypass the Supabase kill switch, or finish task records itself.
 
 ## Future workflow stages
 
