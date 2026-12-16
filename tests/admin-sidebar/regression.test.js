@@ -32,6 +32,7 @@ const ADMIN_NAV = [
   ['admin-production', 'ai', 'Thesis Writing'],
   ['admin-production', 'review', 'Final Delivery'],
   ['admin-production', 'ai', 'Thesis Content'],
+  ['admin-production', 'manual', 'Manual Thesis Production'],
   ['admin-verified-publications', '', 'Verified Publications'],
   ['admin-illustrations', '', 'Images and Illustrations'],
   ['admin-tables-statistics', '', 'Tables and Statistics'],
