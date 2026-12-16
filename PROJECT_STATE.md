@@ -103,3 +103,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## 2026-12-16 development workflow checkpoint
+
+- Added `docs/DEVELOPMENT_RECOVERY_WORKFLOW.md` with session-start, safety-gate, implementation, validation, PR and interrupted-session recovery steps.
+- Marked the two corresponding Priority 1 documentation items complete in `TASK_QUEUE.md`.
+- Reviewed current PR #38 metadata and changed-file inventory. It remains open/draft and non-mergeable; it contains control-plane migrations, security/grant/RLS changes and staging deployment history. No merge, database change or deployment was attempted. It needs a dedicated source-to-live review and owner-approved protected release path before consolidation.
+- The current staging task processor remains unverified as operational; do not infer it from the presence of control-plane tables or workflow documentation.
+- This batch changed documentation only. No application tests were run because no application code changed. GitHub Actions checks for this documentation PR will be reported separately after they run.
