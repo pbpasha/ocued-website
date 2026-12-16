@@ -1,0 +1,47 @@
+# OcuEd Master Agent — GitHub OIDC worker gateway
+
+## Purpose and scope
+
+This is a provider-free, deterministic task runner. GitHub Actions is the execution host; Supabase remains the source of truth for tasks, leases, runs, events and approvals. This does not create a second task queue or dashboard. The worker never receives task descriptions, student records, thesis text, credentials or arbitrary shell commands.
+
+## Trust boundary
+
+1. GitHub Actions obtains a short-lived OIDC JWT from `token.actions.githubusercontent.com` for audience `ocued-agent-worker`.
+2. `ocued-agent-worker` verifies the JWT signature against GitHub's published JWKS and checks issuer, audience, expiry, not-before/issued-at, repository, exact workflow ref, exact branch ref, event type and run identifiers.
+3. Only after those checks does the Edge Function use its server-side Supabase service-role key to call the three narrowly scoped worker RPCs.
+4. The service-role key is never exposed to GitHub Actions, returned in a response, logged, or stored in repository variables/secrets.
+5. RPCs still enforce the default-off runtime flag, kill switch, concurrency cap, lease token and idempotency key. The OIDC gateway is not a bypass for these controls.
+
+The service-role authorization predicate is internal and has no execute grant for `anon` or `authenticated`. Existing admin JWT access remains supported.
+
+## Required deployment configuration
+
+- Deploy the migration `20261216_027_master_agent_oidc_worker_gateway.sql` only after reviewing and approving the SQL change.
+- Deploy the Edge Function with the Supabase CLI using `supabase functions deploy ocued-agent-worker --no-verify-jwt`. The function verifies GitHub OIDC itself; `supabase/config.toml` disables Supabase JWT verification for this function only.
+- Configure server-side Edge Function secrets:
+  - `SUPABASE_URL`
+  - `SUPABASE_SERVICE_ROLE_KEY`
+  - `OCUED_AGENT_GITHUB_REPOSITORY=pbpasha/ocued-website`
+  - `OCUED_AGENT_GITHUB_WORKFLOW_REF=pbpasha/ocued-website/.github/workflows/ocued-agent-worker.yml@refs/heads/main`
+  - `OCUED_AGENT_GITHUB_REF=refs/heads/main`
+  - `OCUED_AGENT_GITHUB_EVENTS=workflow_dispatch,repository_dispatch`
+- Add the repository Actions variable `OCUED_AGENT_WORKER_URL` containing the deployed function URL. It is a URL, not a secret.
+- Enable GitHub Actions OIDC only for this workflow. Do not add a service-role key or admin JWT to GitHub secrets.
+
+## Workflow behavior
+
+`.github/workflows/ocued-agent-worker.yml` is manual/dispatch only, serialized to one worker, and has no schedule. It claims at most one task and accepts only the four fixed task types: `repository_health`, `student_regression`, `orie_regression`, and `documentation`. Each type maps to fixed repository tests; no task-provided command, prompt, branch, URL, file path or shell fragment is executed. No AI provider is called and no code is generated or committed.
+
+The workflow finishes the lease with a bounded outcome. The runtime must remain disabled with the kill switch engaged until the migration, function, secrets, OIDC claims, staging-only execution and lease/retry tests have all been reviewed and approved.
+
+## Test and deploy gates
+
+- `deno test --no-check supabase/functions/ocued-agent-worker/handler_test.ts` exercises OIDC signature/claim validation and the HTTP gateway using a generated test key and fake RPC client.
+- The disposable PostgreSQL suite exercises the new service-role predicate, grants and default-off kill switch.
+- A real multi-session concurrency race test is still required.
+- Do not apply migration 027 to staging or production automatically. No staging or production deployment is performed by this PR.
+- No automation schedule is activated. Production deployment, security-policy changes, migration application and runtime enablement remain human approval gates.
+
+## Cost and data policy
+
+This uses GitHub Actions' available repository minutes and Supabase's existing project. It introduces no paid AI API, subscription, third-party licence or separate database. Actual free-tier quotas and hosting limits still apply. Task results are operational metadata only; do not include student/manuscript content in task titles, summaries or event payloads.
