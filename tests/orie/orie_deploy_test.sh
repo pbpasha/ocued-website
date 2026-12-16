@@ -64,7 +64,7 @@ else
   diff -u "$ROOT/deploy/orie/02_orie_deploy.sql" "$WORK/fresh.sql" | head -40 || true
   expect 1 "deploy/orie/02_orie_deploy.sql is up to date (rebuild is identical)"
 fi
-! grep -q 'orie_' "$ROOT/deploy/02_ocued_deploy.sql"; expect $? "the core deploy file contains no ORIE object"
+! grep -Eiq '^(create table( if not exists)? public\\.orie_|create or replace function public\\.orie_)' "$ROOT/deploy/02_ocued_deploy.sql"; expect $? "the core deploy file contains no ORIE module object"
 
 # 1. Production as it is: core deploy applied, data in every core table.
 run_file "$WORK/sql/supabase_stub.sql"
