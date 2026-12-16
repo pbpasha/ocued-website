@@ -51,7 +51,7 @@ Production currently has existing profile, thesis-request, update, and message r
 ## Phase 2 — Student dashboard experience
 
 - [ ] Home dashboard greets the signed-in student by name.
-- [ ] Show profile completion / missing profile fields.
+- [x] Show profile completion / missing profile fields on the student home dashboard.
 - [x] Show the student's own active thesis requests and current statuses (home overview; full details in Thesis Update).
 - [x] Show quotation awaiting response, if any (home overview).
 - [x] Show latest student-visible progress update (home overview).
