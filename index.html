@@ -2601,7 +2601,8 @@ function byId(id) { return document.getElementById(id); }
 const esc = adminEscape;
 // Render plain-text content safely while normalizing real and escaped line breaks.
 function bodyHtml(value) {
-  return esc(value).replace(/\\r\\n|\\n|\\r|\r\n|\n|\r/g, '\n').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+  const normalized = String(value ?? '').replaceAll('\\r\\n', '\n').replaceAll('\\n', '\n').replaceAll('\\r', '\n');
+  return esc(normalized).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
 }
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
