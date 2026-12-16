@@ -1104,6 +1104,7 @@ input,select,textarea{
     <section class="panel"><h3 class="subhead">All manual thesis projects</h3><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
     <section class="panel" id="manualThesisProjectDetail" hidden>
       <div class="panel-head"><div><h3 id="manualThesisDetailTitle">Project documents</h3><p id="manualThesisDetailMeta" class="muted"></p></div><button class="btn ghost small" type="button" id="manualThesisCloseProject">Close</button></div>
+      <div class="row-actions" style="margin-bottom:14px"><button class="btn" type="button" id="manualThesisQuickEditor">Edit chapters</button><button class="btn ghost" type="button" id="manualThesisQuickFot">Open full thesis (FOT)</button></div>
       <form id="manualThesisUploadForm" class="admin-form">
         <div class="field"><label for="manualThesisDocumentType">Document type</label><select id="manualThesisDocumentType" name="document_type">
           <option value="reference_thesis">Reference thesis</option><option value="university_guideline">University guideline</option><option value="source_document">Source document</option><option value="clinical_image">Clinical image (consent required)</option><option value="figure">Figure / illustration</option><option value="table_source">Table source</option><option value="other">Other</option>
@@ -2777,6 +2778,10 @@ async function openManualThesisProject(projectId) {
   byId('manualThesisProjectDetail').hidden = false;
   byId('manualThesisDetailTitle').textContent = project.title;
   byId('manualThesisDetailMeta').textContent = [project.student_name, project.university, project.degree, statusLabel(project.status)].filter(Boolean).join(' · ');
+  // The project opens below the project list: bring it into view (on phones it is otherwise off screen).
+  { const detail=byId('manualThesisProjectDetail'), bar=document.querySelector('.topbar,header');
+    const offset=(bar&&getComputedStyle(bar).position.match(/fixed|sticky/)?bar.getBoundingClientRect().height:0)+12;
+    window.scrollTo({top:Math.max(0,detail.getBoundingClientRect().top+window.scrollY-offset),behavior:'smooth'}); }
   await loadManualThesisDocuments();
   window.OcuEdManualThesisQuality?.onProjectChange?.();
 }
@@ -3387,6 +3392,12 @@ byId('manualThesisRecent').addEventListener('click', e => {
 byId('manualThesisDocuments').addEventListener('click', e => {
   const b = e.target.closest('[data-manual-thesis-document]');
   if (b) openManualThesisDocument(b.dataset.manualThesisDocument);
+});
+byId('manualThesisQuickEditor').addEventListener('click', () => byId('manualThesisOpenEditor').click());
+byId('manualThesisQuickFot').addEventListener('click', async () => {
+  manualThesisTab('fot');
+  byId('manualThesisFotPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  await withBusy(byId('manualThesisAssembleFot'),'Assembling…',manualThesisAssembleFot);
 });
 byId('manualThesisCloseProject').addEventListener('click', () => {
   if(manualThesisEditorState.dirty && !confirm('You have unsaved chapter changes. Close this project and discard them?')) return;
