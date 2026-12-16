@@ -1,5 +1,12 @@
 # OcuEd development changelog
 
+## 2026-12-16 — Accepted student theses appear in Manual Thesis automatically (migration 028)
+
+- When a student accepts the quotation for a Full Thesis Support request, an admin-only Manual Thesis project is created with the THESIS AC-1 chapter outline (Introduction … Annexures).
+- Text already written for that request in Thesis Production Studio is copied once into the matching chapters as revision 1 (headings, bullet lists, tab tables with captions, figure placeholders; combined Discussion/Conclusion/Summary and Bibliography/annexure stages are split). Studio originals are not changed.
+- Existing accepted requests are back-filled. Students and visitors cannot see the projects or call the functions.
+- Tests: RLS all migrations 333/333 (16 new), deploy file + rollback round trip 333/333.
+
 ## 2026-12-16 — FOT direct editing, revision comparison, AC-1 fonts; Manual Thesis live on production database
 
 - Production database (owner instruction): applied migrations 021 (Manual Thesis projects, documents, private bucket), 022 (chapters, immutable revisions, save/reorder functions), 027 (references, archiving, QC reviews) and the 023 privilege fix. All additive; no existing rows changed. Verified tables, admin-only RLS and grants match staging.

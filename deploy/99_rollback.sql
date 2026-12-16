@@ -105,6 +105,9 @@ begin
     execute 'delete from storage.buckets where id in (''ocued-thesis-figures'',''ocued-thesis-datasets'',''thesis-intake'',''ocued-manual-thesis'')';
   end if;
 
+  -- 3b. Trigger added to the existing thesis_requests table by migration 028.
+  execute 'drop trigger if exists manual_thesis_request_project on public.thesis_requests';
+
   -- 4. The new tables (empty, checked above) and the audit log.
   if to_regclass('public.production_stages') is not null then
     -- production_stages <-> production_versions reference each other.
