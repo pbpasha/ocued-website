@@ -157,8 +157,7 @@
         role:identifier?'identifier':'covariate',unit:'',
         expected_min:null,expected_max:null,
         observed_min:nums.length?nums.reduce((a,b)=>Math.min(a,b),Infinity):null,
-        observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,
-        missing_count:vals.length-present.length,out_of_range_count:0,invalid_count:0,unique_count:unique,
+        observed_max:nums.length?nums.reduce((a,b)=>Math.max(a,b),-Infinity):null,        missing_count:vals.length-present.length,out_of_range_count:0,invalid_count:0,unique_count:unique,
         validation_status:'needs_review',
         validation_notes:(vals.length-present.length)+' missing value(s); '+unique+' distinct non-missing value(s).'};
     });
@@ -318,8 +317,7 @@
       const {error:upError}=await client.storage.from(BUCKET).upload(path,file,{contentType:'text/csv',upsert:false,cacheControl:'3600'});
       if(upError)throw upError;
       const {error:dbError}=await client.from('production_datasets').insert({
-        id:datasetId,project_id:projectId,display_name:displayName,
-        storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
+        id:datasetId,project_id:projectId,display_name:displayName,        storage_path:path,sha256:hash,file_size:file.size,row_count:parsed.rows.length,column_count:parsed.headers.length,deidentified_attested:true
       });
       if(dbError)throw dbError;
       const variableRows=dict.map(v=>({...v,id:uuid(),dataset_id:datasetId}));
@@ -447,7 +445,11 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id"><option value="">Treat each row as an independent participant</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Choose a de-identified study code when both eyes or repeated observations may belong to one participant. Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
     }
-    else if(method==='bland_altman'&&nums.length>=2)root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+'<p class="hint">Bland–Altman limits assume independent paired rows. The analysis reports method A minus method B; repeated eyes or measurements per participant need a clustered agreement method not currently available.</p>';
+    else if(method==='bland_altman'&&nums.length>=2){
+      const clusterVars=dictionary.filter(v=>v.validation_status==='reviewed'&&v.role==='identifier'&&!['identifier','ignore'].includes(v.data_type));
+      const clusterSelect='<div class="field"><label>Patient / cluster key (recommended for two-eye studies)</label><select name="cluster_id"><option value="">No cluster key supplied</option>'+clusterVars.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(v.display_label)+' ('+esc(v.variable_name)+')</option>').join('')+'</select><p class="hint">Select a de-identified study code when both eyes or repeated measurements belong to one participant. The engine reports cluster counts and flags that conventional limits are not cluster-adjusted.</p></div>';
+      root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">For bilateral-eye data, use a repeated-measures Bland–Altman method for definitive clustered agreement inference.</p>';
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -475,8 +477,7 @@
   function gammaQ(a,x){
     if(x<=0)return 1;
     const gln=logGamma(a),eps=3e-12,fpmin=1e-30;
-    if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=1;n<=500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*eps)break;}return Math.max(0,Math.min(1,1-sum*Math.exp(-x+a*Math.log(x)-gln)));}
-    let b=x+1-a,c=1/fpmin,d=1/b,h=d;
+    if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=1;n<=500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*eps)break;}return Math.max(0,Math.min(1,1-sum*Math.exp(-x+a*Math.log(x)-gln)));}    let b=x+1-a,c=1/fpmin,d=1/b,h=d;
     for(let i=1;i<=500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<fpmin)d=fpmin;c=b+an/c;if(Math.abs(c)<fpmin)c=fpmin;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<eps)break;}
     return Math.max(0,Math.min(1,Math.exp(-x+a*Math.log(x)-gln)*h));
   }
@@ -530,18 +531,27 @@
         warnings:['Normality and outlier assumptions are not tested automatically.'],assumptions:['Welch independent-samples t-test; unequal variances allowed.','Independent observations.','Complete-case analysis.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='bland_altman'){
-      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[];
+      const a=col(vars.variable_a),b=col(vars.variable_b),differences=[],averages=[],clusters=[];
+      const clusterColumn=vars.cluster_id?col(vars.cluster_id):null;
       for(let i=0;i<a.length;i++){
         const x=safeNumber(a[i]),y=safeNumber(b[i]);
         if(x===null||y===null)continue;
         differences.push(x-y);averages.push((x+y)/2);
+        if(clusterColumn){
+          if(missing(clusterColumn[i]))throw new Error('A complete Bland–Altman pair has no patient/cluster key at source row '+(i+2)+'.');
+          clusters.push(String(clusterColumn[i]).trim());
+        }
       }
       if(differences.length<2)throw new Error('Bland–Altman analysis requires at least two complete paired measurements.');
-      const bias=mean(differences),sd=Math.sqrt(variance(differences));
-      const lower=bias-1.96*sd,upper=bias+1.96*sd;
-      return {results:{n_pairs:differences.length,mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
-        warnings:['The 95% limits of agreement use the conventional bias ± 1.96 SD estimate; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'],
-        assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Rows are assumed independent; repeated measurements or two eyes per participant require a suitable clustered agreement method not provided here.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      const bias=mean(differences),sd=Math.sqrt(variance(differences)),lower=bias-1.96*sd,upper=bias+1.96*sd;
+      const nClusters=clusterColumn?new Set(clusters).size:null;
+      if(clusterColumn&&nClusters<2)throw new Error('Cluster audit requires at least two distinct patient/cluster keys.');
+      const repeatedClusters=clusterColumn?[...new Set(clusters)].filter(id=>clusters.filter(x=>x===id).length>1).length:0;
+      const warnings=['The 95% limits use conventional bias ± 1.96 sample SD; confidence intervals around the limits are not calculated.','Inspect the difference-versus-average plot for proportional bias and heteroscedasticity; this engine does not perform that visual assessment automatically.','Normality of paired differences is not tested automatically.'];
+      if(clusterColumn)warnings.push(repeatedClusters?'Repeated observations were detected in '+repeatedClusters+' patient/cluster(s). Conventional limits and their uncertainty are not cluster-adjusted; use a repeated-measures Bland–Altman method for definitive inference.':'A patient/cluster key was supplied; conventional limits are descriptive and no cluster-adjusted confidence intervals are calculated.');
+      else warnings.push('Rows are assumed independent. If both eyes or repeated measurements belong to one participant, supply a patient/cluster key and use a repeated-measures Bland–Altman method for definitive inference.');
+      return {results:{n_pairs:differences.length,...(clusterColumn?{n_clusters:nClusters,clusters_with_repeated_pairs:repeatedClusters}:{}),mean_of_method_averages:mean(averages),mean_difference_method_a_minus_b:bias,sd_of_differences:sd,lower_95_percent_limit_of_agreement:lower,upper_95_percent_limit_of_agreement:upper},
+        warnings,assumptions:['Each row contains correctly matched measurements from method A and method B.','Differences are calculated as method A minus method B; reverse the selected variables to reverse the sign.','Conventional limits are bias ± 1.96 sample SD; repeated-measures limits and cluster-adjusted confidence intervals are not calculated.','Complete pairs only.',...(clusterColumn?['The de-identified patient/cluster key is used only for a local independence audit and is not persisted in aggregate output.']:['Rows are assumed independent.'])],variables:[vars.variable_a,vars.variable_b,...(clusterColumn?[vars.cluster_id]:[])]};
     }
     if(method==='paired_t'){
       const a=col(vars.variable_a),b=col(vars.variable_b),diff=[],clusters=[];
@@ -626,8 +636,7 @@
       const cov=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0),den=Math.sqrt(xs.reduce((s,x)=>s+(x-mx)**2,0)*ys.reduce((s,y)=>s+(y-my)**2,0));
       const r=cov/den;if(!Number.isFinite(r))throw new Error('Correlation is undefined because one variable has zero variance.');
       const t=Math.abs(r)===1?Infinity:r*Math.sqrt((pairs.length-2)/(1-r*r));
-      return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},
-        warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+      return {results:{n:pairs.length,pearson_r:r,t,df:pairs.length-2,p_value:Math.abs(r)===1?0:tP(t,pairs.length-2)},        warnings:['Linearity and influential outliers are not assessed automatically.'],assumptions:['Continuous variables with an approximately linear relationship.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
     }
     if(method==='chi_square'||method==='fisher_exact'){
       const a=col(vars.variable_a),b=col(vars.variable_b),ra=[...new Set(a.filter(x=>!missing(x)).map(x=>String(x).trim()))],cb=[...new Set(b.filter(x=>!missing(x)).map(x=>String(x).trim()))];
@@ -787,8 +796,7 @@
       if(notes===null)return;if(notes.trim().length<10)return status('error','Approval notes must contain at least 10 characters.');
       if(!confirm('Approve this statistical output for thesis assembly?'))return;
     }else if(next==='changes_requested'||next==='rejected'){
-      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');
-      if(notes===null)return;if(notes.trim().length<10)return status('error','Review notes must contain at least 10 characters.');
+      notes=prompt('Explain the required correction or rejection (minimum 10 characters).','');      if(notes===null)return;if(notes.trim().length<10)return status('error','Review notes must contain at least 10 characters.');
     }else if(!confirm('Submit this output for human review?'))return;
     const {error}=await client.rpc('prod_statistics_review',{p_id:id,p_status:next,p_notes:notes||null,p_attest:next==='approved'});
     if(error)throw error;await loadHistory();status('success','Statistical output status updated: '+runStatus[next]+'.');
