@@ -40,7 +40,7 @@ end $preflight$;
 select cron.unschedule(jobid) from cron.job where jobname = 'orie-conference-scheduler';
 select cron.schedule(
   'orie-conference-scheduler',
-  '17 */6 * * *',
+  '17 * * * *',
   $job$
     with tick as (
       select floor(extract(epoch from clock_timestamp()))::bigint as ts,

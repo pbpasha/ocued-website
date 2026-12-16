@@ -1,7 +1,9 @@
 // ORIE conference extractors: rule-based (no AI). Each extracted value carries its evidence: the exact text it
 // came from (snippet) and where (locator). Values that cannot be read reliably are left out, never guessed.
 // Supported: schema.org Event JSON-LD and microdata in HTML, iCalendar VEVENT, RSS / Atom items (names and links
-// only; dates only when the item states them as machine-readable event dates). Generic page dates are never inferred.
+// only; dates only when the item states them as machine-readable event dates), and plain-text event listings in
+// HTML where a line states an explicit date RANGE in a fixed pattern (AIOS 'from DD-MM-YYYY - DD-MM-YYYY',
+// APAO 'March 18 – 21, 2027'). Generic page dates are never inferred; every listing needs a person's review.
 export interface Evidence { snippet: string; locator: string }
 export interface ExtractedItem {
   source_url: string;
@@ -9,7 +11,7 @@ export interface ExtractedItem {
   fields: Record<string, unknown>;
   evidence: Record<string, Evidence>;
 }
-export const EXTRACTOR_VERSION = 'orie-conf-1.1';
+export const EXTRACTOR_VERSION = 'orie-conf-1.2';
 
 const clip = (s: string, n = 300) => s.replace(/\s+/g, ' ').trim().slice(0, n);
 function isoDate(v: unknown): string | null {
@@ -259,6 +261,102 @@ export function extractFeed(xml: string, pageUrl: string): ExtractedItem[] {
   return out;
 }
 
+
+// ---------- plain-text event listings (calendar pages without structured data) ----------
+// Only lines that state an explicit date range in one of two fixed patterns are read. The event name is the line
+// just before (AIOS: name, then "from 18-02-2027 - 21-02-2027", then venue; APAO: name, place, "March 18 – 21, 2027").
+// Everything is evidence-backed and goes to admin review; nothing is published automatically.
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+const INDIAN_STATES = /^(andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi|new delhi|jammu and kashmir|ladakh|puducherry|chandigarh)$/i;
+const BADGE = /^[A-Z][a-z]{2,8}\.?\s+\d{1,2}$/;              // "Dec 18" date badge
+const NUMERIC_RANGE = /\bfrom\s+(\d{1,2})-(\d{1,2})-(\d{4})\s*[-–—]\s*(\d{1,2})-(\d{1,2})-(\d{4})\b/i;
+const MONTH_RANGE = /^(?:[-•*]\s*)?([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*[-–—]\s*(?:([A-Za-z]{3,9})\.?\s+)?(\d{1,2}),?\s+(\d{4})\s*$/;
+const ymd = (y: number, m: number, d: number) => isoDate(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+const monthNo = (w: string | undefined) => (w ? MONTHS[w.toLowerCase().slice(0, w.toLowerCase().startsWith('sept') ? 4 : 3)] : undefined);
+
+export function htmlLines(html: string): string[] {
+  const text = html
+    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(br|hr)\b[^>]*>/gi, '\n')
+    .replace(/<\/?(p|div|li|ul|ol|h[1-6]|tr|td|th|table|section|article|header|footer|dt|dd|dl)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  return decodeHtml(text).split(/\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+function placeFields(item: ExtractedItem, place: string, locator: string) {
+  const parts = place.split(',').map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return;
+  put(item, 'venue', clip(place, 300), place, locator);
+  const last = parts[parts.length - 1];
+  if (INDIAN_STATES.test(last)) {
+    if (/^(new delhi|delhi|chandigarh|puducherry)$/i.test(last)) put(item, 'city', clip(last, 120), place, locator);
+    else { put(item, 'state', clip(last, 120), place, locator); if (parts.length > 1) put(item, 'city', clip(parts[parts.length - 2], 120), place, locator); }
+    put(item, 'country', 'India', place, locator);
+  } else if (last.split(' ').length <= 3 && !/\d/.test(last)) {
+    put(item, 'city', clip(last, 120), place, locator);
+  }
+}
+
+export function extractTextListings(html: string, pageUrl: string): ExtractedItem[] {
+  const lines = htmlLines(html);
+  const out: ExtractedItem[] = [];
+  const seen = new Set<string>();
+  const add = (item: ExtractedItem) => {
+    const key = String(item.fields.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + '|' + item.fields.start_date;
+    if (!item.fields.name || !item.fields.start_date || seen.has(key)) return;
+    seen.add(key); out.push(item);
+  };
+  for (let i = 0; i < lines.length && out.length < 200; i++) {
+    const line = lines[i];
+    const loc = `text line ${i + 1}`;
+    let m = NUMERIC_RANGE.exec(line);
+    if (m) {
+      const start = ymd(+m[3], +m[2], +m[1]), end = ymd(+m[6], +m[5], +m[4]);
+      if (!start || !end || end < start) continue;
+      let name = line.slice(0, m.index).replace(/[-–—:|]\s*$/, '').trim();
+      let j = i - 1;
+      while (!name && j >= 0 && j >= i - 3) { if (!BADGE.test(lines[j])) name = lines[j]; j--; }
+      if (!name || name.length < 4 || NUMERIC_RANGE.test(name)) continue;
+      const item: ExtractedItem = { source_url: pageUrl, extraction_method: 'html_rules', fields: {}, evidence: {} };
+      const snippet = [name, line].join(' / ');
+      put(item, 'name', clip(name, 200), snippet, loc);
+      put(item, 'start_date', start, line, loc);
+      put(item, 'end_date', end, line, loc);
+      const next = lines[i + 1] || '';
+      if (next && !NUMERIC_RANGE.test(next) && !BADGE.test(next)) {
+        const place = next.startsWith(name) ? next.slice(name.length).replace(/^[\s,:–—-]+/, '').trim() : next;
+        if (place && place.length <= 200 && place !== name) placeFields(item, place, `text line ${i + 2}`);
+      }
+      add(item);
+      continue;
+    }
+    m = MONTH_RANGE.exec(line);
+    if (m) {
+      const m1 = monthNo(m[1]), m2 = m[3] ? monthNo(m[3]) : m1;
+      if (!m1 || !m2) continue;
+      const year = +m[5];
+      // The stated year belongs to the end date ("December 30 – January 2, 2028" starts in 2027).
+      const start = ymd(m2 < m1 ? year - 1 : year, m1, +m[2]);
+      const end = ymd(year, m2, +m[4]);
+      if (!start || !end || end < start) continue;
+      const place = lines[i - 1] || '', name = lines[i - 2] || '';
+      if (!name || name.length < 4 || MONTH_RANGE.test(name) || MONTH_RANGE.test(place) || /^\d{4}$/.test(name)) continue;
+      const item: ExtractedItem = { source_url: pageUrl, extraction_method: 'html_rules', fields: {}, evidence: {} };
+      const cleanName = name.replace(/^[-•*]\s*/, '');
+      put(item, 'name', clip(cleanName, 200), [name, place, line].join(' / '), `text lines ${i - 1}–${i + 1}`);
+      put(item, 'start_date', start, line, loc);
+      put(item, 'end_date', end, line, loc);
+      if (place && place.length <= 120) {
+        put(item, 'venue', clip(place, 120), place, `text line ${i}`);
+        put(item, 'city', clip(place.split(',')[0].trim(), 120), place, `text line ${i}`);
+      }
+      add(item);
+    }
+  }
+  return out;
+}
+
 export function extractAny(body: string, contentType: string, pageUrl: string): ExtractedItem[] {
   if (/calendar/.test(contentType)) return extractIcs(body, pageUrl);
   if (/(rss|atom)\+xml|\/xml/.test(contentType)) return extractFeed(body, pageUrl);
@@ -275,6 +373,8 @@ export function extractAny(body: string, contentType: string, pageUrl: string): 
         }
       } else structured.push(candidate);
     }
+    // Calendar pages without structured data: fall back to explicit date-range listings.
+    if (!structured.length) return extractTextListings(body, pageUrl);
     return structured.slice(0, 200);
   }
   if (/json/.test(contentType)) return extractJsonLd(`<script type="application/ld+json">${body}</script>`, pageUrl).map(i => ({ ...i, extraction_method: 'jsonld' as const }));

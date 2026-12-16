@@ -8,7 +8,7 @@ async function signature(timestamp: string, tickId = TICK): Promise<string> {
   return [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null, claimResult = true, claimError: { message: string; code?: string } | null = null) {
+function fixture(due: unknown[] = [], startError: { message: string; code?: string } | null = null, claimResult = true, claimError: { message: string; code?: string } | null = null, journalDue = false) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   let publicClients = 0;
   const deps: SchedulerDeps = {
@@ -23,6 +23,8 @@ function fixture(due: unknown[] = [], startError: { message: string; code?: stri
         if (name === 'orie_claim_scheduler_tick') return Promise.resolve({ data: claimResult, error: claimError });
         if (name === 'orie_scheduled_due_sources') return Promise.resolve({ data: due, error: null });
         if (name === 'orie_start_scheduled_scan' && startError) return Promise.resolve({ data: null, error: startError });
+        if (name === 'orie_journal_scan_due') return Promise.resolve({ data: journalDue, error: null });
+        if (name === 'orie_ingest_journal_items') return Promise.resolve({ data: Array.isArray(args.p_items) ? args.p_items.length : 0, error: null });
         throw new Error('unexpected RPC: ' + name);
       } };
     },
@@ -61,7 +63,7 @@ Deno.test('scheduler claims a valid tick and selects at most three due sources',
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
   const body = await response.json();
-  if (response.status !== 200 || f.calls.length !== 2 || f.calls[0].name !== 'orie_claim_scheduler_tick'
+  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_')).length !== 2 || f.calls[0].name !== 'orie_claim_scheduler_tick'
       || f.calls[0].args.p_signature !== sig || f.calls[1].name !== 'orie_scheduled_due_sources'
       || f.calls[1].args.p_tick_id !== TICK || body.processed !== 0) {
     throw new Error('HMAC tick claim or bounded due-source selection failed');
@@ -88,8 +90,44 @@ Deno.test('scheduler uses the scheduled scan wrapper and reports a DB refusal wi
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
   const body = await response.json();
-  if (response.status !== 200 || f.calls.length !== 3 || f.calls[2].name !== 'orie_start_scheduled_scan'
+  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_')).length !== 3 || f.calls[2].name !== 'orie_start_scheduled_scan'
       || f.calls[2].args.p_tick_id !== TICK || body.outcomes[0].status !== 'skipped') {
     throw new Error('scheduled scan did not use the tick-bound DB path');
   }
+});
+
+Deno.test('scheduler looks up PubMed journal candidates when due and stores metadata only through the tick-bound RPC', async () => {
+  const f = fixture([], null, true, null, true);
+  const urls: string[] = [];
+  f.deps.fetch = (async (input: string) => {
+    urls.push(String(input));
+    const body = String(input).includes('esearch')
+      ? JSON.stringify({ esearchresult: { idlist: ['39976940'] } })
+      : JSON.stringify({ result: { uids: ['39976940'], '39976940': { title: 'Semaglutide and NAION', source: 'JAMA Ophthalmol', pubdate: '2025 Apr 1', authors: [], pubtype: ['Journal Article'], articleids: [] } } });
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const sig = await signature(timestamp);
+  const response = await handleConferenceScheduler(new Request('https://local.test', {
+    method: 'POST', headers: { 'x-orie-timestamp': timestamp, 'x-orie-signature': sig },
+    body: JSON.stringify({ tick_id: TICK }),
+  }), f.deps);
+  const body = await response.json();
+  const ingest = f.calls.find(c => c.name === 'orie_ingest_journal_items');
+  if (response.status !== 200 || urls.length !== 2 || !urls.every(u => new URL(u).hostname === 'eutils.ncbi.nlm.nih.gov')
+      || !ingest || ingest.args.p_tick_id !== TICK || (ingest.args.p_items as unknown[]).length !== 1 || body.journals.new !== 1) {
+    throw new Error('journal lookup did not run through PubMed and the tick-bound RPC: ' + JSON.stringify(body.journals));
+  }
+});
+
+Deno.test('scheduler skips the journal lookup when it is not due', async () => {
+  const f = fixture([], null, true, null, false);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const sig = await signature(timestamp);
+  const response = await handleConferenceScheduler(new Request('https://local.test', {
+    method: 'POST', headers: { 'x-orie-timestamp': timestamp, 'x-orie-signature': sig },
+    body: JSON.stringify({ tick_id: TICK }),
+  }), f.deps);
+  const body = await response.json();
+  if (response.status !== 200 || body.journals.due !== false || f.calls.some(c => c.name === 'orie_ingest_journal_items')) throw new Error('journal lookup ran when not due');
 });

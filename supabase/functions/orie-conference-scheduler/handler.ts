@@ -3,6 +3,7 @@
 import { readJson, publishableKey, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
+import { findJournalItems } from '../_shared/orie/journals.ts';
 
 const ACCEPT: Record<string, string[]> = {
   html: ['text/html', 'application/xhtml+xml'],
@@ -118,6 +119,24 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
       }
     }
   }
-  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes,
-    note: 'Scheduled scans create discoveries only. Human verification, approval and publication remain administrator actions.' });
+  // Journal updates: at most once every 20 hours, look up new ophthalmology articles on PubMed (metadata only).
+  // Candidates wait for an administrator; nothing is published here.
+  let journals: Record<string, unknown> = { due: false };
+  try {
+    const jdue = await db.rpc('orie_journal_scan_due', { p_tick_id: tickId });
+    if (!jdue.error && jdue.data === true) {
+      try {
+        const found = await findJournalItems(net);
+        const stored = await db.rpc('orie_ingest_journal_items', { p_tick_id: tickId, p_items: found.slice(0, 60) });
+        journals = { due: true, found: found.length, new: stored.error ? 0 : stored.data, error: stored.error?.message?.slice(0, 160) || null };
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error).slice(0, 300);
+        await db.rpc('orie_ingest_journal_items', { p_tick_id: tickId, p_items: [], p_error: message });
+        journals = { due: true, found: 0, error: message };
+      }
+    } else if (jdue.error) journals = { due: null, error: jdue.error.message.slice(0, 160) };
+  } catch (error) { deps.log?.('journal lookup failed', error); journals = { error: 'journal lookup failed' }; }
+
+  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes, journals,
+    note: 'Scheduled scans create discoveries and journal candidates only. Human verification, approval and publication remain administrator actions.' });
 }

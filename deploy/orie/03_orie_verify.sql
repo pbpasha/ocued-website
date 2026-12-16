@@ -3,7 +3,7 @@ with
 f as (select p.oid, p.proname, p.prosecdef, p.proconfig from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'orie\_%'),
 t as (select c.oid, c.relname, c.relrowsecurity, c.relforcerowsecurity from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname like 'orie\_%'),
 checks(ord, ok, check_name) as (
-  select 1, (select count(*) from t) = 24, 'all 24 ORIE tables exist (007: 18, 008: 5, 009: 1)'
+  select 1, (select count(*) from t) = 28, 'all 28 ORIE tables exist (007: 18, 008: 5, 009: 1, 029: 3, 030: 1)'
   union all select 2, (select relrowsecurity from pg_class where oid = 'public.orie_scheduler_ticks'::regclass)
              and not has_table_privilege('anon', 'public.orie_scheduler_ticks', 'select')
              and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')
@@ -18,8 +18,9 @@ checks(ord, ok, check_name) as (
   union all select 6, not exists (select 1 from f where not coalesce(proconfig @> array['search_path=""'], false)), 'every ORIE function has an empty search_path'
   union all select 7, not exists (select 1 from f where has_function_privilege('anon', oid, 'execute')
              and proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
-                                 'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan')),
-             'anonymous callers can execute only the five HMAC tick-bound scheduler RPCs'
+                                 'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan',
+                                 'orie_journal_scan_due','orie_ingest_journal_items')),
+             'anonymous callers can execute only the seven HMAC tick-bound scheduler RPCs (conference scan and journal lookup)'
   union all select 8, not has_function_privilege('authenticated', 'public.orie_ref_eligible_internal(uuid)', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_pub_reference_gate()', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_guard_calendar()', 'execute'), 'internal and trigger functions are not callable from the app'
