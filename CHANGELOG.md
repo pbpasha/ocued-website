@@ -69,3 +69,14 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — n8n multi-agent orchestration design
+
+- Added `automation/n8n/agent-orchestration-blueprint.md` defining bounded Intake, Architect, Implementation handoff, QA, Independent Review, PR/checkpoint and Notification stages.
+- Updated n8n README, architecture and security guidance: n8n coordinates workflows; GitHub Actions validates code; existing Supabase `ocued_agent_*` records remain the canonical task control plane.
+- Explicitly prohibited duplicate task/run/approval/event stores and a second admin dashboard.
+- Added provider-free fallback, exact PR-head SHA validation, idempotency, least-privilege worker identity, data minimization and owner approval gates.
+- Updated TASK_QUEUE and PROJECT_STATE. OAE-01 JSON and Code node syntax were validated; OAE-01 remains inactive.
+- No n8n hosting, credentials, model provider, database changes, UI changes, merge or deployment was performed. Persistent n8n hosting remains blocked pending verified ₹0 cost.
+
