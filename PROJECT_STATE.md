@@ -18,6 +18,7 @@ This file is the first stop for every new development session. Update it at the 
 - Never claim tests, live access, deployments, references or data verification that did not actually happen.
 - Do not expose student identifiers, contact information, manuscript text, credentials or secret values in logs, tasks, Git or chat.
 - Preserve the existing OcuEd Intelligence panel and `ocued_agent_*` control plane. Do not build a duplicate Command Centre or duplicate tables.
+- **Owner's standing instruction (2026-12-16): do not change the existing design.** Keep every existing colour, font, spacing, layout, icon, component style and page pattern exactly as it is. New screens and features must reuse the styles and components already in `index.html`, `assets/css/` and `docs/BRAND.md`; do not introduce new colours, themes or visual patterns. Any visual change needs the owner's explicit approval first. Run `node tests/assets/assets.test.mjs` before every change to confirm brand colours are unchanged.
 
 ## Verified current state
 
