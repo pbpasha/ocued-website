@@ -29,7 +29,7 @@ declare
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
   -- Manual Thesis child tables must be dropped before their parent tables so their
   -- shared ocued_touch_updated_at() triggers are removed before the function cleanup.
-  v_new_tables text[] := array['thesis_request_details','manual_thesis_chapter_versions','manual_thesis_chapters','manual_thesis_documents','manual_thesis_projects',
+  v_new_tables text[] := array['thesis_request_details','manual_thesis_qc_reviews','manual_thesis_references','manual_thesis_chapter_versions','manual_thesis_chapters','manual_thesis_documents','manual_thesis_projects',
     'production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts', 'university_guidelines'];
@@ -47,7 +47,7 @@ begin
 
   -- The private figures bucket must also be empty before rollback.
   if to_regclass('storage.objects') is not null then
-    execute 'select count(*) from storage.objects where bucket_id in (''ocued-thesis-figures'',''ocued-thesis-datasets'',''thesis-intake'')' into v_rows;
+    execute 'select count(*) from storage.objects where bucket_id in (''ocued-thesis-figures'',''ocued-thesis-datasets'',''thesis-intake'',''ocued-manual-thesis'')' into v_rows;
     if v_rows > 0 then
       raise exception 'OcuEd rollback: private thesis figures / datasets / intake buckets contain % object(s). Export and empty them first. Nothing was changed.', v_rows;
     end if;
@@ -96,9 +96,13 @@ begin
     execute 'drop policy if exists "Students read own thesis intake documents" on storage.objects';
     execute 'drop policy if exists "Students update own thesis intake documents" on storage.objects';
     execute 'drop policy if exists "Students delete own thesis intake documents" on storage.objects';
+    execute 'drop policy if exists "manual thesis admin reads private files" on storage.objects';
+    execute 'drop policy if exists "manual thesis admin uploads private files" on storage.objects';
+    execute 'drop policy if exists "manual thesis admin updates private files" on storage.objects';
+    execute 'drop policy if exists "manual thesis admin deletes private files" on storage.objects';
   end if;
   if to_regclass('storage.buckets') is not null then
-    execute 'delete from storage.buckets where id in (''ocued-thesis-figures'',''ocued-thesis-datasets'',''thesis-intake'')';
+    execute 'delete from storage.buckets where id in (''ocued-thesis-figures'',''ocued-thesis-datasets'',''thesis-intake'',''ocued-manual-thesis'')';
   end if;
 
   -- 4. The new tables (empty, checked above) and the audit log.
