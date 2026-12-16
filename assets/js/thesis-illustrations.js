@@ -100,7 +100,7 @@
   async function save(e){
     e.preventDefault();if(busy)return;
     if(!window.__OcuEdIllustrationAdmin||!activeProject){status('error','Select a project and sign in as an administrator.');return;}
-    const f=e.currentTarget,file=f.elements.file.files[0],id=f.elements.asset_id.value;
+    const f=e.target.closest('form'),file=f.elements.file.files[0],id=f.elements.asset_id.value;
     const data=payload(f);
     if(!data.title||data.title.length<3) return status('error','Enter an asset title.');
     if(!data.caption||data.caption.length<5) return status('error','Add a caption before saving.');

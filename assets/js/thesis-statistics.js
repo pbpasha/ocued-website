@@ -425,7 +425,7 @@
     }).join('');
   }
   async function saveResearchTable(e){
-    e.preventDefault();const f=e.currentTarget,projectId=$('statsProject').value;
+    e.preventDefault();const f=(e.target.closest&&e.target.closest('form'))||$('tsTableForm'),projectId=$('statsProject').value;
     if(!window.__OcuEdTablesAdmin)return tableStatus('error','Administrator access required.');
     if(!projectId)return tableStatus('error','Select a production project first.');
     if(!f.elements.aggregate_attest.checked)return tableStatus('error','Confirm that the table contains aggregate results only.');
@@ -839,9 +839,12 @@
     $('statsSaveRun').disabled=false;$('statsSaveSample').disabled=true;
   }
   async function runAnalysis(e){
-    e.preventDefault();if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
+    e.preventDefault();
+    // Submit events are delegated from document, so currentTarget is not the form (and is null after an await).
+    const f=e.target.closest?e.target.closest('form'):$('statsAnalysisForm');
+    if(!selectedDataset||selectedDataset.status!=='validated')return status('error','Validate the dataset first.');
     try{
-      const parsed=await getData(),f=e.currentTarget,vars={};
+      const parsed=await getData(),vars={};
       for(const [k,v] of new FormData(f).entries())vars[k]=v;
       const method=$('statsAnalysisType').value;
       const out=analyse(parsed,method,vars);
@@ -879,7 +882,7 @@
     $('statsSampleFields').innerHTML=(fields[method]||'')+common;
   }
   function calculateSample(e){
-    e.preventDefault();const method=$('statsSampleMethod').value,f=e.currentTarget,fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
+    e.preventDefault();const method=$('statsSampleMethod').value,f=(e.target.closest&&e.target.closest('form'))||$('statsSampleForm'),fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
     const num=k=>{const n=Number(v[k]);if(v[k]===''||!Number.isFinite(n))throw new Error('Enter a valid '+k.replaceAll('_',' ')+'.');return n;};
     const alpha=v.alpha,zA=zAlpha(alpha);if(!zA)throw new Error('Select the confidence level.');
     let base,perGroup=false,formula='',assumptions=[];
@@ -956,7 +959,7 @@
     if(e.target?.id==='statsDictionaryForm'){e.preventDefault();saveDictionary().catch(err=>status('error',err.message));}
     if(e.target?.id==='statsAnalysisForm')runAnalysis(e);
     if(e.target?.id==='tsTableForm')saveResearchTable(e).catch(err=>tableStatus('error',err.message));
-    if(e.target?.id==='statsSampleForm')calculateSample(e);
+    if(e.target?.id==='statsSampleForm'){try{calculateSample(e);}catch(err){e.preventDefault();status('error',err.message||'Could not calculate the sample size.');}}
   });
   document.addEventListener('change',e=>{
     if(e.target?.id==='statsProject')loadDatasets().then(loadResearchTables).catch(err=>status('error',err.message));
