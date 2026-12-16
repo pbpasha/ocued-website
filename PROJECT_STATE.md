@@ -107,3 +107,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+## 2026-12-17 — OADE evidence reconciliation (supersedes stale checkpoint text)
+
+- Current GitHub open-PR inventory was re-read. Relevant open work includes #38, #89, #91, #94, #95, #110, #112, #114, #116, #121 and #124. Do not treat any of these as merged or deployed based on this inventory; inspect each PR's live head and checks before consolidation.
+- The older preliminary staging note above stating that no atomic claim/lease RPC exists is stale and superseded: staging has `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`. Their bodies require `auth.uid()` and `is_ocued_admin()`; anon EXECUTE is false and authenticated EXECUTE is true.
+- Last verified staging runtime configuration remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`. Do not enable it automatically.
+- `ocued-intelligence` v4 is a read-only caller-JWT/admin-gated status gateway, not a queue worker.
+- PR #94 contains the provider-free fixed-command executor, strict claim-envelope validation and 120-second child-process timeout; its safe CI run #81 passed. It remains stacked and requires consolidation/review against current `main`.
+- PR #95 provides optional PR/CI Telegram notifications only. Delivery was skipped because `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` are not configured. Do not create or inspect secrets.
+- PR #114 is a proposed independent OIDC worker, not an active worker. No independent worker credential or code-execution runtime is configured. Do not claim autonomous coding is active.
+- The RPC source/live `search_path` discrepancy and the full concurrency, stale-lease, retry-cap and negative-authorization evidence remain review items. No RPC recreation or security change is authorized by this documentation update.
+- This run changed documentation only; no staging query, database write, migration, deployment, secret operation or student/manuscript access was performed.
+
