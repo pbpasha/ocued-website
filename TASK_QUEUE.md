@@ -1,3 +1,10 @@
+## Current OADE review priorities — 2026-12-16
+
+- [ ] **P0 — PR #114 security/integration blockers:** add the missing executor entrypoint, retarget/consolidate the stacked branch against current `main`, pin the OIDC token destination to the exact HTTPS Supabase function origin and reject redirects, implement bounded periodic heartbeats (or prove/enforce task duration below the lease), and complete PostgreSQL authorization + real multi-session claim-race tests. PR conversation contains the detailed review. Do not deploy or enable.
+- [ ] **P0 — migration reconciliation:** reconcile the proposed OIDC migration with current main migration history (which already includes Manual Thesis migration 027) and the live staging function bodies/grants/search_path. Prepare a reviewed migration only; do not apply it.
+- [ ] **P1 — worker validation:** add tests that execute the actual worker workflow path, including no-task, claim, heartbeat, timeout, finish failure and OIDC negative cases. The current PR #114 run #190 only proves the separate provider-free application regression job.
+- [ ] **P1 — worker remains disabled:** no staging worker endpoint/secret/variable is configured by this run. Preserve staging `enabled=false`, `kill_switch=true` until owner-reviewed staging deployment and explicit enablement.
+
 # OcuEd — persistent implementation queue
 
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
