@@ -3221,6 +3221,7 @@ document.addEventListener('selectionchange',manualThesisRememberSelection);
 document.querySelectorAll('#admin-manual-thesis .manual-thesis-toolbar button, #manualThesisInsertFigure, #manualThesisInsertTable').forEach(btn=>{
   btn.addEventListener('mousedown',e=>{manualThesisRememberSelection();e.preventDefault();});
 });
+byId('manualThesisFigureSelect').addEventListener('mousedown',manualThesisRememberSelection);
 byId('manualThesisFigureSelect').addEventListener('focus',manualThesisRememberSelection);
 byId('manualThesisFigureSelect').addEventListener('change',manualThesisRestoreSelection);
 byId('manualThesisChapterTitle').addEventListener('input',()=>{manualThesisEditorState.dirty=true;manualThesisUpdatePreview();});
