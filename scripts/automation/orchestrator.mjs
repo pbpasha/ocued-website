@@ -10,8 +10,8 @@ export const TASKS = Object.freeze({
   repository_health: {
     description: 'Validate JavaScript syntax and repository assets',
     steps: [
-      ['node', ['--check', 'assets/js/intelligence.js']],
-      ['node', ['--check', 'assets/js/verified-publications.js']],
+      ['node', ['--check', 'assets/js/orie.js']],
+      ['node', ['--check', 'assets/js/thesis-selection.js']],
       ['node', ['--check', 'assets/js/thesis-statistics.js']],
     ],
   },
