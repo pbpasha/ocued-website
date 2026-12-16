@@ -48,3 +48,12 @@ This is an audit report, not a migration. No database writes, settings changes, 
 This report records schema and privilege metadata, function definitions, policy expressions, aggregate task counts and runtime flags. It does not contain student data, thesis content, credentials, tokens or secret values.
 
 The Supabase security advisor also reported leaked-password protection disabled; the project history indicates this setting may require a paid plan. It is not changed here.
+
+
+## CI failure investigation (2026-12-16 follow-up)
+
+PR #72's earlier CI failure was traced in its workflow logs to generated deploy SQL: PostgreSQL stopped at `payload jsonb not null default '{}'::jsonb` because preceding PL/pgSQL dollar-quote blocks were not terminated. The same malformed generated bundle also caused the ORIE deploy test to stop. The RLS behavior suite itself reported 286 passed before the deploy-file parser rejected migration 023's transaction-boundary shape.
+
+PR #85 proposes a focused repair in `deploy/02_ocued_deploy.sql` (five `$;` terminators corrected to `$$;`) and adds an early regression assertion. Its provider-free application regression and staging build checks passed on its head, but PR #85 is based on an older commit and is not automatically included in PR #72/#96. Do not assume the fix is present in the canonical worker chain; reconcile the exact patch and rerun the complete current-head CI before consolidation.
+
+PR #96's own provider-free application regression and staging build checks passed on its head. Its behavior suite additions still need the full PostgreSQL/deploy CI path to be confirmed on the final consolidated head.
