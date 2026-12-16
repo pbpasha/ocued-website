@@ -651,7 +651,7 @@ async function load(role, hash = '', opts = {}) {
     const requestLoadsBeforeRefresh = p.calls('thesis_requests').length;
     await p.click(p.$('#myRequestsRefresh'));
     check('student can refresh thesis requests without leaving the page',
-      p.calls('thesis_requests').length === requestLoadsBeforeRefresh + 1 && p.$('#myRequests .student-request').length === 2);
+      p.calls('thesis_requests').length === requestLoadsBeforeRefresh + 1 && p.$$('#myRequests .student-request').length === 2);
     const c1 = p.$('#myRequests [data-request="r1"]');
     check('published update shown', /Synopsis approved/.test(c1.textContent));
     check('internal draft update NOT shown', !/INTERNAL draft/.test(p.text('#myRequests')));
@@ -769,7 +769,7 @@ async function load(role, hash = '', opts = {}) {
     await p.submit(quiz[0]);
     check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
     await p.go('dailyblog');
-    check('only published digest posts', p.$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
+    check('only published digest posts', p.$$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
     check('published digest count and refresh control are visible', /2 published updates available/.test(p.text('#digestStatus')) && !!p.$('#digestRefresh'));
     const digestQueries = p.calls('digest_posts').length;
     await p.click(p.$('#digestRefresh'));
@@ -782,7 +782,7 @@ async function load(role, hash = '', opts = {}) {
     await p.go('quiz');
     check('quiz service unavailable → clear empty state, no demonstration question', p.$('#quizDemo').style.display === '' && /No quiz published yet/.test(p.text('#quizDemo')) && p.$$('#quizLive .live-quiz').length === 0);
     await p.go('conferences');
-    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && p.$('#confList .item').length === 0);
+    check('conferences table missing → placeholder kept', p.$('#confEmpty').style.display === '' && p.$$('#confList .item').length === 0);
     await p.go('dailyblog');
     check('digest service failure is clearly distinguished from no published posts', /could not be loaded|not set up yet|not available/i.test(p.text('#digestStatus')) && p.$('#digestEmpty').style.display !== 'none');
   }
