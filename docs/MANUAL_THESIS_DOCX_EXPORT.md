@@ -1,6 +1,6 @@
 # Manual Thesis Production — DOCX export
 
-The editable DOCX exporter creates a dependency-free OOXML package in the browser. It preserves the assembled FOT content and embeds project images that pass the existing rights/consent gate and can be fetched during export.
+The editable DOCX exporter creates a dependency-free OOXML package in the browser. It preserves the assembled FOT content and embeds project images that pass the existing rights/consent gate and can be fetched during export. The chapter editor sanitizes imported rich-text HTML recursively, drops executable/embedded markup, and preserves supported formatting on paste from Word or a browser. Plain-text paste remains supported.
 
 ## Page numbering
 
