@@ -1038,7 +1038,7 @@ async function load(role, hash = '', opts = {}) {
     await p.clickNav('profile');
     const f = p.$('#profileForm');
     check('email fields are read-only (always the login email)', f.elements.email.readOnly && p.$('#requestForm').elements.email.readOnly);
-    f.elements.name.value = 'Asha New'; f.elements.phone.value = '999';
+    f.elements.name.value = 'Asha New'; f.elements.phone.value = '9999999999';
     await p.submit(f);
     const row = p.db().profiles.find(x => x.id === 's1');
     check('profile row created when none existed (no false "saved")', row && row.full_name === 'Asha New' && /saved securely/.test(p.text('#profileSuccess')), JSON.stringify(row));
