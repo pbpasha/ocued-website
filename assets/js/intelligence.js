@@ -112,13 +112,43 @@
     const runtime = data.runtime || {};
     const grid = node('div', 'admin-stats intelligence-metrics');
     grid.append(
-      metric('Runtime', runtime.state === 'disabled' ? 'Disabled' : 'Unknown'),
+      metric('Runtime', runtime.state === 'enabled' ? 'Enabled' : 'Disabled'),
       metric('Tasks', data.tasks?.total ?? '—'),
       metric('Runs', data.runs?.total ?? '—'),
-      metric('Pending approvals', data.approvals?.pending ?? '—')
+      metric('Active leases', data.runs?.active_leases ?? '—'),
+      metric('Pending approvals', data.approvals?.pending ?? '—'),
+      metric('Kill switch', runtime.kill_switch === false ? 'Released' : 'Engaged')
     );
     root.append(grid);
     root.append(node('p', 'hint', runtime.message || 'Runtime status unavailable.'));
+    const runtimeDetails = node('section', 'panel intelligence-section');
+    runtimeDetails.append(node('h4', '', 'Worker configuration'));
+    [
+      ['Maximum concurrent runs', runtime.max_concurrent_runs ?? '—'],
+      ['Lease duration (seconds)', runtime.lease_seconds ?? '—'],
+      ['Configuration updated', runtime.updated_at ? new Date(runtime.updated_at).toLocaleString() : '—'],
+      ['Last heartbeat', data.health?.last_heartbeat_at ? new Date(data.health.last_heartbeat_at).toLocaleString() : 'No heartbeat recorded'],
+      ['Last successful run', data.health?.last_success_at ? new Date(data.health.last_success_at).toLocaleString() : 'No successful run recorded']
+    ].forEach(([label,value]) => {
+      const row = node('div', 'intelligence-status-row');
+      row.append(node('span', '', label), node('strong', '', value));
+      runtimeDetails.append(row);
+    });
+    root.append(runtimeDetails);
+    root.append(statusList('Tasks by status', data.tasks?.by_status));
+    root.append(statusList('Runs by status', data.runs?.by_status));
+    const events = node('section', 'panel intelligence-section');
+    events.append(node('h4', '', 'Recent operational events'));
+    const eventList = node('div', 'intelligence-status-list');
+    (data.health?.recent_events || []).forEach(event => {
+      const row = node('div', 'intelligence-status-row');
+      row.append(node('span', '', keyLabel(event.event_type)),
+        node('strong', '', event.created_at ? new Date(event.created_at).toLocaleString() : '—'));
+      eventList.append(row);
+    });
+    if (!eventList.childElementCount) eventList.append(node('p', 'muted', 'No operational events recorded.'));
+    events.append(eventList);
+    root.append(events);
     const approvals = data.approvals?.recent_pending || [];
     const section = node('section', 'panel intelligence-section');
     section.append(node('h4', '', 'Owner approvals'));
