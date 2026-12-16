@@ -1,5 +1,16 @@
 # OcuEd — durable project state
 
+## Latest checkpoint — Student Dashboard priority (2026-12-16)
+
+- Current `main`: `28a640bca198bd74a061d99144b9fb5e493c4db8`.
+- Student Dashboard implementation: PR #105, branch `fix/student-dashboard-e2e-current`, head `507a22d274bf549d1a64dba8de6124bd9bcb091b`; branch is 16 commits ahead and 0 behind current main.
+- Implemented: private thesis intake uploads (PDF/Word/Excel/PowerPoint/CSV, max 20 MiB), authenticated student/request storage paths, RLS-protected metadata, admin-only 60-second signed links, fixed production/staging Auth redirects.
+- Reliability improvement: when a request is created but its attachment fails, show the request reference, prevent accidental duplicate resubmission, reset the form and refresh the dashboard. Functional tests cover successful upload/metadata and upload-failure handling.
+- Staging was inspected read-only: six student workflow tables exist; student ownership and admin policy predicates were reviewed; the `thesis-intake` bucket is private with a 20 MiB limit and expected MIME allowlist. No student rows or file contents were queried or changed.
+- CI for the refreshed merge commit is pending/in progress. Earlier head `f60f053` passed Student Launch and ORIE PostgreSQL; other checks were cancelled by the subsequent branch refresh. Do not claim all checks pass until the current head completes.
+- Remaining launch gates: real staging Auth/email confirmation, full student→admin→student acceptance (including second-student isolation), real Auth URL/email verification, Android/tablet/desktop QA. No production merge/deployment or Auth change has occurred.
+
+
 **Checkpoint:** 2026-12-16  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
