@@ -28,6 +28,7 @@
     mcnemar:'McNemar exact test (paired binary data)',
     cohens_kappa:'Cohen kappa (two categorical raters)',
     icc_absolute_agreement:'ICC(2,1) absolute agreement',
+    roc_auc:'ROC curve / AUC (binary outcome)',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
@@ -538,6 +539,7 @@
     else if(method==='mcnemar'&&cats.length>=2)root.innerHTML=select('variable_a','Paired binary measure A',cats)+select('variable_b','Paired binary measure B',cats)+'<p class="hint">Each row must represent one participant measured twice. Both variables must use the same two category labels. Discordant pairs are tested with a two-sided exact binomial test.</p>';
     else if(method==='cohens_kappa'&&cats.length>=2)root.innerHTML=select('variable_a','Rater / method A',cats)+select('variable_b','Rater / method B',cats)+'<p class="hint">Each row must be one independently sampled subject rated by both methods. Both variables must use the same category set. This is unweighted Cohen kappa.</p>';
     else if(method==='icc_absolute_agreement'&&nums.length>=2)root.innerHTML=select('variable_a','Rater / method A (numeric)',nums)+select('variable_b','Rater / method B (numeric)',nums)+'<p class="hint">Two-way random-effects, absolute-agreement, single-measure ICC(2,1). Each row must be one independent subject with both ratings. Missing pairs are excluded; clustered/repeated eyes need a suitable multilevel model.</p>';
+    else if(method==='roc_auc'&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric test / predictor',nums)+select('group','Binary reference outcome',cats)+'<div class="field"><label for="statsRocPositive">Positive outcome category (exact label)</label><input id="statsRocPositive" name="positive_label" maxlength="100" required placeholder="Enter the positive category exactly"></div><p class="hint">Higher test values are treated as more positive. The best threshold is selected by Youden index on this dataset; validate it in an independent sample before clinical use.</p>';
     else if((method==='paired_t'||method==='wilcoxon_signed_rank')&&nums.length>=2){
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended when multiple rows or eyes belong to one participant)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' Paired t-test applies cluster-robust standard errors. Wilcoxon refuses repeated complete pairs within a cluster; prepare one paired summary per participant. The key is used locally and is never saved with results.</p></div>';
       root.innerHTML=select('variable_a','Paired measure A',nums)+select('variable_b','Paired measure B',nums)+clusterSelect;
@@ -776,6 +778,30 @@
       return {results:{n:pairs.length,spearman_rho:rho,t_approximation:t,df,p_value_approximation:Math.abs(rho)===1?0:tP(t,df),ties_in_x:tiesX,ties_in_y:tiesY},
         warnings:['P-value is a two-sided large-sample t approximation; use an exact/permutation method for small samples.','Tied observations receive average ranks; the p-value approximation is not an exact tie-adjusted test.','Monotonicity, influential observations and clustering are not assessed automatically.'],
         assumptions:['Ordinal or continuous variables with a monotonic association.','Independent observations.','Complete pairs only.'],variables:[vars.variable_a,vars.variable_b]};
+    }
+    if(method==='roc_auc'){
+      const scores=col(vars.outcome),labels=col(vars.group),positive=String(vars.positive_label||'').trim();
+      if(!positive)throw new Error('Enter the exact positive outcome category.');
+      const levels=[...new Set(labels.filter(value=>!missing(value)).map(value=>String(value).trim()))];
+      if(levels.length!==2||!levels.includes(positive))throw new Error('The reference outcome must have exactly two observed categories and the positive label must match one of them.');
+      const negatives=levels.find(level=>level!==positive),pairs=[];
+      for(let i=0;i<scores.length;i++){const score=safeNumber(scores[i]);if(score!==null&&!missing(labels[i]))pairs.push({score,positive:String(labels[i]).trim()===positive});}
+      const pos=pairs.filter(pair=>pair.positive).map(pair=>pair.score),neg=pairs.filter(pair=>!pair.positive).map(pair=>pair.score);
+      if(pos.length<1||neg.length<1)throw new Error('ROC analysis requires at least one complete positive and one complete negative observation.');
+      const ranked=rankValues(pairs.map(pair=>pair.score));let positiveRankSum=0;
+      ranked.ranks.forEach((rank,i)=>{if(pairs[i].positive)positiveRankSum+=rank;});
+      const auc=(positiveRankSum-pos.length*(pos.length+1)/2)/(pos.length*neg.length);
+      const unique=[...new Set(pairs.map(pair=>pair.score))].sort((x,y)=>x-y);
+      const thresholds=[unique[0]-Math.max(1,Math.abs(unique[0]))*1e-12,...unique.slice(1).map((value,i)=>(unique[i]+value)/2),unique[unique.length-1]+Math.max(1,Math.abs(unique[unique.length-1]))*1e-12];
+      let best=null;
+      for(const threshold of thresholds){
+        const tp=pos.filter(value=>value>=threshold).length,tn=neg.filter(value=>value<threshold).length;
+        const sensitivity=tp/pos.length,specificity=tn/neg.length,youden=sensitivity+specificity-1;
+        if(!best||youden>best.youden+1e-12||(Math.abs(youden-best.youden)<=1e-12&&specificity>best.specificity))best={threshold,sensitivity,specificity,youden,tp,tn};
+      }
+      return {results:{n_complete:pairs.length,n_positive:pos.length,n_negative:neg.length,positive_category:positive,negative_category:negatives,auc,auc_interpretation:'Probability that a randomly selected positive case has a higher test score than a randomly selected negative case (ties count as one-half).',youden_threshold:best.threshold,sensitivity_at_youden:best.sensitivity,specificity_at_youden:best.specificity,youden_index:best.youden,true_positive:best.tp,true_negative:best.tn},
+        warnings:['Higher test values are assumed to indicate the positive category; reverse the score direction before analysis if the clinical test is lower-is-positive.','The Youden threshold is selected and evaluated on the same dataset, so sensitivity and specificity may be optimistic. Validate the threshold in an independent sample.','No confidence intervals, partial AUC, calibration or clustered ROC analysis is calculated.'],
+        assumptions:['Binary reference standard with a prespecified positive category.','Independent observations.','Numeric test variable; complete cases only.'],variables:[vars.outcome,vars.group]};
     }
     if(method==='icc_absolute_agreement'){
       const a=col(vars.variable_a),b=col(vars.variable_b),pairs=[];
