@@ -17,3 +17,13 @@
 - Found no public-schema task/agent RPC in the inspected function-name query; atomic task claiming/leases are not implemented.
 - Audit remains incomplete pending source-to-live constraint comparison and negative authorization tests.
 - Read-only inspection only; no database writes.
+
+## 2026-12-16 — first independent safe runner activated
+
+- Merged PR #68 to `main` (merge commit `4f0cdb83372cd6e4de6247e84845bd56376d648a`).
+- Activated `.github/workflows/ocued-safe-checks.yml` for pull requests, manual dispatch, pushes to `main`, and a daily UTC schedule.
+- The provider-free application regression workflow passed on PR run #4 (GitHub Actions run `49700127446`).
+- Student Launch regression passed on the same PR head; real PostgreSQL RLS regression passed; ORIE PostgreSQL regression passed; ORIE scheduler/UI and PostgreSQL security/deployment regression passed.
+- A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
+- The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
+- This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
