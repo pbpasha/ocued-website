@@ -62,7 +62,7 @@ create or replace function public.ocued_agent_claim_next(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_cfg public.ocued_agent_runtime_config%rowtype;
@@ -181,7 +181,7 @@ create or replace function public.ocued_agent_heartbeat(
 ) returns timestamptz
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_lease integer;
@@ -226,7 +226,7 @@ create or replace function public.ocued_agent_finish(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_task public.ocued_agent_tasks%rowtype;
