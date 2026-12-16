@@ -10,7 +10,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
-- [ ] Verify current GitHub Actions permissions, free usage and public-repository eligibility; use Actions for deterministic jobs where appropriate.
+- [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
+- [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
 - [ ] Connect the existing Intelligence panel to truthful worker/task health, last heartbeat, last successful run, queued/blocked counts and recent safe operational events.
 - [ ] Add tests for unauthorized access, replay/idempotency, duplicate claims, stale-run recovery, retry caps, approval enforcement, kill switch and data minimization.
@@ -18,7 +19,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 ## Priority 1 — dependable development workflow
 
 - [ ] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR.
-- [ ] Add a reusable CI workflow for relevant tests on pull requests and manual dispatch; ensure it never deploys production.
+- [x] Add a provider-free CI workflow for stable application suites on pull requests, main pushes, manual dispatch and daily schedule; it has no deploy job and no secrets.
+- [ ] Add the separate Supabase staging task-queue worker after the atomic claim/lease RPC and least-privilege credential path are implemented.
 - [ ] Add a concise machine-readable task/result format with schema versioning and payload size limits.
 - [ ] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR.
 - [ ] Ensure each completed batch updates `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md`.
@@ -42,6 +44,6 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Blocked pending evidence
 
-- A zero-cost, persistent, independent coding agent cannot be assumed. A deterministic runner can execute scripted jobs; AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
