@@ -1,3 +1,10 @@
+## Current OADE review priorities — 2026-12-16
+
+- [ ] **P0 — PR #114 security/integration blockers:** add the missing executor entrypoint, retarget/consolidate the stacked branch against current `main`, pin the OIDC token destination to the exact HTTPS Supabase function origin and reject redirects, implement bounded periodic heartbeats (or prove/enforce task duration below the lease), and complete PostgreSQL authorization + real multi-session claim-race tests. PR conversation contains the detailed review. Do not deploy or enable.
+- [ ] **P0 — migration reconciliation:** reconcile the proposed OIDC migration with current main migration history (which already includes Manual Thesis migration 027) and the live staging function bodies/grants/search_path. Prepare a reviewed migration only; do not apply it.
+- [ ] **P1 — worker validation:** add tests that execute the actual worker workflow path, including no-task, claim, heartbeat, timeout, finish failure and OIDC negative cases. The current PR #114 run #190 only proves the separate provider-free application regression job.
+- [ ] **P1 — worker remains disabled:** no staging worker endpoint/secret/variable is configured by this run. Preserve staging `enabled=false`, `kill_switch=true` until owner-reviewed staging deployment and explicit enablement.
+
 # OcuEd — persistent implementation queue
 
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
@@ -6,10 +13,10 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
-- [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
-- [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
-- [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
+- [x] Existing staging claim/heartbeat/finish RPC lifecycle exists; audit and harden its source/live parity, authorization, idempotency, lease recovery and retry behavior before worker activation.
+- [x] A source-controlled fixed task allowlist is proposed in PR #114; validate its executable entrypoint and workflow integration before activation.
+- [x] Existing staging runtime config has `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`; preserve disabled state until reviewed deployment and explicit staging enablement.
+- [ ] Consolidate the provider-free fixed-command executor from PRs #94/#112/#114 against current main; keep all model providers absent/disabled.
 - [x] Enable provider-free GitHub Actions regression automation on PRs, main pushes, manual dispatch and daily schedule; first PR run passed (run #4). This runner has read-only repository permissions and no production/Supabase secrets.
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
@@ -20,7 +27,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR.
 - [x] Add a provider-free CI workflow for stable application suites on pull requests, main pushes, manual dispatch and daily schedule; it has no deploy job and no secrets.
-- [ ] Add the separate Supabase staging task-queue worker after the atomic claim/lease RPC and least-privilege credential path are implemented.
+- [ ] Complete and review the GitHub OIDC gateway proposal in PR #114; do not deploy until URL pinning, periodic lease renewal, worker workflow execution and migration/security tests pass.
 - [ ] Add a concise machine-readable task/result format with schema versioning and payload size limits.
 - [ ] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR.
 - [ ] Ensure each completed batch updates `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md`.
@@ -62,6 +69,6 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 
 ## Blocked pending evidence
 
-- The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
+- The scheduled safe-check runner executes tests only. Staging already has atomic claim/heartbeat/finish RPCs. PR #114 proposes a GitHub OIDC-to-Supabase gateway, but it is source-only, stacked, has unresolved security/integration blockers and is not deployed. AI code generation still requires a separately authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.

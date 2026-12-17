@@ -107,3 +107,15 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## OADE automation review checkpoint — 2026-12-16 21:06 IST
+
+- Current main HEAD inspected: `60c083fe34d091cdd4c7c434480066c88a60b624`.
+- Current open PR search includes #114 (OIDC worker gateway), #112 (bounded GitHub task execution handoff), #110 (n8n templates), #105 (student thesis intake), #111 (CI cost guardrails), #108 (statistics), and older OADE audit PRs. Do not infer the earlier PR list is current.
+- PR #114 is open, draft, mergeable, and targets `feature/ocued-master-agent-worker-foundation`, not `main`. Its provider-free application regression job passed in Actions run #190; this does not validate its new worker workflow or full PostgreSQL/security suite.
+- PR #114 review blockers recorded in its conversation: the workflow references a missing `scripts/master-agent/run-task.mjs` entrypoint; the base is stacked on a non-main branch; the GitHub OIDC bearer token is sent to an unpinned repository-variable URL; heartbeat is only called once despite a 300-second lease and 10-minute job timeout; and migration 027 redefines protected RPCs without the required full current-main/live parity and true multi-session race evidence.
+- Current main migration history includes `20261228_027_manual_thesis_references_quality.sql`; the PR's new `20261216_027_master_agent_oidc_worker_gateway.sql` must be reconciled against the current migration sequence before it can be applied. Do not assume migration numbers are unique solely by filename suffix.
+- No migration, Edge Function deployment, secret/variable configuration, runtime enablement, production operation or student/manuscript access was performed in this run.
+- PR #114 safe-check run #190: provider-free application regression job succeeded. Worker-specific validation remains unproven.
+- This checkpoint branch records review evidence only; it does not activate or deploy a worker.
