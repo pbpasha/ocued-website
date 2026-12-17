@@ -169,3 +169,5 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Keep #114 draft and staging-disabled until migration 027 and the worker function are reviewed and explicitly deployed to staging; service_role EXECUTE alone is insufficient while live RPC bodies require `auth.uid()` and `is_ocued_admin()`.
 - [ ] Complete a real multi-session claim test and negative authorization coverage before any staging worker enablement.
 - [ ] Resolve the live SECURITY DEFINER `search_path=public, pg_temp` versus source empty-path discrepancy through a reviewed migration proposal; do not apply it automatically.
+
+- [ ] Verify PR #96 PostgreSQL run #1403 on commit `3b78d1bf7f2fa562b42809558d1d3119dfe1c131`; require full generator diff and deploy/rollback regression to pass.
