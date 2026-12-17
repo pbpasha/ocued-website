@@ -1,3 +1,10 @@
+## OADE validation update — 2026-12-17 19:09 IST
+
+- [ ] Run #1389 failed on earlier commit f581003 and identified three remaining generated-bundle differences: truncated event_type expression, one extra blank line before ocued_agent_finish, and one extra blank line before final commit. These were corrected in commit 4d2f76f12d07d28b2ee2a23a751ea6d01f8361e7. No workflow run has yet been returned for that latest commit; wait for exact-head PostgreSQL validation.
+- [ ] PR #96 currently reports mergeability false against its stacked base #72. Keep open; resolve through reviewed integration, not an automatic retarget or merge.
+
+---
+
 ## Current OADE run — 2026-12-17 19:09 IST
 
 1. [ ] Verify PostgreSQL run #1389 on PR #96 commit f581003; it must pass generator byte comparison and full deployment/rollback tests before the bundle defect is complete.
