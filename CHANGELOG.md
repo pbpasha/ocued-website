@@ -97,3 +97,12 @@
 - Found that the live handler can pass PDF-extracted `source_text` to external providers after only email/phone redaction. This does not establish that thesis/manuscript/student content is excluded or that the exact payload is owner-authorized.
 - Posted the finding and requested a server-enforced boundary on PR #139. Formal REQUEST_CHANGES was unavailable because the connected GitHub identity authored that PR; a normal conversation comment was successfully added.
 - Updated the OADE queue/checkpoint in a separate main-based branch. No code, database schema, secrets, provider settings, or student/manuscript records were changed or accessed.
+
+
+## 2026-12-18 — OADE exact-head CI and live ORIE v5 recheck
+
+- Verified PR #141 commit `06d636cd980bfbf355037eb5d000836302be9754` passed four exact-head workflows: safe checks #308, Student launch #325, ORIE PostgreSQL #1419, ORIE regression #1397.
+- GitHub Cloudflare integration reported an automatic `ocued-staging` Worker preview for the documentation PR commit; no production deployment occurred.
+- Rechecked Supabase staging: `orie-ai` ACTIVE v5, `orie-literature` v6, `ocued-intelligence` v7, `thesis-ai-draft` v5; migrations `orie_ai_usage_038` and `orie_ai_assist_040` are present.
+- Re-read deployed v5 handler: generic `ai_opt_in` gates provider use, while assist/presentation/ideas/narration paths can accept user-provided text including thesis/manuscript-derived categories. No exact provider environment values or secrets were read; no content or provider calls were made.
+- Updated the task queue to require server-side pre-provider rejection and synthetic-only negative tests across every text-bearing route.
