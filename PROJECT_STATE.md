@@ -171,3 +171,20 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - New exact-head workflows for `27f08c2` were not yet returned at checkpoint time.
 - Live staging remains `orie-ai` v5 and `ocued-intelligence` v7; no deployment was performed. Live Master Agent runtime remains disabled with kill switch engaged.
 - No external provider calls, student/manuscript data access, database writes, migrations, secret operations or worker activation.
+
+
+## OADE live checkpoint — 2026-12-18 05:08 IST (read-only)
+
+This checkpoint supersedes stale 2026-12-16 claims below wherever they conflict with current live evidence.
+
+- Staging project `wkmzwmhwmbzmztktnuhq` reports ACTIVE_HEALTHY. Edge Functions: `orie-ai` v5, `thesis-ai-draft` v6, `orie-literature` v6, `ocued-intelligence` v7, `orie-conference-scan` v6, `orie-conference-scheduler` v5; JWT verification is enabled for these except the scheduler (verify_jwt=false, function has its own scheduled-trigger path).
+- Existing lifecycle RPCs are present: `ocued_agent_claim_next`, `ocued_agent_heartbeat`, `ocued_agent_finish`. Direct catalog inspection confirms all are SECURITY DEFINER, require non-null `auth.uid()` and `public.is_ocued_admin()`, use live `search_path=public, pg_temp`, deny anon EXECUTE and grant authenticated EXECUTE.
+- Runtime row is `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`. Do not enable it.
+- All five control-plane tables have RLS enabled; FORCE RLS is false. Authenticated grants observed: tasks/runs/approvals SELECT+INSERT+UPDATE; events SELECT+INSERT only; runtime config SELECT only. No anon table grants appeared in the inspected grant query.
+- Live constraints include task attempts 0–5 and max_attempts 1–5; run attempt 1–100 (not the effective retry ceiling); event type regex and object/16KB payload; task description 8KB; run summary 4KB; lease 60–900 seconds; concurrency 1–2. Claim implementation uses config-row locking, SKIP LOCKED, active idempotent replay for same worker/key, rejects reused keys, recovers expired leases, and only claims while attempt_count < max_attempts. Finish requeues failures only below max_attempts and otherwise marks failed. Heartbeat validates active task/run/token and lease.
+- This is direct live definition/constraint/grant evidence, not a complete source-to-live migration parity proof. Negative authorization tests and real two-session concurrency tests remain outstanding. Search-path source migration discrepancy also remains unresolved; do not change live functions without reviewed migration.
+- Current deployed `orie-ai` v5 contains both Presentation Studio and legacy `assist` paths. Its source requires admin, AI enablement, opt-in and usage tracking, but the separate public-data guard in the newer PR source is not present in deployed v5. No provider env values/secrets were inspected. No provider calls or document access occurred.
+- PR #139 head commit `27f08c2771a0cd018ec22ad612e0def718b8f781`: safe checks and Student Launch passed; PostgreSQL regression passed; ORIE regression run #1410 failed in `tests/orie/orie_ai.test.mjs` at the new source/bundle assertion with `ReferenceError: handlerSource is not defined`. The failing test needs a scoped source read or an assertion that uses an actually defined binding before the PR can be considered green.
+- PR #139 must preserve the deployed v5 assist API while keeping all student/manuscript content out of external provider calls. Its fail-closed assist response is source-only and is not deployed.
+- No independent worker, worker credential, model-driven coding endpoint or task-level Telegram worker exists. `ocued-intelligence` v7 remains a read-only status gateway. No database writes, migrations, deployment, secrets operations or paid resources were used.
+
