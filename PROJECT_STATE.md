@@ -1,3 +1,11 @@
+## OADE run update — 2026-12-17 13:06 UTC
+
+- Current PR inventory was refreshed. PR #96 remains open, targets `feature/ocued-master-agent-worker-foundation`, and its current head before this correction was `9a409d38381f3213045f0a6fea304b4caf83e250`. PR #124 is open and mergeable; PR #127 is open and mergeable. Recent open inventory also includes PRs #110–#127; avoid adding duplicate audit/checkpoint PRs.
+- PR #96 PostgreSQL push run #1343 failed in `tests/rls/rls_tests_master_agent_worker_behavior.sql` at the valid-heartbeat call. The prior terminal-idempotency fixture cancelled the active task before heartbeat. Corrected by moving the valid heartbeat assertion before cancellation, then testing terminal idempotency. Commit `a580102982ac379de16144f620b79111779e4ecf`; new exact-head PostgreSQL validation is pending.
+- Run #1343 link: https://github.com/pbpasha/ocued-website/actions/runs/49994080589. The earlier claim that the terminal-idempotency fixture was the only remaining failure was incomplete; this subsequent failure exposed a second test-order defect.
+- Fresh read-only staging evidence: project `wkmzwmhwmbzmztktnuhq` is ACTIVE_HEALTHY; migrations 024, 025 and 026 are present, as is separate Manual Thesis migration `manual_thesis_references_quality_027`. Do not confuse that Manual Thesis migration with the proposed OIDC worker migration, which is absent. Existing claim/heartbeat/finish RPCs remain SECURITY DEFINER with `search_path=public, pg_temp`; bodies require `auth.uid()` and `is_ocued_admin()`. Proposed helper `ocued_agent_is_admin_or_service_role()` is absent. Runtime is `enabled=false`, `kill_switch=true`, concurrency 1, lease 300s.
+- Source/live search_path discrepancy remains unresolved. No database writes/migrations, function deployment, secret operations, worker activation, production changes or student/manuscript queries occurred.
+
 ## OADE exact-head verification — 2026-12-17 11:05 UTC
 
 - PR #127 head `9c1412300d9a4c73478955692ea4007e6564c293` passed all four exact-head workflows: OcuEd safe checks #244, Student Launch #288, ORIE regression #1372, ORIE PostgreSQL #1338.
