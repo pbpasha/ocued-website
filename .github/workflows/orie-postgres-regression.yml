@@ -5,6 +5,7 @@ on:
     branches:
       - feature/orie-engine
       - 'work/**'
+      - 'audit/**'
   pull_request:
     branches:
       - main
