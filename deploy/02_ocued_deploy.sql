@@ -4060,4 +4060,12 @@ create trigger thesis_compass_guard before insert or update on public.thesis_com
 revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
 alter default privileges in schema public revoke truncate, references, trigger on tables from anon, authenticated;
 
+-- ======================================================================
+-- 20261231_038_restore_guideline_grants.sql
+-- ======================================================================
+-- Migration 038: production had lost the authenticated grants on university_guidelines (migration 020 grants
+-- SELECT/INSERT/UPDATE; row-level security still limits every row to administrators). Without them the admin
+-- Guidelines page and the data backup could not read the table. Idempotent.
+grant select, insert, update on table public.university_guidelines to authenticated;
+
 commit;
