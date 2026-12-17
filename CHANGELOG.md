@@ -89,3 +89,11 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-18 — OADE review of ORIE external-AI data boundary
+
+- Inspected current main, all open PR metadata, staging migration history and deployed `orie-ai` Edge Function source.
+- Found that the live handler can pass PDF-extracted `source_text` to external providers after only email/phone redaction. This does not establish that thesis/manuscript/student content is excluded or that the exact payload is owner-authorized.
+- Posted the finding and requested a server-enforced boundary on PR #139. Formal REQUEST_CHANGES was unavailable because the connected GitHub identity authored that PR; a normal conversation comment was successfully added.
+- Updated the OADE queue/checkpoint in a separate main-based branch. No code, database schema, secrets, provider settings, or student/manuscript records were changed or accessed.
