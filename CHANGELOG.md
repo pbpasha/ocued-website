@@ -176,3 +176,11 @@
 - Live staging project is ACTIVE_HEALTHY. All five ocued_agent_* tables have RLS enabled (not FORCE RLS); policy counts: approvals 3, events 2, runs 3, runtime_config 1, tasks 3. Claim/heartbeat/finish definitions remain SECURITY DEFINER with search_path=public, pg_temp; anon EXECUTE false and authenticated EXECUTE true. Their bodies require auth.uid() and is_ocued_admin(). Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. Migration history includes Master Agent 024–026; Edge Functions include ocued-intelligence v4 and no ocued-agent-worker.
 - Source/live search_path discrepancy remains unresolved and requires a reviewed migration proposal. No live DDL, task rows, student records or manuscript content were accessed. No secret operations, worker activation, external model calls, production changes or paid resources.
 - Current GitHub billing documentation reconfirmed: standard hosted runners in public repositories are free; larger runners are billed. Account-level billing was not inspected. Source: https://docs.github.com/en/actions/concepts/billing-and-usage (accessed 2026-12-17).
+
+
+## 2026-12-17 — Correct final generated Master Agent dollar-quote mismatch
+
+- Exact-head PR #96 PostgreSQL run #1397 passed core RLS/deployment assertions 291/291 and ORIE migration/security assertions 227/227, then failed deterministic deploy-bundle comparison because `deploy/02_ocued_deploy.sql` still contained one standalone `$;` where migration generation produced `$$;` for `ocued_agent_claim_next`.
+- Corrected exactly one remaining terminator on the existing PR #96 branch; no migration source or live database was changed. Await a new exact-head PostgreSQL run; no pass is claimed.
+- Rechecked staging read-only: existing RPCs remain admin-JWT-gated; service_role EXECUTE grant does not bypass the `auth.uid()`/`is_ocued_admin()` function-body check. Runtime remains disabled with kill switch engaged; migration 027 and worker Edge Function are not live.
+- PR #114 exact-head safe, ORIE and PostgreSQL workflows (#243, #1371, #1337) passed, but it remains draft and undeployed pending migration/credential review.
