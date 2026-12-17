@@ -160,3 +160,12 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - Live staging project is ACTIVE_HEALTHY. All five ocued_agent_* tables have RLS enabled (not FORCE RLS); policy counts: approvals 3, events 2, runs 3, runtime_config 1, tasks 3. Claim/heartbeat/finish definitions remain SECURITY DEFINER with search_path=public, pg_temp; anon EXECUTE false and authenticated EXECUTE true. Their bodies require auth.uid() and is_ocued_admin(). Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. Migration history includes Master Agent 024–026; Edge Functions include ocued-intelligence v4 and no ocued-agent-worker.
 - Source/live search_path discrepancy remains unresolved and requires a reviewed migration proposal. No live DDL, task rows, student records or manuscript content were accessed. No secret operations, worker activation, external model calls, production changes or paid resources.
 - Current GitHub billing documentation reconfirmed: standard hosted runners in public repositories are free; larger runners are billed. Account-level billing was not inspected. Source: https://docs.github.com/en/actions/concepts/billing-and-usage (accessed 2026-12-17).
+
+
+## OADE verified next actions — 2026-12-17
+
+- [ ] Re-run exact-head PostgreSQL regression after the remaining `$;` → `$$;` correction in the generated core deploy bundle; require reproducibility and disposable deployment/rollback tests to pass.
+- [ ] Reconcile the #89 → #91 → #94 executor chain and #96 lifecycle/deploy audit with #72 without merging stacked work or duplicating the Intelligence panel.
+- [ ] Keep #114 draft and staging-disabled until migration 027 and the worker function are reviewed and explicitly deployed to staging; service_role EXECUTE alone is insufficient while live RPC bodies require `auth.uid()` and `is_ocued_admin()`.
+- [ ] Complete a real multi-session claim test and negative authorization coverage before any staging worker enablement.
+- [ ] Resolve the live SECURITY DEFINER `search_path=public, pg_temp` versus source empty-path discrepancy through a reviewed migration proposal; do not apply it automatically.
