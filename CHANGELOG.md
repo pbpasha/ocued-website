@@ -1,3 +1,11 @@
+## 2026-12-18 — OADE live reconciliation and PR #139 deployment-parity blocker
+
+- Rechecked current main, open PRs, durable queue/state and OcuEd-Staging read-only catalog/function metadata.
+- Verified all four workflows passed on PR #139 exact head `8949b870a7145ae68c9ed71a79f6fbeb19403da3`: safe checks #317, Student Launch #334, ORIE PostgreSQL #1428, ORIE regression #1406.
+- Compared PR #139's replacement handler with deployed staging `orie-ai` v5. Live v5 contains thesis-assistance behavior; PR #139's handler exposes only presentation/ideas and omits that route. Recorded a deployment blocker; no merge/deploy.
+- Reconfirmed staging lifecycle RPC authorization, grants, SECURITY DEFINER settings and disabled runtime. Proposed OIDC worker migration is not live.
+- No database writes, migrations, deployments, provider requests, secret operations, worker activation or student/manuscript data access.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Dashboard counts open their lists
