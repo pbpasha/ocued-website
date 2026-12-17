@@ -669,6 +669,9 @@ async function handleOrieAi(req, deps) {
     }
   }
   const task = String(body.task || ""), stage = String(body.stage || "");
+  if (task === "assist") {
+    return json(503, { kind: "data_policy", error: "External thesis assistance is temporarily blocked until every thesis-text and analysis input has a server-verifiable public-only boundary. Nothing was sent." });
+  }
   if (!STAGES[task]) return json(400, { error: "Unknown task." });
   if (!STAGES[task].includes(stage)) return json(400, { error: "Unknown stage for this task." });
   const provider = String(body.provider || "");
