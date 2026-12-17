@@ -233,3 +233,15 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - The RPC source/live `search_path` discrepancy and the full concurrency, stale-lease, retry-cap and negative-authorization evidence remain review items. No RPC recreation or security change is authorized by this documentation update.
 - This run changed documentation only; no staging query, database write, migration, deployment, secret operation or student/manuscript access was performed.
 
+
+
+## OADE automation run — 2026-12-17 23:03 IST
+
+- Re-read canonical repository metadata and all open PRs. Default branch is main. PR #127 remains open at c3c161787c5710dcc5887a3a084d3b979801bfa3. PR #72 is open with merge conflict. #89 targets main, #91 targets #89, and #94 targets #91; #38 remains draft and overlaps the #72 Intelligence/control-plane implementation. No merge or retarget was performed.
+- Live staging project wkmzwmhwmbzmztktnuhq is ACTIVE_HEALTHY (PostgreSQL 17.12). Re-read all three lifecycle function definitions. Claim, heartbeat and finish are SECURITY DEFINER with live search_path=public, pg_temp. Each body requires auth.uid() non-null and public.is_ocued_admin(). EXECUTE is granted to authenticated and service_role; no anon EXECUTE grant was returned. Service-role EXECUTE alone does not bypass the function-body administrator check.
+- Five ocued_agent_* tables have RLS enabled; FORCE ROW LEVEL SECURITY is false. Authenticated table grants: tasks/runs/approvals INSERT/SELECT/UPDATE; events INSERT/SELECT; runtime config SELECT. service_role retains broad table privileges and must remain server-side. Do not confuse grants with RLS policy outcomes.
+- Claim definition uses singleton runtime-config locking, FOR UPDATE SKIP LOCKED, active-claim idempotent replay, expired-lease recovery, priority selection and concurrency enforcement. Heartbeat validates active task/token/lease and updates run/event. Finish validates task/run/token/lease, maps outcomes and bounds retry scheduling. No task/student/manuscript rows were queried.
+- Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. ocued-intelligence v4 remains a read-only gateway; no ocued-agent-worker exists. No independent worker identity is proven.
+- The main TASK_QUEUE still contains older contradictory claims that atomic claim/lease RPCs do not exist. The current PR #127 branch records later evidence but remains a separate unmerged branch; reconcile its divergence before merge.
+- Public GitHub docs checked 2026-12-17: standard hosted runners are free for public repositories; larger runners are billed. Immutable OIDC subject claims apply to repositories created after 2026-07-15 and include numeric owner/repository IDs. Account billing is unverified.
+- No staging writes, migrations, secret operations, production changes, model calls, data export, paid resources, merge or branch retarget.
