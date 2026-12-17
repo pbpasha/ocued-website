@@ -66,13 +66,13 @@ function setup() {
   };
   const calls: Array<{name:string,args:Record<string,unknown>}> = [];
   const db: WorkerDb = { rpc: async (name,args) => { calls.push({name,args}); return { data: { claimed:false, reason:'runtime_disabled' }, error:null }; } };
-  const claims = { repository:'pbpasha/ocued-website', repository_id:'1492699147', repository_owner_id:'266500118', workflow_ref:values.OCUED_AGENT_GITHUB_WORKFLOW_REF, ref:'refs/heads/main', event_name:'workflow_dispatch', run_id:'12345', run_attempt:'2' };
+  const claims = { sub:'repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/main', repository:'pbpasha/ocued-website', repository_id:'1492699147', repository_owner_id:'266500118', workflow_ref:values.OCUED_AGENT_GITHUB_WORKFLOW_REF, ref:'refs/heads/main', event_name:'workflow_dispatch', run_id:'12345', run_attempt:'2' };
   const deps = {
     env: { get: (key:string) => values[key] },
     verifyOidc: async (token:string,aud:string) => token === 'signed-test-token' && aud === 'ocued-agent-worker' ? claims : Promise.reject(new Error('bad token')),
     createServiceClient: (_url:string,_key:string) => db,
   };
-  return { deps, calls, values };
+  return { deps, calls, values, claims };
 }
 function request(body: unknown, token = 'signed-test-token') {
   return new Request('https://worker.example/functions/v1/ocued-agent-worker', {
@@ -98,6 +98,22 @@ Deno.test('worker gateway rejects missing token, wrong workflow and arbitrary fi
   if(extra.status!==400 || calls.length!==0) throw new Error('arbitrary fields accepted');
   values.OCUED_AGENT_GITHUB_REF='refs/heads/feature';
 });
+Deno.test('worker gateway rejects mismatched immutable OIDC subject and repository identities before RPC', async () => {
+  const {deps,calls,claims}=setup();
+  const invalidClaims = [
+    {...claims, repository_id:'0000000000'},
+    {...claims, repository_owner_id:'0000000000'},
+    {...claims, sub:'repo:pbpasha@0000000000/ocued-website@1492699147:ref:refs/heads/main'},
+    {...claims, sub:'repo:pbpasha/ocued-website:ref:refs/heads/main'},
+  ];
+  for (const invalid of invalidClaims) {
+    const altered = {...deps, verifyOidc:async()=>invalid};
+    const response = await handleAgentWorker(request({action:'claim'}), altered);
+    if (response.status !== 403) throw new Error('mismatched immutable identity accepted');
+  }
+  if (calls.length !== 0) throw new Error('RPC called for mismatched immutable identity');
+});
+
 Deno.test('worker gateway validates heartbeat and finish envelopes', async () => {
   const {deps,calls}=setup();
   const bad=await handleAgentWorker(request({action:'heartbeat',task_id:'bad',run_id:UUID,claim_token:UUID}),deps);
