@@ -129,3 +129,17 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 1. Verify CI on PR #139 head `27f08c2771a0cd018ec22ad612e0def718b8f781`.
 2. Review all other text-bearing paths (presentation synthesis/review, arbitrary instructions, deck notes, narration) for content classification; `public_data_only: true` is only an administrator declaration.
 3. Do not deploy PR #139 until exact-head checks pass and a parity plan for live v5 is reviewed.
+
+
+## OADE live evidence correction — 2026-12-18
+
+The earlier Priority 0 bullets claiming that atomic claim/heartbeat/finish RPCs do not exist are stale. Staging already has all three. Do not recreate them. Current next steps:
+
+1. [ ] Fix PR #139 exact-head regression failure: `handlerSource is not defined` in `tests/orie/orie_ai.test.mjs` (run #1410). Re-run all four workflows on the resulting exact head.
+2. [ ] Complete source-migration-to-live comparison for existing lifecycle RPCs and constraints; reconcile the live `public, pg_temp` search path discrepancy only through a reviewed migration proposal.
+3. [ ] Add disposable PostgreSQL negative authorization tests (anon, non-admin authenticated, admin) and genuine concurrent-session duplicate-claim / lease-recovery tests. Do not run mutating tests against live staging.
+4. [ ] Preserve current runtime disabled + kill switch true. Worker remains blocked until a least-privilege credential path is proven without service-role exposure or a long-lived personal JWT.
+5. [ ] Reconcile current open PR dependency chain (#38, #72, #89, #91, #94 and related PRs) against current main; do not duplicate control-plane schema or Intelligence panel, and do not merge protected work.
+6. [ ] Apply a complete external-AI data boundary to every live `orie-ai` action, including legacy `assist`, presentation synthesis/review and narration. No student/manuscript data may be sent externally.
+
+Verified staging retry semantics: task-level attempt_count/max_attempts are capped at 5; run.attempt has a separate schema cap of 100 and is not itself the retry policy. Claim/finish function logic enforces the task cap. Negative authorization and two-session race coverage are still incomplete.
