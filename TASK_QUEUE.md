@@ -36,6 +36,16 @@ The staging RPCs exist and remain administrator-JWT-gated. Their live `search_pa
 
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
+## Latest verified run — 2026-12-17 04:36 UTC
+
+- PR #127 exact head `c79b12907487c3aaefc522412f6d48dbf5cc3328`: four workflows passed (#238, #287, #1354, #1320).
+- PR #96 exact head `a6117f115f5b63db60a90ba1de67beb49bb09313`: safe checks #239 passed; no PostgreSQL workflow result for that SHA was returned. Do not mark the lifecycle SQL tests validated.
+- PR #114 exact head `f57a88bd117ff037b057b1c0c4eb3167160edc40`: safe checks #243, ORIE regression #1371 and ORIE PostgreSQL #1337 passed; PR remains draft and undeployed.
+- Live staging at 04:36 UTC: all three lifecycle RPCs exist; SECURITY DEFINER; `search_path=public, pg_temp`; anon EXECUTE false; authenticated EXECUTE true; function bodies require authenticated admin identity. Runtime remains disabled, kill switch engaged, concurrency 1, lease 300 seconds.
+- Next unblocked task: obtain exact-head PostgreSQL validation for PR #96, then compare its lifecycle tests with source/live function semantics. Do not deploy worker migration 027 or enable runtime.
+
+---
+ 
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
