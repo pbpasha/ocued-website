@@ -870,6 +870,13 @@ input,select,textarea{
       <div id="adminAuditList" class="item-list"><div class="empty">Loading…</div></div>
     </details>
   </div>
+  <div class="tab-panel" data-tab="overview"><section class="panel" id="backupPanel" style="margin-top:16px">
+    <h2 class="panel-title">Data backup</h2>
+    <p class="muted">Download a copy of all important OcuEd data — students, thesis requests, updates, messages, payments, thesis projects and chapters, references, guidelines, quiz, digest, conferences and Thesis Compass. You get two files: an <strong>Excel workbook</strong> (one sheet per table, easy to read) and a <strong>complete backup file</strong> (.json, exact data for restoring). Uploaded documents are not included; their names are.</p>
+    <p class="hint">Contains students' personal data. Save it in a private place (your own Google Drive or computer) and do not share it. Recommended: once a week.</p>
+    <div class="row-actions"><button type="button" class="btn" id="backupDownload" data-backup="xlsx">Download Excel backup</button><button type="button" class="btn ghost" id="backupDownloadJson" data-backup="json">Download complete backup (.json)</button></div>
+    <div class="status-msg" id="backupStatus" role="status"></div>
+  </section></div>
   <div class="tab-panel" data-tab="requests">
     <div class="toolbar">
       <div class="field"><label for="adminRequestSearch">Search</label><input id="adminRequestSearch" type="search" placeholder="Student, topic, service or email"></div>
@@ -2615,6 +2622,21 @@ async function loadAdminDashboard() {
 }
 
 document.getElementById('adminRefresh').addEventListener('click', loadAdminDashboard);
+document.querySelectorAll('[data-backup]').forEach(btn => btn.addEventListener('click', async () => {
+  const st = byId('backupStatus'), kind = btn.dataset.backup;
+  if (!currentUser || !isOcuEdAdmin || !client) return setStatus(st, 'error', 'Administrator access required.');
+  if (!window.OcuBackup) return setStatus(st, 'error', 'The backup tool is still loading. Try again in a moment.');
+  document.querySelectorAll('[data-backup]').forEach(b => { b.disabled = true; });
+  try {
+    const summary = await window.OcuBackup.run(client, text => setStatus(st, 'info', text), kind);
+    const total = summary.reduce((n, s) => n + s.rows, 0), bad = summary.filter(s => /^NOT READ/.test(s.status));
+    setStatus(st, bad.length ? 'error' : 'success', (kind === 'json' ? 'Complete backup (.json)' : 'Excel backup') + ' downloaded: ' + total.toLocaleString() + ' rows from '
+      + summary.filter(s => s.status === 'ok').length + ' tables.' + (bad.length ? ' Could not read: ' + bad.map(s => s.sheet).join(', ') + '.' : ' Check your Downloads folder.'));
+  } catch (err) {
+    console.error('Backup error:', err);
+    setStatus(st, 'error', 'Backup failed: ' + friendlyError(err));
+  } finally { document.querySelectorAll('[data-backup]').forEach(b => { b.disabled = false; }); }
+}));
 
 document.getElementById('adminRequestsList').addEventListener('submit', async e => {
   const form = e.target.closest('.adminRequestForm');
@@ -6602,7 +6624,7 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/thesis-selection.js?v=20261217a" defer></script>
 <script src="assets/js/verified-publications.js?v=20261217a" defer></script>
 <script src="assets/js/thesis-illustrations.js?v=20261217a" defer></script>
-<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/thesis-charts.js?v=20261217b" defer></script><script src="assets/js/thesis-statistics.js?v=20261217b" defer></script>
+<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/backup-export.js?v=20261217a" defer></script><script src="assets/js/thesis-charts.js?v=20261217b" defer></script><script src="assets/js/thesis-statistics.js?v=20261217b" defer></script>
 <script src="assets/js/manual-thesis-docx.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-quality.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261217a" defer></script>
