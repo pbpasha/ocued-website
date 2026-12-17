@@ -1,3 +1,11 @@
+## 2026-12-17 — PostgreSQL regression enabled for stacked audit branches
+
+- Found why PR #96 had no exact-head PostgreSQL result: its base is the PR #72 feature branch, while the existing PostgreSQL workflow only triggered on pull requests targeting main or pushes to feature/orie-engine and work/**.
+- Added the narrowly scoped `audit/**` push branch filter to the existing PostgreSQL workflow. This reuses the same disposable database regression suite; no new workflow, credentials, services or paid runner.
+- Recorded exact-head CI: PR #127 `9c141230...` passed all four workflows (#244, #288, #1372, #1338); PR #96 `a6117f11...` safe checks #239 passed but PostgreSQL was not triggered.
+- Live staging rechecked read-only. RPCs remain admin-gated and runtime disabled. Source migrations set empty SECURITY DEFINER search_path while live catalog reports `public, pg_temp`; no live change made.
+- The next push on `audit/master-agent-rpc-source-live-parity` will exercise the full PostgreSQL suite. No test pass is claimed for this new trigger until the run finishes.
+
 ## 2026-12-17 — deterministic claim-race fixture isolation
 
 - Tightened the disposable PostgreSQL two-session claim race in `tests/rls/run_rls_tests.sh`: after resetting any in-progress fixtures, the test cancels pre-existing queued fixtures before inserting its two uniquely identified synthetic race tasks.
