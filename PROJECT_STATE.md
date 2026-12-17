@@ -228,3 +228,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Live catalog inspection found RLS enabled on all five `ocued_agent_*` tables. Authenticated grants are admin-policy constrained; authenticated users have INSERT/SELECT/UPDATE on tasks, runs and approvals, INSERT/SELECT on events, and SELECT only on runtime config. Service-role grants remain broad. No rows were queried.
 - Staging migration inventory still contains Master Agent migrations 024–026; no dedicated `ocued-agent-worker` Edge Function is deployed. Runtime remains disabled with kill switch engaged, concurrency 1 and lease 300 seconds.
 - No staging/production writes, migrations, secrets, deployment, worker activation, external model calls or student/manuscript access occurred.
+
+
+## Follow-up: identify the ORIE deploy failure's existing fix PR — 2026-12-17
+
+- Followed the exact PostgreSQL run #1358 failure to the already-open PR #85, **Fix Master Agent generated deploy bundle SQL delimiters**. Its diff identifies five truncated PL/pgSQL function terminators in the generated `deploy/02_ocued_deploy.sql` (`$;` where `$$;` is required). The parser consequently loses the function body boundary and later reports a syntax error at the JSONB `'{}'::jsonb` default; that line is a downstream symptom, not the root cause.
+- PR #85 head `f5e42459f3ad39e40c6452327fe95b10116a342b` has OcuEd safe checks run #? (exact observed workflow run ID 49736857779) passed. No PostgreSQL regression run was returned for that exact head. PR #85 is open and GitHub reports it non-mergeable; its base SHA `f39377310d74ff7af21b79da57b2fd3ac51268b6` is behind PR #72's current base/head relationship. Do not claim the fix validated or merge it blindly.
+- PR #96 run #1358 still establishes that the lifecycle core suite passed 291/291 and ORIE migration/security suite passed 227/227; the complete workflow remains red solely at the separate deploy-bundle integration step.
+- Next safe action: reconcile PR #85's five delimiter repairs against the current PR #72 branch, retain its early regression guard, and obtain exact-head PostgreSQL validation. No deployment or live migration.
