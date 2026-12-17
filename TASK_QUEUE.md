@@ -118,3 +118,11 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - Verified PR #85 head has five fixed dollar-quote terminators and a generated-bundle reproducibility guard. The repaired generated bundle and ORIE deploy test guard are now carried on PR #96's existing branch; no duplicate PR created.
 - Await exact-head PostgreSQL regression on the new PR #96 commit. Do not mark PR #85 validated from its safe-check-only run.
 - Current staging remains ACTIVE_HEALTHY; lifecycle RPCs exist and still require authenticated admin identity. Runtime remains disabled, kill switch true, concurrency 1, lease 300 seconds. No worker function or independent worker activation.
+
+
+## 2026-12-17 — current run: generated bundle order repaired
+
+- PR #96 PostgreSQL run #1371: core RLS 291/291 passed; ORIE migration/security/workflow 227/227 passed; ORIE deployment step failed the new reproducibility guard. The failure was due to migrations 024–026 being appended out of filename order and retaining nested transaction starts in the copied PR #85 artifact.
+- Corrected the existing PR #96 generated bundle: 23 migration sections now follow filename order; one outer begin/commit remains. Kept the existing reproducibility/terminator regression guard.
+- Await exact-head ORIE PostgreSQL validation before marking the deploy bundle fixed. PR #85 remains open/non-mergeable; its partial artifact was not treated as a complete integration.
+- Live staging still has the three admin-gated lifecycle RPCs and runtime disabled/kill-switch true/concurrency 1/lease 300 seconds. No worker deployment or activation.
