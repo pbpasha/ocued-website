@@ -1,3 +1,9 @@
+## OADE run update — 2026-12-17 15:07 UTC
+
+- [ ] PR #96 PostgreSQL run #1354: lifecycle heartbeat, finish, terminal idempotency and two-session concurrency assertions passed; retry assertion failed because the queued concurrency fixture `...0004` was left eligible and was claimed before retry fixture `...0002`.
+- [ ] Corrected disposable test isolation: cancel the concurrency fixture after its assertion and before inserting/claiming the retry fixture. Await a new exact-head PostgreSQL run; do not mark the suite green yet.
+- [ ] Keep independent worker blocked: live RPC bodies still require authenticated admin identity; proposed OIDC worker migration/helper and Edge Function are not deployed. Runtime remains disabled / kill switch true.
+
 ## OADE run update — 2026-12-17 14:05 UTC
 
 - [ ] PR #96 lifecycle PostgreSQL suite: exact-head run #1350 failed at `ocued_agent_finish` because the test cancelled the active claim before the finish assertion. Corrected the disposable fixture to test mismatched-run rejection while active, finish successfully, then test terminal idempotency-key reuse after completion. Await exact-head PostgreSQL CI.
