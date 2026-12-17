@@ -115,6 +115,11 @@ if [ "$MODE" != "--only-001" ] && [ -f "$WORK/sql/migrations/20261216_025_master
        set status='queued', claimed_by=null, claim_token=null, lease_expires_at=null,
            heartbeat_at=null, retry_after=now()
      where status='in_progress';
+    -- Isolate the race from seed fixtures and any earlier test tasks. Only
+    -- the two synthetic tasks below may be eligible for either racing claim.
+    update public.ocued_agent_tasks
+       set status='cancelled', updated_at=now()
+     where status='queued';
     update public.ocued_agent_runtime_config
        set enabled=true, kill_switch=false, max_concurrent_runs=1, lease_seconds=60
      where singleton=true;
