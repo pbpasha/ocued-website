@@ -75,6 +75,9 @@ jobs:
           curl --location --fail --silent --show-error https://ocued-staging.eeyeboizz.workers.dev/ -o /tmp/ocued-staging.html
           grep -Fq 'Secure document upload is not available yet' /tmp/ocued-staging.html || { echo 'Student intake marker missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-staging.html || { echo 'Thesis Selection marker missing from staging response'; exit 1; }
+          grep -Fq 'value="diagram" selected>Diagram' /tmp/ocued-staging.html || { echo 'Figure Library Diagram default missing from staging response'; exit 1; }
+          grep -Fq 'Accessibility description (optional)' /tmp/ocued-staging.html || { echo 'Optional alt-text field missing from staging response'; exit 1; }
+          grep -Fq 'Advanced: source and usage rights' /tmp/ocued-staging.html || { echo 'Advanced rights section missing from staging response'; exit 1; }
 
   deploy-production:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_production == true
@@ -100,3 +103,6 @@ jobs:
           curl --location --fail --silent --show-error https://ocued-site.eeyeboizz.workers.dev/ -o /tmp/ocued-production.html
           grep -Fq 'Secure document upload is not available yet' /tmp/ocued-production.html || { echo 'Student intake marker missing from production response'; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-production.html || { echo 'Thesis Selection marker missing from production response'; exit 1; }
+          grep -Fq 'value="diagram" selected>Diagram' /tmp/ocued-production.html || { echo 'Figure Library Diagram default missing from production response'; exit 1; }
+          grep -Fq 'Accessibility description (optional)' /tmp/ocued-production.html || { echo 'Optional alt-text field missing from production response'; exit 1; }
+          grep -Fq 'Advanced: source and usage rights' /tmp/ocued-production.html || { echo 'Advanced rights section missing from production response'; exit 1; }

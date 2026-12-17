@@ -8,6 +8,7 @@ const [file, mode] = process.argv.slice(2);
 const isDraft = mode === 'draft';
 const SRC = fs.readFileSync(file, 'utf8');
 const SELECTION_SRC = fs.readFileSync(require('path').join(__dirname, '../../assets/js/thesis-selection.js'), 'utf8');
+const ILLUSTRATION_SRC = fs.readFileSync(require('path').join(__dirname, '../../assets/js/thesis-illustrations.js'), 'utf8');
 // The Supabase CDN <script> (pinned version + SRI) is replaced by the fake client.
 const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/) || [])[0];
 if (!CDN) throw new Error('Supabase CDN tag not found');
@@ -181,6 +182,14 @@ async function load(role, hash = '') {
     check('Help in Thesis Selection opens its dedicated admin workspace', !!p.d.querySelector('#adminNav a[data-page="admin-selection"]') && !!p.d.getElementById('admin-selection') && !p.d.querySelector('#adminNav .nav-placeholder .nav-text')?.textContent.includes('Help in Thesis Selection'));
     check('Verified Publications opens a dedicated admin-only library page', !!p.d.querySelector('#adminNav a[data-page="admin-verified-publications"]') && !!p.d.getElementById('admin-verified-publications') && !!p.d.getElementById('verifiedPubList') && !!p.d.getElementById('verifiedPubFilter'));
     check('Images and Illustrations opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-illustrations"]') && !!p.d.getElementById('admin-illustrations') && !!p.d.getElementById('illForm') && !!p.d.getElementById('illList'));
+    const illForm = p.d.getElementById('illForm');
+    check('figure library defaults to Diagram, not Clinical image', illForm.elements.asset_kind.value === 'diagram');
+    check('figure library keeps source/licence details collapsed by default', [...illForm.querySelectorAll('details.ill-advanced')].length === 2 && [...illForm.querySelectorAll('details.ill-advanced')].every(x => !x.open));
+    check('figure library makes alt text optional', illForm.elements.alt_text.required === false);
+    check('figure library allows draft save while rights review is pending', illForm.elements.rights_notes.required === false && /Rights review pending/.test(ILLUSTRATION_SRC));
+    check('figure library uses caption as alt-text fallback', /alt_text:v\('alt_text'\)\|\|v\('caption'\)/.test(ILLUSTRATION_SRC));
+    check('figure approval remains blocked until rights review is complete', /a\.rights_status==='unknown'/.test(ILLUSTRATION_SRC) && /Complete source and usage-rights details/.test(ILLUSTRATION_SRC));
+    check('clinical-image approval retains de-identification and consent safeguards', /a\.asset_kind==='clinical_image'/.test(ILLUSTRATION_SRC) && /Complete patient de-identification and consent details/.test(ILLUSTRATION_SRC));
     check('Tables and Statistics opens a dedicated admin-only workspace', !!p.d.querySelector('#adminNav a[data-page="admin-tables-statistics"]') && !!p.d.getElementById('admin-tables-statistics') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('statsUploadForm') && !!p.d.getElementById('statsAnalysisForm') && !!p.d.getElementById('statsDatasetList') && !!p.d.getElementById('statsHistory') && !!p.d.getElementById('tsTableForm') && !!p.d.getElementById('tsTablesList'));
     check('sidebar holds only the brand and admin links (no student links)', [...p.d.querySelectorAll('#sidebar a[data-page]')].every(a => SEVEN.includes(a.dataset.page)));
     check('Manual Thesis Production has its own independent admin page and editor shell', !!p.d.getElementById('admin-manual-thesis') && !!p.d.getElementById('manualThesisChapterEditor') && !!p.d.getElementById('manualThesisChapterBody') && !!p.d.getElementById('manualThesisSaveChapter'));
