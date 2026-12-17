@@ -6066,7 +6066,7 @@ async function loadPublicQuiz() {
   quizAttempts = new Map((mine.error ? [] : (mine.data || [])).map(a => [String(a.question_id), a]));
   demo.style.display = quizRows.length ? 'none' : '';
   box.innerHTML = quizRows.map(q => quizCard(q, today)).join('');
-  if (!quizRows.length) {
+  if (!quizRows.length && !qs.error) {
     const next = await client.rpc('ocued_next_quiz_at');
     demo.innerHTML = '<strong>No quiz is live right now.</strong><br>' + (next.data
       ? 'The next question goes live on ' + esc(istWhen(next.data)) + ' and stays open for 24 hours.'
