@@ -1,5 +1,11 @@
 # OcuEd development changelog
 
+## 2026-12-18 — ORIE public-data gate regression fixture
+
+- Updated the fake-provider research-ideas test request to include the mandatory `public_data_only: true` confirmation. The failed exact-head CI job had 70 passing and one failing assertion because this fixture retained the pre-gate request shape; the handler guard behaved as designed.
+- No provider call or external data was involved. Exact-head CI is required to verify the correction.
+
+
 ## 2026-12-18 — ORIE external-AI public-data gate (PR #139)
 
 - Added a separate fail-closed `ORIE_AI_PUBLIC_DATA_ONLY=on` server policy gate; `ORIE_AI_ENABLED=on` alone no longer authorizes external requests. Each run/narration request also requires `public_data_only: true`.
