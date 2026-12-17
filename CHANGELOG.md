@@ -1,3 +1,9 @@
+## 2026-12-18 — ORIE regression assertion binding corrected (CI pending)
+
+- PR #139 test now explicitly loads `supabase/functions/orie-ai/handler.ts` before asserting source/deployment-bundle parity; commit `57d3535d6e03cf4031f194cf121a9a71aaa69f79`.
+- GitHub returned no workflow runs for this commit on push or pull_request at checkpoint time; validation remains pending.
+- No deployment or provider request.
+
 ## 2026-12-18 — live OADE lifecycle audit and CI failure correction record
 
 - Re-read the live staging migration inventory, Edge Function inventory, runtime configuration, lifecycle RPC definitions, table grants, RLS flags and constraints.
