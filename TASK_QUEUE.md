@@ -110,3 +110,11 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - Follow-up inspection of PR #85 confirms the final failure in PR #96 run #1358 is caused by five truncated PL/pgSQL dollar-quote terminators (`$;` instead of `$$;`) in the generated core deployment bundle. The reported syntax error at the later JSONB default is downstream of the malformed function delimiter.
 - PR #85 already proposes the five repairs and an early regression guard. Its exact head `f5e42459f3ad39e40c6452327fe95b10116a342b` passed OcuEd safe checks (run ID 49736857779), but no PostgreSQL run was returned for that head. GitHub currently reports PR #85 non-mergeable and its base SHA predates the current PR #72 head; reconcile before integration.
 - PR #96 lifecycle suite itself is green (291/291 core PostgreSQL assertions; 227/227 ORIE migration/security assertions). Keep overall CI pending until the existing #85 fix is reconciled and the full PostgreSQL workflow passes.
+
+
+## 2026-12-17 17:09 IST — OADE current run
+
+- Priority action: reconcile the existing PR #85 generated core deploy bundle repair with PR #96's lifecycle audit branch because exact-head PostgreSQL run #1364 failed only in the ORIE deploy step after core RLS 291/291 and ORIE migration/security 227/227 passed.
+- Verified PR #85 head has five fixed dollar-quote terminators and a generated-bundle reproducibility guard. The repaired generated bundle and ORIE deploy test guard are now carried on PR #96's existing branch; no duplicate PR created.
+- Await exact-head PostgreSQL regression on the new PR #96 commit. Do not mark PR #85 validated from its safe-check-only run.
+- Current staging remains ACTIVE_HEALTHY; lifecycle RPCs exist and still require authenticated admin identity. Runtime remains disabled, kill switch true, concurrency 1, lease 300 seconds. No worker function or independent worker activation.
