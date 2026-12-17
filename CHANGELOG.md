@@ -1,5 +1,13 @@
 # OcuEd development changelog
 
+## 2026-12-17 — ORIE AI Council and Presentation Studio (free tiers only)
+
+- New ORIE tabs (and sidebar entries under "ORIE – Research & Thesis"): **AI Council** and **Presentation Studio**. Existing entries, labels and order unchanged; existing styles reused.
+- AI Council: Gemini, Groq, Cloudflare Workers AI and OpenRouter (`:free` models only) draft independently, one merges, a different one reviews. Off by default (`ORIE_AI_ENABLED=on`), admin-only, opt-in per run, per-AI daily ceiling in the database (migration 038 `orie_ai_usage`, no text stored), 402 refused, tokens capped, keys only as Supabase secrets.
+- Presentation Studio: topic or PDF (read in the browser with PDF.js) → real ORIE literature records → council draft → editor (layouts, notes, images, charts from typed data only) → editable PowerPoint (dependency-free writer `assets/js/orie-pptx.js`) or a recorded video with captions and optional narration; drafts kept in the browser.
+- Staging: migration 038 applied and verified (RLS on, no anon/service_role access); `orie-ai` function deployed, switched off. Production untouched.
+- Tests: AI engine and handler 64/64 (fake providers); PPTX writer 13/13 (python-pptx + LibreOffice); ORIE PostgreSQL 285/285 incl. 10 new usage checks; ORIE deploy module 36/36; real-Chrome Studio flow with the site's CSP 55/55 (topic → PPTX, PDF input, preview, video with and without narration, saved draft, no-AI blank deck).
+
 ## 2026-12-16 — Dashboard counts open their lists
 
 - Admin Command Centre: Total Requests, In Progress, Completed and Pending review open the Requests list with the matching status filter; Payments opens Payments; Students opens the student list; Unread messages opens the message inbox (Update Thesis).

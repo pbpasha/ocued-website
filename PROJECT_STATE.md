@@ -1,6 +1,6 @@
 # OcuEd — durable project state
 
-**Checkpoint:** 2026-12-16  
+**Checkpoint:** 2026-12-17  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
 **Current documentation branch:** `ops/master-agent-live-checkpoint`  
@@ -18,6 +18,7 @@ This file is the first stop for every new development session. Update it at the 
 - Never claim tests, live access, deployments, references or data verification that did not actually happen.
 - Do not expose student identifiers, contact information, manuscript text, credentials or secret values in logs, tasks, Git or chat.
 - Preserve the existing OcuEd Intelligence panel and `ocued_agent_*` control plane. Do not build a duplicate Command Centre or duplicate tables.
+- **Owner decision (2026-12-17): ORIE is the single research brain with a free-tier multi-AI engine (AI Council).** Free tiers only (Gemini, Groq, Cloudflare Workers AI, OpenRouter `:free`), never billing; off by default; AI drafts, rules and people verify. See `docs/orie/AI_COUNCIL.md`.
 - **Owner's standing instruction (2026-12-16): EVERYTHING MUST BE ZERO COST.** No paid API, subscription, licence, paid plan upgrade, paid Supabase feature (for example database branching, compute add-ons, PITR, extra projects), paid Cloudflare feature or paid CI minutes. Use only free tiers already in place, browser-native features and free open-source code. If a task can only be done with something that costs money, record it as BLOCKED in TASK_QUEUE.md and ask the owner instead of doing it.
 - **Owner's design directive (2026-12-16): `docs/DESIGN_PRESERVATION_DIRECTIVE.md` is binding and takes precedence over any UI preference** (brand colours Navy #0B2D4D, Teal #00A79D, Blue #08A0E9; logo, typography, sidebar, dashboards, components, icons and navigation locked).
 - **Owner's standing instruction (2026-12-16): do not change the existing design.** Keep every existing colour, font, spacing, layout, icon, component style and page pattern exactly as it is. New screens and features must reuse the styles and components already in `index.html`, `assets/css/` and `docs/BRAND.md`; do not introduce new colours, themes or visual patterns. Any visual change needs the owner's explicit approval first. Run `node tests/assets/assets.test.mjs` before every change to confirm brand colours are unchanged.
@@ -51,6 +52,7 @@ This file is the first stop for every new development session. Update it at the 
 - `thesis-ai-draft` is ACTIVE v2 with JWT verification enabled.
 - Master Agent runtime is explicitly disabled. The status endpoint reports no external model calls and no execution runtime.
 - Staging is the only permitted database target for future non-destructive development work.
+- 2026-12-17: migration 038 `orie_ai_usage` applied (RLS on; anon, service_role and direct writes refused; verified) and Edge Function `orie-ai` v1 deployed with JWT verification. It is switched off until `ORIE_AI_ENABLED=on` and free-tier keys are added as secrets.
 
 **Production** (`lnmkirecnigsybzbcqeg`):
 - 19 migration-history entries were reported by the earlier live inspection.

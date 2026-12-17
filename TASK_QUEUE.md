@@ -50,6 +50,20 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - Design directive: whether to keep the second "Manual Thesis Production" sidebar link under Thesis Production Studio (opens the older editor).
 - Zero cost: external plagiarism comparison (no free licensed database); Supabase leaked-password protection (paid plan).
 
+## ORIE AI Council and Presentation Studio (owner decision 2026-12-17)
+
+Docs: `docs/orie/AI_COUNCIL.md`. Branch: `feature/orie-ai-council-presentations`.
+
+- [x] Shared multi-AI engine (Gemini, Groq, Workers AI, OpenRouter :free), admin-only, off by default, daily ceiling (migration 038).
+- [x] Presentation Studio: topic/PDF → council → editor → PPTX; video with captions/narration; drafts in browser.
+- [x] AI Council research ideas.
+- [x] Staging: migration 038 applied; `orie-ai` deployed (disabled).
+- [ ] Owner: create free keys (no billing) and add them as staging secrets; set `ORIE_AI_ENABLED=on`; try one deck.
+- [ ] Live check on staging with real keys: model names, JSON quality per provider, Workers AI voice.
+- [ ] Owner approval: production (migration 038 via `deploy/orie/02_orie_deploy.sql`, function, secrets, website merge).
+- [ ] Next on the same engine: thesis chapter drafts (verified references only), statistics interpretation (numbers from code), conference page reading.
+- [ ] Owner decision: allow `microphone=(self)` in `_headers` for recording narration on the page (security header change).
+
 ## Approval gates — never automate around these
 
 - Production deployments or merges to production.

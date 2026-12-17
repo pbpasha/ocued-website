@@ -36,6 +36,9 @@ run tests/orie/run_orie_tests.sh
 run tests/orie/orie_deploy_test.sh
 run node --no-warnings tests/orie/orie_lib.test.mjs
 run node tests/orie/orie_ui.test.js
+run node --no-warnings tests/orie/orie_ai.test.mjs
+run node tests/orie/orie_pptx.test.mjs "${TMPDIR:-/tmp}/ocued-pptx"
+python3 -c 'import playwright, pptx' 2>/dev/null && [ -x /usr/bin/google-chrome ] && command -v ffprobe >/dev/null && run python3 tests/browser/orie_studio.py "${TMPDIR:-/tmp}/ocued-studio" || echo 'SKIP ORIE Presentation Studio browser check (needs Python Playwright, python-pptx, Chrome and ffmpeg)'
 if [ -z "${SKIP_BROWSER:-}" ] && node -e "require('playwright')" 2>/dev/null; then run tests/browser/run_browser_tests.sh; run tests/orie/run_orie_e2e.sh; else echo 'SKIP browser tests (Playwright not installed or SKIP_BROWSER set)'; fi
 echo "RLS evidence (001 alone, failures expected):"; tests/rls/run_rls_tests.sh --only-001 2>&1 | grep '^RESULT'
 exit $status

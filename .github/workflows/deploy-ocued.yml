@@ -44,6 +44,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check assets/js/orie.js
+          node --check assets/js/orie-studio.js
+          node --check assets/js/orie-pptx.js
           node --check assets/js/thesis-selection.js
           node --check assets/js/verified-publications.js
           node --check assets/js/thesis-illustrations.js
