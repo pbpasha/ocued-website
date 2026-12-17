@@ -1,5 +1,13 @@
 ## Current OADE priority order — 2026-12-17 (supersedes stale queue statements below)
 
+## Latest exact-head validation — 2026-12-17
+
+- PR #127 corrected head `6639063ba2789506e2f4c1ddfe8ef6909b75f3a9`: all four workflows passed — safe checks #236, Student Launch #285, ORIE regression #1352, ORIE PostgreSQL #1318. Earlier run #234 on the prior head failed; it is superseded by this successful exact-head validation.
+- PR #96 head `ccb653cce9442029173e3632a341ce07ec8a0bbf`: safe checks #231 passed. No dedicated PostgreSQL workflow was returned for that exact SHA, so the concurrent-session regression is not yet validated by CI.
+- Staging migrations 024–026 are present; worker migration 027 is absent. Existing RPCs still require authenticated admin identity; service-role EXECUTE alone does not establish the proposed worker path.
+
+
+
 1. **Consolidate existing PRs without duplication:** review #38 and #72 against current `main`; then reconcile #89 → #91 → #94 in dependency order. Do not merge protected work or create a second control plane/Intelligence panel.
 2. **Finish source-to-live lifecycle assurance:** existing claim/heartbeat/finish RPCs are present. Validate authorization negatives, true concurrent claims, idempotency, stale-lease recovery, retry caps, approval enforcement and finish semantics in disposable PostgreSQL. Resolve the empty-source-search-path versus live `public, pg_temp` discrepancy only through a separately reviewed migration proposal.
 3. **Prove worker identity before implementation/deployment:** PR #114 is a draft proposal, not a deployed worker. Require short-lived OIDC validation bound to repository/owner IDs where available, expected workflow/ref/event and audience; pin the HTTPS token destination and reject redirects. Do not use a long-lived personal JWT or expose service-role credentials.
