@@ -1,3 +1,11 @@
+## 2026-12-17 — Generated core deployment artifact repaired from exact CI diff
+
+- PR #96 exact-head safe checks #271 passed. ORIE PostgreSQL run #1383 passed core RLS/deployment assertions (291/291) and ORIE migration/security/workflow assertions (227/227), then failed at the core deploy bundle reproducibility check and SQL parse.
+- The CI diff showed a truncated Master Agent event_type constraint and stale duplicated SQL between two transaction commit markers. Repaired the exact observed differences on the existing PR #96 branch: restored the full anchored event_type expression and removed the stale duplicated fragment, leaving one final commit marker.
+- Commit: f581003ede87748a50473276576786ef03a70e8d. Exact-head PostgreSQL run #1389 is in progress; no pass is claimed yet.
+- Rechecked OcuEd-Staging read-only: claim/heartbeat/finish RPCs exist, remain admin-JWT-gated, and service_role EXECUTE alone cannot satisfy their body checks. Runtime remains disabled with kill switch engaged, concurrency 1 and lease 300s. No worker function is deployed.
+- No live writes/migrations, production changes, secrets, deployments, worker activation, external model calls, student/manuscript access or paid resources.
+
 ## 2026-12-17 — Correct generated core deploy migration ordering
 
 - Exact-head PostgreSQL run #1371 passed core RLS (291/291) and ORIE migration/security/workflow (227/227), then failed the ORIE deployment test's bundle reproducibility check.
