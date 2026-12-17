@@ -1,3 +1,7 @@
+## Fresh live evidence — 2026-12-17
+
+The staging RPCs exist and remain administrator-JWT-gated. Their live `search_path` is `public, pg_temp`; the service-role grant does not bypass the in-function `auth.uid()`/admin check. Runtime is disabled with kill switch engaged (concurrency 1; lease 300 seconds). Authenticated RLS policies are admin-gated; events have append/read-only authenticated policies. Continue with disposable-database negative authorization, concurrent claim, idempotency, stale-lease and retry-cap tests. Do not change live policies or deploy the proposed worker in this run.
+
 ## Current OADE priority order — 2026-12-17 (supersedes stale queue statements below)
 
 ## Latest exact-head validation — 2026-12-17
