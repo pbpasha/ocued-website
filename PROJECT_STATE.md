@@ -110,3 +110,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## OADE verification — 2026-12-18
+
+- Live OcuEd-Staging catalog inspection retrieved all three existing lifecycle function definitions. Claim, heartbeat and finish are SECURITY DEFINER with `search_path=public, pg_temp`; all explicitly require `auth.uid()` and `public.is_ocued_admin()`. `anon` EXECUTE is false; `authenticated` EXECUTE is true.
+- Claim uses a locked singleton runtime-config row, `FOR UPDATE SKIP LOCKED`, active-claim replay for the same worker/idempotency key, stale-lease recovery, and `attempt_count < max_attempts` before selecting queued work. Finish also bounds retry by the task's `max_attempts`. Run attempt column's broader 1–100 constraint is not itself the retry policy.
+- Live staging has the five existing `ocued_agent_*` tables; all were previously RLS-enabled. No duplicate schema was proposed. The source/live SECURITY DEFINER search-path discrepancy remains an explicit review item; no DDL was run.
+- GitHub exact-head ORIE regression run 1403 failed only the research-ideas fake-provider test: its fixture omitted the newly required `public_data_only: true`. The other 70 AI assertions passed; PostgreSQL security/deployment regression and three other workflows passed. Updated that fixture and recorded this correction in CHANGELOG; rerun is pending.
+- Staging runtime remains disabled with kill switch engaged (max concurrency 1, lease 300 seconds). `ocued-intelligence` v7 is not a queue worker; no independent worker is deployed.
