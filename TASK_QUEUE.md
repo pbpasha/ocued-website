@@ -70,3 +70,11 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - PR #94 safe CI run #81 passed, including the fixed-command adapter test.
 - Staging runtime remains `enabled=false`, `kill_switch=true`, one concurrent run, 300-second lease. No independent worker credential path has been proven.
 - PR #95 Telegram delivery remains blocked on owner-provided repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; no secret values were accessed.
+
+
+## 2026-12-17 — PR #96 PostgreSQL failure follow-up
+
+- Exact-head PostgreSQL run #1342 on `b17b0b9...` executed 291 assertions successfully and exposed one fixture error in the terminal idempotency test.
+- The test cancelled task `...0004` (the concurrency fixture) instead of the claimed task referenced by `test.ma_claim`; the claim RPC correctly returned its active idempotent replay.
+- Updated the test to cancel the task ID extracted from the captured claim envelope. No RPC/migration or live database change.
+- New commit `51cc63d517762b0a54ac87700c353306c06fe9b9`; re-run the PostgreSQL suite and retain this task as pending until exact-head success.
