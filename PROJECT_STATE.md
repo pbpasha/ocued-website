@@ -107,3 +107,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## OADE checkpoint — 2026-12-16 (current automation run)
+
+This section supersedes contradictory earlier statements in this file about the absence of claim/lease RPCs. Current read-only staging catalog evidence confirms `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` exist. All three are SECURITY DEFINER; anonymous EXECUTE is false and authenticated EXECUTE is true. Their admin-body checks were verified in the earlier staging audit. Live `proconfig` remains `search_path=public, pg_temp`, differing from the empty search_path declared in migration source; no database change was made. Staging runtime remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+
+- Current main base inspected for this batch: `e07c8596d4b851b6fada3b84b51cedad4910944b` (PR #110 base SHA).
+- Current open OADE-related work includes PR #38 (overlapping legacy Intelligence proposal), #89/#91/#94 (stacked executor chain), #95 (optional PR/CI Telegram only), #96 (staging audit stacked on #72), #98 and #103 (operating-model/state corrections; #103 currently reports non-mergeable), and #110 (draft n8n hybrid architecture; not deployed or activated).
+- PR #94 head `250c670d56de431df9217a5fe44a25b4d08e53d1` has verified safe CI run #81 = success.
+- Added a CI guard test and zero-cost workflow policy documentation in branch `automation/oade-ci-cost-guardrails`; the test is wired into existing safe CI. GitHub Actions run #151 (run ID `49822073216`) completed the new guard-test step successfully; the broader application regression step remained in progress at checkpoint.
+- The repository is public. GitHub documents standard hosted runners in public repositories as free; larger runners remain billable. Account billing controls were not inspected. No artifacts, caches, larger runners, paid services or new dependencies were added.
+- No independent Supabase worker credential or model endpoint exists in verified evidence. n8n PR #110 remains design-only; no n8n instance/workflow was deployed or activated.
+- PR #95 still requires owner-configured repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`; task-level notifications remain deferred until a worker exists.
