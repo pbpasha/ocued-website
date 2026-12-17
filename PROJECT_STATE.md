@@ -143,3 +143,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Unique partial idempotency indexes exist on tasks, runs, events and approvals. Claim/status/lease indexes exist on tasks and active runs. This is catalog evidence only; true race behavior still needs disposable two-session tests.
 - Source/live SECURITY DEFINER search-path discrepancy remains open: migration source previously reviewed uses an empty search path, while all three live RPCs currently report `public, pg_temp`. No DDL or grants were changed. Negative authorization tests were not executed against live staging (no impersonation or writes); keep them as disposable CI tests.
 - No task rows, student records, uploaded files, manuscript text, usage rows or secret values were read. The runtime config row only was read.
+
+
+## 2026-12-18 — latest exact-head CI and deployed ORIE handler reconciliation
+
+- PR #139 exact-head workflow run #1403 had 70/71 ORIE AI Council assertions passing; the sole failure was the research-ideas fake request missing the newly required `public_data_only: true`. The fixture was corrected on PR #139; latest exact-head workflows #1406, #334, #317 and #1428 were observed pending/in progress at inspection.
+- Direct read-only retrieval of deployed staging `orie-ai` v5 source shows it has an `assist` action path and does not contain `ORIE_AI_PUBLIC_DATA_ONLY` or the `public_data_only` request guard. This is a confirmed deployed-code gap, not a claim about provider runtime enablement (environment values and secrets were not read).
+- PR #139's current handler branch has the public-data guard for presentation/ideas/narration but does not include the deployed v5 `assist` route. A deployment based on that branch as-is risks removing assist functionality while still not proving an all-route privacy boundary. Reconcile/preserve the assist route and apply the same fail-closed gate to every text-bearing assist kind before any provider fetch.
+- Updated the research-ideas fake-provider fixture to include `public_data_only: true`; exact-head rerun remains pending. No external provider calls or staging changes.
