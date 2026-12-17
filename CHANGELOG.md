@@ -1,3 +1,11 @@
+## 2026-12-17 — fresh OADE live catalog verification
+
+- Re-read staging RPC definitions, function ACLs, RLS policies, table grants and control-plane constraints. All three lifecycle RPCs are SECURITY DEFINER and explicitly require an authenticated OcuEd administrator; anon EXECUTE is denied, authenticated and service_role EXECUTE are granted.
+- The live function search path is `public, pg_temp`; do not infer service-role EXECUTE alone creates a valid worker identity.
+- Runtime remains disabled with kill switch engaged, concurrency 1 and a 300-second lease. Existing task/run/approval/event constraints and admin-gated RLS were inspected. No task/student/manuscript rows or secrets were queried.
+- Staging migration history contains the existing control-plane migrations; the proposed OIDC worker gateway is not deployed. The separately named Manual Thesis migration `manual_thesis_references_quality_027` is already present.
+- Read-only verification only. No schema, policy, grant, data, secret, deployment or production changes.
+
 ## 2026-12-17 — OADE corrected-head CI and staging migration recheck
 
 - Verified all four workflows pass on PR #127 corrected head `6639063ba2789506e2f4c1ddfe8ef6909b75f3a9`: safe checks #236, Student Launch #285, ORIE regression #1352, ORIE PostgreSQL #1318. Earlier safe-check run #234 was on the prior failing head and is superseded.
