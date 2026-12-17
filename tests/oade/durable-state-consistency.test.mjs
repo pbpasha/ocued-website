@@ -22,7 +22,8 @@ assert.match(state, /enabled=false/);
 assert.match(state, /kill_switch=true/);
 assert.match(state, /max_concurrent_runs=1/);
 assert.match(state, /lease_seconds=300/);
-assert.match(state, /No independent free model endpoint or operational autonomous coding worker is established/);\nassert.match(state, /pbpasha@266500118\\/ocued-website@1492699147/);
+assert.ok(state.includes("No independent free model endpoint or operational autonomous coding worker is established"));
+assert.ok(state.includes("repo:pbpasha@266500118/ocued-website@1492699147"));
 
 const queueCurrent = queue.indexOf("## Current OADE priority order — 2026-12-17");
 assert.notEqual(queueCurrent, -1, "current queue order must be explicit");
