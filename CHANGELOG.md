@@ -1,3 +1,10 @@
+## 2026-12-17 — OADE exact-head validation refresh
+
+- Verified all four workflows passed on PR #127 head `76f6a549d28cda20012fcc3f19c82b267ccf39ce`: safe #294, Student Launch #311, ORIE PostgreSQL #1409 and ORIE regression #1387.
+- Rechecked staging read-only: five control-plane tables have RLS enabled; lifecycle RPCs remain authenticated-admin gated; runtime disabled with kill switch engaged (concurrency 1, lease 300 seconds); no independent worker deployed.
+- Checked current GitHub billing and OIDC documentation. Public-repository standard runners are free; larger runners are billed. Immutable OIDC subjects apply to repositories created after 2026-07-15.
+- No database writes/migrations, secret changes, production changes, worker activation, model calls or paid resources.
+
 ## 2026-12-17 — final PR and staging index evidence
 
 - Confirmed #72 remains merge-conflicted; #96 is mergeable and its exact head passed safe/PostgreSQL CI; #127's updated documentation head is mergeable but has no Actions run yet.
