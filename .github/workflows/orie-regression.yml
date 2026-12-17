@@ -43,6 +43,16 @@ jobs:
         run: bash tests/orie/run_orie_scheduler_tests.sh
       - name: Run ORIE network, parser and handler unit tests
         run: node --no-warnings tests/orie/orie_lib.test.mjs
+      - name: Check ORIE AI Council and Presentation Studio JavaScript syntax
+        run: |
+          node --check assets/js/orie-studio.js
+          node --check assets/js/orie-pptx.js
+      - name: Run ORIE AI Council engine and handler tests (fake providers, no keys)
+        run: node --no-warnings tests/orie/orie_ai.test.mjs
+      - name: Run ORIE PowerPoint writer test
+        run: |
+          python3 -m pip install --quiet --break-system-packages python-pptx==1.0.2 || echo "python-pptx not installed; the test skips those checks"
+          node tests/orie/orie_pptx.test.mjs "$RUNNER_TEMP/ocued-pptx"
 
   postgres-regression:
     name: PostgreSQL security and deployment regression

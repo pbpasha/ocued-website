@@ -8,15 +8,17 @@
  *   - All external and stored text is rendered with textContent (the h() helper); no innerHTML with data.
  *   - Links are made only from https:// addresses, open in a new tab with rel="noopener noreferrer".
  *   - Calls go through the signed-in admin's own Supabase client (their JWT). No keys live here.
- *   - No AI. Nothing is verified, approved or published automatically: every such step is a person's action.
+ *   - No AI in this file. The AI Council and Presentation Studio sections live in assets/js/orie-studio.js and
+ *     reach free-tier AI only through the orie-ai Edge Function (docs/orie/AI_COUNCIL.md).
+ *     Nothing is verified, approved or published automatically: every such step is a person's action.
  */
 (function (global) {
   'use strict';
 
-  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'sources', 'audit'];
+  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'council', 'studio', 'sources', 'audit'];
   const TAB_LABELS = {
     overview: 'Overview', literature: 'Literature Search', queue: 'Reference Verification Queue', evidence: 'Evidence Library',
-    workspace: 'Research Workspace', conferences: 'Conference Intelligence', journals: 'Journal Updates', compass: 'Thesis Compass', sources: 'Source / API Status', audit: 'Verification Audit History'
+    workspace: 'Research Workspace', conferences: 'Conference Intelligence', journals: 'Journal Updates', compass: 'Thesis Compass', council: 'AI Council', studio: 'Presentation Studio', sources: 'Source / API Status', audit: 'Verification Audit History'
   };
   const PROTOCOL = 'ORIE-RVP-001 v1.0';
   const CHECKS = [
@@ -1480,8 +1482,20 @@
           cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, 'Nothing in this list.')));
     }
 
+    // ---------- AI Council and Presentation Studio (assets/js/orie-studio.js) ----------
+    const kit = { client, h, clear, panel, field, select, table, status, setMsg, action, fn, q, rpc, badge, link, fmt, state, notice,
+      confirm: m => confirmFn(m), reload: () => reload() };
+    function studio(name) {
+      return async () => {
+        const S = global.OcuOrieStudio;
+        if (!S || typeof S[name] !== 'function') return panel(TAB_LABELS[state.tab], h('p', { class: 'muted' }, 'This section did not load (assets/js/orie-studio.js). Reload the page.'));
+        return S[name](kit);
+      };
+    }
+
     const RENDER = { overview: renderOverview, literature: renderLiterature, queue: renderQueue, evidence: renderEvidence, workspace: renderWorkspace,
-      conferences: renderConferences, journals: renderJournals, compass: renderCompass, sources: renderSources, audit: renderAudit };
+      conferences: renderConferences, journals: renderJournals, compass: renderCompass, council: studio('renderCouncil'), studio: studio('renderStudio'),
+      sources: renderSources, audit: renderAudit };
     return { show, reload, state, setTab, exportMarkdown };
   }
 

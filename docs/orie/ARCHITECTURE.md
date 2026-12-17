@@ -5,8 +5,13 @@ search, reference verification under [ORIE-RVP-001](ORIE-RVP-001.md), an evidenc
 conference intelligence. It feeds **only** verified references to Thesis AI and Publication Studio.
 
 **Budget: ₹0.** ORIE uses only Supabase (already in use), free public APIs (PubMed E-utilities, Crossref, Europe PMC)
-and open-source code. It uses **no AI**: search, verification and conference extraction are rule-based. The
-deployed website does not depend on Claude, Gemini or any other AI service.
+and open-source code. Search, verification and conference extraction are rule-based.
+
+**Decision 2026-12-17 (owner):** ORIE also hosts the **AI Council** — several free-tier AIs (Gemini, Groq, Cloudflare
+Workers AI, OpenRouter `:free`) behind the admin-only `orie-ai` Edge Function, off by default — and the
+**Presentation Studio** (topic or PDF → editable PPTX or video). AI drafts; it never verifies a reference, calculates a
+statistic, approves or publishes. Everything else in ORIE keeps working with AI switched off. See
+[AI_COUNCIL.md](AI_COUNCIL.md).
 
 ## 1. Components
 

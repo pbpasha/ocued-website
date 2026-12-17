@@ -707,6 +707,8 @@ input,select,textarea{
         <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images &amp; Illustrations</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">Thesis Writing</span></a>
         <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Final Delivery</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="council"><span class="nav-text">AI Council</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="studio"><span class="nav-text">Presentation Studio</span></a>
       </div>
     </div>
 
@@ -1579,7 +1581,7 @@ input,select,textarea{
 
 <section class="page" id="admin-orie" data-orie-tab="overview">
   <div class="page-head">
-    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace and conference intelligence. Admin-only; no AI and no paid services.</p></div>
+    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace, conference intelligence, the AI Council and Presentation Studio. Admin-only; free tiers only, no paid services. AI drafts; people verify and approve.</p></div>
     <span class="tag">ORIE-RVP-001 v1.0</span>
   </div>
   <nav class="tabbar" aria-label="ORIE sections">
@@ -1591,6 +1593,8 @@ input,select,textarea{
     <a href="#admin-orie" data-orie-tab="conferences">Conference Intelligence</a>
     <a href="#admin-orie" data-orie-tab="journals">Journal Updates</a>
     <a href="#admin-orie" data-orie-tab="compass">Thesis Compass</a>
+    <a href="#admin-orie" data-orie-tab="council">AI Council</a>
+    <a href="#admin-orie" data-orie-tab="studio">Presentation Studio</a>
     <a href="#admin-orie" data-orie-tab="sources">Source / API Status</a>
     <a href="#admin-orie" data-orie-tab="audit">Verification Audit History</a>
   </nav>
@@ -1676,6 +1680,8 @@ input,select,textarea{
 <!-- supabase-js pinned to an exact version with Subresource Integrity (see docs/SECURITY.md, F12). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/js/orie.js?v=20261217c"></script>
+<script src="assets/js/orie-pptx.js?v=20261217a"></script>
+<script src="assets/js/orie-studio.js?v=20261217a"></script>
 
 <script>
 // Cloudflare staging previews must use the isolated staging project, never production.
