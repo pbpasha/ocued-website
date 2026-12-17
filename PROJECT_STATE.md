@@ -236,3 +236,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - PR #85 head `f5e42459f3ad39e40c6452327fe95b10116a342b` has OcuEd safe checks run #? (exact observed workflow run ID 49736857779) passed. No PostgreSQL regression run was returned for that exact head. PR #85 is open and GitHub reports it non-mergeable; its base SHA `f39377310d74ff7af21b79da57b2fd3ac51268b6` is behind PR #72's current base/head relationship. Do not claim the fix validated or merge it blindly.
 - PR #96 run #1358 still establishes that the lifecycle core suite passed 291/291 and ORIE migration/security suite passed 227/227; the complete workflow remains red solely at the separate deploy-bundle integration step.
 - Next safe action: reconcile PR #85's five delimiter repairs against the current PR #72 branch, retain its early regression guard, and obtain exact-head PostgreSQL validation. No deployment or live migration.
+
+
+## 2026-12-17 — PR #85 deployment-bundle repair reconciled into lifecycle audit
+
+- Latest PR #96 PostgreSQL run 1364 completed with failure in the ORIE deploy/idempotency/rollback step. The core RLS suite passed 291/291 and ORIE migration/security/workflow suite passed 227/227; failure occurred when the test applied the stale generated core bundle, at the payload JSONB declaration following malformed PL/pgSQL dollar-quote terminators.
+- Verified PR #85 head `f5e42459f3ad39e40c6452327fe95b10116a342b` contains five corrected `$$;` terminators (zero remaining standalone `$;`) and adds a deterministic generated-bundle reproducibility/terminator guard in `tests/orie/orie_deploy_test.sh`.
+- Carried the generated bundle and its ORIE deploy regression guard into this existing PR #96 branch, preserving PR #96's lifecycle tests and durable audit documents. This is a source-level reconciliation only; PR #85 remains open and unmerged.
+- Next validation must run the PostgreSQL workflow on the new PR #96 head. No staging/production DDL, migration, deployment, secret operation, or runtime enablement was performed.
