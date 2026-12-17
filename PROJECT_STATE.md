@@ -162,3 +162,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Staging runtime remains disabled with kill switch engaged (concurrency 1, lease 300 seconds). No OIDC worker function or migration 027 is present in live migration history.
 - Lifecycle security review is incomplete until negative identity tests, two-session claim/lease tests and source/live search_path reconciliation are completed.
 - No student/manuscript rows or documents were queried; no provider calls, writes, migrations, secrets, deployments or worker activation occurred.
+
+
+## Latest implementation checkpoint — 2026-12-18 04:02 IST
+
+- PR #139 latest head: `27f08c2771a0cd018ec22ad612e0def718b8f781`. Added explicit fail-closed handling for legacy thesis `task: assist` (503 data_policy before prompt construction/provider fetch), eight synthetic zero-fetch tests and generated-bundle parity coverage. Updated the ORIE deployment bundle and AI Council documentation.
+- Previous PR #139 head `8949b870a7145ae68c9ed71a79f6fbeb19403da3` passed safe checks #317, Student Launch #334, ORIE PostgreSQL #1428 and ORIE regression #1406. Those results do not validate the newer code commit.
+- New exact-head workflows for `27f08c2` were not yet returned at checkpoint time.
+- Live staging remains `orie-ai` v5 and `ocued-intelligence` v7; no deployment was performed. Live Master Agent runtime remains disabled with kill switch engaged.
+- No external provider calls, student/manuscript data access, database writes, migrations, secret operations or worker activation.
