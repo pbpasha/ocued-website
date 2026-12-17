@@ -1,7 +1,7 @@
 ## 2026-12-17 — OADE durable-state test syntax correction
 
 - Inspected the exact failing GitHub Actions job for PR #127 run 234. Node 22 reported a SyntaxError in `tests/oade/durable-state-consistency.test.mjs`: a literal escaped newline had joined two assertions.
-- Replaced the malformed sequence with two explicit `String.includes` assertions for the no-worker status and immutable OIDC repository identity.
+- Replaced the malformed sequence with two explicit `String.includes` assertions for the no-worker status and immutable OIDC repository identity; changed the changelog assertion from a start-anchored regex to a content check so prepended future entries do not break the test.
 - Updated the project checkpoint and queue with the exact failure and pending revalidation. No local or CI pass is claimed yet.
 - No application code, database, credentials, deployments, student/manuscript data or paid resources changed.
 
