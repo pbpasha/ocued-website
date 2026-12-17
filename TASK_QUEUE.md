@@ -81,3 +81,11 @@ Docs: `docs/orie/AI_COUNCIL.md`. Branch: `feature/orie-ai-council-presentations`
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## OADE current verified blockers — 2026-12-18
+
+- [ ] Re-run exact-head ORIE AI Council tests after updating the research-ideas fake request to include `public_data_only: true`; previous run had 70/71 AI assertions passing, with all other workflow jobs passing.
+- [ ] Keep PR #139 source-only until exact-head CI and security review pass. The public-data flag is an administrator assertion, not automatic content classification; never submit student, patient or manuscript data to external providers.
+- [ ] Complete disposable PostgreSQL negative-authorization and two-session concurrency tests, and resolve source/live `SECURITY DEFINER` search-path discrepancy through a reviewed migration proposal only.
+- [ ] Preserve staging runtime disabled; no worker deployment/activation until the OIDC trust path, migration and owner staging authorization are reviewed.
