@@ -9,7 +9,8 @@
  */
 (function (global) {
   'use strict';
-  const enc = new TextEncoder();
+  let encoder = null;   // created on first use (old test DOMs have no TextEncoder at load time)
+  const enc = { encode: s => (encoder || (encoder = new TextEncoder())).encode(s) };
   const xml = v => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
