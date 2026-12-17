@@ -1,7 +1,7 @@
 // ORIE AI Council (supabase/functions/_shared/orie/ai.ts + orie-ai handler) with FAKE providers and a FAKE
 // database: no network, no keys, no cost. Run: node --no-warnings tests/orie/orie_ai.test.mjs
 import {
-  aiEnabled, providerConfigs, providerConfig, generate, speak, parseJsonLoose, normalizeDeck, normalizeReview, normalizeIdeas,
+  aiEnabled, publicDataPolicyEnabled, providerConfigs, providerConfig, generate, speak, parseJsonLoose, normalizeDeck, normalizeReview, normalizeIdeas,
   cleanPresentationInput, cleanSources, redactPersonal, presentationDraftPrompt, presentationSynthesisPrompt, presentationReviewPrompt,
   pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST,
 } from '../../supabase/functions/_shared/orie/ai.ts';
