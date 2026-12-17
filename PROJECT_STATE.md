@@ -179,3 +179,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - The gateway still independently checks signed repository name/IDs, workflow ref, branch ref, event and run identifiers.
 - Added negative tests for wrong repository ID, wrong owner ID, mismatched immutable subject and legacy name-only subject. They must fail before any privileged RPC.
 - This is source-only hardening on the existing draft worker PR. No OIDC customization, secrets, migration, deployment or worker activation occurred. Current-head CI is required before validation is complete.
+
+
+## 2026-12-17 — OIDC token destination pinning (PR #114)
+
+- The GitHub Actions worker workflow now validates `OCUED_AGENT_WORKER_URL` against the exact staging Edge Function URL before it requests any OIDC token. Wrong, missing or production destinations fail closed before token acquisition.
+- Added a static workflow-order regression test and wired the existing OIDC handler/worker contract tests into provider-free safe CI.
+- No worker URL variable, secret, OIDC customization, database migration, function deployment or runtime activation was changed. Current-head CI is pending.
