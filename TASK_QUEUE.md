@@ -91,3 +91,10 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [ ] Run two-session claim/lease race tests in disposable PostgreSQL CI. Live catalog confirms `FORCE ROW LEVEL SECURITY` is off for all five control-plane tables; retain explicit least-privilege and privileged-role review.
 - [ ] Preserve distinction: task attempt_count/max_attempts are capped at 5, while run.attempt has a separate database check up to 100; audit finish/claim code and tests to prove effective retry enforcement.
 - [ ] Keep OADE runtime disabled/kill switch engaged; no worker deployment or enablement until credential identity and reviewed migration are proven.
+
+
+## Priority 0 — ORIE deployed handler parity (2026-12-18)
+
+- [ ] Reconcile PR #139 with the deployed `orie-ai` v5 `assist` action before any deployment. Preserve assist behavior and enforce the server public-data policy plus per-request confirmation before every assist kind (`selection_plan`, `chapter_draft`, `text_polish`, `stats_explain`, `stats_recommend`, `references_parse`, `originality_review`, `thesis_review`).
+- [ ] Add synthetic-marker tests proving zero provider fetch for every assist kind when server policy or request confirmation is absent; cover chapter text, paragraphs, stats results, references, passages and thesis excerpts. Never send real thesis/manuscript content to a provider.
+- [ ] Re-run exact-head PR #139 workflows after the research-ideas fixture correction; run #1403 had 70 passed / 1 failed because the fixture omitted `public_data_only: true`. New head checks #1406, #334, #317 and #1428 were pending/in progress at last inspection.
