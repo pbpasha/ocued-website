@@ -89,7 +89,7 @@ with sync_playwright() as p:
         check('Tap Save as usual' in box.inner_text() or 'tap Save as usual' in box.inner_text(), f'[{dev}] nothing is saved automatically', box.inner_text()[-300:])
         call = page.evaluate('window.__aiCalls[0]')
         check(call['stage'] == 'selection_plan' and 'Student One' not in str(call) and call['input']['topic'] == 'Dry eye after cataract surgery', f'[{dev}] only topic and requirements are sent (no student name)')
-        check(any('free external AI' in d for d in dialogs), f'[{dev}] one plain consent prompt before the first AI call')
+        check(not any('free external AI' in d for d in dialogs) and 'Do not include patient details' in box.inner_text(), f'[{dev}] no confirmation pop-up; a short privacy note instead')
 
         # ---- Manual Thesis: chapter editor ----
         page.goto('about:blank'); page.goto('https://ocued.test/#admin-manual-thesis'); page.wait_for_timeout(2200)

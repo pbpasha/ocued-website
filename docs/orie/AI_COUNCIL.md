@@ -38,8 +38,8 @@ log of who did what with each draft.
 ## Safeguards (all tested)
 
 - **Off by default.** `ORIE_AI_ENABLED=on` must be set on the `orie-ai` function; otherwise nothing is sent.
-- **Order:** origin → login → `is_ocued_admin()` → enabled → explicit opt-in → input checks → daily ceiling
-  → provider. Nothing leaves OcuEd before all pass. The page asks for a consent tick on every run.
+- **Order:** origin → login → `is_ocued_admin()` → enabled → opt-in flag (sent by the page) → input checks → daily ceiling
+  → provider. Nothing leaves OcuEd before all pass. The page shows a short privacy note instead of tick boxes (owner decision 2026-12-18).
 - **Zero cost:** OpenRouter models must end in `:free` (refused otherwise); HTTP 402 is refused, never
   retried; output tokens capped (4,096); per-AI daily ceiling `ORIE_AI_DAILY_LIMIT` (default 40, max 500)
   counted in the database, on top of each provider's own free limit. Without billing, a used-up limit just
@@ -95,7 +95,7 @@ it), deploy `deploy/orie/edge-functions/orie-ai/index.ts`, add the same secrets,
 
 One **AI help** box is added to each admin page below. Nothing existing was removed; each page works as before
 without AI. The first free AI that is set up answers (`orie-ai`, task `assist`, provider `auto`); if it fails or is
-at its limit the next one is tried. One plain consent prompt per browser session.
+at its limit the next one is tried. No tick boxes or pop-ups (owner decision 2026-12-18); a short privacy note sits on each AI box.
 
 | Page | AI help | Guard |
 |---|---|---|

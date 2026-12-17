@@ -93,9 +93,7 @@ with sync_playwright() as p:
         body = page.locator('#orieBody')
         check('Google Gemini (free tier)' in body.inner_text() and '40 / 40' in body.inner_text(), f'[{dev}] council status lists the free AIs and today\'s use')
         body.locator('input[name=topic]').fill('Myopia progression in Indian schoolchildren')
-        body.get_by_role('button', name='Ask the AI Council for research ideas').click(); page.wait_for_timeout(500)
-        check('Tick the box' in body.inner_text() and not any(c.get('action') == 'run' for c in page.evaluate('window.__aiCalls')), f'[{dev}] nothing is sent before consent')
-        body.locator('input[name=consent]').check()
+        check(body.locator('input[name=consent]').count() == 0 and 'Do not type student names' in body.inner_text(), f'[{dev}] no tick box; a short privacy note instead')
         body.get_by_role('button', name='Ask the AI Council for research ideas').click(); page.wait_for_timeout(1500)
         txt = body.inner_text()
         check('Idea from gemini' in txt and 'ideas from Gemini, Groq' in txt, f'[{dev}] several AIs give ideas, then one merges', txt[-600:])
@@ -105,7 +103,6 @@ with sync_playwright() as p:
         # --- Presentation Studio: topic -> council -> deck ---
         page.click('#admin-orie .tabbar [data-orie-tab="studio"]'); page.wait_for_timeout(900)
         body.locator('input[name=topic]').fill('Primary angle-closure glaucoma')
-        body.locator('input[name=consent]').check()
         body.get_by_role('button', name='Create with the AI Council').click(); page.wait_for_timeout(2500)
         txt = body.inner_text()
         check('Draft ready' in page.inner_text('#admin-orie') or 'Slides (' in txt, f'[{dev}] the council produces a draft deck', txt[:500])
@@ -197,7 +194,7 @@ p=Presentation(sys.argv[1]); print(json.dumps([{"title": s.shapes.title.text if 
             page.locator('#orieBody').get_by_role('button', name='Close this presentation').click() if page.locator('#orieBody').get_by_role('button', name='Close this presentation').count() else None
             page.wait_for_timeout(400)
             body.locator('input[name=pdf]').set_input_files(str(pdf))
-            body.locator('input[name=consent]').check(); body.locator('input[name=lit]').uncheck()
+            body.locator('input[name=lit]').uncheck()
             n0 = len(page.evaluate('window.__aiCalls'))
             body.get_by_role('button', name='Create with the AI Council').click(); page.wait_for_timeout(5000)
             sent = [c for c in page.evaluate('window.__aiCalls')[n0:] if c.get('stage') == 'draft']

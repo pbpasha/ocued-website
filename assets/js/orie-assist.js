@@ -45,13 +45,6 @@
   }
   const clientOk = () => typeof client !== 'undefined' && client && client.functions;
 
-  // One confirmation per browser session, in plain words.
-  function consent() {
-    try { if (sessionStorage.getItem('ocuedAiConsent') === '1') return true; } catch (_) { /* private mode */ }
-    const ok = g.confirm('AI help sends the text needed for this step to free external AI services (Gemini, Groq, OpenRouter free models or Cloudflare Workers AI). Do not use it for unpublished student manuscripts with personal or patient details. Nothing is saved until you save it yourself.\n\nContinue?');
-    if (ok) { try { sessionStorage.setItem('ocuedAiConsent', '1'); } catch (_) { /* ignore */ } }
-    return ok;
-  }
   async function invoke(name, body) {
     if (!clientOk()) throw new Error('Sign in again: the connection to OcuEd is not ready.');
     const { data, error } = await client.functions.invoke(name, { body });
@@ -63,13 +56,13 @@
     return data;
   }
   async function assist(kind, input) {
-    if (!consent()) throw new Error('Cancelled. Nothing was sent.');
     const r = await invoke('orie-ai', { action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input });
     return r;
   }
   const note = r => [r.note, ...(r.warnings || [])].filter(Boolean).join(' ');
   function aiBox(title, intro, ...kids) {
-    return el('section', { class: 'panel', 'data-ai-help': '1' }, el('h3', { class: 'subhead' }, 'AI help — ' + title), intro ? el('p', { class: 'hint' }, intro) : null, kids);
+    return el('section', { class: 'panel', 'data-ai-help': '1' }, el('h3', { class: 'subhead' }, 'AI help — ' + title), intro ? el('p', { class: 'hint' }, intro) : null, kids,
+      el('p', { class: 'hint' }, 'Text for this step is sent to free AI services. Do not include patient details.'));
   }
   // Real records from ORIE literature search (not verification).
   async function literature(topic, limit) {

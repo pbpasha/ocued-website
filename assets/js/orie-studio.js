@@ -7,7 +7,7 @@
  * Safety rules for this file (tested in tests/orie/orie_studio_ui.test.js):
  *   - All AI, PDF and stored text is rendered with textContent through the h() helper; no innerHTML.
  *   - AI calls go only through the orie-ai Edge Function with the admin's own session; no keys live here.
- *   - Nothing is sent to an AI until the administrator ticks the consent box for that run.
+ *   - A short note on each section says that the text goes to free external AI services (owner decision 2026-12-18: no tick boxes).
  *   - Numbers in charts come only from data the administrator types; the AI never supplies chart values.
  *   - Drafts are kept in this browser (IndexedDB); nothing is published.
  */
@@ -310,11 +310,9 @@
     const msg = status(), out = h('div', { class: 'item-list' }), steps = h('ul', { class: 'hint' });
     const topic = h('input', { name: 'topic', maxlength: 300, placeholder: 'e.g. myopia progression control in Indian schoolchildren' });
     const useLit = h('input', { type: 'checkbox', name: 'lit', checked: true });
-    const consent = h('input', { type: 'checkbox', name: 'consent' });
     const go = h('button', { type: 'button', class: 'btn' }, 'Ask the AI Council for research ideas');
     go.addEventListener('click', kit.action(go, msg, async () => {
-      const t = topic.value.trim(); if (t.length < 3) throw new Error('Type a research area first.');
-      if (!consent.checked) throw new Error('Tick the box to confirm the topic may be sent to free external AI services.');
+      const t = topic.value.trim(); if (t.length < 3) throw new Error('Type a research area in the box above first, e.g. "myopia in schoolchildren".');
       kit.clear(out); kit.clear(steps);
       const step = (label) => { const li = h('li', null, label); steps.appendChild(li); return li; };
       let sources = [];
@@ -339,7 +337,7 @@
         h('p', { class: 'muted' }, 'Every available free AI suggests ideas on its own, from a different angle; then one AI merges them and notes where they agreed. ORIE gives them real literature records so they do not invent references.'),
         h('div', { class: 'form-grid' }, field('Research area', topic)),
         h('label', { class: 'check' }, useLit, ' Use ORIE literature search for real references'),
-        h('label', { class: 'check' }, consent, ' I confirm this topic may be sent to free external AI services (no student names or personal data).'),
+        h('p', { class: 'hint' }, 'The topic is sent to free AI services. Do not type student names or personal details.'),
         h('div', { class: 'row-actions' }, go), msg, steps, out),
       panel('How to switch it on (zero cost)',
         h('ol', null,
@@ -373,7 +371,6 @@
         count: h('input', { type: 'number', name: 'count', min: 5, max: 25, value: '12' }),
         instructions: h('textarea', { name: 'instructions', rows: 2, maxlength: 1000, placeholder: 'Optional: what to emphasise, what to leave out, the time available…' }),
         lit: h('input', { type: 'checkbox', name: 'lit', checked: true }),
-        consent: h('input', { type: 'checkbox', name: 'consent' }),
       };
       const pmsg = status(), steps = h('ul', { class: 'hint' });
       const go = h('button', { type: 'button', class: 'btn' }, 'Create with the AI Council');
@@ -387,7 +384,6 @@
       go.addEventListener('click', kit.action(go, pmsg, async () => {
         const topic = f.topic.value.trim(); const file = f.pdf.files && f.pdf.files[0];
         if (topic.length < 3 && !file) throw new Error('Type a topic or choose a PDF.');
-        if (!f.consent.checked) throw new Error('Tick the box to confirm the content may be sent to free external AI services.');
         clear(steps); const step = t => { const li = h('li', null, t); steps.appendChild(li); return li; };
         const logOf = () => [...steps.children].map(li => li.textContent);
         let text = '', pdfInfo = null;
@@ -422,7 +418,7 @@
         h('p', { class: 'muted' }, 'Give a topic or a PDF (a paper, guideline or your own notes). Each free AI drafts the deck from its own angle, one merges the drafts, and a different one checks the facts. You then edit, preview and download a PowerPoint or a video.'),
         h('div', { class: 'form-grid' }, field('Topic', f.topic), field('Or a PDF (read in this browser)', f.pdf), field('Audience', f.audience), field('Number of slides', f.count), field('Instructions (optional)', f.instructions)),
         h('label', { class: 'check' }, f.lit, ' Find real references with ORIE literature search'),
-        h('label', { class: 'check' }, f.consent, ' I confirm this topic / PDF text may be sent to free external AI services. It contains no unpublished student manuscript, patient details or other confidential material.'),
+        h('p', { class: 'hint' }, 'The topic or PDF text is sent to free AI services. Do not use files with patient details or unpublished student work.'),
         h('div', { class: 'row-actions' }, go, blank), pmsg, steps);
     }
 
@@ -524,13 +520,11 @@
       preview.addEventListener('click', kit.action(preview, emsg, async () => { await openPreview(P); return false; }));
       const voiceMode = select('voice', [['captions', 'No voice: timed captions from the notes'], ['ai', 'Free AI voice (Workers AI) for slides without narration'], ['uploaded', 'Only my uploaded narration']], 'captions');
       const showCaptions = h('input', { type: 'checkbox', checked: true });
-      const vconsent = h('input', { type: 'checkbox' });
       const video = h('button', { type: 'button', class: 'btn' }, 'Record video');
       const vtext = h('p', { class: 'hint' });
       video.addEventListener('click', kit.action(video, emsg, async () => {
         const mime = pickMime(); if (!mime) throw new Error('This browser cannot record video. Use Chrome or Edge on a computer or Android, or Safari 14.1+.');
         if (voiceMode.value === 'ai') {
-          if (!vconsent.checked) throw new Error('Tick the box to confirm the speaker notes may be sent to the free AI voice service.');
           const todo = P.deck.slides.map((s, i) => [s, i]).filter(([s]) => !s.narration && s.notes);
           for (let k = 0; k < todo.length; k++) {
             const [s, i] = todo[k]; setMsg(emsg, 'info', `Making the AI voice: slide ${i + 1} (${k + 1} of ${todo.length})…`);
@@ -550,7 +544,7 @@
         h('p', { class: 'muted' }, 'The video plays your slides with animations and records them in this browser, in real time: a 10-minute talk takes about 10 minutes. Keep this tab open and visible until it finishes.'),
         h('div', { class: 'form-grid' }, field('Voice', voiceMode)),
         h('label', { class: 'check' }, showCaptions, ' Show captions on the video'),
-        h('label', { class: 'check' }, vconsent, ' For the AI voice: I confirm the speaker notes may be sent to the free external AI voice service.'),
+
         h('div', { class: 'row-actions' }, video), vtext);
     }
 
