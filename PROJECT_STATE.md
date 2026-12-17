@@ -171,3 +171,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Updated `tests/rls/run_rls_tests.sh` on this PR branch to assert that refusal explicitly, then remove only the exact disabled default singleton from the isolated throwaway PostgreSQL database before the empty-schema rollback round-trip. The live/staging database is never targeted by this script.
 - Latest test-harness commit: `8e86115cb721bc21c6aad3acf8814e110c77a692`. CI for this exact commit has not yet been returned; no pass is claimed.
 - Existing PR #114 remains stacked on `feature/ocued-master-agent-worker-foundation`; runtime remains disabled and no migration/function deployment or secret setup was performed.
+
+
+## 2026-12-17 — OIDC immutable-subject hardening (PR #114)
+
+- Added exact validation of GitHub's default immutable subject for `pbpasha/ocued-website` using owner ID `266500118`, repository ID `1492699147`, and the configured `refs/heads/main` ref.
+- The gateway still independently checks signed repository name/IDs, workflow ref, branch ref, event and run identifiers.
+- Added negative tests for wrong repository ID, wrong owner ID, mismatched immutable subject and legacy name-only subject. They must fail before any privileged RPC.
+- This is source-only hardening on the existing draft worker PR. No OIDC customization, secrets, migration, deployment or worker activation occurred. Current-head CI is required before validation is complete.
