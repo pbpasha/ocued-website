@@ -65,3 +65,12 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+
+## Priority 0 — external AI data boundary (added 2026-12-18)
+
+- [ ] Review PR #139's complete request-to-provider data flow. The deployed `orie-ai` handler currently accepts PDF-extracted `source_text`, removes only email addresses and phone numbers, then includes the remaining text in external-provider prompts. This is not sufficient protection for thesis/manuscript/student material.
+- [ ] Keep external provider calls blocked for uploaded PDF/source text, manuscript content, student content, client-supplied drafts/notes, and any unclassified content until the owner explicitly authorizes the exact data categories and payload. A generic `ai_opt_in` boolean is not an authorization substitute.
+- [ ] Add server-side tests proving prohibited/unclassified payloads are rejected before any provider fetch, including synthesis/review inputs and narration text. Do not send test or real student/manuscript content to providers.
+- [ ] Reconcile PR #139's stated `orie-ai v1` deployment with live staging, which currently reports `orie-ai` ACTIVE version 4 and `ocued-intelligence` ACTIVE version 7. Verify the AI enable flag without exposing secret values before any provider testing.
+
