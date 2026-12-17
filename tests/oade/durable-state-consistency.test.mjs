@@ -34,6 +34,12 @@ assert.match(queueTop, /OCUED_TELEGRAM_BOT_TOKEN/);
 assert.match(queueTop, /OCUED_TELEGRAM_CHAT_ID/);
 
 assert.ok(changelog.includes("## 2026-12-17 — OADE live-state and queue reconciliation"));
+assert.ok(state.includes("Latest live OADE run — 2026-12-17 04:36 UTC"));
+assert.ok(state.includes("safe checks #239"));
+assert.ok(state.includes("ORIE PostgreSQL #1337"));
+assert.ok(queue.includes("no PostgreSQL workflow result for that SHA was returned"));
+assert.ok(changelog.includes("## 2026-12-17 — OADE exact-head CI and staging verification"));
+
 
 assert.ok(state.includes("search_path=public, pg_temp"));
 assert.ok(state.includes("service_role EXECUTE alone"));
