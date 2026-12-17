@@ -1,3 +1,9 @@
+## OADE run update — 2026-12-17 13:06 UTC
+
+- [ ] PR #96 lifecycle behavior suite: run #1343 exposed a test-order defect: valid heartbeat was attempted after the fixture cancelled the active task. The test now heartbeats while the claim is active, then cancels it for terminal idempotency replay. Await exact-head PostgreSQL run.
+- [ ] Keep worker deployment blocked: live `ocued_agent_is_admin_or_service_role()` helper is absent; all three RPC bodies still require authenticated admin identity. Proposed OIDC worker migration is not deployed. Runtime remains disabled/kill switch engaged.
+- [ ] Reconcile SECURITY DEFINER search_path source/live discrepancy through a reviewed proposal only; no live DDL.
+
 ## OADE run update — 2026-12-17 11:05 UTC
 
 - PR #127 latest exact head `9c1412300d9a4c73478955692ea4007e6564c293`: all four workflows passed (#244, #288, #1372, #1338).
