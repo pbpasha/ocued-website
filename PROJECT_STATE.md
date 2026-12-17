@@ -1,3 +1,13 @@
+## PR-chain review — 2026-12-17 21:06 IST
+
+- Compared #89 against current main: its branch is 10 commits ahead and 78 behind, with a seven-file, provider-free executor change (executor, tests, docs, workflow and durable records). The current branch remains mergeable according to PR metadata.
+- Compared #91 against #89: #91 is exactly six commits ahead of #89 with no behind commits; it tightens the same executor and tests. Its current head safe-check run #70 passed.
+- Compared #94 against #91: #94 is exactly six commits ahead of #91 with no behind commits; it adds bounded execution/operations documentation and tests. Its current head safe-check run #81 passed.
+- #89 exact head passed four workflows: safe #66, Student Launch #152, ORIE PostgreSQL #1146, ORIE regression #1162. #91 exact head safe #70 passed. #94 exact head safe #81 passed. This confirms a clean dependency chain but does not replace review of all inherited changes against current main.
+- Compared #38 against main: 49 commits ahead and 110 behind, with overlap in `index.html`, `assets/js/intelligence.js`, generated deployment SQL, and Master Agent migrations 024–026 already represented by #72. A comment was posted on #38 documenting that it should not be integrated as a second Intelligence/control-plane implementation. #38 remains a draft; no PR was closed.
+- The mainline integration candidate remains #72. The executor chain remains #89 → #91 → #94. PR #96 exact head has safe #291 and PostgreSQL #1406 green; it remains stacked on #72.
+- Next safe integration work is a reviewed consolidation plan for #72 + executor chain, not another duplicate implementation. No branch was force-updated, retargeted or merged.
+
 ## Fresh automation checkpoint — 2026-12-17 21:05 IST
 
 - Canonical GitHub API reports default branch `main` at `a60a7581412422dd36a637c3dc51df70e857d5ba`. This is newer than the main SHA recorded in the earlier checkpoint text below.
