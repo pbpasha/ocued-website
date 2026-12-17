@@ -34,4 +34,10 @@ assert.match(queueTop, /OCUED_TELEGRAM_BOT_TOKEN/);
 assert.match(queueTop, /OCUED_TELEGRAM_CHAT_ID/);
 
 assert.ok(changelog.includes("## 2026-12-17 — OADE live-state and queue reconciliation"));
+
+assert.ok(state.includes("search_path=public, pg_temp"));
+assert.ok(state.includes("service_role EXECUTE alone"));
+assert.ok(state.includes("manual_thesis_references_quality_027"));
+assert.ok(queue.includes("service-role grant does not bypass"));
+
 console.log("OADE durable-state consistency: passed");
