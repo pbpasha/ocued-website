@@ -6249,11 +6249,26 @@ async function loadDigest() {
   setStatus(status, 'info', 'Loading the latest published updates…');
   const cats = DIGEST_GROUPS[digestFilter] || null;
   const pearls = digestFilter === 'Clinical Pearls';
-  let query = client.from('digest_posts')
-    .select('id,title,category,body,source,publish_date' + (pearls ? ',subspecialty,pearl_type' : ''))
-    .eq('published', true).lte('publish_date', localISODate());
-  if (cats) query = query.in('category', cats);
-  const { data, error } = await query.order('publish_date', { ascending: false }).limit(pearls ? 500 : cats ? 50 : 20);
+  const today = localISODate();
+  let data, error;
+  if (pearls) {
+    // Counts for the tiles and chips come from a light list (no bodies, paged past the 1000-row API limit);
+    // full posts are fetched only for the subspecialty that is open.
+    const light = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const r = await client.from('digest_posts').select('id,subspecialty,pearl_type')
+        .eq('published', true).lte('publish_date', today).in('category', cats).order('id').range(from, from + 999);
+      if (r.error) { error = r.error; break; }
+      light.push(...(r.data || []));
+      if (!r.data || r.data.length < 1000) break;
+    }
+    data = light;
+  } else {
+    let query = client.from('digest_posts').select('id,title,category,body,source,publish_date')
+      .eq('published', true).lte('publish_date', today);
+    if (cats) query = query.in('category', cats);
+    ({ data, error } = await query.order('publish_date', { ascending: false }).limit(cats ? 50 : 20));
+  }
   if (error) {
     console.error('Digest load error:', error);
     list.innerHTML = '';
@@ -6266,6 +6281,18 @@ async function loadDigest() {
   if (pearls) {
     rows = renderPearlNav(nav, rows);
     if (rows === null) { list.innerHTML = ''; empty.style.display = 'none'; setStatus(status, null); return; }
+    if (rows.length) {
+      let q = client.from('digest_posts').select('id,title,category,body,source,publish_date,subspecialty,pearl_type')
+        .eq('published', true).lte('publish_date', today).in('category', cats);
+      q = pearlState.sub === '' ? q.is('subspecialty', null) : q.eq('subspecialty', pearlState.sub);
+      if (pearlState.type) q = q.eq('pearl_type', pearlState.type);
+      const full = await q.order('publish_date', { ascending: false }).order('title').limit(1000);
+      if (full.error) {
+        list.innerHTML = '';
+        return setStatus(status, 'error', 'Daily Digest could not be loaded: ' + friendlyError(full.error));
+      }
+      rows = full.data || [];
+    }
   }
   empty.style.display = rows.length ? 'none' : '';
   empty.textContent = digestFilter ? 'No ' + digestFilter + ' posts have been published yet. They will appear here as soon as the OcuEd team publishes them.' : 'No posts published yet. New posts will appear here, newest first.';
