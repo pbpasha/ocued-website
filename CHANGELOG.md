@@ -1,3 +1,10 @@
+## 2026-12-17 — OADE corrected-head CI and staging migration recheck
+
+- Verified all four workflows pass on PR #127 corrected head `6639063ba2789506e2f4c1ddfe8ef6909b75f3a9`: safe checks #236, Student Launch #285, ORIE regression #1352, ORIE PostgreSQL #1318. Earlier safe-check run #234 was on the prior failing head and is superseded.
+- PR #96 exact inspected head has safe checks #231 passing; its PostgreSQL concurrency test still needs a dedicated workflow result on that same head.
+- Rechecked staging migration history: 024–026 present, proposed worker migration 027 absent. Read-only function definitions continue to require signed-in admin identity; no worker credential path is live.
+- No database writes/migrations, deployment, secret operations, worker activation, production change or student/manuscript data access.
+
 ## 2026-12-17 — OADE durable-state test syntax correction
 
 - Inspected the exact failing GitHub Actions job for PR #127 run 234. Node 22 reported a SyntaxError in `tests/oade/durable-state-consistency.test.mjs`: a literal escaped newline had joined two assertions.
