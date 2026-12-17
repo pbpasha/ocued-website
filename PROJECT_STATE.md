@@ -1,4 +1,15 @@
-## Current verified OADE status — 2026-12-17 (supersedes historical snapshot below)
+## Current verified OADE status — 2026-12-17
+
+## 2026-12-17 — fresh live catalog verification (read-only)
+
+- Re-queried OcuEd-Staging project `wkmzwmhwmbzmztktnuhq`; project status is ACTIVE_HEALTHY.
+- Live definitions for `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` were inspected. All three are SECURITY DEFINER, explicitly check `auth.uid() IS NOT NULL AND public.is_ocued_admin()`, deny anon EXECUTE, and grant EXECUTE to authenticated and service_role.
+- All three live function configurations are `search_path=public, pg_temp`. The proposed worker must not treat service_role EXECUTE alone as sufficient: the current function bodies reject requests without an authenticated administrator identity.
+- Live runtime config remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- RLS policies inspected are admin-gated for authenticated users. The events table exposes authenticated INSERT/SELECT policies only; no authenticated UPDATE/DELETE policy was found. Relevant table constraints include task status/type/priority/attempt bounds, run status/attempt bounds, approval status/action checks, event actor/type/payload checks, and singleton/lease/concurrency checks.
+- Staging migration history contains the existing control-plane migrations (024–026). The proposed OIDC worker authorization migration/function is not live. The separate Manual Thesis migration named `manual_thesis_references_quality_027` is present; do not confuse that with the proposed worker gateway.
+- No task rows, student records, manuscript content, credentials or secrets were queried. No database writes or migrations were performed.
+ (supersedes historical snapshot below)
 
 ## 2026-12-17 — OADE exact-head CI revalidation
 
