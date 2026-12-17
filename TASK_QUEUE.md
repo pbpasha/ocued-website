@@ -1,3 +1,13 @@
+## Current priority checkpoint — 2026-12-17 21:05 IST
+
+1. **Executor chain consolidation:** inspect the three PR diffs and commit ancestry together (#89 → #91 → #94) against current main `a60a7581412422dd36a637c3dc51df70e857d5ba`. Keep each existing dependency branch; no duplicate executor, control-plane tables or Intelligence panel. Do not merge protected work.
+2. **PR #96 exact-head validation is green:** safe #291 and ORIE PostgreSQL #1406 both passed for `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6`. Earlier pending claims for this SHA are superseded. PR #96 remains stacked on #72.
+3. **Complete remaining assurance from source and tests:** validate constraint/grant inventories, negative anon/non-admin authorization, two-session duplicate-claim race, idempotency replay, stale-lease recovery, retry cap and approval enforcement in disposable PostgreSQL. Live staging remains read-only.
+4. **Worker identity gate:** PR #114 remains draft and not deployed. Live RPCs still require `auth.uid()` plus admin check; service-role EXECUTE is not sufficient. Do not deploy its migration/function or enable runtime.
+5. Resolve the migration-source empty search-path versus live `public, pg_temp` discrepancy only through a reviewed migration proposal.
+6. Keep external model registry empty/disabled; no student/manuscript data to external models.
+7. Add worker heartbeat/task status to existing Intelligence only after a worker exists. Task-level Telegram notifications remain deferred; PR #95 is PR/CI only.
+
 ## Fresh live evidence — 2026-12-17
 
 The staging RPCs exist and remain administrator-JWT-gated. Their live `search_path` is `public, pg_temp`; the service-role grant does not bypass the in-function `auth.uid()`/admin check. Runtime is disabled with kill switch engaged (concurrency 1; lease 300 seconds). Authenticated RLS policies are admin-gated; events have append/read-only authenticated policies. Continue with disposable-database negative authorization, concurrent claim, idempotency, stale-lease and retry-cap tests. Do not change live policies or deploy the proposed worker in this run.
