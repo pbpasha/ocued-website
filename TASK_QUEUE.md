@@ -1,3 +1,12 @@
+## Final evidence addendum — 2026-12-17 21:07 IST
+
+- Current PR metadata: #72 remains open and GitHub reports mergeable=false; #96 is open/mergeable=true with current head `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6`; #127 is open/mergeable=true with updated documentation head `f8f5fa0df603dbb4442a29b5dd3b5f4a718b082e`.
+- No Actions run is currently associated with the latest documentation-only PR #127 head; do not claim CI validation for these three doc commits. Earlier exact head `9c141230...` passed all four workflows.
+- Fresh live index inspection confirms unique partial idempotency indexes for tasks, runs, events and approvals, plus an active-run lease index and queue-claim index. Live task constraints cap attempts/max_attempts at 5, task type is allowlisted, event payloads and metadata are bounded, runtime lease is constrained to 60–900 seconds and concurrency to 1–2.
+- Live table grants show no anon table privileges in the inspected control-plane tables. Authenticated grants are limited by the admin RLS policies; events expose INSERT/SELECT only. service_role has broad table privileges and must remain server-side.
+- This confirms schema-level idempotency/claim support, but does not substitute for a true multi-session race test or negative JWT authorization tests. Those must be validated in disposable PostgreSQL CI.
+- No branch retarget, merge, force push, staging write, migration, deployment, secret operation or paid resource was used.
+
 ## PR dependency audit — 2026-12-17
 
 - #38 is draft, 49 ahead / 110 behind main, and overlaps #72's Intelligence/control-plane/migration surface. Do not integrate as a second panel or set of tables; comment recorded on PR #38.
