@@ -89,3 +89,12 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — Master Agent worker authorization review
+
+- Reviewed the candidate resumable worker migrations and catalog-level SQL tests in PR #38.
+- Identified two activation blockers: the claim/heartbeat/finish RPCs require an authenticated administrator JWT (not a defined unattended worker identity), and the default-off runtime configuration has no owner-only audited control operation to enable or release the kill switch.
+- Recorded missing behavioral tests for concurrent claims, replay, stale leases, token expiry, retry/backoff and kill-switch races.
+- Added `docs/MASTER_AGENT_RUNTIME_GAP_REVIEW.md` and prioritized the exact remediation sequence in `TASK_QUEUE.md`.
+- No database query/write, migration, secret access, production action or test execution occurred in this documentation/review batch.

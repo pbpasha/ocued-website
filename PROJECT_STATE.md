@@ -99,6 +99,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - No production migration or Cloudflare Worker change was performed as part of this checkpoint. PR #68 did not change website assets or deployment configuration.
 - A full legacy `tests/run_all.sh` attempt was not green: it exposed stale RLS/upgrade assertions, an asset image-dimension assertion, and a browser-test history dependency. These were not hidden; the new scheduled runner deliberately uses stable application suites while dedicated PostgreSQL workflows cover the current security/deployment regression.
 
+
+## Latest automation review — 2026-12-16
+
+- Current inspected `main` head: `2f62074b1f858f2772e7b0395181a8fd296c555b`.
+- PR #38 remains open and contains candidate worker lease/heartbeat/finish SQL. Source review found that all three RPCs require an authenticated administrator JWT, so an unattended server worker identity is not yet defined. Its runtime configuration is default-off but has no owner-only audited enable/kill-switch operation.
+- Behavioral concurrency, replay, stale-lease, retry/backoff and kill-switch tests are still missing from the catalog-only worker SQL test.
+- PR #74 records the detailed review and remediation order: https://github.com/pbpasha/ocued-website/pull/74.
+- PR #69 remains an independent provider-free GitHub Actions orchestrator; it does not consume the Supabase `ocued_agent_tasks` queue.
+- No live database was queried or changed in this review. Runtime remains unapproved for activation.
+
 ## Session start protocol
 
 1. Read this file and `TASK_QUEUE.md`.

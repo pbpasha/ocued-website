@@ -6,7 +6,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
-- [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
+- [ ] Complete the Master Agent runtime authorization design documented in `docs/MASTER_AGENT_RUNTIME_GAP_REVIEW.md`: server-only worker identity, owner-only audited runtime gate, behavioral concurrency/replay/lease tests, then a fixed-task executor. PR #38 already contains candidate lease SQL, but its RPCs currently require an authenticated admin JWT and its runtime gate has no controlled enable/kill-switch RPC.
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [ ] Add a kill switch and concurrency limit. Default worker state remains disabled until a reviewed deployment and explicit enablement.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
