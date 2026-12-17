@@ -1765,7 +1765,7 @@ create table if not exists public.ocued_agent_events (
   actor_id uuid references auth.users(id) on delete set null,
   actor_kind text not null default 'system'
     check (actor_kind in ('admin','agent','system')),
-  event_type text not null check (event_type ~ '^[a-z][a-z0-9_.-]{1,79}
+  event_type text not null check (event_type ~ '^[a-z][a-z0-9_.-]{1,79}$'),
   payload jsonb not null default '{}'::jsonb
     check (jsonb_typeof(payload) = 'object' and pg_column_size(payload) <= 16384),
   idempotency_key text,
@@ -4011,6 +4011,5 @@ $manual_thesis_reorder$;
 
 revoke all on function public.manual_thesis_reorder_chapter(uuid,uuid,text) from public, anon;
 grant execute on function public.manual_thesis_reorder_chapter(uuid,uuid,text) to authenticated;
-
 
 commit;
