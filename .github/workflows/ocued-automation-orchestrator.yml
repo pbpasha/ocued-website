@@ -1,0 +1,95 @@
+name: OcuEd Automation Orchestrator
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Allowlisted automation task
+        type: choice
+        required: true
+        default: repository_health
+        options:
+          - repository_health
+          - student_regression
+          - orie_regression
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-orchestrator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  orchestrate:
+    name: Run allowlisted OcuEd task
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: denoland/setup-deno@v2
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'orie_regression')
+        with:
+          deno-version: v2.x
+      - name: Test orchestrator policy
+        run: node --test tests/automation/orchestrator.test.mjs
+      - name: Select scheduled task
+        id: task
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            echo "name=$(node --input-type=module -e 'import("./scripts/automation/orchestrator.mjs").then(m => console.log(m.scheduledTaskForDate(new Date())))')" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "pull_request" || "${{ github.event_name }}" == "push" ]]; then
+            echo "name=repository_health" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${{ inputs.task }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Execute allowlisted task
+        run: node scripts/automation/orchestrator.mjs "${{ steps.task.outputs.name }}"
+      - name: Record run summary
+        if: always()
+        env:
+          TASK_NAME: ${{ steps.task.outputs.name }}
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "## OcuEd Automation Orchestrator"
+            echo "- Task: $TASK_NAME"
+            echo "- Result: $RESULT"
+            echo "- Execution: deterministic allowlist; no AI provider"
+            echo "- Permissions: contents:read only"
+            echo "- Production / Supabase write access: none"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Notify existing Telegram bot
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TASK_NAME: ${{ steps.task.outputs.name }}
+          RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          if [[ -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
+            echo "Telegram notification skipped: repository Telegram secrets are not configured."
+            exit 0
+          fi
+          MESSAGE="OcuEd automation: $RESULT
+          Task: $TASK_NAME
+          Run: $RUN_URL"
+          curl --fail --silent --show-error --request POST \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$MESSAGE" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --output /dev/null
