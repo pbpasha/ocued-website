@@ -151,3 +151,14 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Direct read-only retrieval of deployed staging `orie-ai` v5 source shows it has an `assist` action path and does not contain `ORIE_AI_PUBLIC_DATA_ONLY` or the `public_data_only` request guard. This is a confirmed deployed-code gap, not a claim about provider runtime enablement (environment values and secrets were not read).
 - PR #139's current handler branch has the public-data guard for presentation/ideas/narration but does not include the deployed v5 `assist` route. A deployment based on that branch as-is risks removing assist functionality while still not proving an all-route privacy boundary. Reconcile/preserve the assist route and apply the same fail-closed gate to every text-bearing assist kind before any provider fetch.
 - Updated the research-ideas fake-provider fixture to include `public_data_only: true`; exact-head rerun remains pending. No external provider calls or staging changes.
+
+
+## Latest live checkpoint — 2026-12-18 04:00 IST
+
+- Repository main: `350f18bdb1832401c3295b245472ce7c0f165068`; open PR #139 exact head `8949b870a7145ae68c9ed71a79f6fbeb19403da3` has four successful exact-head workflows (#317, #334, #1428, #1406).
+- PR #139 is not ready for deployment: its new handler covers only presentation/ideas and omits the deployed staging v5 thesis-assistance route. Live v5 source was retrieved read-only. Preserve that capability or explicitly replace it before merge/deploy.
+- Staging `orie-ai` v5 and `ocued-intelligence` v7 are ACTIVE; both report JWT verification enabled. The actual ORIE provider environment values were not exposed and remain unverified.
+- Staging Master Agent claim/heartbeat/finish RPC definitions were retrieved directly. All require `auth.uid()` plus `is_ocued_admin()`; all are SECURITY DEFINER with live `search_path=public, pg_temp`. EXECUTE is granted to authenticated and service_role; no anon grant appeared.
+- Staging runtime remains disabled with kill switch engaged (concurrency 1, lease 300 seconds). No OIDC worker function or migration 027 is present in live migration history.
+- Lifecycle security review is incomplete until negative identity tests, two-session claim/lease tests and source/live search_path reconciliation are completed.
+- No student/manuscript rows or documents were queried; no provider calls, writes, migrations, secrets, deployments or worker activation occurred.
