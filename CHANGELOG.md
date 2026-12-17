@@ -1,3 +1,11 @@
+## 2026-12-16 — OADE repository-state reconciliation
+
+- Reconciled stale `PROJECT_STATE.md` and `TASK_QUEUE.md` statements with the current open-PR inventory and the established staging claim/heartbeat/finish RPC model.
+- Recorded PR #112 as a bounded provider-free task-test handoff, not a Supabase queue worker; recorded PR #114 as an un-deployed worker proposal.
+- Corrected the outdated assertion that no atomic claim/lease RPC exists.
+- Added an operating-model regression test to provider-free safe CI to prevent reintroducing these contradictory statements.
+- No database, secrets, worker, deployment, production or student/manuscript data was accessed or changed.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Dashboard counts open their lists
