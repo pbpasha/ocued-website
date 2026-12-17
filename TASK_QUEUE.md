@@ -1,3 +1,13 @@
+## Current OADE run — 2026-12-17 19:09 IST
+
+1. [ ] Verify PostgreSQL run #1389 on PR #96 commit f581003; it must pass generator byte comparison and full deployment/rollback tests before the bundle defect is complete.
+2. [ ] Consolidate the existing #72 foundation and #89 → #91 → #94 executor chain against main. Preserve the existing Intelligence panel and five control-plane tables; do not merge protected PRs or retarget stacked branches without reviewing their full diffs.
+3. [ ] Finish source-to-live lifecycle security tests, including negative authorization and real concurrent claim behavior. Existing RPC bodies require auth.uid() and is_ocued_admin(); service_role EXECUTE alone does not establish a worker path.
+4. [ ] Review #114 OIDC gateway proposal and migration 027 as source-only. Keep worker disabled; staging has no deployed ocued-agent-worker and runtime remains disabled/kill switch true.
+5. [ ] Keep provider registry empty and external AI disabled. Telegram task-level messages remain deferred until an operational worker exists.
+
+---
+
 ## OADE run update — 2026-12-17 15:07 UTC
 
 - [ ] PR #96 PostgreSQL run #1354: lifecycle heartbeat, finish, terminal idempotency and two-session concurrency assertions passed; retry assertion failed because the queued concurrency fixture `...0004` was left eligible and was claimed before retry fixture `...0002`.
