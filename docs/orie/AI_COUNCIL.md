@@ -108,3 +108,8 @@ it), deploy `deploy/orie/edge-functions/orie-ai/index.ts`, add the same secrets,
 `supabase/migrations/20261231_038_orie_ai_usage.sql` · `assets/js/orie-studio.js` · `assets/js/orie-pptx.js` ·
 tests: `tests/orie/orie_ai.test.mjs`, `tests/orie/orie_pptx.test.mjs`, `tests/orie/orie_ai_usage_tests.sql`,
 `tests/browser/orie_studio.py`.
+
+
+## Thesis-assistance provider boundary
+
+The existing staging `orie-ai` v5 includes an `assist` route for thesis selection, chapter drafting, text polishing, statistics, reference parsing, originality review and final thesis review. Those inputs can contain student/manuscript material. This Presentation Studio release deliberately returns a fail-closed `503 data_policy` for `task: assist` before prompt construction or provider fetch. The route must not be re-enabled for external providers until a server-verifiable public-only boundary exists for every input category. This is a temporary external-AI block; it does not authorize removing or deploying over the existing staging function without a reviewed parity plan.
