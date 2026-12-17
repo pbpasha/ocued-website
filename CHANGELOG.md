@@ -1,3 +1,10 @@
+## 2026-12-17 — OADE durable-state test syntax correction
+
+- Inspected the exact failing GitHub Actions job for PR #127 run 234. Node 22 reported a SyntaxError in `tests/oade/durable-state-consistency.test.mjs`: a literal escaped newline had joined two assertions.
+- Replaced the malformed sequence with two explicit `String.includes` assertions for the no-worker status and immutable OIDC repository identity.
+- Updated the project checkpoint and queue with the exact failure and pending revalidation. No local or CI pass is claimed yet.
+- No application code, database, credentials, deployments, student/manuscript data or paid resources changed.
+
 ## 2026-12-17 — OADE live-state and queue reconciliation
 
 - Re-checked live staging catalog read-only: claim, heartbeat and finish RPCs all exist, are SECURITY DEFINER, deny anon EXECUTE and grant authenticated EXECUTE; live search path is `public, pg_temp`.
