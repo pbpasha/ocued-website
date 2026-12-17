@@ -1,3 +1,9 @@
+## 2026-12-17 — Correct generated core deploy migration ordering
+
+- Exact-head PostgreSQL run #1371 passed core RLS (291/291) and ORIE migration/security/workflow (227/227), then failed the ORIE deployment test's bundle reproducibility check.
+- Diagnosed the generated bundle carried from PR #85: Master Agent migrations 024–026 were appended after later migrations and included nested transaction starts. Reordered these sections in PR #96 to match the filename order used by `deploy/build_deploy.sh`, and retained one outer transaction.
+- Exact-head PostgreSQL validation of the corrected artifact is pending. No live database changes or deployment.
+
 ## 2026-12-17 — Reconcile PR #85 generated SQL fix with PR #96 lifecycle audit
 
 - Diagnosed PostgreSQL run #1364: core RLS 291/291 and ORIE migration/security 227/227 passed; ORIE deploy test failed applying the five-terminator-stale generated core bundle.
