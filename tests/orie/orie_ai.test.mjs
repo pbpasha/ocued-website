@@ -34,6 +34,7 @@ const cfOk = text => jsonRes(200, { success: true, result: { response: text } })
 
 const deploymentBundle = readFileSync(new URL('../../deploy/orie/edge-functions/orie-ai/index.ts', import.meta.url), 'utf8');
 check(deploymentBundle.includes('ORIE_AI_PUBLIC_DATA_ONLY') && deploymentBundle.includes('public_data_only') && deploymentBundle.includes('PDF-extracted document text is not sent'), 'generated deployment bundle contains the same public-data and PDF-text guards as source');
+check(deploymentBundle.includes('External thesis assistance is temporarily blocked') && handlerSource.includes('External thesis assistance is temporarily blocked'), 'source and deployment bundle both block legacy thesis-assist provider calls');
 
 console.log('Configuration and zero-cost guards');
 {
@@ -178,6 +179,10 @@ console.log('Edge Function handler');
   check(r.status === 400, 'unknown provider refused');
   r = await call({ ...run, task: 'anything' });
   check(r.status === 400, 'unknown task refused');
+  for (const kind of ['selection_plan', 'chapter_draft', 'text_polish', 'stats_explain', 'stats_recommend', 'references_parse', 'originality_review', 'thesis_review']) {
+    r = await call({ ...run, task: 'assist', stage: kind, input: { topic: 'Synthetic public research topic', text: 'SYNTHETIC_PRIVATE_MARKER', notes: 'Synthetic test content' } });
+    check(r.status === 503 && r.body.kind === 'data_policy' && r.fetch.calls.length === 0, `thesis assist ${kind} blocked before provider fetch`);
+  }
   r = await call(run);
   const rec = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
   check(r.status === 200 && r.body.deck.slides.length === 3 && r.body.warnings.length >= 1 && /AI-assisted draft/.test(r.body.note), 'draft returns a normalised deck with warnings', JSON.stringify(r.body).slice(0, 300));
