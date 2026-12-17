@@ -115,3 +115,10 @@
 - Confirmed five control-plane tables have RLS enabled but FORCE RLS disabled; inspected policy counts, task/run constraints, idempotency indexes and runtime settings. Task retry cap is 5; separate run.attempt check permits up to 100, so effective retry enforcement still needs code-path tests.
 - Recorded unresolved source/live search-path discrepancy and outstanding negative authorization/two-session disposable tests. No live DDL, writes, task data, student/manuscript content or secrets accessed.
 - Re-read deployed `orie-ai` v5 handler; generic opt-in does not block all student/manuscript-derived text before external provider prompts. Added a focused follow-up comment to PR #139; no provider calls made.
+
+
+## 2026-12-18 — ORIE v5 deployed assist-route parity finding
+
+- Inspected the live staging `orie-ai` v5 Edge Function source (read-only). It includes an `assist` route for thesis selection, chapter drafts, text polishing, statistical explanations/recommendations, reference parsing, originality review and final thesis review. The deployed v5 handler does not contain the PR #139 `ORIE_AI_PUBLIC_DATA_ONLY` server gate or `public_data_only` request check.
+- PR #139's branch handler has the new public-data gate but lacks the deployed v5 `assist` route. This is a deployment-parity blocker: preserve assist functionality and gate all assist text before provider fetch; do not deploy the PR branch as-is.
+- Exact-head PR #139 CI run #1403 had 70 passing and one failing AI assertion; corrected the research-ideas fake request to include `public_data_only: true`. The new head checks were pending/in progress. No provider calls, student/manuscript content access, staging writes, deployments or secret reads.
