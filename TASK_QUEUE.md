@@ -143,3 +143,10 @@ The earlier Priority 0 bullets claiming that atomic claim/heartbeat/finish RPCs 
 6. [ ] Apply a complete external-AI data boundary to every live `orie-ai` action, including legacy `assist`, presentation synthesis/review and narration. No student/manuscript data may be sent externally.
 
 Verified staging retry semantics: task-level attempt_count/max_attempts are capped at 5; run.attempt has a separate schema cap of 100 and is not itself the retry policy. Claim/finish function logic enforces the task cap. Negative authorization and two-session race coverage are still incomplete.
+
+
+### Follow-up — 2026-12-18
+
+- [x] Correct the undefined `handlerSource` reference by explicitly reading the handler source in the test (PR #139 branch commit `57d3535d6e03cf4031f194cf121a9a71aaa69f79`).
+- [ ] Await and verify exact-head CI for that commit; GitHub returned no workflow runs for either push or pull_request event at inspection time.
+- [ ] Review PR #139's markup/CSS diff against `docs/DESIGN_PRESERVATION_DIRECTIVE.md`; no existing design may change without explicit approval.
