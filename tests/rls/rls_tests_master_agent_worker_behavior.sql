@@ -67,8 +67,11 @@ select tests.check(
   and tests.count($q$select id from public.ocued_agent_runs where status = 'running'$q$) = 1
 );
 select tests.superuser();
+-- Cancel the task that actually owns the idempotency key under test. The
+-- concurrency fixture (#004) is a separate queued task and must not be used
+-- to simulate a terminal replay of the active claim above.
 update public.ocued_agent_tasks set status = 'cancelled'
- where id = '10000000-0000-4000-8000-000000000004';
+ where id = (current_setting('test.ma_claim')::jsonb->>'task_id')::uuid;
 select tests.login(tests.id('a1'));
 select tests.check(
   'a terminal idempotency key cannot be reused',
