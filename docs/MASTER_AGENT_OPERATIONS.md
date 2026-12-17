@@ -12,16 +12,16 @@ The first deterministic GitHub Actions runner is active. It executes a validated
 |---|---|---|
 | ChatGPT | Planning, code assistance, review, human approval | Available as an interactive assistant; not a background worker |
 | GitHub repository | Source of truth for code, plans, checkpoints, tests and PRs | Active |
-| Supabase staging control plane | Durable task, run, event and approval records | Tables exist; last inspected empty |
+| Supabase staging control plane | Durable task, run, event and approval records | Existing `ocued_agent_*` tables and claim/heartbeat/finish RPCs; runtime disabled |
 | OcuEd Intelligence panel | Existing admin-only operational interface | Read-only status panel exists in the staged Master Agent work |
 | GitHub Actions safe runner | Executes provider-free regression suites on PRs, main pushes and daily schedule | Active; successful PR run #4. Read-only repository scope, no Supabase credentials, no production access. |
-| Supabase task worker | Claims and completes `ocued_agent_tasks` with leases and events | Not implemented; no atomic claim RPC or secure worker credential path yet |
+| Supabase task worker | Claims and completes `ocued_agent_tasks` with leases and events | Independent worker not implemented; atomic claim/heartbeat/finish RPCs exist; secure independent credential path unproven |
 | Model provider | Optional reasoning/code generation | None installed by default; disabled |
 | Production environment | Live student/admin service | Protected; no autonomous writes |
 
 ## Task lifecycle
 
-A task must have a stable ID and idempotency key. The runner must claim work atomically; a read-then-update sequence is not sufficient because two workers could claim the same task.
+A task must have a stable ID and idempotency key. The existing `ocued_agent_claim_next` RPC provides the atomic claim entry point; `ocued_agent_heartbeat` renews a lease and `ocued_agent_finish` records the terminal/retry outcome. The independent worker must call these only with a separately authenticated least-privilege identity. Do not replace these RPCs or create parallel queue tables.
 
 Recommended lifecycle:
 
@@ -75,7 +75,7 @@ The initial worker should not implement protected actions at all. Approval-gated
 
 ## Zero-cost implementation strategy
 
-1. The active GitHub Actions workflow runs provider-free regression suites on PRs, main pushes, manual dispatch and a daily UTC schedule. It has read-only repository permissions and no secrets. Continue using GitHub Actions for deterministic CI where the current free/public-repository terms permit.
+1. The active GitHub Actions workflow runs provider-free regression suites on PRs, main pushes, manual dispatch and a daily UTC schedule. It has read-only repository permissions and no Supabase worker credential. Continue using GitHub Actions for deterministic CI where the current free/public-repository terms permit.
 2. Use the existing Supabase staging tables as the task ledger; do not create a second database.
 3. Do not use a Supabase paid branch; development must target the already existing staging project.
 4. Do not assume Cloudflare Sandbox, Containers or Workflows are free or enabled. Verify product availability and account billing before selecting them.
@@ -84,7 +84,7 @@ The initial worker should not implement protected actions at all. Approval-gated
 
 ## Current runner boundary
 
-The active workflow does not read or mutate the Supabase task queue, does not claim tasks, does not call a model, does not edit code, and cannot deploy. This boundary is intentional. The next safe implementation stage is an atomic staging-only task claim/lease RPC plus a worker identity restricted to allowlisted task types. Do not give the worker a production key or general service-role capability. The full legacy aggregate test script currently has stale failures; the workflow runs the independently validated suites while those are repaired.
+The active workflow does not read or mutate the Supabase task queue, does not claim tasks, does not call a model, does not edit code, and cannot deploy. This boundary is intentional. The next safe implementation stage is proving a staging-only worker identity restricted to allowlisted task types, then reviewing an isolated worker that calls the existing RPCs. Never use a service-role key or long-lived personal JWT as the worker identity. Runtime config remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`; do not activate it automatically. The full legacy aggregate test script currently has stale failures; the workflow runs the independently validated suites while those are repaired.
 
 ## Recovery after an interrupted chat
 
@@ -93,3 +93,14 @@ The active workflow does not read or mutate the Supabase task queue, does not cl
 3. Check open PRs and CI status live.
 4. Resume the first incomplete priority item without asking the owner to restate the blueprint.
 5. Update the checkpoint before ending the batch.
+
+
+## Verified staging Master Agent boundary — 2026-12-16
+
+- Existing RPCs: `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish`. Their implementations require a signed-in caller (`auth.uid()`) and `is_ocued_admin()`; anon EXECUTE is denied and authenticated EXECUTE is granted.
+- Staging runtime config is `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`. Keep it disabled until a reviewed worker and explicit staging enablement.
+- `ocued-intelligence` v4 is a read-only caller-JWT/admin-gated status gateway, not a queue worker.
+- PR #96 records a read-only source/live audit and synthetic lifecycle edge cases. Its audit documents a SECURITY DEFINER `search_path` discrepancy between migration source and live catalog; do not silently alter the live database. The multi-session simultaneous-claim race, approval enforcement and gateway data-minimization assertions remain outstanding.
+- PR #94 contains the provider-free fixed-command executor, strict claim-envelope validation and 120-second child-process timeout; safe CI run #81 passed. It is stacked with PRs #89 and #91 and is not merged.
+- PR #95 sends optional PR/CI Telegram notifications only. Delivery is skipped until the owner configures repository secrets `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`. Do not create or read these secrets.
+- No independent worker credential, free model endpoint or autonomous code-execution runtime is configured. The hourly ChatGPT-assisted coding workflow remains the current coding path.

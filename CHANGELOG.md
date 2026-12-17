@@ -89,3 +89,12 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — OADE source-of-truth correction
+
+- Corrected stale Master Agent operating documentation: the existing staging claim/heartbeat/finish RPCs are present; the independent worker is not.
+- Recorded the verified admin authorization/EXECUTE boundary and disabled runtime configuration.
+- Updated the queue to distinguish completed lifecycle foundation and provider-free executor work from the remaining worker credential, concurrency-race, approval-enforcement and gateway data-minimization gaps.
+- Recorded current PR #94/#95/#96 evidence without treating a preview deployment as CI success or worker activation.
+- Documentation-only change; no database, secrets, worker, production resource or student/manuscript data was accessed or changed.

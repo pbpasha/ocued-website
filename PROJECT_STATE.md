@@ -107,3 +107,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## Authoritative OADE correction — 2026-12-16
+
+This section supersedes earlier preliminary statements in this file that no claim/lease RPC exists. Current verified staging evidence records the following:
+
+- Existing RPCs are `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish`. Each requires `auth.uid()` and `is_ocued_admin()`; anon EXECUTE is false and authenticated EXECUTE is true.
+- Runtime config remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- `ocued-intelligence` v4 is a read-only caller-JWT/admin-gated status gateway, not a queue worker.
+- PR #94's provider-free fixed-command executor, strict envelope validation and 120-second timeout passed safe CI run #81. PRs #89/#91/#94 are stacked and unmerged. PR #95 is optional PR/CI Telegram notification only; delivery is skipped without owner-configured `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID`.
+- PR #96 documents the read-only source/live audit, including the remaining SECURITY DEFINER search_path discrepancy. It adds synthetic lifecycle cases; a multi-session claim race, approval enforcement and gateway data-minimization tests remain open. A preview deployment is not production deployment and is not evidence that CI passed.
+- No independent worker credential, free model endpoint or autonomous code-execution runtime is configured. Hourly ChatGPT-assisted coding is the current coding path.
+- No worker activation, secret operation, production change or student/manuscript data access is authorized by this checkpoint.
