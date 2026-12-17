@@ -4,6 +4,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Priority 0 — establish reliable continuity and safe execution
 
+- [ ] Review PR #139 public-data-only external-AI gate. Verify negative tests prove zero provider fetch when the server policy or per-request confirmation is missing, and confirm PDF-extracted text is rejected. Do not enable providers or send student/manuscript data.
+
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
 - [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
