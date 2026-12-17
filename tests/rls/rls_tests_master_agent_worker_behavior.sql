@@ -83,18 +83,6 @@ select tests.check(
                     and event_type = 'task.heartbeat'$q$) = 1
 );
 
-select tests.superuser();
--- Cancel the task that actually owns the idempotency key under test. The
--- concurrency fixture (#004) is a separate queued task and must not be used
--- to simulate a terminal replay of the active claim above.
-update public.ocued_agent_tasks set status = 'cancelled'
- where id = (current_setting('test.ma_claim')::jsonb->>'task_id')::uuid;
-select tests.login(tests.id('a1'));
-select tests.check(
-  'a terminal idempotency key cannot be reused',
-  tests.val($q$select public.ocued_agent_claim_next('worker-test','worker-idem-0001')->>'reason'$q$) = 'idempotency_key_already_used'
-);
-
 select tests.check(
   'finish rejects a mismatched run identifier',
   tests.try($q$select public.ocued_agent_finish(
@@ -121,6 +109,11 @@ select tests.check(
                 where id = '10000000-0000-4000-8000-000000000001'$q$) = 'completed'
   and tests.val($q$select status from public.ocued_agent_runs
                 where task_id = '10000000-0000-4000-8000-000000000001'$q$) = 'succeeded'
+);
+
+select tests.check(
+  'a terminal idempotency key cannot be reused after successful finish',
+  tests.val($q$select public.ocued_agent_claim_next('worker-test','worker-idem-0001')->>'reason'$q$) = 'idempotency_key_already_used'
 );
 
 select tests.check(
