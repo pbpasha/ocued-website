@@ -57,3 +57,8 @@ The worker workflow must not rely on a single pre-execution heartbeat: the confi
 ## Fixed task dispatcher
 
 `scripts/master-agent/run-task.mjs` is the worker entrypoint. It accepts only `repository_health`, `student_regression`, `orie_regression`, or `documentation`; each maps to fixed repository-owned commands. Commands are launched as argument arrays with `shell: false`. No task title, description, payload, branch, URL, file path or command text is interpreted as executable input. Unknown task types fail closed. `tests/master-agent/task-executor.test.mjs` covers these boundaries.
+
+
+## Immutable OIDC subject enforcement
+
+The gateway requires the default immutable GitHub subject format for this repository: `repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/main`. It also independently matches the signed `repository`, `repository_id`, `repository_owner_id`, `workflow_ref` and `ref` claims against server-side configuration. This prevents a token with a mismatched numeric owner/repository identity or a legacy name-only subject from reaching any RPC. Tests cover wrong repository ID, wrong owner ID, wrong immutable subject and legacy subject rejection. No GitHub OIDC customization setting is changed by this code.
