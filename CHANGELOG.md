@@ -1,3 +1,9 @@
+## 2026-12-18 — explicit fail-closed legacy thesis-assist route
+
+- PR #139 now responds to legacy `task: assist` with `503 data_policy` before prompt construction/provider fetch, preserving an explicit API response while refusing external AI for thesis-text and analysis inputs until a verifiable public-only boundary exists.
+- Added fake-provider zero-fetch tests for all eight assist categories and generated deployment bundle parity; updated the deployment bundle and AI Council documentation.
+- New exact-head CI is pending; no staging deployment or real provider request was made.
+
 ## 2026-12-18 — OADE live reconciliation and PR #139 deployment-parity blocker
 
 - Rechecked current main, open PRs, durable queue/state and OcuEd-Staging read-only catalog/function metadata.
