@@ -910,7 +910,7 @@ async function load(role, hash = '', opts = {}) {
     check('registration requires a name', /full name/.test(p.text('#authMessage')));
     await fillAuth(p, null, { name: 'New Student', email: 'new@example.test', password: 'longenough1', confirm: 'longenough1' });
     const su = p.w.__authCalls.find(c => c.signUp);
-    check('registration calls signUp with a confirmation redirect', su && su.signUp === 'new@example.test' && su.options.emailRedirectTo === 'http://localhost/index.html' && su.options.data.full_name === 'New Student');
+    check('registration calls signUp with a confirmation redirect', su && su.signUp === 'new@example.test' && su.options.emailRedirectTo === 'https://ocued-site.eeyeboizz.workers.dev/' && su.options.data.full_name === 'New Student');
     check('email confirmation required → stays signed out with instructions', landing(p) && /check your email/i.test(p.text('#authMessage')) && p.$('#authLoginTab').classList.contains('active'));
     check('resend confirmation offered', p.$('#authResend').style.display !== 'none');
     await p.click(p.$('#authResend'));
@@ -989,7 +989,7 @@ async function load(role, hash = '', opts = {}) {
     check('forgot-password mode still requires the email field', p.$('#authEmail').required === true);
     await fillAuth(p, null, { email: 'student@example.test' });
     const r = p.w.__authCalls.find(c => c.reset);
-    check('forgot password sends a reset email back to this site', r && r.reset === 'student@example.test' && r.redirectTo === 'http://localhost/index.html');
+    check('forgot password sends a reset email back to this site', r && r.reset === 'student@example.test' && r.redirectTo === 'https://ocued-site.eeyeboizz.workers.dev/');
     check('reset message does not reveal whether the account exists', /If an account exists/.test(p.text('#authMessage')));
   }
   {
@@ -1470,8 +1470,8 @@ async function load(role, hash = '', opts = {}) {
     s2.enter();
     check('student home no longer carries the Thesis & research support promo', !s2.$('#home .home-services') && !!s2.$('#home .welcome-card') && !!s2.$('#home .tiles'));
     check('the promo is in the Thesis tab', /Thesis & research support/.test(s2.text('#submit .thesis-support')));
-    check('student document upload remains disabled until secure storage is ready', s2.$('#requestForm [name="attachment"]')?.disabled === true);
-    check('thesis intake explicitly warns students not to submit patient-identifiable records', /patient-identifiable records/.test(s2.text('#attachmentUnavailable')));
+    check('student thesis document upload is enabled with an allowlisted private-storage file picker', s2.$('#requestForm [name="attachment"]')?.disabled === false && /20 MB/.test(s2.text('#attachmentHint')));
+    check('thesis intake explicitly warns students not to submit patient-identifiable records', /patient-identifiable records/.test(s2.text('#attachmentHint')));
   }
 
   console.log('\n[Form handlers survive inputs that shadow form properties]');

@@ -15,9 +15,11 @@
 - **Logout** (top bar, or on the homepage) removes the session from the browser and returns to the homepage.
   A session that ends elsewhere (other tab, expiry) does the same.
 - **Session restore**: a returning visitor with a saved session goes straight back to the dashboard page in the URL.
-- Email links (confirmation, password reset) return to the same page address the visitor used
-  (`location.origin + location.pathname`). A reset link opens a "choose a new password" form, not the dashboard.
-  An expired link shows an explanation on the homepage.
+- Email links (confirmation, password reset) use fixed deployed origins, not the browser's current hostname:
+  production returns to `https://ocued-site.eeyeboizz.workers.dev/`; staging returns to
+  `https://ocued-staging.eeyeboizz.workers.dev/`. This prevents local-development and transient preview
+  hostnames from becoming email redirect destinations. A reset link opens a "choose a new password" form,
+  not the dashboard. An expired link shows an explanation on the homepage.
 
 Code: `index.html`, sections `/* Public landing page */` (CSS), `<section class="landing" id="welcomeScreen">`
 (markup), and the script block from `AUTH_REDIRECT` to the start-up block at the end.
@@ -28,8 +30,8 @@ None of these change data. Do them before publishing the new page.
 
 | # | Where (Supabase Dashboard → project `lnmkirecnigsybzbcqeg`) | Setting | Why |
 |---|---|---|---|
-| 1 | Authentication → URL Configuration → **Site URL** | Your live address, e.g. `https://<your-domain>/` | Fallback address for email links. |
-| 2 | Authentication → URL Configuration → **Redirect URLs** | Add `https://<your-domain>/` and `https://<your-domain>/index.html`. Optionally your Cloudflare Pages preview address (`https://<project>.pages.dev/`). | Confirmation and reset links only return to addresses on this list; otherwise Supabase uses the Site URL. |
+| 1 | Authentication → URL Configuration → **Site URL** | `https://ocued-site.eeyeboizz.workers.dev/` | Fallback address for production email links. |
+| 2 | Authentication → URL Configuration → **Redirect URLs** | Add `https://ocued-site.eeyeboizz.workers.dev/**` and `https://ocued-staging.eeyeboizz.workers.dev/**`. | Confirmation and reset links only return to addresses on this list; otherwise Supabase uses the Site URL. |
 | 3 | Authentication → Sign In / Providers → **Email** | Enabled. **Confirm email: ON** (recommended). | With it ON, new students must click the email link before logging in (the page explains this and offers "Resend confirmation email"). With it OFF, registration logs in at once. Both work. |
 | 4 | Authentication → Sign In / Providers → Email → **Minimum password length** | 8 (or more) | Matches the page's check. The server setting is the one that counts. |
 | 5 | Authentication → **Emails** (templates) | Keep the default templates, which use `{{ .ConfirmationURL }}`. | The page reads the tokens Supabase puts in the returned link. Templates rewritten to the `token_hash` style are not handled. |

@@ -809,7 +809,7 @@ input,select,textarea{
     <div><h2 class="panel-title">Thesis &amp; research support</h2>
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
-<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" disabled aria-describedby="attachmentUnavailable"><span class="hint" id="attachmentUnavailable">Secure document upload is not available yet. Please do not email or submit patient-identifiable records. You can submit your request now and share non-sensitive requirements in the text fields.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
+<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/csv" aria-describedby="attachmentHint"><span class="hint" id="attachmentHint">Optional: PDF, Word, Excel, PowerPoint or CSV up to 20 MB. Files are private and accessible only to you and authorised OcuEd administrators. Do not upload patient-identifiable records.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div><button class="btn ghost small" id="myRequestsRefresh" type="button">Refresh</button></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences">
 <div class="conf-hero"><div><span class="eyebrow">OcuEd · Academic calendar</span><h2>Ophthalmology Conferences</h2><p>Upcoming meetings, registration dates and official event information.</p></div><div class="conf-hero-mark" aria-hidden="true">◷</div></div>
@@ -1762,7 +1762,10 @@ const AUTH_REDIRECT = (() => {
 const INITIAL_PAGE = /^[a-z-]+$/.test(location.hash.slice(1)) ? location.hash.slice(1) : '';
 // Where Supabase sends people back after email confirmation / password reset. Must be listed in
 // Supabase -> Authentication -> URL Configuration (see docs/AUTHENTICATION.md).
-const AUTH_REDIRECT_URL = location.origin + location.pathname;
+// Always return Auth email links to a deployed OcuEd origin, never a local/dev host.
+const AUTH_REDIRECT_URL = IS_STAGING_PREVIEW
+  ? 'https://ocued-staging.eeyeboizz.workers.dev/'
+  : 'https://ocued-site.eeyeboizz.workers.dev/';
 
 const client = supabaseAvailable
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -2471,8 +2474,23 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (form.elements.attachment.files.length > 0) {
-    message.textContent = 'Document upload is not available yet. Remove the selected file and try again.';
+  const attachment = form.elements.attachment.files?.[0] || null;
+  const mimeByExtension = {
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    csv: 'text/csv'
+  };
+  const fileExtension = attachment?.name?.split('.').pop()?.toLowerCase() || '';
+  const uploadMimeType = mimeByExtension[fileExtension] || '';
+  if (attachment && (attachment.size > 20 * 1024 * 1024 || !uploadMimeType)) {
+    message.style.color = '#8b2525';
+    message.style.background = '#fff0f0';
+    message.textContent = 'Please choose a PDF, Word, Excel, PowerPoint or CSV file no larger than 20 MB.';
     requestSubmitting = false;
     return;
   }
@@ -2533,6 +2551,23 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       .select('id');
 
     if (error) throw error;
+
+    if (attachment) {
+      const safeName = attachment.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^\.+/, '').slice(-120) || 'document';
+      const objectPath = userId + '/' + createdRequest[0].id + '/' + Date.now() + '-' + safeName;
+      const uploaded = await client.storage.from('thesis-intake').upload(objectPath, attachment, {
+        cacheControl: '3600', upsert: false, contentType: uploadMimeType
+      });
+      if (uploaded.error) throw new Error('Your thesis request was received, but the document upload failed. Please contact OcuEd support to attach it securely.');
+      const detail = await client.from('thesis_request_details').upsert({
+        request_id: createdRequest[0].id, student_id: userId, document_path: objectPath
+      }, { onConflict: 'request_id' });
+      if (detail.error) {
+        await client.storage.from('thesis-intake').remove([objectPath]);
+        throw new Error('Your thesis request was received, but its document could not be linked securely. Please contact OcuEd support.');
+      }
+    }
+
     if (currentUser?.id !== userId || isOcuEdAdmin) {
       message.style.color = '#735d2d';
       message.style.background = '#fff8e8';
