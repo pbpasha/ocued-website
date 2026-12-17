@@ -78,7 +78,7 @@ jobs:
           cat /tmp/ocued-staging.headers
           grep -qi '^x-frame-options: *DENY' /tmp/ocued-staging.headers || { echo 'Security headers (_headers) missing'; exit 1; }
           grep -qi '^x-content-type-options: *nosniff' /tmp/ocued-staging.headers || { echo 'nosniff header missing'; exit 1; }
-          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-staging.html || { echo 'Student intake marker missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
+          grep -Fq 'Files are stored privately: only you and the OcuEd team can open them' /tmp/ocued-staging.html || { echo 'Student intake marker missing from staging response'; grep -o '<title>[^<]*</title>' /tmp/ocued-staging.html || true; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-staging.html || { echo 'Thesis Selection marker missing from staging response'; exit 1; }
 
   deploy-production:
@@ -107,5 +107,5 @@ jobs:
           cat /tmp/ocued-site.headers
           grep -qi '^x-frame-options: *DENY' /tmp/ocued-site.headers || { echo 'Security headers (_headers) missing'; exit 1; }
           grep -qi '^x-content-type-options: *nosniff' /tmp/ocued-site.headers || { echo 'nosniff header missing'; exit 1; }
-          grep -Fq 'Secure document upload is not available yet' /tmp/ocued-production.html || { echo 'Student intake marker missing from production response'; exit 1; }
+          grep -Fq 'Files are stored privately: only you and the OcuEd team can open them' /tmp/ocued-production.html || { echo 'Student intake marker missing from production response'; exit 1; }
           grep -Fq 'Approve assessment' /tmp/ocued-production.html || { echo 'Thesis Selection marker missing from production response'; exit 1; }

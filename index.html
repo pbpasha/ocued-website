@@ -809,7 +809,7 @@ input,select,textarea{
     <div><h2 class="panel-title">Thesis &amp; research support</h2>
     <p class="muted">Full thesis support · Synopsis · Statistical analysis · Manuscripts · Posters &amp; presentations · Topic selection. Every request is reviewed individually: you see the scope, timeline and price before you decide.</p></div>
   </section>
-<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" disabled aria-describedby="attachmentUnavailable"><span class="hint" id="attachmentUnavailable">Secure document upload is not available yet. Please do not email or submit patient-identifiable records. You can submit your request now and share non-sensitive requirements in the text fields.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
+<div class="section-head"><div><h2>Submit Your Thesis</h2><p>Share your requirements for an individual quotation.</p></div></div><div class="panel"><form id="requestForm"><div class="form-grid"><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Email *</label><input name="email" type="email" readonly aria-describedby="requestEmailHint"><span class="hint" id="requestEmailHint">Replies go to your login email.</span></div><div class="field"><label>Mobile number *</label><input name="phone" type="tel" required></div><div class="field"><label>Course</label><select name="course"><option>MS Ophthalmology</option><option>DNB Ophthalmology</option><option>Other</option></select></div><div class="field"><label>College / Hospital *</label><input name="college" required></div><div class="field"><label>University *</label><input name="university" required></div><div class="field full"><label>Service required *</label><select name="service" required><option value="">Select service</option><option>Full Thesis Support</option><option>Synopsis Preparation</option><option>Statistical Analysis</option><option>Research Paper / Manuscript</option><option>Conference Poster and Presentation</option><option>Research Topic Selection</option></select></div><div class="field full"><label>Thesis / research topic *</label><textarea name="topic" required placeholder="Enter your proposed topic or describe your requirements"></textarea></div><div class="field"><label>Submission deadline</label><input name="deadline" type="date"></div><div class="field"><label>Document upload</label><input name="attachment" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv" aria-describedby="attachmentUnavailable"><span class="hint" id="attachmentUnavailable">Optional: synopsis, proposal, university guidelines or master chart — PDF, Word, Excel, PowerPoint or CSV, up to 20 MB. Files are stored privately: only you and the OcuEd team can open them. Do not upload patient-identifiable records.</span></div><div class="field full"><label>Additional information</label><textarea name="message" placeholder="Current progress, university guidelines or other details"></textarea></div></div><div class="notice">This is a quotation request, not an order or payment. Research support must preserve academic integrity. Students remain responsible for their own research and submissions.</div><button class="btn">Send quotation request →</button><div class="success" id="requestSuccess">Your thesis quotation request has been submitted successfully.</div></form></div></section>
 <section class="page" id="updates"><nav class="subtabs" aria-label="Thesis"><a href="#submit" data-page="submit">Submit Thesis</a><a href="#updates" data-page="updates">Thesis Update</a></nav><div class="section-head"><div><h2>Thesis Update</h2><p>Track progress and messages about your submitted request.</p></div><button class="btn ghost small" id="myRequestsRefresh" type="button">Refresh</button></div><div id="myRequestsStatus" class="status-msg" role="status"></div><div id="myRequests" class="item-list"><div class="empty">Log in to see your thesis requests, quotations, progress and messages.</div></div></section>
 <section class="page" id="conferences">
 <div class="conf-hero"><div><span class="eyebrow">OcuEd · Academic calendar</span><h2>Ophthalmology Conferences</h2><p>Upcoming meetings, registration dates and official event information.</p></div><div class="conf-hero-mark" aria-hidden="true">◷</div></div>
@@ -2455,6 +2455,49 @@ async function saveOwnProfile(profile, userId) {
 }
 
 let requestSubmitting = false;
+
+/* ---------- student documents (private bucket thesis-intake: <student id>/<request id>/<file>) ---------- */
+const INTAKE_BUCKET = 'thesis-intake', INTAKE_MAX = 20 * 1024 * 1024;
+const INTAKE_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', csv: 'text/csv' };
+const intakeExt = name => String(name || '').toLowerCase().split('.').pop();
+function intakeProblem(file) {
+  if (!INTAKE_TYPES[intakeExt(file.name)]) return 'Please upload a PDF, Word, Excel, PowerPoint or CSV file.';
+  if (file.size > INTAKE_MAX) return 'The file is larger than 20 MB. Please compress it or upload a smaller file.';
+  if (!file.size) return 'The selected file is empty.';
+  return null;
+}
+const intakeFileName = path => String(path || '').split('/').pop().replace(/^\d{10,}-/, '');
+async function uploadIntakeDocument(requestId, file, studentId) {
+  const problem = intakeProblem(file); if (problem) return { error: problem };
+  const safe = file.name.normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, ' ').trim().slice(-120) || ('document.' + intakeExt(file.name));
+  const path = studentId + '/' + requestId + '/' + Date.now() + '-' + safe;
+  const up = await client.storage.from(INTAKE_BUCKET).upload(path, file, { upsert: false, contentType: INTAKE_TYPES[intakeExt(file.name)] });
+  if (up.error) return { error: friendlyError(up.error) };
+  const existing = await client.from('thesis_request_details').select('request_id,document_path').eq('request_id', requestId).maybeSingle();
+  const res = existing.data
+    ? await client.from('thesis_request_details').update({ document_path: path }).eq('request_id', requestId).select('request_id')
+    : await client.from('thesis_request_details').insert({ request_id: requestId, student_id: studentId, document_path: path }).select('request_id');
+  if (res.error || !(res.data || []).length) {
+    await client.storage.from(INTAKE_BUCKET).remove([path]).catch(() => {});
+    return { error: res.error ? friendlyError(res.error) : 'the document could not be linked to your request' };
+  }
+  const old = existing.data?.document_path;
+  if (old && old !== path) client.storage.from(INTAKE_BUCKET).remove([old]).catch(() => {});
+  return { path };
+}
+async function openIntakeDocument(path, statusEl) {
+  const { data, error } = await client.storage.from(INTAKE_BUCKET).createSignedUrl(path, 300, { download: intakeFileName(path) });
+  if (error || !data?.signedUrl) return setStatus(statusEl, 'error', 'Could not open the document: ' + friendlyError(error || new Error('no link')));
+  window.location.href = data.signedUrl;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-intake-open]'); if (!b) return;
+  e.preventDefault();
+  openIntakeDocument(b.dataset.intakeOpen, byId(b.closest('#admin') ? 'adminSaveStatus' : 'myRequestsStatus'));
+});
+
 document.getElementById('requestForm').addEventListener('submit', async e => {
   e.preventDefault();
 
@@ -2478,8 +2521,12 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (form.elements.attachment.files.length > 0) {
-    message.textContent = 'Document upload is not available yet. Remove the selected file and try again.';
+  const attachment = form.elements.attachment.files[0] || null;
+  const attachmentProblem = attachment ? intakeProblem(attachment) : null;
+  if (attachmentProblem) {
+    message.style.color = '#8b2525';
+    message.style.background = '#fff0f0';
+    message.textContent = attachmentProblem;
     requestSubmitting = false;
     return;
   }
@@ -2547,11 +2594,19 @@ document.getElementById('requestForm').addEventListener('submit', async e => {
       return;
     }
 
-    message.style.color = '#176044';
-    message.style.background = '#e8f6f0';
     const requestReference = createdRequest?.[0]?.id ? String(createdRequest[0].id) : '';
+    let uploadNote = '';
+    if (attachment && requestReference) {
+      message.textContent = 'Request received. Uploading your document…';
+      const up = await uploadIntakeDocument(requestReference, attachment, userId);
+      uploadNote = up.error
+        ? ' Your document could not be uploaded (' + up.error + '). You can add it from the Thesis Update page.'
+        : ' Your document "' + attachment.name + '" was uploaded securely.';
+    }
+    message.style.color = uploadNote.includes('could not') ? '#735d2d' : '#176044';
+    message.style.background = uploadNote.includes('could not') ? '#fff8e8' : '#e8f6f0';
     message.textContent = 'Success! Your quotation request has been received.' +
-      (requestReference ? ' Reference: ' + requestReference + '.' : '') +
+      (requestReference ? ' Reference: ' + requestReference + '.' : '') + uploadNote +
       ' We will review it and get back to you. You can follow it on the Thesis Update page.';
     lastProfile = { ...profile };
     form.reset();
@@ -3643,7 +3698,7 @@ function showSignedOut(message, isError = false) {
 
 /* ---------- admin: shared data ---------- */
 
-const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map() };
+const adminData = { loaded: false, profiles: [], requests: [], profileMap: new Map(), unread: new Map(), docs: new Map() };
 
 // Review decisions on a request. Each one is an ordinary status update (allowed for admins only by
 // row-level security and the guard trigger); clarification and rejection reasons go to the student
@@ -3755,6 +3810,11 @@ async function loadAdminExtras() {
       client.from('payments').select('amount,status,voided_at')
     ]);
   } catch (e) { m = p = { error: e }; }
+  adminData.docs = new Map();
+  try {
+    const dr = await client.from('thesis_request_details').select('request_id,document_path').not('document_path', 'is', null);
+    if (!dr.error) adminData.docs = new Map((dr.data || []).map(x => [x.request_id, x.document_path]));
+  } catch (e) { /* documents are optional */ }
   adminData.unread = new Map();
   if (!m.error) for (const x of m.data || []) adminData.unread.set(x.request_id, (adminData.unread.get(x.request_id) || 0) + 1);
   byId('adminUnreadCount').textContent = m.error ? '—' : (m.data || []).length;
@@ -3818,6 +3878,7 @@ function renderAdminRequests() {
           <div><dt>Mobile</dt><dd>${esc(student.mobile || '—')}</dd></div>
           <div><dt>College</dt><dd>${esc(student.college || '—')}</dd></div>
           <div><dt>Submitted</dt><dd>${esc(fmtDateTime(r.created_at))}</dd></div>
+          <div class="wide"><dt>Student document</dt><dd>${adminData.docs?.get(r.id) ? `📄 ${esc(intakeFileName(adminData.docs.get(r.id)))} · <a href="#admin" data-intake-open="${esc(adminData.docs.get(r.id))}">Download</a>` : 'None uploaded'}</dd></div>
         </dl>
         <form class="adminRequestForm admin-form" data-id="${esc(r.id)}">
           <label>Workflow status<input type="text" value="${esc(statusLabel(r.status))}" disabled></label>
@@ -6452,6 +6513,11 @@ async function loadMyRequests() {
         .in('request_id', ids).order('created_at', { ascending: true })
     ]);
   } catch (e) { u = m = p = { error: e }; }
+  let docs = new Map();
+  try {
+    const dr = await client.from('thesis_request_details').select('request_id,document_path').in('request_id', ids);
+    if (!dr.error) docs = new Map((dr.data || []).map(x => [x.request_id, x.document_path]));
+  } catch (e) { /* documents are optional */ }
   if (currentUser?.id !== uid) return;
   if (u.error || m.error || p.error) {
     console.error('Thesis update extras:', u.error || m.error || p.error);
@@ -6460,7 +6526,7 @@ async function loadMyRequests() {
   const U = groupBy(u.error ? [] : u.data, 'request_id');
   const M = groupBy(m.error ? [] : m.data, 'request_id');
   const P = groupBy(p.error ? [] : p.data, 'request_id');
-  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error)).join('');
+  box.innerHTML = requests.map(r => studentRequestCard(r, U.get(r.id) || [], M.get(r.id) || [], P.get(r.id) || [], !m.error, docs.get(r.id) || null)).join('');
   focusRequestCard();
 }
 
@@ -6482,7 +6548,7 @@ function focusRequestCard() {
   setTimeout(() => card.classList.remove('focus-flash'), 2500);
 }
 
-function studentRequestCard(r, updates, messages, payments, canMessage) {
+function studentRequestCard(r, updates, messages, payments, canMessage, docPath) {
   const id = esc(r.id);
   const latest = updates[0];
   const q = r.quotation != null ? Number(r.quotation) : null;
@@ -6498,6 +6564,15 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
     </dl>
     ${r.status === 'quoted' && q != null ? `<div class="notice" style="margin:0">Your quotation is <strong>${esc(fmtINR(q))}</strong>. Accept it to proceed, or decline and tell us what should change.
       <div class="row-actions" style="margin-top:10px"><button type="button" class="btn small" data-quote-accept="${id}" data-quote-amount="${esc(q)}">Accept quotation</button><button type="button" class="btn ghost small" data-quote-decline="${id}" data-quote-amount="${esc(q)}">Decline / ask for changes</button></div></div>` : ''}
+    <div>
+      <h4 class="subhead">Your document</h4>
+      ${docPath ? `<div class="meta">📄 ${esc(intakeFileName(docPath))} · <a href="#updates" data-intake-open="${esc(docPath)}">Download</a></div>` : '<div class="meta">No document attached.</div>'}
+      <form class="intake-form row-actions" data-request="${id}" style="margin-top:8px">
+        <input name="file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv" aria-label="Choose a document for this request" required>
+        <button class="btn ghost small" type="submit">${docPath ? 'Replace document' : 'Upload document'}</button>
+      </form>
+      <div class="hint">PDF, Word, Excel, PowerPoint or CSV, up to 20 MB. Stored privately. No patient-identifiable records.</div>
+    </div>
     <div>
       <h4 class="subhead">Progress</h4>
       ${latest ? `<div class="meta">${esc(STAGES[latest.stage] || latest.stage)} · ${pct(latest.progress)}%</div>
@@ -6521,6 +6596,19 @@ function studentRequestCard(r, updates, messages, payments, canMessage) {
 byId('myRequestsRefresh').addEventListener('click', () => loadMyRequests());
 
 byId('myRequests').addEventListener('submit', async e => {
+  const intake = e.target.closest('.intake-form');
+  if (intake) {
+    e.preventDefault();
+    const st = byId('myRequestsStatus'), file = intake.elements.file.files[0];
+    if (!currentUser || !client) return setStatus(st, 'error', 'Please log in again and retry.');
+    if (!file) return setStatus(st, 'error', 'Choose a file first.');
+    const uid = currentUser.id; let res;
+    await withBusy(intake.querySelector('button[type="submit"]'), 'Uploading…', async () => { res = await uploadIntakeDocument(intake.dataset.request, file, uid); });
+    if (currentUser?.id !== uid) return;
+    if (res.error) return setStatus(st, 'error', 'Upload failed: ' + res.error);
+    await loadMyRequests();
+    return setStatus(byId('myRequestsStatus'), 'success', 'Document "' + file.name + '" uploaded securely. The OcuEd team can now see it.');
+  }
   const form = e.target.closest('.student-message-form');
   if (!form) return;
   e.preventDefault();
