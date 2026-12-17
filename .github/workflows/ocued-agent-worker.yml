@@ -30,6 +30,17 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Validate OcuEd staging worker destination before requesting OIDC
+        env:
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          EXPECTED_WORKER_URL="https://wkmzwmhwmbzmztktnuhq.supabase.co/functions/v1/ocued-agent-worker"
+          if [ "${WORKER_URL:-}" != "$EXPECTED_WORKER_URL" ]; then
+            echo "Worker URL must exactly match the reviewed OcuEd-Staging function endpoint; refusing to request an OIDC token." >&2
+            exit 1
+          fi
+
       - name: Validate fixed executor contract
         run: node --test tests/master-agent/task-executor.test.mjs scripts/master-agent/lease-heartbeat.test.mjs
 
