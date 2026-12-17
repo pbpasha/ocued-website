@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const check = (ok, name, detail) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${name}${!ok && detail !== undefined ? ' — ' + detail : ''}`); };
 const env = o => ({ get: k => o[k] });
 const KEYS = {
-  ORIE_AI_ENABLED: 'on', ORIE_GEMINI_API_KEY: 'AIzaFAKEKEY1234567890', ORIE_GROQ_API_KEY: 'gsk_FAKEKEY1234567890',
+  ORIE_AI_ENABLED: 'on', ORIE_AI_PUBLIC_DATA_ONLY: 'on', ORIE_GEMINI_API_KEY: 'AIzaFAKEKEY1234567890', ORIE_GROQ_API_KEY: 'gsk_FAKEKEY1234567890',
   ORIE_OPENROUTER_API_KEY: 'sk-or-FAKEKEY1234567890', ORIE_OPENROUTER_MODEL: 'meta-llama/llama-3.3-70b-instruct:free',
   ORIE_CLOUDFLARE_AI_TOKEN: 'cfFAKETOKEN1234567890', ORIE_CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
   SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', OCUED_ALLOWED_ORIGINS: 'https://ocued.test',
@@ -34,6 +34,7 @@ const cfOk = text => jsonRes(200, { success: true, result: { response: text } })
 console.log('Configuration and zero-cost guards');
 {
   check(!aiEnabled(env({})) && !aiEnabled(env({ ORIE_AI_ENABLED: 'yes' })) && aiEnabled(env({ ORIE_AI_ENABLED: 'ON' })), 'AI is off unless ORIE_AI_ENABLED=on');
+  check(!publicDataPolicyEnabled(env({})) && publicDataPolicyEnabled(env({ ORIE_AI_PUBLIC_DATA_ONLY: 'ON' })), 'external data policy is off unless explicitly enabled');
   const cfgs = providerConfigs(env(KEYS));
   check(cfgs.length === 4 && cfgs.every(c => c.configured), 'all four free providers configured with keys', JSON.stringify(cfgs));
   check(!JSON.stringify(cfgs).includes('FAKE'), 'provider status never contains key values');
@@ -119,6 +120,7 @@ console.log('Parsing, normalisation and integrity');
   const inp = cleanPresentationInput({ topic: 'Glaucoma', slide_count: 99, audience: 'bogus', sources: [{ citation: 'Real paper title, Ophthalmology 2020', pmid: '123', url: 'javascript:x' }] });
   check(inp.slideCount === 25 && inp.audience === 'residents_teaching' && inp.sources[0].id === 'S1' && inp.sources[0].url === null, 'inputs are bounded and URLs checked');
   check(typeof cleanPresentationInput({ topic: '' }) === 'string', 'empty request refused');
+  check(/not sent to external AI/.test(cleanPresentationInput({ topic: 'Glaucoma', source_text: 'Unpublished document body' })), 'PDF-extracted document text is rejected before prompt construction');
   check(cleanSources(Array(40).fill({ citation: 'A real enough citation' })).length === 25, 'at most 25 sources');
   const dp = presentationDraftPrompt(inp, 1);
   check(dp.system === COUNCIL_RULES && /Never invent references/.test(dp.system) && /\[S1\]/.test(dp.user) && /evidence first/.test(dp.user), 'drafts carry the integrity rules, numbered sources and a distinct angle');
@@ -148,11 +150,17 @@ console.log('Edge Function handler');
       { env: env(o.env || KEYS), fetch: f, createUserClient: () => db });
     return { status: res.status, body: await res.json(), db, fetch: f };
   };
-  const run = { action: 'run', ai_opt_in: true, task: 'presentation', stage: 'draft', provider: 'gemini', input: { topic: 'Diabetic retinopathy screening', sources: [{ citation: 'Screening for diabetic retinopathy, Lancet 2010' }] } };
+  const run = { action: 'run', ai_opt_in: true, public_data_only: true, task: 'presentation', stage: 'draft', provider: 'gemini', input: { topic: 'Diabetic retinopathy screening', sources: [{ citation: 'Screening for diabetic retinopathy, Lancet 2010' }] } };
   let r = await call(run, { admin: false });
   check(r.status === 403 && r.fetch.calls.length === 0, 'non-admin refused before any AI call');
   r = await call(run, { env: { ...KEYS, ORIE_AI_ENABLED: '' } });
   check(r.status === 503 && r.body.kind === 'disabled' && r.fetch.calls.length === 0, 'disabled by default: nothing sent');
+  r = await call(run, { env: { ...KEYS, ORIE_AI_PUBLIC_DATA_ONLY: '' } });
+  check(r.status === 503 && r.body.kind === 'data_policy' && r.fetch.calls.length === 0, 'missing public-data policy blocks provider calls');
+  r = await call({ ...run, public_data_only: false });
+  check(r.status === 400 && r.body.kind === 'data_policy' && r.fetch.calls.length === 0, 'missing per-request public-data confirmation blocks provider calls');
+  r = await call({ ...run, input: { ...run.input, source_text: 'Unpublished thesis chapter' } });
+  check(r.status === 400 && r.fetch.calls.length === 0, 'PDF-extracted manuscript text is blocked before provider fetch');
   r = await call({ ...run, ai_opt_in: false });
   check(r.status === 400 && r.body.kind === 'opt_in' && r.fetch.calls.length === 0, 'explicit opt-in required');
   r = await call(run, { noUsage: true });
@@ -180,11 +188,11 @@ console.log('Edge Function handler');
   r = await call(run, { fetch: fakeFetch(() => geminiOk('I cannot make slides')) });
   check(r.status === 422 && r.body.kind === 'bad_output', 'unusable answer -> 422');
   r = await call({ action: 'status' });
-  check(r.status === 200 && r.body.enabled === true && r.body.providers.length === 4 && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
+  check(r.status === 200 && r.body.enabled === true && r.body.public_data_policy_enabled === true && r.body.providers.length === 4 && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
   r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Myopia progression in Indian children' } },
     { fetch: fakeFetch(() => openaiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
   check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
-  r = await call({ action: 'speak', ai_opt_in: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
+  r = await call({ action: 'speak', ai_opt_in: true, public_data_only: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
   check(r.status === 200 && r.body.audio_base64.length === 300 && r.fetch.calls[0].body.prompt.includes('[email removed]'), 'narration works and personal details are removed');
 }
 
