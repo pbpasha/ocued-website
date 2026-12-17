@@ -272,3 +272,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - ORIE PostgreSQL run #1389 is in progress for commit f581003ede87748a50473276576786ef03a70e8d. No pass is claimed for this commit yet.
 - Staging read-only verification: project ACTIVE_HEALTHY; claim/heartbeat/finish RPCs exist, are SECURITY DEFINER, live search_path=public, pg_temp, anon EXECUTE false, authenticated/service_role EXECUTE true. Bodies require auth.uid() and is_ocued_admin(); service_role EXECUTE alone is not a usable worker identity. Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. Migrations 024–026 are present; no ocued-agent-worker Edge Function is deployed.
 - Source/live search_path discrepancy remains unresolved and requires a reviewed migration. No staging/production writes, DDL, migrations, secrets, deployments, worker activation, external model calls, student/manuscript data access or paid resources.
+
+
+## Follow-up on generated bundle diff — 2026-12-17 19:09 IST
+
+- Re-read the exact run #1389 diff for commit f581003. It exposed three remaining byte-level differences after the first repair: the event_type line was still truncated, one extra blank line preceded ocued_agent_finish, and one extra blank line preceded the final commit marker.
+- Corrected those exact three differences in deploy/02_ocued_deploy.sql. Latest bundle commit: 4d2f76f12d07d28b2ee2a23a751ea6d01f8361e7. The event_type line is now complete; duplicate tail is removed; spacing matches the generator diff. No local generator execution is claimed.
+- GitHub has not returned workflow runs for the latest commit yet. Run #1389 is a failure on the earlier f581003 commit and remains historical; the corrected latest commit is unvalidated until a new PostgreSQL run completes.
+- PR #96 currently reports mergeability false against feature/ocued-master-agent-worker-foundation; it remains open and stacked. Do not merge or retarget automatically.
