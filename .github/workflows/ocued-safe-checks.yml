@@ -35,6 +35,11 @@ jobs:
           deno-version: v2.x
       - name: Install isolated UI test dependency
         run: (cd tests/admin-sidebar && npm ci)
+      - name: Run Master Agent security contract tests
+        run: |
+          node --test tests/master-agent/task-executor.test.mjs
+          deno test --no-check supabase/functions/ocued-agent-worker/handler_test.ts
+
       - name: Run stable application regression suites
         run: |
           set -euo pipefail
