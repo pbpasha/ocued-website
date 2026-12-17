@@ -826,7 +826,7 @@
         const caseId = importForm.elements.selection_case.value;
         if (!caseId) throw new Error('Choose an administrator-approved Thesis Selection assessment.');
         state.projectId = await rpc('orie_import_thesis_selection', { p_selection_case_id: caseId });
-        return 'Assessment imported with a traceable source snapshot. Thesis Production is linked only when its acceptance gate is met.';
+        return 'Assessment imported with a traceable source snapshot. Thesis Production is linked only when the student has accepted the quotation.';
       }, reload));
       const form = h('form', { class: 'admin-form orie-form', novalidate: true },
         h('div', { class: 'form-grid' }, field('Working title', h('input', { name: 'title', maxlength: 300 })), field('Question type', select('qtype', QUESTION_TYPES, 'therapy'))),
