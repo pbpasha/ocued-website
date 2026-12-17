@@ -1,3 +1,11 @@
+## 2026-12-17 — Correct lifecycle finish test ordering
+
+- Inspected exact-head PR #96 PostgreSQL run #1350. The suite reached the lifecycle behavior test and failed at successful finish with `claim_expired_or_invalid`: the fixture had cancelled the claimed task before testing the mismatched-run and finish paths.
+- The RPC correctly rejected a cancelled task. Updated the disposable test to check mismatched run ID while the claim is active, finish the task successfully, then assert that the completed idempotency key cannot be reused. No RPC/migration/live database code changed.
+- PR #96 head before correction: `50ea30906cc88f506ee56f194110503abb2c745a`; safe checks #249 passed, PostgreSQL #1350 failed. Await a new exact-head PostgreSQL result.
+- Fresh read-only staging: lifecycle RPCs exist and remain authenticated-admin-gated; runtime disabled, kill switch engaged, concurrency 1, lease 300s; no independent worker function deployed.
+- No staging writes, migrations, secrets, deployments, production changes, external model calls or student/manuscript data access.
+
 ## 2026-12-17 — Fix lifecycle heartbeat test ordering
 
 - The PostgreSQL regression run #1343 failed at the valid-heartbeat assertion because the terminal-idempotency fixture cancelled the active task before heartbeat was exercised.
