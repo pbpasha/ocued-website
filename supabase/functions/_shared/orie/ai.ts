@@ -74,6 +74,11 @@ export function aiEnabled(env: AiEnv): boolean {
   return (env.get('ORIE_AI_ENABLED') || '').trim().toLowerCase() === 'on';
 }
 
+// Enabling the engine alone never authorizes external data transfer.
+export function publicDataPolicyEnabled(env: AiEnv): boolean {
+  return (env.get('ORIE_AI_PUBLIC_DATA_ONLY') || '').trim().toLowerCase() === 'on';
+}
+
 function secret(env: AiEnv, ...names: string[]): string {
   for (const n of names) { const v = (env.get(n) || '').trim(); if (v) return v; }
   return '';
@@ -293,8 +298,10 @@ function sourcesBlock(sources: Source[]): string {
 export interface PresentationInput { topic: string; audience: Audience; slideCount: number; sourceText: string; sources: Source[]; instructions: string }
 export function cleanPresentationInput(b: any): PresentationInput | string {
   const topic = str(b?.topic, 300);
-  const sourceText = redactPersonal(typeof b?.source_text === 'string' ? b.source_text.slice(0, 30_000) : '').trim();
-  if (topic.length < 3 && sourceText.length < 200) return 'Give a topic (at least 3 characters) or a PDF with readable text.';
+  const rawSourceText = typeof b?.source_text === 'string' ? b.source_text.trim() : '';
+  if (rawSourceText) return 'PDF-extracted document text is not sent to external AI. Use a general topic and published literature metadata instead.';
+  const sourceText = '';
+  if (topic.length < 3) return 'Give a topic (at least 3 characters). PDF-extracted text is not sent to external AI.';
   const audience = (AUDIENCES as readonly string[]).includes(b?.audience) ? b.audience as Audience : 'residents_teaching';
   const n = Math.round(Number(b?.slide_count));
   const slideCount = Number.isFinite(n) ? Math.max(5, Math.min(n, 25)) : 12;
