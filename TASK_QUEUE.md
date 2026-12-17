@@ -82,3 +82,12 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [ ] Add server-side negative tests proving prohibited inputs are rejected before any provider `fetch`, across presentation draft/synthesis/review, ideas synthesis, all assist kinds and narration. Use synthetic markers only; never send student/manuscript content to providers.
 - [ ] Reconcile PR #139 deployment claims with live `orie-ai` v5 and migration history entries `orie_ai_usage_038` / `orie_ai_assist_040`. Do not infer provider-disabled runtime state from code defaults; the `ORIE_AI_ENABLED` value and secret presence were not exposed by read-only inspection.
 - [ ] Keep PR #141's four passing exact-head checks distinct from PR #139's application validation. PR #141 is documentation-only; its automatic Cloudflare Worker preview is not a production deployment.
+
+
+## Priority 0 — live Master Agent audit corrections (2026-12-18)
+
+- [ ] Resolve source/live SECURITY DEFINER `search_path` mismatch for claim/heartbeat/finish via reviewed migration and disposable regression; do not alter staging/production in this workflow.
+- [ ] Add/verify negative authorization tests in disposable PostgreSQL CI for anon, authenticated non-admin and missing `auth.uid()`; do not attempt live staging impersonation/writes.
+- [ ] Run two-session claim/lease race tests in disposable PostgreSQL CI. Live catalog confirms `FORCE ROW LEVEL SECURITY` is off for all five control-plane tables; retain explicit least-privilege and privileged-role review.
+- [ ] Preserve distinction: task attempt_count/max_attempts are capped at 5, while run.attempt has a separate database check up to 100; audit finish/claim code and tests to prove effective retry enforcement.
+- [ ] Keep OADE runtime disabled/kill switch engaged; no worker deployment or enablement until credential identity and reviewed migration are proven.
