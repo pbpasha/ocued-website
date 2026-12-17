@@ -1,0 +1,160 @@
+{
+  "name": "OAE-01 — OcuEd Task Queue Dispatcher (read-only template)",
+  "nodes": [
+    {
+      "id": "f3a41e8b-8c6d-4d20-aac1-000000000002",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f3a41e8b-8c6d-4d20-aac1-000000000003",
+      "name": "Read task queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -340,
+        20
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://raw.githubusercontent.com/pbpasha/ocued-website/main/TASK_QUEUE.md",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "f3a41e8b-8c6d-4d20-aac1-000000000004",
+      "name": "Select next eligible task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        20
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first()?.json ?? {};\nconst candidates = [item.data, item.body, item.response, item];\nconst markdown = candidates.find(v => typeof v === 'string');\nif (typeof markdown !== 'string') {\n  throw new Error('TASK_QUEUE.md response was not text. Check the HTTP Request response format.');\n}\nconst lines = markdown.split(/\\r?\\n/);\nlet section = '';\nconst eligible = [];\nfor (const line of lines) {\n  const heading = line.match(/^\\s{0,3}#{1,3}\\s+(.+)$/);\n  if (heading) { section = heading[1].trim(); continue; }\n  if (!/^Priority\\s+[0-2]\\b/i.test(section)) continue;\n  const task = line.match(/^\\s*-\\s*\\[\\s\\]\\s+(.+?)\\s*$/);\n  if (task) eligible.push({ section, title: task[1].trim() });\n}\nconst selected = eligible[0] ?? null;\nreturn [{ json: {\n  hasTask: Boolean(selected),\n  selectedTask: selected,\n  queueUrl: 'https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md',\n  telegramMessage: selected\n    ? 'OcuEd task queue\\n' + selected.section + '\\nNext eligible task: ' + selected.title + '\\nQueue: https://github.com/pbpasha/ocued-website/blob/main/TASK_QUEUE.md'\n    : 'OcuEd task queue: no eligible unchecked task found.'\n} }];"
+      }
+    },
+    {
+      "id": "f3a41e8b-8c6d-4d20-aac1-000000000005",
+      "name": "Task exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        180,
+        20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f3a41e8b-8c6d-4d20-aac1-000000000006",
+              "leftValue": "={{ $json.hasTask }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f3a41e8b-8c6d-4d20-aac1-000000000007",
+      "name": "Notify owner (configure credential)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        -80
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_OWNER_CHAT_ID",
+        "text": "={{ $json.telegramMessage }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Read task queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read task queue": {
+      "main": [
+        [
+          {
+            "node": "Select next eligible task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select next eligible task": {
+      "main": [
+        [
+          {
+            "node": "Task exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task exists?": {
+      "main": [
+        [
+          {
+            "node": "Notify owner (configure credential)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f3a41e8b-8c6d-4d20-aac1-000000000008",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

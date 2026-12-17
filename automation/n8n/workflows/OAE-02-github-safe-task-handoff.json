@@ -1,0 +1,106 @@
+{
+  "name": "OAE-02 — OcuEd Master Agent Wake-up (manual template)",
+  "nodes": [
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000001",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000002",
+      "name": "Mark wake-up source",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -260,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2a41e8b-8c6d-4d20-aac1-000000000003",
+              "name": "source",
+              "value": "n8n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e2a41e8b-8c6d-4d20-aac1-000000000004",
+      "name": "Wake GitHub OIDC worker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        20,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/pbpasha/ocued-website/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { event_type: 'ocued-agent-task', client_payload: { source: $json.source } } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Mark wake-up source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark wake-up source": {
+      "main": [
+        [
+          {
+            "node": "Wake GitHub OIDC worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e2a41e8b-8c6d-4d20-aac1-000000000005",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
