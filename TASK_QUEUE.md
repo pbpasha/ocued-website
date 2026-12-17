@@ -1,3 +1,13 @@
+## OADE automation verification — 2026-12-17 22:09 IST
+
+- Re-read the canonical open-PR inventory and the current main-based reconciliation branch. PR #127 remains open and unmerged; its branch is 39 commits ahead and 9 behind the current main base reported by GitHub compare. Do not treat the earlier main SHA in historical notes as current.
+- Verified all four GitHub Actions workflows completed successfully on PR #127 head `76f6a549d28cda20012fcc3f19c82b267ccf39ce`: OcuEd autonomous safe checks #294 (run ID 50090814130), Student Launch #311 (50090814360), ORIE PostgreSQL #1409 (50090814019), and ORIE regression #1387 (50090814317).
+- Live staging read-only query confirms the five Master Agent tables all have RLS enabled (3/3/2/3/1 policies respectively); FORCE ROW LEVEL SECURITY is false on all five. Runtime remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- Live definitions for claim, heartbeat and finish were re-read. All three are SECURITY DEFINER, use live `search_path=public, pg_temp`, deny anon EXECUTE and grant authenticated EXECUTE. Their bodies require a signed-in user and `is_ocued_admin()`; service-role EXECUTE alone does not satisfy that identity guard.
+- The migration history includes control-plane/resumable-worker migrations. The proposed OIDC worker function is not deployed; `ocued-intelligence` remains the existing gateway. No worker was activated.
+- Public GitHub documentation checked 2026-12-17: standard hosted runners are free for public repositories; larger runners are billed. OIDC immutable default subject claims apply to repositories created after 2026-07-15 and include owner/repository IDs. Account-level billing remains unverified.
+- No database writes, migrations, secret operations, production changes, model calls, student/manuscript data access or paid resources. No merge or branch retarget performed.
+
 ## Final evidence addendum — 2026-12-17 21:07 IST
 
 - Current PR metadata: #72 remains open and GitHub reports mergeable=false; #96 is open/mergeable=true with current head `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6`; #127 is open/mergeable=true with updated documentation head `f8f5fa0df603dbb4442a29b5dd3b5f4a718b082e`.
