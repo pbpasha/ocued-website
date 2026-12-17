@@ -244,9 +244,10 @@
   async function runCouncil(kit, task, input, onStep) {
     const st = await councilStatus(kit);
     if (!st.enabled) throw new Error('The AI Council is switched off. See "How to switch it on" in the AI Council section.');
+    if (!st.public_data_policy_enabled) throw new Error('External AI is blocked until the public-material-only data policy is explicitly enabled for this function.');
     const ready = readyProviders(st);
     if (!ready.length) throw new Error('No free AI is available right now (no keys added, or today\'s free limits are used). Try again tomorrow or add another free provider.');
-    const call = (provider, stage, extra) => kit.fn('orie-ai', { action: 'run', ai_opt_in: true, task, stage, provider, input: Object.assign({}, input, extra || {}) });
+    const call = (provider, stage, extra) => kit.fn('orie-ai', { action: 'run', ai_opt_in: true, public_data_only: true, task, stage, provider, input: Object.assign({}, input, extra || {}) });
     const drafts = [];
     await Promise.all(ready.map(async (p, i) => {
       onStep(p, 'draft', 'working');
@@ -422,7 +423,7 @@
         h('p', { class: 'muted' }, 'Give a topic or a PDF (a paper, guideline or your own notes). Each free AI drafts the deck from its own angle, one merges the drafts, and a different one checks the facts. You then edit, preview and download a PowerPoint or a video.'),
         h('div', { class: 'form-grid' }, field('Topic', f.topic), field('Or a PDF (read in this browser)', f.pdf), field('Audience', f.audience), field('Number of slides', f.count), field('Instructions (optional)', f.instructions)),
         h('label', { class: 'check' }, f.lit, ' Find real references with ORIE literature search'),
-        h('label', { class: 'check' }, f.consent, ' I confirm this topic / PDF text may be sent to free external AI services. It contains no unpublished student manuscript, patient details or other confidential material.'),
+        h('label', { class: 'check' }, f.consent, ' I confirm this request contains only already-published, non-confidential material. No unpublished thesis/manuscript, student or patient data may be sent to external AI.'),
         h('div', { class: 'row-actions' }, go, blank), pmsg, steps);
     }
 
@@ -534,7 +535,7 @@
           const todo = P.deck.slides.map((s, i) => [s, i]).filter(([s]) => !s.narration && s.notes);
           for (let k = 0; k < todo.length; k++) {
             const [s, i] = todo[k]; setMsg(emsg, 'info', `Making the AI voice: slide ${i + 1} (${k + 1} of ${todo.length})…`);
-            try { const r = await kit.fn('orie-ai', { action: 'speak', ai_opt_in: true, text: s.notes }); s.narration = { b64: r.audio_base64, mime: r.mime, source: 'ai', name: 'AI voice' }; save(); }
+            try { const r = await kit.fn('orie-ai', { action: 'speak', ai_opt_in: true, public_data_only: true, text: s.notes }); s.narration = { b64: r.audio_base64, mime: r.mime, source: 'ai', name: 'AI voice' }; save(); }
             catch (e) { setMsg(emsg, 'error', `AI voice stopped at slide ${i + 1}: ${e.message}. Slides without a voice will use captions.`); await sleep(1500); break; }
           }
         }
