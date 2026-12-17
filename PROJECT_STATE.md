@@ -188,3 +188,10 @@ This checkpoint supersedes stale 2026-12-16 claims below wherever they conflict 
 - PR #139 must preserve the deployed v5 assist API while keeping all student/manuscript content out of external provider calls. Its fail-closed assist response is source-only and is not deployed.
 - No independent worker, worker credential, model-driven coding endpoint or task-level Telegram worker exists. `ocued-intelligence` v7 remains a read-only status gateway. No database writes, migrations, deployment, secrets operations or paid resources were used.
 
+
+
+### Follow-up — 2026-12-18 05:08 IST
+
+- The failing PR #139 ORIE regression assertion was traced to `handlerSource` being referenced without declaration in the merged PR test file. Added an explicit `readFileSync` binding for `supabase/functions/orie-ai/handler.ts` in the ORIE feature branch test, commit `57d3535d6e03cf4031f194cf121a9a71aaa69f79`.
+- The exact PR #139 workflow lookup for this new commit returned no runs yet (neither `push` nor `pull_request`). Do not call this test fixed/green until a workflow actually executes.
+- The PR #139 branch comparison against `main` reports 5 commits ahead, 0 behind; the 5-commit diff includes the Presentation Studio, the assist fail-closed response, deployment bundle, tests and associated UI/docs. Review the visible `index.html` and ORIE CSS changes against the binding design-preservation directive before merge.
