@@ -135,6 +135,17 @@ This file is the first stop for every new development session. Update it at the 
 - No public-schema function with a name matching `%agent%` or `%task%` was found in the catalog query. In particular, no atomic task-claim/lease RPC currently exists.
 - This was a preliminary catalog inspection only. Constraints, function definitions, migration parity and negative authorization tests still need a full source-to-live audit. No writes were performed.
 
+## Latest live OADE run — 2026-12-17 04:36 UTC
+
+- Live staging catalog re-check: `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` all exist, are SECURITY DEFINER, have `search_path=public, pg_temp`, deny anon EXECUTE, and grant authenticated EXECUTE. Function bodies require `auth.uid()` and `public.is_ocued_admin()`.
+- Live runtime row: `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- PR #127 head `c79b12907487c3aaefc522412f6d48dbf5cc3328`: exact-head safe checks #238, Student Launch #287, ORIE regression #1354, and ORIE PostgreSQL #1320 all completed successfully.
+- PR #96 head `a6117f115f5b63db60a90ba1de67beb49bb09313`: safe checks #239 passed; no PostgreSQL workflow run was returned for this exact head, so its database concurrency/lifecycle tests remain unverified.
+- PR #114 head `f57a88bd117ff037b057b1c0c4eb3167160edc40`: safe checks #243, ORIE regression #1371, and ORIE PostgreSQL #1337 passed. PR remains draft; this does not prove deployment or live worker authorization.
+- PR #89 is a main-based fixed-command execution primitive. PR #91/#94 remain stacked; PR #94's documented safe run #81 is an earlier head, not a substitute for current-head consolidation.
+- Source/live `search_path` parity remains a review item: the live catalog is explicit `public, pg_temp`; compare every deployed definition to its exact migration source before proposing any correction.
+- No schema or data writes, migrations, deployments, secret operations, worker activation, external model calls, or student/manuscript access occurred.
+
 ## Architecture decision
 
 Separate the system into three responsibilities:
