@@ -184,3 +184,8 @@
 - Corrected exactly one remaining terminator on the existing PR #96 branch; no migration source or live database was changed. Await a new exact-head PostgreSQL run; no pass is claimed.
 - Rechecked staging read-only: existing RPCs remain admin-JWT-gated; service_role EXECUTE grant does not bypass the `auth.uid()`/`is_ocued_admin()` function-body check. Runtime remains disabled with kill switch engaged; migration 027 and worker Edge Function are not live.
 - PR #114 exact-head safe, ORIE and PostgreSQL workflows (#243, #1371, #1337) passed, but it remains draft and undeployed pending migration/credential review.
+
+## 2026-12-17 — Final exact-line correction in generated core deploy bundle
+
+- After PostgreSQL run #1397, confirmed one remaining line exactly `$;` in the generated `ocued_agent_claim_next` function block. Replaced it with `$$;` using an exact single-match guard; verified zero truncated terminator lines remain in the edited file.
+- Final correction commit: `3b78d1bf7f2fa562b42809558d1d3119dfe1c131`. PostgreSQL run #1403 is pending; no pass is claimed.
