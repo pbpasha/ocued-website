@@ -54,6 +54,12 @@ function seed() {
     production_projects: [{ id: U(81), title: 'Thesis X', created_at: '2026-11-01' }],
     production_references: [],
     orie_journal_items: [{ id: U(501), pmid: '39976940', doi: '10.1001/jamaophthalmol.2024.6555', title: 'Semaglutide and NAION ' + EVIL, journal: 'JAMA Ophthalmology', pub_date: '2025-04-01', authors: 'Cai CX, et al.', pub_types: ['Journal Article'], url: 'https://pubmed.ncbi.nlm.nih.gov/39976940/', status: 'new', found_at: '2026-12-16T00:00:00Z' }],
+    thesis_compass_topics: [
+      { id: U(601), subspecialty: 'Cornea & External Eye', title: 'Dry eye in pterygium ' + EVIL, study_design: 'Cross-sectional observational study', rationale: 'OPD based.', pubmed_query: 'pterygium AND dry eye', status: 'draft', refs_status: 'found', sort_order: 10,
+        thesis_compass_refs: [{ pmid: '1', title: 'Paper one ' + EVIL, journal: 'Cornea', pub_year: 2020, url: 'https://pubmed.ncbi.nlm.nih.gov/1/', position: 1 }, { pmid: '2', title: 'Paper two', journal: 'Cornea', pub_year: 2021, url: 'javascript:alert(1)', position: 2 }] },
+      { id: U(602), subspecialty: 'Cornea & External Eye', title: 'A topic with too few papers', pubmed_query: 'x', status: 'draft', refs_status: 'insufficient', sort_order: 20, thesis_compass_refs: [] },
+      { id: U(603), subspecialty: 'Glaucoma', title: 'Glaucoma topic', pubmed_query: 'y', status: 'draft', refs_status: 'found', sort_order: 30, thesis_compass_refs: [] }
+    ],
     orie_journal_scans: [{ ran_at: '2026-12-16T00:00:00Z', items_received: 12, items_new: 1, items_auto_published: 0, status: 'succeeded' }],
     orie_journal_settings: [{ auto_publish: true }],
     orie_conference_settings: [{ auto_publish: true }],
@@ -148,7 +154,7 @@ function fakeClient(opts = {}) {
 
 function setup(clientOpts) {
   const dom = new JSDOM(`<!doctype html><body><section id="admin-orie" data-orie-tab="overview"><nav class="tabbar">${
-    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
+    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
   }</nav><div id="orieNotice"></div><div id="orieBody"></div></section></body>`, { runScripts: 'outside-only', url: 'https://ocued.example/' });
   const w = dom.window;
   w.eval(SRC);
@@ -171,8 +177,8 @@ function setup(clientOpts) {
   check(!/anthropic|openai|gemini|claude/i.test(SRC), 'orie.js has no AI provider');
   check(/<script src="assets\/js\/orie\.js(\?v=[0-9a-z]+)?"><\/script>/.test(HTML) && /<link rel="stylesheet" href="assets\/css\/orie\.css">/.test(HTML), 'index.html loads orie.js and orie.css from the site itself (CSP self)');
   const tabs = [...HTML.matchAll(/<a href="#admin-orie" data-orie-tab="([a-z]+)">([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|sources:Source / API Status|audit:Verification Audit History',
-    'the ORIE page has the nine sections in order', tabs.join('|'));
+  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|compass:Thesis Compass|sources:Source / API Status|audit:Verification Audit History',
+    'the ORIE page has the ten sections in order', tabs.join('|'));
   check(/'admin-orie', 'admin-payments'/.test(HTML) && /if \(id === 'admin-orie'\) return run\(loadOrie\);/.test(HTML), 'admin-orie is an admin page (guarded) with its own loader');
   check((HTML.match(/href="#admin-orie" data-page="admin-orie"/g) || []).length >= 4, 'reachable from the sidebar, Command Centre (quick action and card) and Production tools');
 
@@ -473,6 +479,21 @@ function setup(clientOpts) {
     await t.ctl.show('journals'); await settle();
     t.btn('Dismiss').click(); await settle();
     check(t.client.calls.rpc.some(c => c.name === 'orie_dismiss_journal_item') && t.confirms.some(m => /Dismiss this article/.test(m)), 'Dismiss asks for confirmation and calls the admin RPC');
+  }
+
+  // ---- Thesis Compass review ----
+  console.log('Thesis Compass');
+  {
+    const t = setup();
+    await t.ctl.show('compass'); await settle();
+    const text = t.body().textContent;
+    check(/Dry eye in pterygium/.test(text) && !/too few papers/.test(text) && !/Glaucoma topic/.test(text), 'shows ready topics of the chosen subspecialty only', text.slice(0, 300));
+    const links = t.$$('#orieBody a').map(a => a.getAttribute('href'));
+    check(links.includes('https://pubmed.ncbi.nlm.nih.gov/1/') && !links.some(l => /^javascript/i.test(l || '')), 'reference links are https only', links.join(' '));
+    t.btn('Approve all ready topics in Cornea & External Eye').click(); await settle();
+    const up = t.client.calls.update.find(u => u.table === 'thesis_compass_topics');
+    check(up && up.values.status === 'published' && up.ops.some(o => o[0] === 'in' && o[2].join() === U(601)) && t.confirms.some(m => /Publish 1 topics in Cornea/.test(m)),
+      'bulk approve asks first and publishes only the ready topics of that subspecialty', JSON.stringify(up));
   }
 
   // ---- responsive table layout ----

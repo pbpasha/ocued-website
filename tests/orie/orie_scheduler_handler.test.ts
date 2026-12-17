@@ -25,6 +25,8 @@ function fixture(due: unknown[] = [], startError: { message: string; code?: stri
         if (name === 'orie_start_scheduled_scan' && startError) return Promise.resolve({ data: null, error: startError });
         if (name === 'orie_journal_scan_due') return Promise.resolve({ data: journalDue, error: null });
         if (name === 'orie_ingest_journal_items') return Promise.resolve({ data: Array.isArray(args.p_items) ? args.p_items.length : 0, error: null });
+        if (name === 'orie_compass_due') return Promise.resolve({ data: (globalThis as any).__compassDue || [], error: null });
+        if (name === 'orie_compass_store') return Promise.resolve({ data: Array.isArray(args.p_items) && args.p_items.length >= 2 ? 'found' : 'insufficient', error: null });
         throw new Error('unexpected RPC: ' + name);
       } };
     },
@@ -63,7 +65,7 @@ Deno.test('scheduler claims a valid tick and selects at most three due sources',
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
   const body = await response.json();
-  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_')).length !== 2 || f.calls[0].name !== 'orie_claim_scheduler_tick'
+  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_') && !c.name.startsWith('orie_compass_')).length !== 2 || f.calls[0].name !== 'orie_claim_scheduler_tick'
       || f.calls[0].args.p_signature !== sig || f.calls[1].name !== 'orie_scheduled_due_sources'
       || f.calls[1].args.p_tick_id !== TICK || body.processed !== 0) {
     throw new Error('HMAC tick claim or bounded due-source selection failed');
@@ -90,7 +92,7 @@ Deno.test('scheduler uses the scheduled scan wrapper and reports a DB refusal wi
     body: JSON.stringify({ tick_id: TICK }),
   }), f.deps);
   const body = await response.json();
-  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_')).length !== 3 || f.calls[2].name !== 'orie_start_scheduled_scan'
+  if (response.status !== 200 || f.calls.filter(c => !c.name.startsWith('orie_journal_') && !c.name.startsWith('orie_compass_')).length !== 3 || f.calls[2].name !== 'orie_start_scheduled_scan'
       || f.calls[2].args.p_tick_id !== TICK || body.outcomes[0].status !== 'skipped') {
     throw new Error('scheduled scan did not use the tick-bound DB path');
   }
@@ -130,4 +132,30 @@ Deno.test('scheduler skips the journal lookup when it is not due', async () => {
   }), f.deps);
   const body = await response.json();
   if (response.status !== 200 || body.journals.due !== false || f.calls.some(c => c.name === 'orie_ingest_journal_items')) throw new Error('journal lookup ran when not due');
+});
+
+Deno.test('scheduler attaches real PubMed papers to Thesis Compass topics', async () => {
+  (globalThis as any).__compassDue = [{ id: '00000000-0000-4000-8000-0000000c0011', pubmed_query: 'papilledema[tiab] AND oct[tiab]' }];
+  const f = fixture([], null, true);
+  const pubmed: string[] = [];
+  f.deps.fetch = (async (input: string) => {
+    pubmed.push(String(input));
+    const body = String(input).includes('esearch')
+      ? { esearchresult: { idlist: ['20660833', '24647009'] } }
+      : { result: { uids: ['20660833', '24647009'],
+          '20660833': { title: 'OCT of the optic nerve head in papilledema.', fulljournalname: 'IOVS', sortpubdate: '2010/05/01 00:00', authors: [{ name: 'Scott CJ' }], pubtype: ['Journal Article'], articleids: [] },
+          '24647009': { title: 'Retinal layer changes in papilledema.', fulljournalname: 'IOVS', sortpubdate: '2014/03/01 00:00', authors: [{ name: 'Wang JK' }], pubtype: ['Journal Article'], articleids: [] } } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as any;
+  f.deps.sleep = async () => {};
+  const response = await handleConferenceScheduler(new Request('https://local.test', {
+    method: 'POST', headers: { 'x-orie-timestamp': String(Math.floor(Date.now() / 1000)), 'x-orie-signature': 'a'.repeat(64) },
+    body: JSON.stringify({ tick_id: '00000000-0000-4000-8000-000000000001' }),
+  }), f.deps);
+  const body = await response.json();
+  const store = f.calls.find(c => c.name === 'orie_compass_store');
+  (globalThis as any).__compassDue = [];
+  if (response.status !== 200 || body.compass?.found !== 1 || !store || (store.args.p_items as any[]).length !== 2
+      || (store.args.p_items as any[])[0].pmid !== '20660833' || !pubmed.some(u => u.includes('sort=relevance')))
+    throw new Error('compass references not attached: ' + JSON.stringify({ body, store, pubmed }));
 });

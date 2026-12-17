@@ -308,7 +308,7 @@ select tests.check('privileges: anon can execute only the five HMAC tick-bound s
       and has_function_privilege('anon', oid, 'execute')
       and proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
                           'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan',
-                            'orie_journal_scan_due','orie_ingest_journal_items')));
+                            'orie_journal_scan_due','orie_ingest_journal_items','orie_compass_due','orie_compass_store')));
 
 -- =====================================================================
 -- 008 additions: host validation, policy review, scanning, evidence, change detection, duplicates
@@ -502,7 +502,7 @@ select tests.check('scheduler: only the five tick-bound RPCs are executable by a
                      and has_function_privilege('anon', p.oid, 'EXECUTE')
                      and p.proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
                                            'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan',
-                            'orie_journal_scan_due','orie_ingest_journal_items')));
+                            'orie_journal_scan_due','orie_ingest_journal_items','orie_compass_due','orie_compass_store')));
 select tests.check('scheduler: authenticated and service_role cannot execute scheduler or other ORIE RPCs',
   not has_function_privilege('authenticated', 'public.orie_claim_scheduler_tick(uuid,bigint,text)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.orie_start_scheduled_scan(uuid,uuid)', 'EXECUTE')

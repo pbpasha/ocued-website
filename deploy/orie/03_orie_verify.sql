@@ -19,8 +19,8 @@ checks(ord, ok, check_name) as (
   union all select 7, not exists (select 1 from f where has_function_privilege('anon', oid, 'execute')
              and proname not in ('orie_claim_scheduler_tick','orie_scheduled_due_sources','orie_start_scheduled_scan',
                                  'orie_ingest_scheduled_discovery','orie_finish_scheduled_scan',
-                                 'orie_journal_scan_due','orie_ingest_journal_items')),
-             'anonymous callers can execute only the seven HMAC tick-bound scheduler RPCs (conference scan and journal lookup)'
+                                 'orie_journal_scan_due','orie_ingest_journal_items','orie_compass_due','orie_compass_store')),
+             'anonymous callers can execute only the nine HMAC tick-bound scheduler RPCs (conference scan, journal lookup, Thesis Compass references)'
   union all select 8, not has_function_privilege('authenticated', 'public.orie_ref_eligible_internal(uuid)', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_pub_reference_gate()', 'execute')
              and not has_function_privilege('authenticated', 'public.orie_guard_calendar()', 'execute'), 'internal and trigger functions are not callable from the app'
