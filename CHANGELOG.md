@@ -165,3 +165,12 @@
 - Reordered `TASK_QUEUE.md` around the actual existing RPCs, open Master Agent PR chain, source-to-live audit and unproven worker credential boundary.
 - Recorded that staging runtime remains disabled and that PR #114 is proposed only; PR #95 is PR/CI notification only.
 - Documentation-only change. No database access or writes, migrations, deployments, secrets, student/manuscript data or external model calls.
+
+
+## 2026-12-17 — OADE live repository and staging re-verification
+
+- Re-read all open PRs and the existing PR #127 branch. #127 remains open at c3c1617...; #72 reports merge conflict; #38 remains draft/overlapping; #89 → #91 → #94 remain stacked.
+- Live staging PostgreSQL catalog re-read the three SECURITY DEFINER RPC definitions and grants. Each requires auth.uid() plus is_ocued_admin(); EXECUTE is granted to authenticated/service_role and not anon. Service-role grant does not bypass the function body.
+- Confirmed RLS on five control-plane tables and FORCE RLS false. Authenticated grants: tasks/runs/approvals INSERT/SELECT/UPDATE; events INSERT/SELECT; runtime config SELECT. service_role remains broadly privileged.
+- Runtime remains disabled with kill switch engaged, concurrency 1 and 300-second lease. No worker deployed. No staging writes or migrations.
+- Rechecked official GitHub billing and OIDC documentation: standard public-repository hosted runners are free; larger runners are billed; post-2026-07-15 repositories use immutable owner/repository IDs in default OIDC subjects. Account-level billing remains unverified.
