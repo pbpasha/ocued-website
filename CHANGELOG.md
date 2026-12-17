@@ -1,3 +1,10 @@
+## 2026-12-17 — Reconcile PR #85 generated SQL fix with PR #96 lifecycle audit
+
+- Diagnosed PostgreSQL run #1364: core RLS 291/291 and ORIE migration/security 227/227 passed; ORIE deploy test failed applying the five-terminator-stale generated core bundle.
+- Verified PR #85's generated bundle contains five corrected `$$;` terminators and its regression script verifies reproducibility plus absence of standalone `$;`.
+- Carried the repaired generated bundle and regression guard into PR #96's existing audit branch for exact-head PostgreSQL validation. PR #85 remains open; no merge or retarget.
+- No database writes, migrations, deployments, secrets, production changes, worker activation, external model calls or paid resources.
+
 ## 2026-12-17 — Isolate retry test from queued concurrency fixture
 
 - Inspected exact-head PR #96 PostgreSQL run #1354. The lifecycle heartbeat, mismatched-run rejection, successful finish, terminal-key replay, post-finish heartbeat and two-session concurrency assertions passed; the retry assertion failed because the synthetic concurrency task `...0004` remained queued and could be claimed before retry task `...0002`.
