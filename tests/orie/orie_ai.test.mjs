@@ -193,7 +193,7 @@ console.log('Edge Function handler');
   check(r.status === 422 && r.body.kind === 'bad_output', 'unusable answer -> 422');
   r = await call({ action: 'status' });
   check(r.status === 200 && r.body.enabled === true && r.body.public_data_policy_enabled === true && r.body.providers.length === 4 && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
-  r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Myopia progression in Indian children' } },
+  r = await call({ action: 'run', ai_opt_in: true, public_data_only: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Myopia progression in Indian children' } },
     { fetch: fakeFetch(() => openaiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
   check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
   r = await call({ action: 'speak', ai_opt_in: true, text: 'Confidential notes' });
