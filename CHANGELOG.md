@@ -1,3 +1,11 @@
+## 2026-12-17 — Isolate retry test from queued concurrency fixture
+
+- Inspected exact-head PR #96 PostgreSQL run #1354. The lifecycle heartbeat, mismatched-run rejection, successful finish, terminal-key replay, post-finish heartbeat and two-session concurrency assertions passed; the retry assertion failed because the synthetic concurrency task `...0004` remained queued and could be claimed before retry task `...0002`.
+- Updated the disposable SQL test to cancel only that synthetic concurrency fixture after its limit assertion, using the test database owner, then restore the admin test identity. This isolates the subsequent retry test without modifying any RPC or migration.
+- PR #96 head before correction: `762c728225945d99265a98dc688ea3e479d60775`; exact-head PostgreSQL run #1354 failed (291 passed, 1 failed). New validation is pending.
+- Fresh read-only staging confirms lifecycle RPCs remain admin-gated; migrations 024–026 are present; proposed worker helper/function absent; runtime disabled, kill switch engaged, concurrency 1, lease 300 seconds. No live DDL or data rows queried.
+- No live database writes, migrations, secrets, deployments, production changes, external model calls or student/manuscript access.
+
 ## 2026-12-17 — Correct lifecycle finish test ordering
 
 - Inspected exact-head PR #96 PostgreSQL run #1350. The suite reached the lifecycle behavior test and failed at successful finish with `claim_expired_or_invalid`: the fixture had cancelled the claimed task before testing the mismatched-run and finish paths.
