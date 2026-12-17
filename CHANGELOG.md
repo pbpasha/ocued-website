@@ -1,3 +1,9 @@
+## 2026-12-17 — Follow-up generated core bundle corrections
+
+- Run #1389 on earlier commit f581003 still failed reproducibility and identified three residual differences: truncated event_type check, an extra blank line before ocued_agent_finish, and an extra blank line before the final transaction commit.
+- Corrected those exact fragments on the existing PR #96 branch. Latest bundle commit: 4d2f76f12d07d28b2ee2a23a751ea6d01f8361e7.
+- No workflow run has yet been returned for the latest commit; exact-head PostgreSQL validation remains pending. No local generator/test pass is claimed.
+
 ## 2026-12-17 — Generated core deployment artifact repaired from exact CI diff
 
 - PR #96 exact-head safe checks #271 passed. ORIE PostgreSQL run #1383 passed core RLS/deployment assertions (291/291) and ORIE migration/security/workflow assertions (227/227), then failed at the core deploy bundle reproducibility check and SQL parse.
