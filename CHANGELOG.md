@@ -1,3 +1,12 @@
+## 2026-12-17 — OADE exact-head and staging evidence refresh
+
+- Re-read current default branch, all open PRs, the existing PR #127 reconciliation branch, and GitHub Actions for the exact current PR #96 and #127 heads.
+- PR #96 current head `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6`: safe checks #291 and ORIE PostgreSQL #1406 both passed. PR #127 head `9c1412300d9a4c73478955692ea4007e6564c293`: all four workflows passed (#244, #288, #1372, #1338).
+- Confirmed current `main` is `a60a7581412422dd36a637c3dc51df70e857d5ba`; #89 → #91 → #94 remain stacked in dependency order.
+- Re-read live staging RPC definitions and RLS policies. All three lifecycle RPCs are SECURITY DEFINER, require authenticated admin identity, deny anon EXECUTE and grant authenticated/service_role EXECUTE. Live search path remains `public, pg_temp`. Runtime remains disabled with kill switch engaged, concurrency 1 and 300-second lease.
+- Confirmed `ocued-intelligence` v4 is the existing JWT-verified gateway and no `ocued-agent-worker` function exists. PR #114 remains draft/source-only; no worker migration or credential path has been deployed.
+- Updated PROJECT_STATE.md, TASK_QUEUE.md and CHANGELOG.md on the existing main-based PR #127 branch. Documentation-only changes; no database writes, migrations, deployment, secret changes, external model calls, production changes or paid resources.
+
 ## 2026-12-17 — fresh OADE live catalog verification
 
 - Re-read staging RPC definitions, function ACLs, RLS policies, table grants and control-plane constraints. All three lifecycle RPCs are SECURITY DEFINER and explicitly require an authenticated OcuEd administrator; anon EXECUTE is denied, authenticated and service_role EXECUTE are granted.
