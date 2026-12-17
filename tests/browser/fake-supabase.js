@@ -64,6 +64,17 @@
     },
     from: builder,
     rpc: async (name, args) => {
+      if (name === 'ocued_released_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
+      if (name === 'ocued_check_quiz_answer' || name === 'ocued_my_quiz_attempts') {
+        const db = window.__fakeDb; db.quiz_attempts = db.quiz_attempts || [];
+        if (name === 'ocued_check_quiz_answer') {
+          const q = (db.quiz_questions || []).find(x => x.id === args.p_question_id); if (!q) return { data: null, error: { code: 'P0002', message: 'This question is not available' } };
+          let a = db.quiz_attempts.find(x => x.question_id === q.id);
+          if (!a) { a = { question_id: q.id, answer: String(args.p_answer).toUpperCase(), correct: String(args.p_answer).toUpperCase() === q.correct_option, answered_at: new Date().toISOString() }; db.quiz_attempts.push(a); }
+          return { data: [{ correct: a.correct, correct_option: q.correct_option, explanation: q.explanation }], error: null };
+        }
+        return { data: db.quiz_attempts.map(a => { const q = db.quiz_questions.find(x => x.id === a.question_id); return { ...a, correct_option: q.correct_option, explanation: q.explanation }; }), error: null };
+      }
       if (name === 'is_ocued_admin') { if (window.__fakeAdminDelay) await new Promise(r => setTimeout(r, window.__fakeAdminDelay)); return { data: window.__fakeStudent ? false : true, error: null }; }
       if (name === 'manual_thesis_save_chapter') {
         // Mirrors migration 022: a new chapter starts at v0; every content save adds an immutable revision.

@@ -23,16 +23,36 @@ select tests.check('quiz: ocued_released_quiz() has no correct_option column',
   tests.try($q$select correct_option from public.ocued_released_quiz(5)$q$) <> 'OK');
 select tests.check('quiz: ocued_released_quiz() has no explanation column',
   tests.try($q$select explanation from public.ocued_released_quiz(5)$q$) <> 'OK');
-select tests.check('quiz: right answer B is marked correct',
-  tests.val($q$select correct::text from public.ocued_check_quiz_answer(tests.id('e1'), 'b')$q$) = 'true');
-select tests.check('quiz: wrong answer A is marked incorrect and the key is revealed after answering',
-  tests.val($q$select (not correct)::text || correct_option from public.ocued_check_quiz_answer(tests.id('e1'), 'A')$q$) = 'trueB');
+select tests.check('quiz: visitors (not signed in) cannot answer — attempts belong to a person',
+  tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'B')$q$) <> 'OK');
+select tests.login(tests.id('b1'));
 select tests.check('quiz: future question cannot be checked (no early answer key)',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e2'), 'A')$q$) = 'P0002');
 select tests.check('quiz: unpublished question cannot be checked',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e3'), 'A')$q$) = 'P0002');
 select tests.check('quiz: invalid option rejected',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'Z')$q$) = '22023');
+select tests.check('quiz: no attempt is recorded for refused answers',
+  tests.count($q$select 1 from public.quiz_attempts$q$) = 0);
+select tests.check('quiz: first answer (wrong, A) is marked incorrect and the key is revealed',
+  tests.val($q$select (not correct)::text || correct_option from public.ocued_check_quiz_answer(tests.id('e1'), 'A')$q$) = 'trueB');
+select tests.check('quiz: a second try with the right answer still returns the first (final) result',
+  tests.val($q$select correct::text from public.ocued_check_quiz_answer(tests.id('e1'), 'B')$q$) = 'false');
+select tests.check('quiz: exactly one attempt is stored, with the first answer',
+  tests.val($q$select count(*)::text || string_agg(answer, '') from public.quiz_attempts$q$) = '1A');
+select tests.check('quiz: the student sees their own attempt with the key',
+  tests.val($q$select answer || correct_option || correct::text from public.ocued_my_quiz_attempts()$q$) = 'ABfalse');
+select tests.check('quiz: students cannot write attempts directly',
+  tests.try($q$insert into public.quiz_attempts(question_id, student_id, answer, correct) values (tests.id('e1'), tests.id('b1'), 'B', true)$q$) <> 'OK'
+  and tests.try($q$update public.quiz_attempts set answer = 'B', correct = true$q$) <> 'OK'
+  and tests.try($q$delete from public.quiz_attempts$q$) <> 'OK');
+select tests.check('quiz: attempt unchanged after the refused writes',
+  tests.val($q$select answer from public.quiz_attempts$q$) = 'A');
+select tests.login(tests.id('b2'));
+select tests.check('quiz: another student does not see the first student''s attempt',
+  tests.count($q$select 1 from public.quiz_attempts$q$) = 0 and tests.count($q$select 1 from public.ocued_my_quiz_attempts()$q$) = 0);
+select tests.check('quiz: another student gets their own single attempt (right answer B)',
+  tests.val($q$select correct::text from public.ocued_check_quiz_answer(tests.id('e1'), 'b')$q$) = 'true');
 select tests.login(tests.id('b1'));
 select tests.check('quiz: student cannot read answer keys from quiz_questions',
   tests.count($q$select correct_option from public.quiz_questions$q$) <= 0);

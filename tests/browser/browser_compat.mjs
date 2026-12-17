@@ -1037,8 +1037,14 @@ if (PHASE === 'before') {
     check(!(await page.content()).includes('Trochlear nerve.'), 'new page: quiz answer and explanation not sent before answering');
     await form.locator('input[value=B]').check();
     await form.locator('button').click();
-    const t = await waitText(page, '#quizLive [data-qresult]', ['Checking']);
+    await page.locator('#quizLive .quiz-done .status-msg').first().waitFor({ timeout: 15000 });
+    const t = await page.locator('#quizLive .quiz-done .status-msg').first().innerText();
     check(/Correct/.test(t), 'new page: student answers the live quiz (ocued_check_quiz_answer)', t);
+    // One attempt only: after a reload the question stays answered and locked.
+    await page.reload(); await nav(page, 'quiz');
+    await page.locator('#quizLive .quiz-done').first().waitFor({ timeout: 15000 });
+    check(await page.locator('#quizLive form.live-quiz').count() === 0 && await page.locator('#quizLive input[type=radio]:not([disabled])').count() === 0,
+      'new page: after a reload the answered question is locked (single attempt)');
     await page.context().close();
   }
 
