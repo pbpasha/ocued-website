@@ -33,7 +33,11 @@ function configuredClaimsMatch(claims: OidcClaims, env: Env): boolean {
   const ownerId = env.get('OCUED_AGENT_GITHUB_OWNER_ID');
   const events = (env.get('OCUED_AGENT_GITHUB_EVENTS') || 'workflow_dispatch,repository_dispatch')
     .split(',').map(x => x.trim()).filter(Boolean);
-  return Boolean(repository && workflowRef && ref && repositoryId && ownerId)
+  const [owner, repositoryName, ...extra] = (repository || '').split('/');
+  if (!owner || !repositoryName || extra.length || !workflowRef || !ref || !repositoryId || !ownerId) return false;
+  // GitHub's default immutable subject binds the token to both numeric repository identities.
+  const expectedSubject = `repo:${owner}@${ownerId}/${repositoryName}@${repositoryId}:ref:${ref}`;
+  return claims.sub === expectedSubject
     && claims.repository === repository
     && String(claims.repository_id) === repositoryId
     && String(claims.repository_owner_id) === ownerId
