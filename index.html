@@ -2668,6 +2668,12 @@ document.getElementById('adminRequestsList').addEventListener('submit', async e 
 
 function byId(id) { return document.getElementById(id); }
 const esc = adminEscape;
+// Render plain-text content safely while normalizing real and escaped line breaks.
+function bodyHtml(value) {
+  const slash = String.fromCharCode(92);
+  const normalized = String(value ?? '').replaceAll(slash.repeat(2) + 'n', '\n').replaceAll(slash + 'n', '\n').replaceAll(slash + 'r', '\n');
+  return esc(normalized).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+}
 const STAGES = { intake:'Intake', synopsis:'Synopsis', data_collection:'Data collection', analysis:'Analysis',
   writing:'Writing', review:'Review', final:'Final', delivered:'Delivered' };
 const SETUP_HINT = 'Database setup incomplete: apply deploy/02_ocued_deploy.sql (migrations 001-005) to the Supabase database (see docs/DEPLOY_BROWSER.md).';
@@ -6192,7 +6198,7 @@ async function loadJournalUpdates() {
     const link = safeUrl(p.source);
     return '<article class="item">'
       + '<div class="item-head"><h3>' + esc(p.title) + '</h3><span class="tag">' + esc(fmtDate(p.publish_date)) + '</span></div>'
-      + '<p class="pre">' + esc(p.body) + '</p>'
+      + '<p class="pre">' + bodyHtml(p.body) + '</p>'
       + (p.source ? (link ? '<a class="meta" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Original publication / source ↗</a>' : '<div class="meta">Source: ' + esc(p.source) + '</div>') : '')
       + '</article>';
   }).join('');
@@ -6302,7 +6308,7 @@ async function loadDigest() {
     return `<article class="item">
       <div class="item-head"><h3>${esc(p.title)}</h3><span class="tag">${esc(p.pearl_type || p.subspecialty || p.category)}</span></div>
       <div class="meta">${esc(fmtDate(p.publish_date))}</div>
-      <p class="pre">${esc(p.body)}</p>
+      <p class="pre">${bodyHtml(p.body)}</p>
       ${p.source ? (link ? `<a class="meta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : `<div class="meta">Source: ${esc(p.source)}</div>`) : ''}
     </article>`;
   }).join('');
