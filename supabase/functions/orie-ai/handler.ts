@@ -11,7 +11,7 @@
 // Every call is recorded in orie_ai_usage (no prompt or answer text is stored there).
 import { adminGate, readJson, type EdgeDeps } from '../_shared/orie/edge.ts';
 import {
-  AiError, aiEnabled, cleanIdeasInput, cleanPresentationInput, generate, ideasDraftPrompt, ideasSynthesisPrompt,
+  AiError, aiEnabled, publicDataPolicyEnabled, cleanIdeasInput, cleanPresentationInput, generate, ideasDraftPrompt, ideasSynthesisPrompt,
   normalizeDeck, normalizeIdeas, normalizeReview, parseJsonLoose, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
   presentationReviewPrompt, presentationSynthesisPrompt, redactPersonal, speak, type GenerateRequest, type ProviderId,
 } from '../_shared/orie/ai.ts';
@@ -44,7 +44,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   if (body.action === 'status') {
     const used = await usageToday();
     return json(200, {
-      enabled: aiEnabled(deps.env), daily_limit: dailyLimit(deps.env), used_today: used ?? {}, usage_tracking: used !== null,
+      enabled: aiEnabled(deps.env), public_data_policy_enabled: publicDataPolicyEnabled(deps.env), daily_limit: dailyLimit(deps.env), used_today: used ?? {}, usage_tracking: used !== null,
       providers: providerConfigs(deps.env),
       rules: 'Free tiers only. AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI.',
     });
@@ -53,6 +53,12 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   if (body.action !== 'run' && body.action !== 'speak') return json(400, { error: 'Unknown action.' });
   if (!aiEnabled(deps.env)) {
     return json(503, { kind: 'disabled', error: 'The ORIE AI Council is switched off (the default). An administrator turns it on by setting ORIE_AI_ENABLED=on for the orie-ai function and adding at least one free-tier key (docs/orie/AI_COUNCIL.md). ORIE works fully without it.' });
+  }
+  if (!publicDataPolicyEnabled(deps.env)) {
+    return json(503, { kind: 'data_policy', error: 'External AI is blocked until the public-material-only data policy is explicitly enabled for this function. Nothing was sent.' });
+  }
+  if (body.public_data_only !== true) {
+    return json(400, { kind: 'data_policy', error: 'Confirm that this request contains only already-published, non-confidential material. Nothing was sent.' });
   }
   if (body.ai_opt_in !== true) {
     return json(400, { kind: 'opt_in', error: 'Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent.' });
