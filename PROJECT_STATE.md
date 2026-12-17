@@ -1,3 +1,11 @@
+## OADE run update — 2026-12-17 14:05 UTC
+
+- Refreshed live GitHub open-PR inventory and OcuEd-Staging evidence. PR #96 remains open, mergeable, based on `feature/ocued-master-agent-worker-foundation`; current head before this correction: `50ea30906cc88f506ee56f194110503abb2c745a`.
+- Exact-head CI: safe checks run #249 passed; ORIE PostgreSQL run #1350 failed in the lifecycle SQL at `ocued_agent_finish` with `claim_expired_or_invalid`. The test cancelled the claimed task before exercising the mismatched-run and successful-finish assertions. The RPC correctly rejected finishing a cancelled task.
+- Corrected the disposable test order: test mismatched run while claim is active, finish successfully, then verify terminal idempotency-key reuse is rejected. This removes the unnecessary cancellation and preserves the intended checks. No RPC, migration or live database code changed; new PostgreSQL run is pending.
+- Live read-only staging recheck: project ACTIVE_HEALTHY; migrations `master_agent_control_plane_024`, `master_agent_resumable_worker`, and `master_agent_worker_claim_hardening` are present; `ocued-intelligence` is ACTIVE v4 with JWT verification; no `ocued-agent-worker` Edge Function is deployed. Claim/heartbeat/finish remain SECURITY DEFINER with `search_path=public, pg_temp`, anon EXECUTE false, authenticated and service_role EXECUTE true; bodies still require `auth.uid()` and `is_ocued_admin()`. Runtime remains disabled, kill switch true, concurrency 1, lease 300s.
+- Source/live search_path discrepancy remains unresolved; no live DDL or migration applied. No task/student/manuscript rows queried. No secrets, deployment, worker activation or external model calls.
+
 ## OADE run update — 2026-12-17 13:06 UTC
 
 - Current PR inventory was refreshed. PR #96 remains open, targets `feature/ocued-master-agent-worker-foundation`, and its current head before this correction was `9a409d38381f3213045f0a6fea304b4caf83e250`. PR #124 is open and mergeable; PR #127 is open and mergeable. Recent open inventory also includes PRs #110–#127; avoid adding duplicate audit/checkpoint PRs.
