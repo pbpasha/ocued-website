@@ -158,3 +158,13 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 6. Add task-level Telegram messages only after a worker exists. PR #95 is PR/CI notification only; owner may configure `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` later.
 7. Preserve hourly provider-free CI and verify billing/free-tier constraints without enabling paid usage.
 
+
+
+## OADE run checkpoint — 2026-12-17 23:03 IST
+
+1. **Reconcile PR #127 with current main.** It remains open at c3c161787c5710dcc5887a3a084d3b979801bfa3. The branch's earlier comparison recorded 39 commits ahead and 9 behind. Main still has stale pre-RPC statements; rebase/resolve conflict-aware and review before integration. Do not force-push.
+2. **Consolidate existing control plane:** #72 is open/conflicting; #38 is draft and overlaps #72. #89 → #91 → #94 remain a clean dependency stack. Review combined diffs against current main; no duplicate dashboard/tables.
+3. **Lifecycle security:** live claim/heartbeat/finish are SECURITY DEFINER, search_path public,pg_temp, require auth.uid()+is_ocued_admin(), grant EXECUTE to authenticated/service_role but not anon. service_role grant alone is not worker identity. Five control-plane tables have RLS enabled, FORCE RLS false; authenticated grants are recorded in PROJECT_STATE.
+4. **Worker gate:** no worker deployed and no least-privilege worker identity proven. Runtime stays disabled and kill switch engaged. Do not apply worker migration or enable runtime.
+5. **Source/live discrepancy:** source empty search_path versus live public,pg_temp requires a separately reviewed migration proposal.
+6. Keep external model registry empty/disabled; never send student/manuscript data to external models. Task-level Telegram remains deferred until a worker exists. PR #95 is PR/CI only; owner-configured secrets required are OCUED_TELEGRAM_BOT_TOKEN and OCUED_TELEGRAM_CHAT_ID.
