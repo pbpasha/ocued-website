@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // ORIE AI Council (supabase/functions/_shared/orie/ai.ts + orie-ai handler) with FAKE providers and a FAKE
 // database: no network, no keys, no cost. Run: node --no-warnings tests/orie/orie_ai.test.mjs
 import {
@@ -30,6 +31,9 @@ const jsonRes = (status, obj, headers = {}) => new Response(JSON.stringify(obj),
 const geminiOk = text => jsonRes(200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 } });
 const openaiOk = text => jsonRes(200, { choices: [{ message: { content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 5, completion_tokens: 6 } });
 const cfOk = text => jsonRes(200, { success: true, result: { response: text } });
+
+const deploymentBundle = readFileSync(new URL('../../deploy/orie/edge-functions/orie-ai/index.ts', import.meta.url), 'utf8');
+check(deploymentBundle.includes('ORIE_AI_PUBLIC_DATA_ONLY') && deploymentBundle.includes('public_data_only') && deploymentBundle.includes('PDF-extracted document text is not sent'), 'generated deployment bundle contains the same public-data and PDF-text guards as source');
 
 console.log('Configuration and zero-cost guards');
 {
