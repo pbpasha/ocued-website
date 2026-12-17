@@ -1,3 +1,9 @@
+## 2026-12-17 — Pin OIDC worker token destination to staging
+
+- Added a fail-closed workflow step that compares the configured worker URL to the exact OcuEd-Staging Edge Function endpoint before requesting a GitHub OIDC token.
+- Added a provider-free regression assertion that destination validation precedes token acquisition and matches the reviewed staging URL.
+- Wired the worker OIDC handler tests and task executor contract tests into the existing safe-check workflow. No new runner, schedule, secret, database change or deployment was added.
+
 ## 2026-12-17 — Require immutable GitHub OIDC subject in worker gateway
 
 - The staging worker gateway now checks the exact default immutable `sub` claim (owner ID + repository ID + configured branch) in addition to the separate signed repository identity and workflow claims.
