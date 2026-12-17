@@ -1,5 +1,12 @@
 # OcuEd development changelog
 
+## 2026-12-18 — ORIE external-AI public-data gate (PR #139)
+
+- Added a separate fail-closed `ORIE_AI_PUBLIC_DATA_ONLY=on` server policy gate; `ORIE_AI_ENABLED=on` alone no longer authorizes external requests. Each run/narration request also requires `public_data_only: true`.
+- PDF-extracted `source_text` is rejected before prompt construction and provider fetch. UI consent wording now explicitly limits requests to already-published, non-confidential material.
+- Added fake-provider regression cases for missing policy, missing per-request confirmation and PDF text rejection. No real provider calls, secrets, database changes or deployments.
+- Source-only on PR #139; live staging `orie-ai` remains version 5 until a separately reviewed deployment.
+
 ## 2026-12-17 — ORIE AI Council and Presentation Studio (free tiers only)
 
 - New ORIE tabs (and sidebar entries under "ORIE – Research & Thesis"): **AI Council** and **Presentation Studio**. Existing entries, labels and order unchanged; existing styles reused.
