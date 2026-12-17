@@ -94,3 +94,10 @@
 - The test harness restores runtime defaults to disabled, kill switch engaged, one concurrent run and a 300-second lease after the race.
 - Updated the staging audit and durable queue. GitHub Actions validation for this new test is pending.
 - No live database changes, credentials, deployment, worker activation, or student/manuscript data access.
+
+
+## 2026-12-17 — Correct terminal idempotency test fixture
+
+- Diagnosed PR #96 PostgreSQL run #1342: 291 assertions passed; the terminal idempotency assertion failed because its setup cancelled an unrelated queued concurrency fixture rather than the task associated with the captured active claim.
+- Updated the disposable test to cancel the actual claimed task using the task ID in `test.ma_claim`. This tests the intended terminal replay behavior without changing RPC implementation or live data.
+- Commit: `51cc63d517762b0a54ac87700c353306c06fe9b9`. Exact-head CI remains pending.
