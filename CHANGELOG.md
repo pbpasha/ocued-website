@@ -1,3 +1,10 @@
+## 2026-12-17 — final PR and staging index evidence
+
+- Confirmed #72 remains merge-conflicted; #96 is mergeable and its exact head passed safe/PostgreSQL CI; #127's updated documentation head is mergeable but has no Actions run yet.
+- Verified live unique idempotency indexes, active lease and claim indexes, attempt/metadata/payload/lease/concurrency constraints, absence of anon table grants and admin-gated authenticated RLS.
+- Recorded that schema-level checks do not replace disposable-database concurrent-claim and negative-authorization tests.
+- No staging writes, migrations, deployments, secret changes, model calls or paid resources.
+
 ## 2026-12-17 — Master Agent PR dependency review
 
 - Compared #38, #89, #91 and #94 against current branch ancestry and main. #38 substantially diverges and overlaps #72's control-plane and Intelligence work; a non-destructive review comment was posted on #38.
