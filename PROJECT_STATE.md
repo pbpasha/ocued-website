@@ -1,5 +1,12 @@
 ## Current verified OADE status — 2026-12-17 (supersedes historical snapshot below)
 
+## 2026-12-17 — safe-check syntax regression corrected
+
+- GitHub Actions run 234 on PR #127 exact head `02d39f1d4beb859a7e2245c695d0136d934f5716` failed before application suites because the new durable-state test contained a literal escaped newline between assertions.
+- Corrected the test to use explicit string-inclusion assertions for immutable OIDC subject identity, avoiding fragile regular-expression escaping.
+- The failure was isolated to the new OADE test; no application or database test had run in that job. A new exact-head CI run is required before marking the correction passed.
+- No database writes, migrations, deployments, secrets, student/manuscript access or paid resources.
+
 This addendum is authoritative for the current run. Older statements later in this file that say the claim/heartbeat/finish RPCs do not exist, or that atomic task claiming is still missing, are historical and superseded.
 
 ### Live staging re-check (read-only)
