@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getTaskCommands, runTask, TASK_COMMANDS } from '../../scripts/master-agent/run-task.mjs';
@@ -29,4 +30,15 @@ test('fails closed when an allowlisted command fails', async () => {
   await assert.rejects(runTask('orie_regression', (command, args, options) => ({
     once(event, callback) { if (event === 'close') queueMicrotask(() => callback(7)); return this; },
   })), /allowlisted_check_failed/);
+});
+
+
+test('worker workflow pins the staging destination before requesting an OIDC token', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/ocued-agent-worker.yml', import.meta.url), 'utf8');
+  const validation = workflow.indexOf('Validate OcuEd staging worker destination before requesting OIDC');
+  const tokenRequest = workflow.indexOf('Obtain GitHub OIDC token and claim one queued task');
+  assert.ok(validation >= 0, 'destination validation step is required');
+  assert.ok(tokenRequest > validation, 'destination must be validated before requesting an OIDC token');
+  assert.ok(workflow.includes('https://wkmzwmhwmbzmztktnuhq.supabase.co/functions/v1/ocued-agent-worker'));
+  assert.ok(workflow.includes('if [ "${WORKER_URL:-}" != "$EXPECTED_WORKER_URL" ]'));
 });
