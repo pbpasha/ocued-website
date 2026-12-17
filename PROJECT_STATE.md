@@ -218,3 +218,13 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Root cause was the test fixture, not the claim RPC: the test cancelled the unrelated concurrency fixture task `...0004`, while the idempotency key belonged to the active claim stored in `test.ma_claim` (task `...0001`). The RPC therefore correctly replayed the still-active claim instead of returning `idempotency_key_already_used`.
 - Corrected the test to cancel the task ID from the captured claim envelope before testing terminal-key reuse. No production/staging data or RPC code changed.
 - New test commit: `51cc63d517762b0a54ac87700c353306c06fe9b9`. Await exact-head PostgreSQL CI before marking the behavior test green.
+
+
+## OADE exact-head PostgreSQL evidence — 2026-12-17
+
+- Inspected PR #96 push run #1358 for head `16ec556c34304e82e32798382c45574e17807028`. The core disposable PostgreSQL RLS/deployment suite completed **291 passed, 0 failed**, including the Master Agent lifecycle behavior assertions (claim/replay, cross-worker key rejection, concurrency ceiling, heartbeat, mismatched run rejection, successful finish, terminal-key replay, retry backoff, kill switch and expired-lease recovery). The separate ORIE migration/security suite completed **227 passed, 0 failed**.
+- The overall workflow nevertheless failed in its final, separate ORIE deployment-bundle test while applying the combined `deploy/02_ocued_deploy.sql`: PostgreSQL reported a syntax error at `payload jsonb not null default '{}'::jsonb` around generated line 4020. The preceding core RLS and ORIE suites passed. This is a deploy-bundle integration failure, not a failed Master Agent lifecycle assertion; its precise generator/delimiter root cause still requires investigation. Do not mark the entire PostgreSQL workflow green.
+- Source migrations 025/026 set SECURITY DEFINER `search_path = ''`; live staging function catalog reports `search_path=public, pg_temp`. This remains a source/live discrepancy for review; no live DDL was run.
+- Live catalog inspection found RLS enabled on all five `ocued_agent_*` tables. Authenticated grants are admin-policy constrained; authenticated users have INSERT/SELECT/UPDATE on tasks, runs and approvals, INSERT/SELECT on events, and SELECT only on runtime config. Service-role grants remain broad. No rows were queried.
+- Staging migration inventory still contains Master Agent migrations 024–026; no dedicated `ocued-agent-worker` Edge Function is deployed. Runtime remains disabled with kill switch engaged, concurrency 1 and lease 300 seconds.
+- No staging/production writes, migrations, secrets, deployment, worker activation, external model calls or student/manuscript access occurred.
