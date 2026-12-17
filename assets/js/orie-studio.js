@@ -551,7 +551,7 @@
         h('p', { class: 'muted' }, 'The video plays your slides with animations and records them in this browser, in real time: a 10-minute talk takes about 10 minutes. Keep this tab open and visible until it finishes.'),
         h('div', { class: 'form-grid' }, field('Voice', voiceMode)),
         h('label', { class: 'check' }, showCaptions, ' Show captions on the video'),
-        h('label', { class: 'check' }, vconsent, ' For the AI voice: I confirm the speaker notes may be sent to the free external AI voice service.'),
+        h('label', { class: 'check' }, vconsent, ' For the AI voice: I confirm these notes contain only already-published, non-confidential material. No unpublished thesis/manuscript, student or patient data may be sent.'),
         h('div', { class: 'row-actions' }, video), vtext);
     }
 
