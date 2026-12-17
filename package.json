@@ -2,7 +2,7 @@
   "name": "ocued-site",
   "private": true,
   "scripts": {
-    "build": "rm -rf dist && mkdir -p dist && cp index.html dist/index.html && cp -R assets dist/assets && cp favicon.ico site.webmanifest dist/",
+    "build": "rm -rf dist && mkdir -p dist && cp index.html dist/index.html && cp -R assets dist/assets && cp favicon.ico site.webmanifest _headers dist/",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
