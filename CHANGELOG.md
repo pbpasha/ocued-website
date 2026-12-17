@@ -1,3 +1,11 @@
+## 2026-12-18 — live OADE lifecycle audit and CI failure correction record
+
+- Re-read the live staging migration inventory, Edge Function inventory, runtime configuration, lifecycle RPC definitions, table grants, RLS flags and constraints.
+- Confirmed claim/heartbeat/finish RPCs already exist; corrected stale queue/state statements that claimed no atomic lifecycle RPC existed.
+- Confirmed runtime remains disabled with kill switch on; no independent worker or worker credential verified.
+- Recorded exact PR #139 ORIE regression failure: undefined `handlerSource` reference in the new test assertion (run #1410). Other workflows on that exact head: safe checks PASS, Student Launch PASS, PostgreSQL regression PASS.
+- Read-only audit only. No staging writes, migrations, deployments, provider calls, secrets operations or student/manuscript data access.
+
 ## 2026-12-18 — explicit fail-closed legacy thesis-assist route
 
 - PR #139 now responds to legacy `task: assist` with `503 data_policy` before prompt construction/provider fetch, preserving an explicit API response while refusing external AI for thesis-text and analysis inputs until a verifiable public-only boundary exists.
