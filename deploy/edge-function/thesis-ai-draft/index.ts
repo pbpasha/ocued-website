@@ -147,8 +147,330 @@ function validateDraft(text, verified = []) {
   };
 }
 
+// supabase/functions/_shared/orie/net.ts
+var NetError = class extends Error {
+  code;
+  status;
+  retryAfterSeconds;
+  url;
+  constructor(code, message, extra = {}) {
+    super(message);
+    this.name = "NetError";
+    this.code = code;
+    this.status = extra.status;
+    this.retryAfterSeconds = extra.retryAfterSeconds;
+    this.url = extra.url;
+  }
+};
+function isIpLiteral(host) {
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (h.includes(":")) return true;
+  if (/^\d+$/.test(h)) return true;
+  if (/^0x[0-9a-f]+$/i.test(h)) return true;
+  if (/^[0-9.]+$/.test(h)) return true;
+  if (/^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){1,3}$/i.test(h)) return true;
+  return false;
+}
+function v4ToInt(ip) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return null;
+  const p = m.slice(1).map(Number);
+  if (p.some((n) => n > 255)) return null;
+  return (p[0] << 24 >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3];
+}
+var V4_BLOCKS = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4]
+];
+function isPrivateAddress(ip) {
+  const a = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  const n = v4ToInt(a);
+  if (n !== null) {
+    return V4_BLOCKS.some(([base, bits]) => {
+      const b = v4ToInt(base);
+      const mask = bits === 0 ? 0 : ~0 << 32 - bits >>> 0;
+      return (n & mask) >>> 0 === (b & mask) >>> 0;
+    });
+  }
+  if (!a.includes(":")) return true;
+  if (a === "::" || a === "::1") return true;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(a);
+  if (mapped) return isPrivateAddress(mapped[1]);
+  if (/^::ffff:/.test(a)) return true;
+  if (/^(fc|fd)/.test(a)) return true;
+  if (/^fe[89ab]/.test(a)) return true;
+  if (/^ff/.test(a)) return true;
+  const groups = a.split(":");
+  const first = Number.parseInt(groups[0] || "0", 16);
+  const second = groups[1] ? Number.parseInt(groups[1], 16) : 0;
+  if (!Number.isInteger(first) || !Number.isInteger(second) || (first & 57344) !== 8192) return true;
+  if (first === 8193 && (second <= 511 || second === 3512)) return true;
+  if (first === 8194) return true;
+  if (first === 16383 && (second & 65520) === 0) return true;
+  return false;
+}
+function checkUrl(raw, allowedHosts) {
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new NetError("invalid_url", "Invalid URL", { url: raw });
+  }
+  if (u.protocol !== "https:") throw new NetError("not_https", "Only https:// addresses are fetched", { url: raw });
+  if (u.username || u.password) throw new NetError("credentials_in_url", "Addresses with user names or passwords are refused", { url: raw });
+  if (u.port && u.port !== "443") throw new NetError("port_not_allowed", "Only the default https port is allowed", { url: raw });
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (isIpLiteral(host)) throw new NetError("ip_literal", "IP addresses are refused; use the official host name", { url: raw });
+  const allow = allowedHosts.map((h) => h.toLowerCase());
+  if (!allow.includes(host)) throw new NetError("host_not_allowed", `Host ${host} is not on this source's allowlist`, { url: raw });
+  return u;
+}
+
+// supabase/functions/_shared/orie/ai.ts
+var PROVIDER_IDS = ["gemini", "groq", "workers_ai", "openrouter"];
+var PROVIDER_LABEL = {
+  gemini: "Google Gemini (free tier)",
+  groq: "Groq (free tier)",
+  workers_ai: "Cloudflare Workers AI (free daily allocation)",
+  openrouter: "OpenRouter (:free models only)"
+};
+var PROVIDER_HOST = {
+  gemini: "generativelanguage.googleapis.com",
+  groq: "api.groq.com",
+  workers_ai: "api.cloudflare.com",
+  openrouter: "openrouter.ai"
+};
+var DEFAULT_MODEL = {
+  gemini: "gemini-flash-latest",
+  groq: "openai/gpt-oss-120b",
+  workers_ai: "@cf/meta/llama-3.1-8b-instruct",
+  openrouter: ""
+  // must be chosen: a model ID ending in ":free"
+};
+var MODEL_RE = /^[A-Za-z0-9._:/@-]{1,120}$/;
+var AiError = class extends Error {
+  kind;
+  provider;
+  retryAfterSeconds;
+  constructor(kind, message, provider = null, retryAfterSeconds) {
+    super(message);
+    this.name = "AiError";
+    this.kind = kind;
+    this.provider = provider;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+};
+function secret(env, ...names) {
+  for (const n of names) {
+    const v = (env.get(n) || "").trim();
+    if (v) return v;
+  }
+  return "";
+}
+function providerConfig(env, id) {
+  const model = (env.get(`ORIE_${id.toUpperCase()}_MODEL`) || DEFAULT_MODEL[id]).trim();
+  const base = { id, label: PROVIDER_LABEL[id], model };
+  let key = "", account, problem = null;
+  if (id === "gemini") key = secret(env, "ORIE_GEMINI_API_KEY", "GEMINI_API_KEY");
+  if (id === "groq") key = secret(env, "ORIE_GROQ_API_KEY", "GROQ_API_KEY");
+  if (id === "openrouter") key = secret(env, "ORIE_OPENROUTER_API_KEY", "OPENROUTER_API_KEY");
+  if (id === "workers_ai") {
+    key = secret(env, "ORIE_CLOUDFLARE_AI_TOKEN", "CLOUDFLARE_AI_TOKEN");
+    account = secret(env, "ORIE_CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ACCOUNT_ID");
+    if (key && !/^[0-9a-f]{32}$/i.test(account)) problem = "Set ORIE_CLOUDFLARE_ACCOUNT_ID (32 hexadecimal characters).";
+  }
+  if (!key) problem = "No API key has been added for this provider.";
+  else if (!problem && !MODEL_RE.test(model)) problem = "The model name is not valid.";
+  else if (!problem && id === "openrouter" && !model.endsWith(":free")) problem = 'Choose an OpenRouter model whose ID ends in ":free" (zero-cost rule). Paid models are refused.';
+  else if (!problem && id === "workers_ai" && !/^@(cf|hf)\//.test(model)) problem = "Workers AI model names start with @cf/ or @hf/.";
+  return { ...base, configured: !problem, problem, key, account };
+}
+function providerConfigs(env) {
+  return PROVIDER_IDS.map((id) => {
+    const { key: _k, account: _a, ...pub } = providerConfig(env, id);
+    return pub;
+  });
+}
+var MAX_RESPONSE = 15e5;
+async function aiPost(id, url, headers, body, deps, timeoutMs = 55e3) {
+  let u;
+  try {
+    u = checkUrl(url, [PROVIDER_HOST[id]]);
+  } catch {
+    throw new AiError("config", "Refused address for this provider.", id);
+  }
+  if (deps.resolve) {
+    let addrs = [];
+    try {
+      addrs = await deps.resolve(u.hostname);
+    } catch {
+      throw new AiError("upstream", "The provider address could not be resolved.", id);
+    }
+    if (!addrs.length || addrs.some(isPrivateAddress)) throw new AiError("config", "The provider resolves to a private address; refused.", id);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res;
+  try {
+    res = await deps.fetch(u.toString(), {
+      method: "POST",
+      redirect: "manual",
+      signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", "Accept": "application/json", ...headers },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    clearTimeout(timer);
+    if (ctrl.signal.aborted) throw new AiError("timeout", `No answer within ${Math.round(timeoutMs / 1e3)} s.`, id);
+    throw new AiError("upstream", "The request to the provider failed.", id);
+  }
+  try {
+    const st = res.status;
+    if (st >= 300 && st < 400) throw new AiError("upstream", "The provider tried to redirect; refused.", id);
+    if (st === 429) {
+      const ra = Number(res.headers.get("retry-after"));
+      throw new AiError("quota", "Free-tier limit reached for now; ORIE moves on to the other AIs.", id, Number.isFinite(ra) && ra > 0 ? ra : void 0);
+    }
+    if (st === 402) throw new AiError("refused", "The provider asked for payment. Refused: ORIE uses free tiers only.", id);
+    if (st === 401 || st === 403) throw new AiError("config", "The provider rejected the API key or this model is not available on the free tier.", id);
+    if (st === 400 || st === 404 || st === 422) {
+      let detail = "";
+      try {
+        const j = await res.json();
+        detail = String(j?.error?.message || j?.errors?.[0]?.message || "").slice(0, 200);
+      } catch {
+      }
+      if (/quota|rate|exhaust|limit/i.test(detail)) throw new AiError("quota", "Free-tier limit reached for now.", id);
+      throw new AiError("upstream", `The provider refused the request${detail ? ": " + scrub(detail) : ""}.`, id);
+    }
+    if (st < 200 || st >= 300) throw new AiError("upstream", `The provider answered HTTP ${st}.`, id);
+    const declared = Number(res.headers.get("content-length") || "0");
+    if (declared > MAX_RESPONSE) throw new AiError("upstream", "The provider answer was too large.", id);
+    const text = await res.text();
+    if (text.length > MAX_RESPONSE) throw new AiError("upstream", "The provider answer was too large.", id);
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new AiError("upstream", "The provider answer was not JSON.", id);
+    }
+  } catch (e) {
+    if (e instanceof AiError) throw e;
+    if (ctrl.signal.aborted) throw new AiError("timeout", `No complete answer within ${Math.round(timeoutMs / 1e3)} s.`, id);
+    throw new AiError("upstream", "The provider answer could not be read.", id);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function scrub(s) {
+  return s.replace(/[A-Za-z0-9_-]{20,}/g, "[hidden]");
+}
+var MAX_OUTPUT_TOKENS = 4096;
+async function generate(env, id, req, deps) {
+  const cfg = providerConfig(env, id);
+  if (!cfg.configured) throw new AiError("config", cfg.problem || "Not configured.", id);
+  const maxTokens = Math.max(64, Math.min(req.maxTokens ?? 2048, MAX_OUTPUT_TOKENS));
+  const temperature = Math.max(0, Math.min(req.temperature ?? 0.4, 1));
+  if (id === "gemini") {
+    const url2 = `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
+    const j2 = await aiPost(id, url2, { "x-goog-api-key": cfg.key }, {
+      systemInstruction: { parts: [{ text: req.system }] },
+      contents: [{ role: "user", parts: [{ text: req.user }] }],
+      generationConfig: { temperature, maxOutputTokens: maxTokens, ...req.json ? { responseMimeType: "application/json" } : {} }
+    }, deps);
+    if (j2?.promptFeedback?.blockReason) throw new AiError("refused", "Gemini declined this request.", id);
+    const cand = Array.isArray(j2?.candidates) ? j2.candidates[0] : null;
+    if (cand?.finishReason === "SAFETY" || cand?.finishReason === "PROHIBITED_CONTENT") throw new AiError("refused", "Gemini declined this request.", id);
+    const text2 = (cand?.content?.parts || []).map((p) => typeof p?.text === "string" && !p.thought ? p.text : "").join("");
+    if (!text2.trim()) throw new AiError("bad_output", "Gemini returned an empty answer.", id);
+    const um = j2?.usageMetadata || {};
+    return { provider: id, model: cfg.model, text: text2, truncated: cand?.finishReason === "MAX_TOKENS", usage: { input: um.promptTokenCount, output: um.candidatesTokenCount } };
+  }
+  if (id === "groq" || id === "openrouter") {
+    const url2 = id === "groq" ? `https://${PROVIDER_HOST.groq}/openai/v1/chat/completions` : `https://${PROVIDER_HOST.openrouter}/api/v1/chat/completions`;
+    const headers = { Authorization: `Bearer ${cfg.key}` };
+    if (id === "openrouter") {
+      headers["X-Title"] = "OcuEd ORIE";
+    }
+    const j2 = await aiPost(id, url2, headers, {
+      model: cfg.model,
+      messages: [{ role: "system", content: req.system }, { role: "user", content: req.user }],
+      temperature,
+      max_tokens: maxTokens,
+      ...req.json && id === "groq" ? { response_format: { type: "json_object" } } : {}
+    }, deps);
+    const ch = Array.isArray(j2?.choices) ? j2.choices[0] : null;
+    const text2 = typeof ch?.message?.content === "string" ? ch.message.content : "";
+    if (!text2.trim()) throw new AiError("bad_output", "The AI returned an empty answer.", id);
+    return { provider: id, model: cfg.model, text: text2, truncated: ch?.finish_reason === "length", usage: { input: j2?.usage?.prompt_tokens, output: j2?.usage?.completion_tokens } };
+  }
+  const url = `https://${PROVIDER_HOST.workers_ai}/client/v4/accounts/${cfg.account}/ai/run/${cfg.model}`;
+  const j = await aiPost(id, url, { Authorization: `Bearer ${cfg.key}` }, {
+    messages: [{ role: "system", content: req.system }, { role: "user", content: req.user }],
+    max_tokens: maxTokens,
+    temperature
+  }, deps);
+  if (j && j.success === false) {
+    const msg = String(j?.errors?.[0]?.message || "");
+    if (/neuron|limit|quota|daily/i.test(msg)) throw new AiError("quota", "The free daily Workers AI allocation is used up.", id);
+    throw new AiError("upstream", "Workers AI refused the request.", id);
+  }
+  const r = j?.result?.response;
+  const text = typeof r === "string" ? r : r && typeof r === "object" ? JSON.stringify(r) : "";
+  if (!text.trim()) throw new AiError("bad_output", "Workers AI returned an empty answer.", id);
+  return { provider: id, model: cfg.model, text, truncated: false, usage: j?.result?.usage ? { input: j.result.usage.prompt_tokens, output: j.result.usage.completion_tokens } : null };
+}
+var COUNCIL_RULES = [
+  "You are one member of the ORIE AI Council for OcuEd, an ophthalmology education and research platform in India.",
+  "Integrity rules (mandatory):",
+  "1. Never invent references, DOIs, PMIDs, authors, study results, statistics, patient data or quotations.",
+  '2. Cite only the numbered sources supplied (for example [S2]). If no supplied source supports a specific claim, keep the statement textbook-level and put "[citation needed]" after it.',
+  "3. Never state a number (percentage, p value, sample size, sensitivity, prevalence) unless it appears in a supplied source or the supplied source text; cite it.",
+  "4. Do not include any patient-identifying details.",
+  "5. You draft; a qualified ophthalmologist reviews. Flag uncertainty instead of guessing.",
+  "6. Reply with ONE JSON object only, exactly matching the requested shape. No markdown, no commentary."
+].join("\n");
+
+// supabase/functions/_shared/providers/orie.ts
+function orieProvider(env, net = { fetch: (i, o) => fetch(i, o) }) {
+  const order = ["gemini", "groq", "openrouter", "workers_ai"];
+  const ready = () => order.filter((id) => providerConfigs(env).find((c) => c.id === id)?.configured);
+  return {
+    name: "orie",
+    get model() {
+      return ready().join("+") || "none";
+    },
+    async generate(req) {
+      const ids = ready();
+      if (!ids.length) throw new ProviderError("No free ORIE AI is set up (add a free key; see docs/orie/AI_COUNCIL.md).", "config");
+      const errors = [];
+      for (const id of ids.slice(0, 3)) {
+        try {
+          const r = await generate(env, id, { system: req.system, user: req.prompt, maxTokens: Math.min(req.maxTokens ?? 4096, 4096), temperature: 0.4 }, net);
+          return { text: r.text, provider: "orie:" + id, model: r.model, stopReason: r.truncated ? "max_tokens" : "end", usage: { inputTokens: r.usage?.input, outputTokens: r.usage?.output } };
+        } catch (e) {
+          errors.push(`${id}: ${e instanceof AiError ? e.message : "failed"}`);
+        }
+      }
+      throw new ProviderError("No free AI could draft this stage: " + errors.join(" \xB7 "), "upstream");
+    }
+  };
+}
+
 // supabase/functions/_shared/providers/index.ts
-var REGISTRY = {};
+var REGISTRY = { orie: (env) => orieProvider(env) };
 var AI_DISABLED_VALUES = ["", "disabled", "none", "off"];
 function configuredProvider(env) {
   const name = (env.get("OCUED_AI_PROVIDER") || "").trim().toLowerCase();

@@ -1123,7 +1123,7 @@ async function load(role, hash = '', opts = {}) {
     check('one stage editor at a time (projects tab opens Manual edit)', p.$('#prodStagePanel').dataset.mode === 'manual');
     await p.click(p.$('#prodStagePanel [data-prod-mode="ai"]'));
     check('AI draft mode: sidebar and tabs follow (AI Production Studio highlighted)', p.$('#prodStagePanel').dataset.mode === 'ai' && p.$('#admin-production').dataset.prodTab === 'ai'
-      && p.$('#sidebar a.active')?.textContent.trim() === 'Thesis Writing' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
+      && p.$('#sidebar a.active')?.textContent.trim() === 'AI Thesis Writing' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
     p.$('#sidebar nav a[data-prod-tab="manual"]').click(); await tick(60);
     check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Thesis Production');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));

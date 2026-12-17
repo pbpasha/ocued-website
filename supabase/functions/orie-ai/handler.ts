@@ -4,6 +4,9 @@
 //        task 'presentation': stage 'draft' | 'synthesize' | 'review'
 //        task 'ideas':        stage 'draft' | 'synthesize'
 //   POST { action: 'speak', ai_opt_in: true, text }              -> free Workers AI narration (optional)
+//   POST { action: 'run', ai_opt_in: true, task: 'assist', stage: <kind>, provider: 'auto', input }
+//        AI help on the admin pages (thesis selection, chapters, polish, statistics, references, similarity,
+//        final review): the first free AI that is set up and under its ceiling answers; if it fails the next is tried.
 // The page runs the council one step at a time (drafts from several AIs in parallel, then a merge, then a
 // review by a different AI), so each call stays short and the administrator sees progress.
 // Order of operations (tested): origin -> login -> is_ocued_admin() -> AI enabled -> opt-in -> input ->
@@ -15,6 +18,7 @@ import {
   normalizeDeck, normalizeIdeas, normalizeReview, parseJsonLoose, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
   presentationReviewPrompt, presentationSynthesisPrompt, redactPersonal, speak, type GenerateRequest, type ProviderId,
 } from '../_shared/orie/ai.ts';
+import { assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL } from '../_shared/orie/assist.ts';
 
 const STAGES: Record<string, string[]> = { presentation: ['draft', 'synthesize', 'review'], ideas: ['draft', 'synthesize'] };
 
@@ -58,7 +62,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     return json(400, { kind: 'opt_in', error: 'Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent.' });
   }
   const used = await usageToday();
-  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 038) is not installed, so no AI call is made. Apply migration 038 first.' });
+  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 039) is not installed, so no AI call is made. Apply migration 039 first.' });
   const limit = dailyLimit(deps.env);
   const net = { fetch: deps.fetch, resolve: deps.resolve };
 
@@ -78,6 +82,40 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   }
 
   const task = String(body.task || ''), stage = String(body.stage || '');
+  if (task === 'assist') {
+    const p = cleanAssistInput(stage, body.input && typeof body.input === 'object' ? body.input : {});
+    if (typeof p === 'string') return json(400, { error: p });
+    const prompt = assistPrompt(p);
+    const inChars = prompt.system.length + prompt.user.length;
+    const cfgs = providerConfigs(deps.env);
+    const ready = cfgs.filter(c => c.configured && (used[c.id] || 0) < limit).map(c => c.id);
+    const order = assistOrder(ready, inChars);
+    if (!order.length) {
+      const anySet = cfgs.some(c => c.configured);
+      return json(anySet ? 429 : 503, { kind: anySet ? 'limit' : 'config', error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : 'No free AI is set up yet (add a key in Supabase secrets; see docs/orie/AI_COUNCIL.md).' });
+    }
+    const tried: string[] = [];
+    for (const provider of order.slice(0, 3)) {
+      const label = cfgs.find(c => c.id === provider)!.label;
+      try {
+        const out = await generate(deps.env, provider, prompt, net);
+        try {
+          const n = normalizeAssist(p, parseJsonLoose(out.text));
+          await record(provider, out.model, 'assist', p.kind, 'ok', inChars, out.text.length, null);
+          return json(200, { provider, model: out.model, kind: p.kind, result: n.result, warnings: n.warnings, tried,
+            note: `AI suggestion (${ASSIST_LABEL[p.kind]}) by ${label}. Check it before you save or use it.` });
+        } catch (e) {
+          await record(provider, out.model, 'assist', p.kind, 'error', inChars, out.text.length, 'bad_output');
+          tried.push(`${label}: ${e instanceof AiError ? e.message : 'unusable answer'}`);
+        }
+      } catch (e) {
+        const err = e instanceof AiError ? e : new AiError('upstream', 'The AI call failed.', provider);
+        await record(provider, cfgs.find(c => c.id === provider)!.model, 'assist', p.kind, 'error', inChars, 0, err.kind);
+        tried.push(`${label}: ${err.message}`);
+      }
+    }
+    return json(502, { kind: 'upstream', error: 'No AI could help this time. ' + tried.join(' · '), tried });
+  }
   if (!STAGES[task]) return json(400, { error: 'Unknown task.' });
   if (!STAGES[task].includes(stage)) return json(400, { error: 'Unknown stage for this task.' });
   const provider = String(body.provider || '') as ProviderId;

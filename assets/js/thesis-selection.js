@@ -32,6 +32,8 @@
     $('selectionRequestTitle').textContent=r?requestLabel(r):'Select a thesis request';
     $('selectionRequestMeta').textContent=r?'Request received '+(r.created_at?new Date(r.created_at).toLocaleDateString('en-IN'):''):'';
     const v=c||{};
+    // Topic and requirements of the open request (no student name) for the optional AI help (assets/js/orie-assist.js).
+    window.__OcuSelectionActive=r?{topic:r.thesis_topic||'',requirements:r.requirements||''}:null;
     form.elements.research_question.value=v.research_question||'';
     form.elements.proposed_titles.value=Array.isArray(v.proposed_titles)?v.proposed_titles.join('\n'):'';
     form.elements.literature_gap.value=v.literature_gap||'';

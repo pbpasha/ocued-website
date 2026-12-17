@@ -54,14 +54,16 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 
 Docs: `docs/orie/AI_COUNCIL.md`. Branch: `feature/orie-ai-council-presentations`.
 
-- [x] Shared multi-AI engine (Gemini, Groq, Workers AI, OpenRouter :free), admin-only, off by default, daily ceiling (migration 038).
+- [x] Shared multi-AI engine (Gemini, Groq, Workers AI, OpenRouter :free), admin-only, off by default, daily ceiling (migration 039).
 - [x] Presentation Studio: topic/PDF → council → editor → PPTX; video with captions/narration; drafts in browser.
 - [x] AI Council research ideas.
-- [x] Staging: migration 038 applied; `orie-ai` deployed (disabled).
+- [x] Staging: migration 039 applied; `orie-ai` deployed (disabled).
 - [ ] Owner: create free keys (no billing) and add them as staging secrets; set `ORIE_AI_ENABLED=on`; try one deck.
 - [ ] Live check on staging with real keys: model names, JSON quality per provider, Workers AI voice.
-- [ ] Owner approval: production (migration 038 via `deploy/orie/02_orie_deploy.sql`, function, secrets, website merge).
-- [ ] Next on the same engine: thesis chapter drafts (verified references only), statistics interpretation (numbers from code), conference page reading.
+- [ ] Owner approval: production (migration 039 via `deploy/orie/02_orie_deploy.sql`, function, secrets, website merge).
+- [x] AI help (2026-12-18): thesis selection, chapter draft/polish/similarity, reference list → Vancouver, final review, statistics; Thesis AI on the free engine.
+- [ ] Owner: set `OCUED_AI_PROVIDER=orie` (staging) to switch on AI Thesis Writing; redeploy thesis-ai-draft with the `orie` provider on staging.
+- [ ] Next on the same engine: conference page reading.
 - [ ] Owner decision: allow `microphone=(self)` in `_headers` for recording narration on the page (security header change).
 
 ## Approval gates — never automate around these

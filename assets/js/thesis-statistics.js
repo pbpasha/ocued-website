@@ -998,6 +998,9 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
+  // Read-only view for the optional AI help (assets/js/orie-assist.js): aggregated results and variable names only.
+  window.OcuStatsAi={current:()=>currentResult?{title:currentResult.title,test:methods[currentResult.run_type]||currentResult.run_type,results:currentResult.results,warnings:currentResult.warnings||[]}:null,
+    variables:()=>dictionary.filter(v=>v.data_type!=='identifier'&&v.role!=='identifier').map(v=>({name:v.display_label||v.variable_name,type:v.data_type,role:v.role||''}))};
   if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
 
   // ---------- 4. Graphs for the thesis (drawn in the browser from the validated private CSV) ----------

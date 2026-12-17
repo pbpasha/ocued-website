@@ -77,7 +77,11 @@ means the login expired: log out and in again.
 
 ## Cost
 
-None. No AI provider is installed, so Thesis AI makes no external AI call and needs no paid account or key.
+None. The only provider is **`orie`** (owner decision 2026-12-17): the free-tier ORIE AI engine
+(`_shared/providers/orie.ts` → `_shared/orie/ai.ts`). It uses Gemini, Groq, OpenRouter `:free` models or
+Cloudflare Workers AI, whichever has a free key, and falls back to the next one. To switch Thesis AI on, set
+`OCUED_AI_PROVIDER=orie` for the thesis-ai-draft function and add the free keys described in
+`docs/orie/AI_COUNCIL.md`. Never add billing to any of those accounts.
 
 ## Adding a provider (future, needs approval)
 
@@ -89,7 +93,7 @@ receives. Provider-specific settings (model, timeouts, keys) belong in its own f
 
 ## Known limitations
 
-- No AI provider is installed: **Generate AI draft** always answers that AI drafting is disabled. The prompt
+- Until `OCUED_AI_PROVIDER=orie` is set, **Generate AI draft** answers that AI drafting is disabled. The prompt
   builder, draft checks and saving path are tested with a fake provider (`tests/production/production_core.test.mjs`);
   the real Deno entry point is tested up to the provider step (`tests/production/edge_function_e2e.mjs`).
 - Manual versions get the server's placeholder count but not the DOI/PMID checks (those run in the Edge Function).

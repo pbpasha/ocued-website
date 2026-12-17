@@ -48,7 +48,7 @@ log of who did what with each draft.
   addresses refused. Keys travel in headers only and never appear in responses, logs or the page.
 - **Data:** e-mail addresses and phone numbers are removed from text before sending. Send topics and
   published material only — never unpublished student manuscripts or patient details (free tiers may use
-  prompts to improve their models). `orie_ai_usage` (migration 038) stores **no** text: provider, model,
+  prompts to improve their models). `orie_ai_usage` (migration 039) stores **no** text: provider, model,
   task, stage, outcome and character counts only; admin-only; append-only.
 - **Integrity:** every prompt carries the council rules (cite only supplied sources, no invented numbers,
   `[citation needed]` otherwise). The server strips citations to sources that do not exist and flags
@@ -56,7 +56,7 @@ log of who did what with each draft.
 
 ## Switch it on (staging first)
 
-The `orie-ai` function and migration 038 are on **staging** (`wkmzwmhwmbzmztktnuhq`), switched off.
+The `orie-ai` function and migration 039 are on **staging** (`wkmzwmhwmbzmztktnuhq`), switched off.
 
 1. Create free keys — **do not add a payment method anywhere**:
    - Gemini: Google AI Studio → *Get API key* (a project with no billing account).
@@ -77,7 +77,7 @@ The `orie-ai` function and migration 038 are on **staging** (`wkmzwmhwmbzmztktnu
 
 3. Open ORIE → **AI Council**: each AI should show *Ready*. Never paste a key into the website, a chat or GitHub.
 
-Production needs the owner's approval: apply migration 038 (`deploy/orie/02_orie_deploy.sql` already includes
+Production needs the owner's approval: apply migration 039 (`deploy/orie/02_orie_deploy.sql` already includes
 it), deploy `deploy/orie/edge-functions/orie-ai/index.ts`, add the same secrets, then publish the website.
 
 ## Limits to know
@@ -91,18 +91,36 @@ it), deploy `deploy/orie/edge-functions/orie-ai/index.ts`, add the same secrets,
   scanned PDFs without selectable text are refused.
 - Free models are smaller than paid ones: always review medical content before presenting.
 
+## AI help on the admin pages (2026-12-18)
+
+One **AI help** box is added to each admin page below. Nothing existing was removed; each page works as before
+without AI. The first free AI that is set up answers (`orie-ai`, task `assist`, provider `auto`); if it fails or is
+at its limit the next one is tried. One plain consent prompt per browser session.
+
+| Page | AI help | Guard |
+|---|---|---|
+| Help in Thesis Selection | **Suggest a thesis plan**: titles, question, PICO, gap, objectives, design, criteria, sample-size method, analysis plan, feasibility (fills empty boxes; you save) | No student name sent; sample size never calculated by AI (numbers flagged) |
+| Manual Thesis → chapter editor | **Draft this chapter** (from title, design and the project's *verified* references), **Polish whole chapter**, **Polish selected text**, **Similarity check**, **Undo last AI change** | Polish refused per paragraph if any number or citation changes; citations stay real links; tables/figures untouched |
+| Manual Thesis → References | **Paste a reference list** → AI splits it → each is looked up on PubMed/Crossref through ORIE → added in Vancouver style, unverified | AI may not add a DOI/PMID that is not in the pasted text; titles not in the text are dropped |
+| Manual Thesis → FOT | **AI final review** before the Word export | Adds to the existing quality check; changes nothing |
+| Statistics | **Which test should I use?** and **Write the interpretation** | Only summary results sent; an explanation containing any number not in the results is refused |
+| Thesis Projects → AI Thesis Writing | Existing **Generate AI draft** now runs on the free engine when `OCUED_AI_PROVIDER=orie` | Existing rules: ORIE-verified references only, human approval |
+
+**Similarity check** compares each sentence with the abstracts of related papers found through ORIE (5-word
+sequences; 30 % overlap or more is shown) and the AI suggests how to fix each one. It is free and honest about its
+limits: it is **not** a Turnitin/iThenticate plagiarism report (no free full-text database exists).
+
+The admin menu was also tidied: duplicate links that opened the same page were merged (one entry per page). No page
+or tab was removed; the older production "Manual Production" editor is still under Thesis Projects.
+
 ## Next modules on the same engine
 
-1. Thesis production: chapter drafts that cite only ORIE-verified references (`thesis-ai-draft` can call
-   the council instead of its single disabled provider).
-2. Statistics: test recommendation and plain-language interpretation; numbers stay computed by
-   `assets/js/thesis-statistics.js`.
-3. Conference scheduler: AI reads source pages and proposes dates; the existing rule checks and an
+1. Conference scheduler: AI reads source pages and proposes dates; the existing rule checks and an
    administrator still confirm them.
 
 ## Files
 
-`supabase/functions/_shared/orie/ai.ts` (providers, prompts, normalisation) · `supabase/functions/orie-ai/` ·
-`supabase/migrations/20261231_038_orie_ai_usage.sql` · `assets/js/orie-studio.js` · `assets/js/orie-pptx.js` ·
+`supabase/functions/_shared/orie/ai.ts` (providers, prompts, normalisation) · `_shared/orie/assist.ts` (AI help) · `_shared/providers/orie.ts` (Thesis AI) · `assets/js/orie-assist.js` · `supabase/functions/orie-ai/` ·
+`supabase/migrations/20261231_039_orie_ai_usage.sql` · `assets/js/orie-studio.js` · `assets/js/orie-pptx.js` ·
 tests: `tests/orie/orie_ai.test.mjs`, `tests/orie/orie_pptx.test.mjs`, `tests/orie/orie_ai_usage_tests.sql`,
-`tests/browser/orie_studio.py`.
+`tests/browser/orie_studio.py`, `tests/browser/orie_assist.py`, `supabase/migrations/20261231_040_orie_ai_assist.sql`.

@@ -52,7 +52,7 @@ This file is the first stop for every new development session. Update it at the 
 - `thesis-ai-draft` is ACTIVE v2 with JWT verification enabled.
 - Master Agent runtime is explicitly disabled. The status endpoint reports no external model calls and no execution runtime.
 - Staging is the only permitted database target for future non-destructive development work.
-- 2026-12-17: migration 038 `orie_ai_usage` applied (RLS on; anon, service_role and direct writes refused; verified) and Edge Function `orie-ai` v1 deployed with JWT verification. It is switched off until `ORIE_AI_ENABLED=on` and free-tier keys are added as secrets.
+- 2026-12-17: migration 039 `orie_ai_usage` applied (RLS on; anon, service_role and direct writes refused; verified) and Edge Function `orie-ai` v1 deployed with JWT verification. It is switched off until `ORIE_AI_ENABLED=on` and free-tier keys are added as secrets.
 
 **Production** (`lnmkirecnigsybzbcqeg`):
 - 19 migration-history entries were reported by the earlier live inspection.

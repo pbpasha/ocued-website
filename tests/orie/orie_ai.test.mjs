@@ -5,6 +5,9 @@ import {
   cleanPresentationInput, cleanSources, redactPersonal, presentationDraftPrompt, presentationSynthesisPrompt, presentationReviewPrompt,
   pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST,
 } from '../../supabase/functions/_shared/orie/ai.ts';
+import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder } from '../../supabase/functions/_shared/orie/assist.ts';
+import { orieProvider } from '../../supabase/functions/_shared/providers/orie.ts';
+import { getProvider } from '../../supabase/functions/_shared/providers/index.ts';
 import { handleOrieAi, dailyLimit } from '../../supabase/functions/orie-ai/handler.ts';
 
 let pass = 0, fail = 0;
@@ -156,7 +159,7 @@ console.log('Edge Function handler');
   r = await call({ ...run, ai_opt_in: false });
   check(r.status === 400 && r.body.kind === 'opt_in' && r.fetch.calls.length === 0, 'explicit opt-in required');
   r = await call(run, { noUsage: true });
-  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 038 missing) -> no AI call');
+  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 039 missing) -> no AI call');
   r = await call(run, { usage: { gemini: 40 } });
   check(r.status === 429 && r.body.kind === 'limit' && r.fetch.calls.length === 0, 'daily ceiling enforced before calling');
   check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');
@@ -186,6 +189,69 @@ console.log('Edge Function handler');
   check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
   r = await call({ action: 'speak', ai_opt_in: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
   check(r.status === 200 && r.body.audio_base64.length === 300 && r.fetch.calls[0].body.prompt.includes('[email removed]'), 'narration works and personal details are removed');
+}
+
+
+console.log('AI help on the admin pages (assist)');
+{
+  const bad = (fn) => { try { fn(); return false; } catch (e) { return e instanceof AiError && e.kind === 'bad_output'; } };
+  check(typeof cleanAssistInput('make_money', {}) === 'string' && typeof cleanAssistInput('text_polish', { paragraphs: [] }) === 'string', 'unknown kinds and empty inputs refused');
+  // polish keeps numbers and citations, else keeps the original paragraph
+  const pol = cleanAssistInput('text_polish', { paragraphs: ['IOP was 21 mmHg in 40 eyes [3].', 'Teh results was good.'] });
+  const pr = normalizeAssist(pol, { paragraphs: ['Intraocular pressure was 21 mmHg in 40 eyes [3].', 'The results were good.'] });
+  check(pr.result.paragraphs[0].startsWith('Intraocular') && pr.result.paragraphs[1] === 'The results were good.' && !pr.warnings.length, 'polish accepted when numbers and citations are unchanged');
+  const pr2 = normalizeAssist(pol, { paragraphs: ['IOP was 22 mmHg in 40 eyes [3].', 'Results good.'] });
+  check(pr2.result.paragraphs[0] === 'IOP was 21 mmHg in 40 eyes [3].' && /Paragraph 1 kept unchanged/.test(pr2.warnings[0]), 'a changed number keeps the original paragraph');
+  const pr3 = normalizeAssist(pol, { paragraphs: ['IOP was 21 mmHg in 40 eyes.', 'x'] });
+  check(pr3.result.paragraphs[0] === 'IOP was 21 mmHg in 40 eyes [3].', 'a dropped citation keeps the original paragraph');
+  check(bad(() => normalizeAssist(pol, { paragraphs: ['only one'] })), 'a different paragraph count is refused');
+  check(/keep every number/.test(assistPrompt(pol).user), 'polish prompt forbids changing numbers');
+  // statistics explanation may not invent numbers
+  const se = cleanAssistInput('stats_explain', { title: 'IOP before and after', test: 'paired t-test', results: { n: 40, mean_diff: 3.2, p_value: 0.0004 } });
+  check(normalizeAssist(se, { paragraph: 'Mean IOP fell by 3.2 mmHg in 40 eyes (p = 0.0004), significant at p < 0.05.', caution: 'Clinical relevance needs judgement.' }).result.paragraph.includes('3.2'), 'explanation using only computed numbers is accepted');
+  check(bad(() => normalizeAssist(se, { paragraph: 'IOP fell by 4.1 mmHg (p = 0.0004).' })), 'explanation with a number not in the results is refused');
+  check(numbersIn('1,234 eyes, 0.05 and 95%').join() === '1234,0.05,95', 'numbers are read as written');
+  // references: nothing invented
+  const rp = cleanAssistInput('references_parse', { text: '1. Tham YC, Li X, Wong TY. Global prevalence of glaucoma and projections. Ophthalmology. 2014;121:2081-90.\n2. Foster PJ. The definition of glaucoma. Br J Ophthalmol 2002;86:238.' });
+  const rr = normalizeAssist(rp, { references: [
+    { authors: 'Tham YC, Li X, Wong TY', title: 'Global prevalence of glaucoma and projections', journal: 'Ophthalmology', year: '2014', doi: '10.1016/fake', pmid: '25104651' },
+    { title: 'A made-up paper on retinal imaging robots', journal: 'Nature' },
+    { authors: 'Foster PJ', title: 'The definition of glaucoma', journal: 'Br J Ophthalmol', year: '2002' }] });
+  check(rr.result.references.length === 2 && rr.result.references[0].doi === '' && rr.result.references[0].pmid === '', 'references not in the pasted text, and DOIs/PMIDs not written there, are dropped');
+  // selection plan
+  const sp = cleanAssistInput('selection_plan', { topic: 'Dry eye after cataract surgery', requirements: 'Call me on 9876543210', sources: [{ citation: 'A real paper on dry eye after phaco, Cornea 2019' }] });
+  check(/\[phone removed\]/.test(assistPrompt(sp).user) && /Do not calculate a sample size/.test(assistPrompt(sp).user), 'selection: personal details removed; no sample-size calculation asked');
+  const spr = normalizeAssist(sp, { titles: ['Dry eye after phaco [S1]'], research_question: 'Q', pico: { population: 'P' }, sample_size_notes: 'About 120 eyes', sources: ['S1', 'S5'] });
+  check(spr.result.titles.length === 1 && spr.result.sources.join() === 'S1' && /sample-size note contains a number/.test(spr.warnings[0]), 'selection: fake sources removed; invented sample sizes flagged');
+  // chapter draft and review
+  const cd = cleanAssistInput('chapter_draft', { thesis_title: 'CCT in POAG', chapter_title: 'Introduction', sources: [{ citation: 'Real CCT paper, Ophthalmology 2014' }] });
+  const cdr = normalizeAssist(cd, { paragraphs: ['Glaucoma is common [S1] [S9].', '[data needed: number of eyes]'] });
+  check(cdr.result.paragraphs[0] === 'Glaucoma is common [S1] .' && cdr.warnings.some(w => /data needed/.test(w)), 'chapter draft: unknown citations stripped; data gaps flagged');
+  const orr = normalizeAssist(cleanAssistInput('originality_review', { passages: [{ text: 'IOP was 21 in 40 eyes [2].', match: 'similar' }] }), { items: [{ index: 0, risk: 'high', advice: 'Rewrite', rewrite: 'Pressure measured 22 in 40 eyes [2].' }, { index: 7, advice: 'x' }] });
+  check(orr.result.items.length === 1 && orr.result.items[0].rewrite === '', 'similarity: rewrites that change numbers are dropped; bad indexes ignored');
+  check(normalizeAssist(cleanAssistInput('thesis_review', { chapters: [{ title: 'Results', text: 'x' }] }), { overall: 'OK', issues: [{ chapter: 'Results', severity: 'high', issue: 'Numbers differ from abstract' }] }).result.issues[0].severity === 'high', 'thesis review issues normalised');
+  check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'gemini,groq' && assistOrder(['workers_ai'], 2000).join() === 'workers_ai', 'long texts skip the small Workers AI model');
+  // handler: auto provider with fallback
+  const mkDb = (usage = {}) => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
+    if (fn === 'is_ocued_admin') return { data: true, error: null }; if (fn === 'orie_ai_usage_today') return { data: usage, error: null }; return { data: null, error: null }; } }; };
+  const call = async (body, fetchImpl, envO = KEYS, usage) => { const db = mkDb(usage); const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }), { env: env(envO), fetch: fetchImpl, createUserClient: () => db }); return { status: res.status, body: await res.json(), db }; };
+  const body = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Is IOP lower after SLT?', variables: [{ name: 'iop_pre', type: 'continuous' }] } };
+  let f = fakeFetch(url => url.includes('googleapis') ? jsonRes(429, {}) : openaiOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  let r = await call(body, f);
+  check(r.status === 200 && r.body.provider === 'groq' && /Gemini.*Free-tier limit/.test(r.body.tried[0]) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: Gemini at its limit, Groq answers', JSON.stringify(r.body).slice(0, 300));
+  check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'error,ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: every attempt recorded under assist');
+  r = await call(body, fakeFetch(() => jsonRes(500, {})));
+  check(r.status === 502 && r.body.tried.length === 3, 'auto: at most three AIs tried, then a clear error');
+  r = await call(body, fakeFetch(() => openaiOk('{}')), { ...KEYS, ORIE_GEMINI_API_KEY: '', ORIE_GROQ_API_KEY: '', ORIE_OPENROUTER_API_KEY: '', ORIE_CLOUDFLARE_AI_TOKEN: '' });
+  check(r.status === 503 && /No free AI is set up/.test(r.body.error), 'auto: no keys -> clear message');
+  r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });
+  check(r.status === 429 && r.body.kind === 'limit', 'auto: all AIs at the ceiling -> 429, nothing sent');
+  // Thesis AI uses the same free engine
+  const tp = orieProvider(env(KEYS), { fetch: fakeFetch(url => url.includes('googleapis') ? jsonRes(429, {}) : openaiOk('Draft text')) });
+  const out = await tp.generate({ system: 's', prompt: 'p', maxTokens: 9000 });
+  check(out.text === 'Draft text' && out.provider === 'orie:groq', 'Thesis AI "orie" provider falls back across free AIs');
+  check(getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })).name === 'orie', 'OCUED_AI_PROVIDER=orie selects the free engine for Thesis AI');
+  let pe = null; try { await orieProvider(env({})).generate({ system: 's', prompt: 'p' }); } catch (e) { pe = e; } check(pe && pe.kind === 'config', '"orie" provider without keys -> config error');
 }
 
 console.log(`RESULT orie ai council: ${pass} passed, ${fail} failed`);

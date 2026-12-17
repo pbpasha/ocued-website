@@ -113,8 +113,8 @@ try {
 
   sb.requests.length = 0;
   r = await call();
-  check('admin, provider named but not installed -> 503 config "No AI provider is installed", nothing saved',
-    r.res.status === 503 && r.json.kind === 'config' && /No AI provider is installed/.test(r.json.error) && sb.inserted.length === 0, JSON.stringify(r.json));
+  check('admin, provider named but not installed -> 503 config "Unknown AI provider" (only the free "orie" engine exists), nothing saved',
+    r.res.status === 503 && r.json.kind === 'config' && /Unknown AI provider .*Available: orie\./.test(r.json.error) && sb.inserted.length === 0, JSON.stringify(r.json));
   check('every Supabase call uses the caller JWT and the publishable key (no service key)',
     sb.requests.length > 0 && sb.requests.every(q => q.auth === 'Bearer admin-jwt' && q.apikey === 'test-anon-key'));
   check('ORIE: references are requested from orie_eligible_project_references with the project id (caller JWT)',

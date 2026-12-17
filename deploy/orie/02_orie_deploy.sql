@@ -3164,9 +3164,9 @@ grant execute on function public.orie_compass_store(uuid, uuid, jsonb, text) to 
 
 
 -- ======================================================================
--- 20261231_038_orie_ai_usage.sql
+-- 20261231_039_orie_ai_usage.sql
 -- ======================================================================
--- ORIE AI Council usage log (migration 038). Additive only; changes no existing table.
+-- ORIE AI Council usage log (migration 039). Additive only; changes no existing table.
 -- One row per call the orie-ai Edge Function makes to a free-tier AI provider. It powers the per-provider
 -- daily ceiling (a zero-cost guard on top of each provider's own free quota) and the usage shown in ORIE.
 -- Stores NO prompt, answer, topic, document text, student data or key: only provider, model, task, stage,
@@ -3227,5 +3227,18 @@ revoke all on function public.orie_ai_usage_today() from public, anon, authentic
 grant execute on function public.orie_ai_record_usage(text, text, text, text, text, integer, integer, text) to authenticated;
 grant execute on function public.orie_ai_usage_today() to authenticated;
 
+
+-- ======================================================================
+-- 20261231_040_orie_ai_assist.sql
+-- ======================================================================
+-- ORIE AI help on the admin pages (migration 040). Additive: widens the allowed values of the usage log
+-- (migration 039) so the per-AI daily ceiling also counts AI help calls. Stores no text, as before.
+alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_task_check;
+alter table public.orie_ai_usage add constraint orie_ai_usage_task_check
+  check (task in ('presentation', 'ideas', 'narration', 'assist'));
+alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_stage_check;
+alter table public.orie_ai_usage add constraint orie_ai_usage_stage_check
+  check (stage in ('draft', 'synthesize', 'review', 'speak', 'selection_plan', 'chapter_draft', 'text_polish', 'stats_explain',
+                   'stats_recommend', 'references_parse', 'originality_review', 'thesis_review'));
 
 commit;

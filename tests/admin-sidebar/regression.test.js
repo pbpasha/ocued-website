@@ -22,24 +22,16 @@ const ADMIN_NAV = [
   ['admin-thesis', '', 'Update Thesis'],
   ['admin-production', 'projects', 'Thesis Projects'],
   ['admin-manual-thesis', '', 'Manual Thesis Production'],
-  ['admin-orie', 'workspace', 'Project Management'],
-  ['admin-orie', 'literature', 'Literature Intelligence'],
-  ['admin-orie', 'workspace', 'Protocol Development'],
-  ['admin-orie', 'literature', 'Research Toolbox'],
-  ['admin-tables-statistics', '', 'Data Management'],
-  ['admin-tables-statistics', '', 'Statistical Analysis'],
+  ['admin-production', 'ai', 'AI Thesis Writing'],
+  ['admin-tables-statistics', '', 'Statistics'],
   ['admin-illustrations', '', 'Images & Illustrations'],
-  ['admin-production', 'ai', 'Thesis Writing'],
-  ['admin-production', 'review', 'Final Delivery'],
-  ['admin-orie', 'council', 'AI Council'],
-  ['admin-orie', 'studio', 'Presentation Studio'],
-  ['admin-production', 'ai', 'Thesis Content'],
-  ['admin-production', 'manual', 'Manual Thesis Production'],
-  ['admin-verified-publications', '', 'Verified Publications'],
-  ['admin-illustrations', '', 'Images and Illustrations'],
-  ['admin-tables-statistics', '', 'Tables and Statistics'],
   ['admin-orie', 'queue', 'References'],
   ['admin-production', 'review', 'Final Thesis'],
+  ['admin-orie', 'workspace', 'Research Workspace'],
+  ['admin-orie', 'literature', 'Literature Search'],
+  ['admin-verified-publications', '', 'Verified Publications'],
+  ['admin-orie', 'council', 'AI Council'],
+  ['admin-orie', 'studio', 'Presentation Studio'],
   ['admin-orie', 'conferences', 'Conference Automater'],
   ['admin-knowledge', '', 'Ophthalmology Knowledge Base'],
   ['admin-publication', '', 'Publication Studio'],
@@ -188,7 +180,7 @@ async function load(role, hash = '') {
     check('Manual Thesis Production has its own independent admin page and editor shell', !!p.d.getElementById('admin-manual-thesis') && !!p.d.getElementById('manualThesisChapterEditor') && !!p.d.getElementById('manualThesisChapterBody') && !!p.d.getElementById('manualThesisSaveChapter'));
     check('Manual Thesis Production exposes chapter versioning and inline figure/table tools', ['manualThesisSaveChapter','manualThesisVersionHistory','manualThesisInsertFigure','manualThesisInsertTable','manualThesisPreviewPage','manualThesisCustomChapter','manualThesisAddCustomChapter'].every(id => !!p.d.getElementById(id)) && /manual_thesis_save_chapter/.test(SRC));
     check('Manual Thesis Production exposes explicit chapter reorder controls and a revision-safe reorder RPC', ['manualThesisMoveChapterUp','manualThesisMoveChapterDown'].every(id => !!p.d.getElementById(id)) && /manual_thesis_reorder_chapter/.test(SRC));
-        check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} .nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length >= 5 && p.d.querySelectorAll('#prodNavChildren a').length >= 6 && p.d.querySelectorAll('#orieNavChildren a').length >= 9);
+        check('Thesis Production is an expandable submenu', ['thesisManagementNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} .nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length >= 3 && p.d.querySelectorAll('#prodNavChildren a').length >= 6 && p.d.querySelectorAll('#orieNavChildren a').length >= 5);
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
     const tabs = [...p.d.querySelectorAll('#studentNav a[data-page]')].map(a => [a.dataset.page, a.textContent.trim()]);

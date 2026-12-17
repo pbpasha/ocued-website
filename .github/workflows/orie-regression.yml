@@ -47,6 +47,7 @@ jobs:
         run: |
           node --check assets/js/orie-studio.js
           node --check assets/js/orie-pptx.js
+          node --check assets/js/orie-assist.js
       - name: Run ORIE AI Council engine and handler tests (fake providers, no keys)
         run: node --no-warnings tests/orie/orie_ai.test.mjs
       - name: Run ORIE PowerPoint writer test
