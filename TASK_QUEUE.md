@@ -8,6 +8,9 @@
 6. **Telegram after worker exists:** PR #95 covers PR/CI events only. Task-level completed/blocked messages remain deferred. Owner-only secret names: `OCUED_TELEGRAM_BOT_TOKEN`, `OCUED_TELEGRAM_CHAT_ID`.
 7. **Maintain provider-free CI and verify account-level free allowance** without enabling paid runners/resources.
 
+### Latest validation note — 2026-12-17
+- PR #127 safe-check run 234 failed at parse time in the newly added durable-state test due to a literal escaped newline; the test has been corrected on the same dedicated PR branch. Await a fresh exact-head run before treating the fix as validated.
+
 ### Verified blockers / guardrails
 - Live staging runtime is disabled with kill switch engaged (one concurrent run; 300-second lease).
 - The three RPCs exist; do not mark atomic claim/heartbeat/finish as missing or recreate them.
