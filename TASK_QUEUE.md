@@ -74,3 +74,11 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [ ] Add server-side tests proving prohibited/unclassified payloads are rejected before any provider fetch, including synthesis/review inputs and narration text. Do not send test or real student/manuscript content to providers.
 - [ ] Reconcile PR #139's stated `orie-ai v1` deployment with live staging, which currently reports `orie-ai` ACTIVE version 4 and `ocued-intelligence` ACTIVE version 7. Verify the AI enable flag without exposing secret values before any provider testing.
 
+
+
+## Priority 0 — external AI data boundary (live v5 recheck, 2026-12-18)
+
+- [ ] Keep external AI calls blocked for all unclassified or student/manuscript-derived inputs until the owner authorizes the exact data categories and payload. The live `orie-ai` v5 handler exposes `run` (presentation/ideas/assist) and `speak` paths behind a generic `ai_opt_in` boolean; assist includes chapter drafts, existing thesis text, polish paragraphs, statistical results, reference lists, originality passages and thesis chapter excerpts. Email/phone redaction alone is not de-identification.
+- [ ] Add server-side negative tests proving prohibited inputs are rejected before any provider `fetch`, across presentation draft/synthesis/review, ideas synthesis, all assist kinds and narration. Use synthetic markers only; never send student/manuscript content to providers.
+- [ ] Reconcile PR #139 deployment claims with live `orie-ai` v5 and migration history entries `orie_ai_usage_038` / `orie_ai_assist_040`. Do not infer provider-disabled runtime state from code defaults; the `ORIE_AI_ENABLED` value and secret presence were not exposed by read-only inspection.
+- [ ] Keep PR #141's four passing exact-head checks distinct from PR #139's application validation. PR #141 is documentation-only; its automatic Cloudflare Worker preview is not a production deployment.
