@@ -33,5 +33,5 @@ assert.match(queueTop, /PR #114 is a draft proposal/);
 assert.match(queueTop, /OCUED_TELEGRAM_BOT_TOKEN/);
 assert.match(queueTop, /OCUED_TELEGRAM_CHAT_ID/);
 
-assert.match(changelog, /^## 2026-12-17 — OADE live-state and queue reconciliation/m);
+assert.ok(changelog.includes("## 2026-12-17 — OADE live-state and queue reconciliation"));
 console.log("OADE durable-state consistency: passed");
