@@ -5,6 +5,9 @@ Thesis support and learning platform for MS/DNB ophthalmology residents. A singl
 
 | Document | Contents |
 |---|---|
+| [docs/OCUED_BRAIN_REPLICATION.md](docs/OCUED_BRAIN_REPLICATION.md) | Portable project brain, account replication and new-account startup protocol |
+| [docs/OCUED_ADMIN_ACCOUNT_HANDOVER.md](docs/OCUED_ADMIN_ACCOUNT_HANDOVER.md) | Secure second administrator onboarding and access revocation |
+| [docs/OCUED_NEW_ACCOUNT_QUICKSTART.md](docs/OCUED_NEW_ACCOUNT_QUICKSTART.md) | Copy/paste quickstart for a new ChatGPT account |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | **Current evidence-based project checkpoint — read first when resuming work** |
 | [TASK_QUEUE.md](TASK_QUEUE.md) | **Prioritised implementation queue and approval gates** |
 | [CHANGELOG.md](CHANGELOG.md) | Development batches and verified changes |
