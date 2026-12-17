@@ -61,3 +61,9 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Validate PR #114 current-head CI for exact immutable-subject matching and negative identity tests. The gateway requires `repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/main` and separately checks repository/owner IDs and workflow/ref claims.
 - [ ] Keep migration 027 and the worker Edge Function undeployed until the full PR chain, live source parity, least-privilege path, concurrency and rollback tests are reviewed; runtime stays disabled.
+
+
+## OIDC destination safety — 2026-12-17
+
+- [ ] Verify PR #114 CI for immutable subject validation and staging-only token destination pinning. The workflow must fail before requesting an OIDC token unless the configured URL exactly matches the OcuEd-Staging Edge Function endpoint.
+- [ ] Do not configure the worker URL variable or deploy migration 027/function until owner-reviewed staging deployment and explicit enablement.
