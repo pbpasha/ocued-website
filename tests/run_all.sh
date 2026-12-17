@@ -27,6 +27,7 @@ python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && r
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/student_activity_cards.py || echo 'SKIP student activity browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/clinical_pearls.py || echo 'SKIP clinical pearls browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/statistics_excel.py || echo 'SKIP statistics Excel browser check (needs Python Playwright and Chrome)'
+python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/statistics_charts.py || echo 'SKIP statistics graph browser check (needs Python Playwright and Chrome)'
 run node --test tests/manual-thesis-docx-footer.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs

@@ -545,6 +545,7 @@
     return dictionary.filter(v=>(!type||(type==='categorical'?['categorical','boolean'].includes(v.data_type):v.data_type===type))&&!['identifier','ignore'].includes(v.role)&&v.validation_status!=='excluded'&&(type!=='categorical'||v.unique_count<=50));
   }
   async function renderAnalysisFields(){
+    renderChartFields();
     const root=$('statsAnalysisFields');if(!root)return;
     if(!selectedDataset||selectedDataset.status!=='validated'){root.innerHTML='<p class="hint">Validate the data dictionary before running statistical analyses.</p>';return;}
     const method=$('statsAnalysisType').value;
@@ -998,6 +999,102 @@
     }
   });
   if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
+
+  // ---------- 4. Graphs for the thesis (drawn in the browser from the validated private CSV) ----------
+  const FIG_BUCKET='ocued-thesis-figures';
+  let chartState=null;
+  const chartStatus=(kind,msg)=>{const e=$('statsChartStatus');if(e){e.className='status-msg'+(kind?' is-'+kind:'');e.textContent=msg||'';}};
+  const varLabel=v=>{
+    // An untouched auto label is the column name in Title Case ("Cct (Um)"); the original heading reads better.
+    const raw=String(v.display_label||'').trim(),name=String(v.variable_name||'').trim(),l=raw&&raw.toLowerCase()!==name.toLowerCase()?raw:name,u=String(v.unit||'').trim();return u&&!l.toLowerCase().includes(u.toLowerCase())?l+' ('+u+')':l;};
+  function chartSelect(name,label,list,optional){
+    return '<div class="field"><label>'+esc(label)+'</label><select name="'+name+'">'+(optional?'<option value="">'+esc(optional)+'</option>':'')+
+      list.map(v=>'<option value="'+esc(v.variable_name)+'">'+esc(varLabel(v))+'</option>').join('')+'</select></div>';
+  }
+  function renderChartFields(){
+    const root=$('statsChartFields');if(!root)return;
+    chartState=null;$('statsChartPreview').style.display='none';$('statsChartSaveForm').style.display='none';$('statsChartDownload').disabled=true;
+    if(!selectedDataset||selectedDataset.status!=='validated'){root.innerHTML='<p class="hint">Validate the data dictionary before drawing graphs.</p>';return;}
+    const type=$('statsChartType').value,numv=variablesOf('numeric'),
+      // Coded numbers with few values (grades 0–3, scores 1–5) can also be shown as categories.
+      cat=[...variablesOf('categorical'),...numv.filter(v=>Number(v.unique_count)>0&&Number(v.unique_count)<=12)];
+    const show='<div class="field"><label>Show bars as</label><select name="percent"><option value="">Number of participants</option><option value="1">Percentage</option></select></div>';
+    let html='';
+    if(type==='bar'||type==='pie')html=cat.length?chartSelect('x','Category variable',cat)+(type==='bar'?show:''):'';
+    else if(type==='cluster')html=cat.length>1?chartSelect('x','Bars (category on the x-axis)',cat)+chartSelect('g','Groups (colours)',cat)+show:'';
+    else if(type==='hist')html=numv.length?chartSelect('y','Measurement',numv):'';
+    else if(type==='box')html=numv.length?chartSelect('y','Measurement',numv)+chartSelect('g','Group (optional)',cat,'No grouping — one box'):'';
+    else if(type==='meansd')html=numv.length&&cat.length?chartSelect('y','Measurement',numv)+chartSelect('g','Group',cat):'';
+    else if(type==='scatter')html=numv.length>1?chartSelect('x','X-axis measurement',numv)+chartSelect('y','Y-axis measurement',numv)+'<label class="check"><input type="checkbox" name="fit" checked> Add regression line with r and R²</label>':'';
+    root.innerHTML=html||'<p class="hint">This dataset has no reviewed variables of the kind this graph needs. Check the data dictionary types (numeric / categorical) or choose another graph.</p>';
+    if(type==='cluster'){const g=root.querySelector('[name=g]');if(g&&g.options.length>1)g.selectedIndex=1;}
+    if(type==='scatter'){const y=root.querySelector('[name=y]');if(y&&y.options.length>1)y.selectedIndex=1;}
+    $('statsChartTitle').value='';
+  }
+  async function drawChart(e){
+    e.preventDefault();
+    if(!selectedDataset||selectedDataset.status!=='validated')return chartStatus('error','Validate the dataset first.');
+    if(!window.OcuCharts)return chartStatus('error','The graph tool did not load. Refresh the page.');
+    const f=$('statsChartForm'),get=n=>f.elements[n]?.value||'',type=get('chart_type'),byName=n=>dictionary.find(v=>v.variable_name===n);
+    try{
+      const parsed=await getData(),idx=n=>parsed.headers.indexOf(n),col=n=>{const i=idx(n);if(i<0)throw new Error('Column '+n+' is not in the master chart.');return parsed.rows.map(r=>r[i]);};
+      const x=get('x'),y=get('y'),g=get('g');
+      if(type==='scatter'&&x===y)throw new Error('Choose two different measurements.');
+      if(type==='cluster'&&x===g)throw new Error('Choose two different category variables.');
+      const L=n=>n&&byName(n)?varLabel(byName(n)):'';
+      const auto={bar:L(x),pie:L(x),cluster:L(x)+' by '+L(g),hist:'Distribution of '+L(y),box:L(y)+(g?' by '+L(g):''),meansd:'Mean '+L(y)+' by '+L(g),scatter:L(y)+' versus '+L(x)}[type];
+      const title=$('statsChartTitle').value.trim()||auto;
+      const spec={type,title,mono:get('style')==='mono',percent:!!get('percent'),fit:!!f.elements.fit?.checked,oneColour:true,xLabel:L(x)||L(y),yLabel:L(y),gLabel:L(g)};
+      const cols={x:x?col(x):null,y:y?col(y):null,g:g?col(g):null};
+      const d=window.OcuCharts.build(spec,cols,{missing,num:safeNumber});
+      d.subtitle='n = '+d.n+(d.missing?' ('+d.missing+' missing excluded)':'');
+      window.OcuCharts.draw($('statsChartCanvas'),d);
+      chartState={type,title,n:d.n,vars:[x,y,g].filter(Boolean)};
+      $('statsChartPreview').style.display='';$('statsChartSaveForm').style.display='';$('statsChartDownload').disabled=false;
+      $('statsChartFigTitle').value=title;
+      if(!$('statsChartCaption').value.trim())$('statsChartCaption').value=title+' (n = '+d.n+').';
+      chartStatus('success','Graph drawn from "'+(selectedDataset.display_name||'the master chart')+'" after its file check. Review it, then save it to Figures or download it.');
+      $('statsChartPreview').scrollIntoView({behavior:'smooth',block:'nearest'});
+    }catch(err){console.error(err);chartStatus('error',err.message||'The graph could not be drawn.');}
+  }
+  const canvasBlob=()=>new Promise((res,rej)=>$('statsChartCanvas').toBlob(b=>b?res(b):rej(new Error('Could not create the image.')),'image/png'));
+  async function downloadChart(){
+    if(!chartState)return;
+    const blob=await canvasBlob(),a=document.createElement('a'),name=chartState.title.replace(/[^A-Za-z0-9 _-]+/g,'').trim().replace(/\s+/g,'-').slice(0,80)||'graph';
+    a.href=URL.createObjectURL(blob);a.download=name+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  }
+  async function saveChart(e){
+    e.preventDefault();if(!chartState||busy)return;
+    const projectId=$('statsProject').value,title=$('statsChartFigTitle').value.trim(),caption=$('statsChartCaption').value.trim();
+    if(!projectId)return chartStatus('error','Select a production project first.');
+    if(title.length<3)return chartStatus('error','Enter a figure title.');
+    if(caption.length<5)return chartStatus('error','Add a caption before saving.');
+    busy=true;$('statsChartSave').disabled=true;$('statsChartSave').textContent='Saving…';
+    try{
+      const blob=await canvasBlob(),file=new File([blob],'graph.png',{type:'image/png'});
+      const kind={bar:'bar_chart',cluster:'bar_chart',pie:'pie_chart'}[chartState.type]||'graph';
+      const sha=String(selectedDataset.sha256||'');
+      const row={project_id:projectId,item_type:'figure',asset_kind:kind,title,caption,
+        legend:'Data: '+(selectedDataset.display_name||'master chart')+' (n = '+chartState.n+'). Variables: '+chartState.vars.join(', ')+'.',
+        alt_text:caption,source_type:'original',source_url:null,
+        source_citation:'Generated in OcuEd from the validated master chart "'+(selectedDataset.display_name||'')+'" (SHA-256 '+sha.slice(0,16)+'…) on '+new Date().toISOString().slice(0,10)+'.',
+        rights_status:'original_work',rights_notes:'Original graph drawn by OcuEd from this study\'s own de-identified master chart.',rights_evidence_url:null,
+        patient_identifiable:false,deidentified:true,consent_status:'not_applicable',consent_notes:null};
+      const {data:created,error}=await client.from('production_illustrations').insert(row).select('id,sequence_no').single();
+      if(error)throw error;
+      const path=projectId+'/'+created.id+'/'+crypto.randomUUID()+'.png';
+      const up=await client.storage.from(FIG_BUCKET).upload(path,file,{contentType:'image/png',upsert:false,cacheControl:'3600'});
+      if(up.error)throw up.error;
+      const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer()),hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+      const ver=await client.from('production_illustration_versions').insert({illustration_id:created.id,storage_path:path,mime_type:'image/png',file_size:file.size,sha256:hash,change_note:'Graph generated from the statistics workspace'});
+      if(ver.error)throw ver.error;
+      chartStatus('success','Saved as Figure '+(created.sequence_no||'')+' (draft) in Images & Illustrations for this project. Submit it for review there before thesis use.');
+    }catch(err){console.error('Save graph:',err);chartStatus('error','Save failed: '+(err.message||'check administrator access.'));}
+    finally{busy=false;$('statsChartSave').disabled=false;$('statsChartSave').textContent='Save to Figures';}
+  }
+  document.addEventListener('submit',e=>{if(e.target?.id==='statsChartForm')drawChart(e);if(e.target?.id==='statsChartSaveForm')saveChart(e);});
+  document.addEventListener('change',e=>{if(e.target?.id==='statsChartType')renderChartFields();});
+  document.addEventListener('click',e=>{if(e.target.closest('#statsChartDownload'))downloadChart().catch(err=>chartStatus('error',err.message));});
   window.initThesisTablesStatistics=load;
   window.resetThesisTablesStatistics=()=>{projects=[];datasets=[];dictionary=[];selectedDataset=null;parsedCache=null;currentResult=null;busy=false;researchTables=[];editingResearchTableId='';if($('statsSaveRun'))$('statsSaveRun').disabled=true;if($('statsSaveSample'))$('statsSaveSample').disabled=true;
     if($('statsProject'))$('statsProject').innerHTML='<option value="">Select a production project</option>';if($('statsPreviewData'))$('statsPreviewData').disabled=true;if($('statsDataPreview'))$('statsDataPreview').innerHTML='';previewPage=0;
