@@ -106,3 +106,12 @@
 - Rechecked Supabase staging: `orie-ai` ACTIVE v5, `orie-literature` v6, `ocued-intelligence` v7, `thesis-ai-draft` v5; migrations `orie_ai_usage_038` and `orie_ai_assist_040` are present.
 - Re-read deployed v5 handler: generic `ai_opt_in` gates provider use, while assist/presentation/ideas/narration paths can accept user-provided text including thesis/manuscript-derived categories. No exact provider environment values or secrets were read; no content or provider calls were made.
 - Updated the task queue to require server-side pre-provider rejection and synthetic-only negative tests across every text-bearing route.
+
+
+## 2026-12-18 — exact staging control-plane catalog audit
+
+- Re-read staging migrations, Edge Function inventory and PostgreSQL catalog in read-only mode. Confirmed migrations 024–026, `orie_ai_usage_038`, and `orie_ai_assist_040`; live function versions are orie-ai v5, orie-literature v6, ocued-intelligence v7 and thesis-ai-draft v5.
+- Confirmed all three Master Agent RPCs remain SECURITY DEFINER with live `search_path=public, pg_temp`, anon EXECUTE denied, authenticated EXECUTE granted, and both `auth.uid()` and `is_ocued_admin()` checks in each body.
+- Confirmed five control-plane tables have RLS enabled but FORCE RLS disabled; inspected policy counts, task/run constraints, idempotency indexes and runtime settings. Task retry cap is 5; separate run.attempt check permits up to 100, so effective retry enforcement still needs code-path tests.
+- Recorded unresolved source/live search-path discrepancy and outstanding negative authorization/two-session disposable tests. No live DDL, writes, task data, student/manuscript content or secrets accessed.
+- Re-read deployed `orie-ai` v5 handler; generic opt-in does not block all student/manuscript-derived text before external provider prompts. Added a focused follow-up comment to PR #139; no provider calls made.
