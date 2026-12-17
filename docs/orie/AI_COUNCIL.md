@@ -111,7 +111,7 @@ sequences; 30 % overlap or more is shown) and the AI suggests how to fix each on
 limits: it is **not** a Turnitin/iThenticate plagiarism report (no free full-text database exists).
 
 The admin menu was also tidied: duplicate links that opened the same page were merged (one entry per page). No page
-or tab was removed; the older production "Manual Production" editor is still under Thesis Projects.
+or tab was removed; the production stage editor keeps its own entry ("Manual Stage Editor").
 
 ## Next modules on the same engine
 
