@@ -185,3 +185,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Live staging re-check: project ACTIVE_HEALTHY; migrations 024–026 present; claim/heartbeat/finish functions are SECURITY DEFINER with `search_path=public, pg_temp`; anon EXECUTE false, authenticated and service_role EXECUTE true. Runtime remains disabled, kill switch true, concurrency 1, lease 300 seconds.
 - Added a deterministic two-session claim race to the disposable PostgreSQL harness on the existing PR #96 branch. The test serializes two authenticated sessions behind a runtime-row lock barrier and expects one claim plus one `concurrency_limit`; CI has not yet validated this new test.
 - No staging writes, migrations, secrets, deployments, production changes, or student/manuscript reads occurred.
+
+
+## OADE PostgreSQL failure diagnosis — 2026-12-17
+
+- The first exact-head PostgreSQL run for PR #96 (run #1342, commit `b17b0b90846b2fc3a9fa640af34cb7b463ad1fbe`) executed the lifecycle behavior suite and found one failing assertion: terminal idempotency-key reuse.
+- Root cause was the test fixture, not the claim RPC: the test cancelled the unrelated concurrency fixture task `...0004`, while the idempotency key belonged to the active claim stored in `test.ma_claim` (task `...0001`). The RPC therefore correctly replayed the still-active claim instead of returning `idempotency_key_already_used`.
+- Corrected the test to cancel the task ID from the captured claim envelope before testing terminal-key reuse. No production/staging data or RPC code changed.
+- New test commit: `51cc63d517762b0a54ac87700c353306c06fe9b9`. Await exact-head PostgreSQL CI before marking the behavior test green.
