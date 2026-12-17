@@ -2,6 +2,12 @@
 
 ## 2026-12-18 — ORIE public-data gate regression fixture
 
+- Updated the fake-provider research-ideas request to include mandatory `public_data_only: true`. Exact-head CI run #1403 had 70 passing and one failing AI assertion because this test fixture retained the pre-gate request shape; the handler guard behaved as designed.
+- No provider call or external data was involved. The corrected branch requires a fresh exact-head CI result.
+
+
+## 2026-12-18 — ORIE public-data gate regression fixture
+
 - Updated the fake-provider research-ideas test request to include the mandatory `public_data_only: true` confirmation. The failed exact-head CI job had 70 passing and one failing assertion because this fixture retained the pre-gate request shape; the handler guard behaved as designed.
 - No provider call or external data was involved. Exact-head CI is required to verify the correction.
 
