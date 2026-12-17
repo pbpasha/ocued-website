@@ -78,3 +78,19 @@ export async function findJournalItems(net: NetDeps, days = 14): Promise<Journal
   const summary = await safeFetch(summaryUrl(ids), policy, net);
   return parseSummary(JSON.parse(summary.text));
 }
+
+// Thesis Compass: the best-matching real papers for one topic's PubMed search (relevance order, metadata only).
+export function topicSearchUrl(query: string, max = 3): string {
+  const term = `(${query}) AND english[la] NOT (comment[pt] OR letter[pt] OR editorial[pt] OR erratum[pt] OR retracted publication[pt] OR news[pt])`;
+  const q = new URLSearchParams({ db: 'pubmed', retmode: 'json', retmax: String(max), sort: 'relevance', term, tool: 'ocued-orie' });
+  return `https://${PUBMED_HOST}/entrez/eutils/esearch.fcgi?${q}`;
+}
+export async function findTopicRefs(net: NetDeps, query: string, max = 3): Promise<JournalItem[]> {
+  const policy = { allowedHosts: [PUBMED_HOST], accept: ['application/json'], maxBytes: 1_000_000, timeoutMs: 20_000, maxRedirects: 1 };
+  const search = await safeFetch(topicSearchUrl(query, max), policy, net);
+  const ids = parseSearch(JSON.parse(search.text)).slice(0, max);
+  if (!ids.length) return [];
+  const summary = await safeFetch(summaryUrl(ids), policy, net);
+  const byId = new Map(parseSummary(JSON.parse(summary.text)).map(x => [x.pmid, x]));
+  return ids.map(id => byId.get(id)).filter(Boolean) as JournalItem[];   // keep PubMed's relevance order
+}

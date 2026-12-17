@@ -3,7 +3,7 @@
 import { readJson, publishableKey, type EdgeDeps, type DbClient } from '../_shared/orie/edge.ts';
 import { extractAny, EXTRACTOR_VERSION } from '../_shared/orie/conference.ts';
 import { fetchRobots, NetError, robotsAllows, safeFetch, sha256Text, type NetDeps, type RobotsRules } from '../_shared/orie/net.ts';
-import { findJournalItems } from '../_shared/orie/journals.ts';
+import { findJournalItems, findTopicRefs } from '../_shared/orie/journals.ts';
 
 const ACCEPT: Record<string, string[]> = {
   html: ['text/html', 'application/xhtml+xml'],
@@ -137,6 +137,28 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     } else if (jdue.error) journals = { due: null, error: jdue.error.message.slice(0, 160) };
   } catch (error) { deps.log?.('journal lookup failed', error); journals = { error: 'journal lookup failed' }; }
 
-  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes, journals,
+  // Thesis Compass: attach 2–3 real PubMed papers to topics waiting for references (at most 30 per run).
+  // PubMed allows about three requests a second without a key, so each topic waits 800 ms after its two requests.
+  let compass: Record<string, unknown> = { topics: 0 };
+  try {
+    const cdue = await db.rpc('orie_compass_due', { p_tick_id: tickId, p_limit: 30 });
+    if (!cdue.error && Array.isArray(cdue.data) && cdue.data.length) {
+      const tally: Record<string, number> = { found: 0, insufficient: 0, failed: 0 };
+      for (const t of cdue.data as { id: string; pubmed_query: string }[]) {
+        try {
+          const refs = await findTopicRefs(net, t.pubmed_query, 3);
+          const st = await db.rpc('orie_compass_store', { p_tick_id: tickId, p_topic_id: t.id, p_items: refs });
+          const k = st.error ? 'failed' : String(st.data); tally[k] = (tally[k] || 0) + 1;
+        } catch (error) {
+          await db.rpc('orie_compass_store', { p_tick_id: tickId, p_topic_id: t.id, p_items: [], p_error: String(error instanceof Error ? error.message : error).slice(0, 200) });
+          tally.failed++;
+        }
+        await sleep(800);
+      }
+      compass = { topics: cdue.data.length, ...tally };
+    } else if (cdue.error) compass = { error: cdue.error.message.slice(0, 160) };
+  } catch (error) { deps.log?.('compass lookup failed', error); compass = { error: 'compass lookup failed' }; }
+
+  return reply(200, { due_sources: due.data.length, processed: outcomes.length, outcomes, journals, compass,
     note: 'Scheduled scans create discoveries and journal candidates only. Human verification, approval and publication remain administrator actions.' });
 }

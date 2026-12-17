@@ -13,10 +13,10 @@
 (function (global) {
   'use strict';
 
-  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'sources', 'audit'];
+  const TABS = ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'sources', 'audit'];
   const TAB_LABELS = {
     overview: 'Overview', literature: 'Literature Search', queue: 'Reference Verification Queue', evidence: 'Evidence Library',
-    workspace: 'Research Workspace', conferences: 'Conference Intelligence', journals: 'Journal Updates', sources: 'Source / API Status', audit: 'Verification Audit History'
+    workspace: 'Research Workspace', conferences: 'Conference Intelligence', journals: 'Journal Updates', compass: 'Thesis Compass', sources: 'Source / API Status', audit: 'Verification Audit History'
   };
   const PROTOCOL = 'ORIE-RVP-001 v1.0';
   const CHECKS = [
@@ -1412,8 +1412,76 @@
           cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, statusFilter === 'new' ? 'No new articles waiting. New ones appear after the next daily lookup.' : 'Nothing here yet.')));
     }
 
+
+    // ---------- Thesis Compass: topic ideas for students, references attached from PubMed by the scheduler ----------
+    const COMPASS_SUBS = ['Cornea & External Eye', 'Retina & Vitreous', 'Glaucoma', 'Neuro-ophthalmology', 'Paediatric Ophthalmology', 'Refractive Surgery',
+      'Uvea', 'Oculoplasty', 'Squint & Strabismus', 'Lacrimal', 'Cataract & Anterior Segment', 'Ocular Oncology'];
+    const REF_LABEL = { pending: 'Waiting for PubMed lookup', found: 'References found', insufficient: 'Too few papers found — edit the search', failed: 'Lookup failed — will retry' };
+    async function renderCompass() {
+      const sub = state.compassSub || COMPASS_SUBS[0], show = state.compassShow || 'ready';
+      const all = await q(client.from('thesis_compass_topics').select('id,subspecialty,title,study_design,rationale,pubmed_query,status,refs_status,sort_order,thesis_compass_refs(pmid,title,journal,pub_year,url,position)').order('sort_order').limit(2000));
+      const inSub = all.filter(t => t.subspecialty === sub);
+      const count = (list, f) => list.filter(f).length;
+      const ready = t => t.status === 'draft' && t.refs_status === 'found';
+      const pick = { ready, published: t => t.status === 'published', flagged: t => t.status === 'draft' && t.refs_status !== 'found', archived: t => t.status === 'archived' }[show] || ready;
+      const msg = status();
+      const subSel = select('compass_sub', COMPASS_SUBS.map(n => [n, n + ' (' + count(all, t => t.subspecialty === n && t.status === 'published') + ' live / ' + count(all, t => t.subspecialty === n && t.status !== 'archived') + ')']), sub,
+        { on: { change: e => { state.compassSub = e.target.value; reload(); } } });
+      const showSel = select('compass_show', [['ready', 'Ready to approve (' + count(inSub, ready) + ')'], ['published', 'Live for students (' + count(inSub, t => t.status === 'published') + ')'],
+        ['flagged', 'Needs attention (' + count(inSub, t => t.status === 'draft' && t.refs_status !== 'found') + ')'], ['archived', 'Archived (' + count(inSub, t => t.status === 'archived') + ')']], show,
+        { on: { change: e => { state.compassShow = e.target.value; reload(); } } });
+      const bulk = h('button', { type: 'button', class: 'btn small' }, 'Approve all ready topics in ' + sub);
+      bulk.addEventListener('click', action(bulk, msg, async () => {
+        const ids = inSub.filter(ready).map(t => t.id);
+        if (!ids.length) return 'Nothing is ready to approve in ' + sub + '.';
+        if (!confirmFn('Publish ' + ids.length + ' topics in ' + sub + ' to students? Review the titles and references first.')) return false;
+        const { error } = await client.from('thesis_compass_topics').update({ status: 'published' }).in('id', ids);
+        if (error) throw error; return ids.length + ' topics are now live for students.';
+      }, reload));
+      const setStatusBtn = (t, to, label, ghost) => {
+        const b = h('button', { type: 'button', class: 'btn small' + (ghost ? ' ghost' : '') }, label), m = status();
+        b.addEventListener('click', action(b, m, async () => { const { error } = await client.from('thesis_compass_topics').update({ status: to }).eq('id', t.id); if (error) throw error; return 'Saved.'; }, reload));
+        return [b, m];
+      };
+      const editForm = t => {
+        const f = h('form', { class: 'stack', style: 'display:none;margin-top:10px' },
+          field('Title', h('input', { name: 'title', value: t.title, maxlength: 300 })),
+          field('Study design', h('input', { name: 'study_design', value: t.study_design || '', maxlength: 200 })),
+          field('Why it suits a thesis', h('textarea', { name: 'rationale', rows: 2, maxlength: 600 }, t.rationale || '')),
+          field('PubMed search (changing it re-checks the references)', h('input', { name: 'pubmed_query', value: t.pubmed_query, maxlength: 600 })),
+          h('button', { type: 'submit', class: 'btn small' }, 'Save topic'));
+        const m = status();
+        f.addEventListener('submit', async e => { e.preventDefault(); const v = n => f.elements[n].value.trim();
+          const { error } = await client.from('thesis_compass_topics').update({ title: v('title'), study_design: v('study_design'), rationale: v('rationale'), pubmed_query: v('pubmed_query') }).eq('id', t.id);
+          if (error) { m.textContent = error.message; m.className = 'status-msg is-error'; return; } reload(); });
+        return [f, m];
+      };
+      const cards = inSub.filter(pick).map(t => {
+        const refs = [...(t.thesis_compass_refs || [])].sort((a, b) => a.position - b.position);
+        const [f, fm] = editForm(t), edit = h('button', { type: 'button', class: 'btn small ghost' }, 'Edit');
+        edit.addEventListener('click', () => { f.style.display = f.style.display === 'none' ? '' : 'none'; });
+        const actions = t.status === 'published' ? setStatusBtn(t, 'draft', 'Take off student list', true)
+          : t.status === 'archived' ? setStatusBtn(t, 'draft', 'Restore', true)
+          : t.refs_status === 'found' ? setStatusBtn(t, 'published', 'Publish') : [h('span', { class: 'muted' }, ''), status()];
+        const archive = t.status !== 'archived' ? setStatusBtn(t, 'archived', 'Archive', true) : [null, null];
+        return h('article', { class: 'item' },
+          h('div', null, h('strong', null, t.title),
+            h('div', { class: 'muted' }, [t.study_design, REF_LABEL[t.refs_status] || t.refs_status].filter(Boolean).join(' · ')),
+            t.rationale ? h('p', { class: 'hint' }, t.rationale) : null,
+            refs.length ? h('ol', { class: 'hint' }, refs.map(r => h('li', null, r.title + ' ' + (r.journal || '') + (r.pub_year ? ' ' + r.pub_year : '') + ' ', link(r.url, 'PubMed')))) : null,
+            h('div', { class: 'muted', style: 'font-size:11px' }, 'Search: ' + t.pubmed_query)),
+          h('div', null, h('div', { class: 'row-actions' }, actions[0], edit, archive[0]), actions[1], archive[1], f, fm));
+      });
+      return h('div', null,
+        panel('How Thesis Compass works',
+          h('p', { class: 'muted' }, 'Students see these thesis topic ideas under Thesis Compass by OcuEd. Each topic has a PubMed search; every hour ORIE runs waiting searches and attaches the 2–3 most relevant real papers (title, journal, year and link only). Topics with fewer than two papers are flagged here instead. Nothing reaches students until an administrator publishes it.'),
+          h('p', { class: 'muted' }, 'Overall: ' + count(all, t => t.status === 'published') + ' live, ' + count(all, ready) + ' ready to approve, ' + count(all, t => t.status === 'draft' && t.refs_status === 'pending') + ' waiting for PubMed, ' + count(all, t => t.status === 'draft' && ['insufficient', 'failed'].includes(t.refs_status)) + ' need attention.')),
+        panel('Topics', h('div', { class: 'form-grid' }, field('Subspecialty', subSel), field('Show', showSel)), h('div', { class: 'row-actions' }, bulk), msg,
+          cards.length ? h('div', { class: 'item-list' }, cards) : h('div', { class: 'empty' }, 'Nothing in this list.')));
+    }
+
     const RENDER = { overview: renderOverview, literature: renderLiterature, queue: renderQueue, evidence: renderEvidence, workspace: renderWorkspace,
-      conferences: renderConferences, journals: renderJournals, sources: renderSources, audit: renderAudit };
+      conferences: renderConferences, journals: renderJournals, compass: renderCompass, sources: renderSources, audit: renderAudit };
     return { show, reload, state, setTab, exportMarkdown };
   }
 

@@ -46,10 +46,10 @@ const ADMIN_NAV = [
   ['admin', 'students', 'Users & Access'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
-const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
+const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['compass', 'Thesis Compass'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
 // Every student page and where its link lives in the new layout.
-const STUDENT_NAV = ['profile', 'submit', 'updates', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
-const STUDENT_PAGES = ['home', 'profile', 'submit', 'updates', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
+const STUDENT_NAV = ['profile', 'submit', 'updates', 'compass', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
+const STUDENT_PAGES = ['home', 'profile', 'submit', 'updates', 'compass', 'conferences', 'dailyblog', 'journals', 'quiz', 'telegram', 'contact'];
 const ADMIN_IDS = isDraft ? SEVEN : ['admin'];
 
 // ---- fake Supabase ----
