@@ -41,7 +41,9 @@ with sync_playwright() as p:
         page.add_init_script('(() => { let v; Object.defineProperty(window, "__fakeDb", { configurable: true, get() { return v; }, set(x) { v = x; (' + SEED + ')(); } }); })()')
         page.goto('https://ocued.test/#home'); page.wait_for_timeout(1500)
         check(page.locator('#studentNav [data-page="compass"]').count() == 1 and 'Thesis Compass' in page.inner_text('#studentNav'), f'[{dev}] Thesis Compass tab is in the student menu')
-        page.locator('.tile[data-page="compass"]').click(); page.wait_for_timeout(1000)
+        if dev == 'mobile': page.screenshot(full_page=True, path='/tmp/compass_home.png')
+        check(page.locator('#home .tiles [data-page="compass"]').count() == 0 and page.locator('#home .compass-feature').is_visible(), f'[{dev}] Home shows Thesis Compass as its own large card, not a small tile')
+        page.locator('.compass-feature').click(); page.wait_for_timeout(1000)
         tiles = page.locator('#compassBody .pearl-tile strong').all_inner_texts()
         check(len(tiles) == 12 and '2 topics' in page.inner_text('[data-compass-sub="Neuro-ophthalmology"]') and 'Coming soon' in page.inner_text('[data-compass-sub="Uvea"]'),
               f'[{dev}] 12 subspecialties with topic counts (published only)', [tiles, page.inner_text('[data-compass-sub="Glaucoma"]')])
