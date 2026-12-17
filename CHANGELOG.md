@@ -1,3 +1,10 @@
+## 2026-12-17 — Master Agent PR dependency review
+
+- Compared #38, #89, #91 and #94 against current branch ancestry and main. #38 substantially diverges and overlaps #72's control-plane and Intelligence work; a non-destructive review comment was posted on #38.
+- Verified #89 → #91 → #94 are cleanly stacked (six incremental commits at each later PR). Exact-head checks: #89 four workflows passed (#66/#152/#1146/#1162); #91 safe #70 passed; #94 safe #81 passed.
+- Verified PR #96's canonical head `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6` passed safe #291 and PostgreSQL #1406.
+- No merges, retargets, force pushes, staging writes, migrations, secrets, deployments or paid resources.
+
 ## 2026-12-17 — OADE exact-head and staging evidence refresh
 
 - Re-read current default branch, all open PRs, the existing PR #127 reconciliation branch, and GitHub Actions for the exact current PR #96 and #127 heads.
