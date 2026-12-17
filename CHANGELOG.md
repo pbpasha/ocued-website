@@ -1,3 +1,9 @@
+## 2026-12-17 — Require immutable GitHub OIDC subject in worker gateway
+
+- The staging worker gateway now checks the exact default immutable `sub` claim (owner ID + repository ID + configured branch) in addition to the separate signed repository identity and workflow claims.
+- Added negative Deno tests for mismatched repository ID, owner ID, immutable subject and legacy name-only subject; all must be rejected before an RPC call.
+- Provider-free source change only. No OIDC settings, secrets, database schema, deployment or runtime configuration changed. CI validation is pending.
+
 ## 2026-12-16 — Master Agent periodic lease renewal
 
 - Added a non-overlapping 60-second heartbeat loop around the allowlisted task runner. Each renewal obtains a fresh GitHub Actions OIDC token and calls only the existing worker heartbeat endpoint.
