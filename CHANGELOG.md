@@ -1,3 +1,11 @@
+## 2026-12-17 — Fix lifecycle heartbeat test ordering
+
+- The PostgreSQL regression run #1343 failed at the valid-heartbeat assertion because the terminal-idempotency fixture cancelled the active task before heartbeat was exercised.
+- Reordered the disposable test so a valid active claim is heartbeated first; only then is its task cancelled to test terminal idempotency-key reuse. This preserves both intended assertions and changes no RPC or live database code.
+- Exact failing run: https://github.com/pbpasha/ocued-website/actions/runs/49994080589. The corrected branch push triggers the existing `audit/**` PostgreSQL workflow; await its exact-head result.
+- Fresh staging read-only evidence: project ACTIVE_HEALTHY; lifecycle RPCs exist and still require authenticated admin identity; helper `ocued_agent_is_admin_or_service_role()` is absent; runtime remains disabled with kill switch engaged (concurrency 1, lease 300s). The proposed OIDC worker authorization migration/function remains undeployed.
+- No staging writes, migrations, secrets, deployments, production changes or student/manuscript data access.
+
 ## 2026-12-17 — PostgreSQL regression enabled for stacked audit branches
 
 - Found why PR #96 had no exact-head PostgreSQL result: its base is the PR #72 feature branch, while the existing PostgreSQL workflow only triggered on pull requests targeting main or pushes to feature/orie-engine and work/**.
