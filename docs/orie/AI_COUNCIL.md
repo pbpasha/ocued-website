@@ -37,7 +37,8 @@ log of who did what with each draft.
 
 ## Safeguards (all tested)
 
-- **Off by default.** `ORIE_AI_ENABLED=on` must be set on the `orie-ai` function; otherwise nothing is sent.
+- **Off by default.** Both `ORIE_AI_ENABLED=on` and the separate `ORIE_AI_PUBLIC_DATA_ONLY=on` must be set on the `orie-ai` function. Enabling the engine alone never authorizes external data transfer. Each run/narration request must also send `public_data_only: true`; otherwise the server refuses it before a provider request.
+- **Document boundary.** PDF-extracted `source_text` is rejected server-side and is never included in provider prompts. Use a general topic and published literature metadata instead. This guard does not prove arbitrary user-entered topic/instructions/deck text is public; the administrator must confirm the per-request public-only declaration and must never submit student, patient or unpublished manuscript content.
 - **Order:** origin → login → `is_ocued_admin()` → enabled → explicit opt-in → input checks → daily ceiling
   → provider. Nothing leaves OcuEd before all pass. The page asks for a consent tick on every run.
 - **Zero cost:** OpenRouter models must end in `:free` (refused otherwise); HTTP 402 is refused, never
@@ -64,11 +65,12 @@ The `orie-ai` function and migration 038 are on **staging** (`wkmzwmhwmbzmztktnu
    - OpenRouter: openrouter.ai → Keys; pick a model whose ID ends in `:free`.
    - Cloudflare Workers AI: dash.cloudflare.com → API tokens → template *Workers AI* (Read + Edit); note the
      account ID (32 hexadecimal characters). Stay on the Workers **Free** plan.
-2. Supabase dashboard → staging project → Edge Functions → Secrets. Add any subset:
+2. Supabase dashboard → staging project → Edge Functions → Secrets. Keep the AI off. The separate `ORIE_AI_PUBLIC_DATA_ONLY=on` policy setting must be reviewed and explicitly adopted before any provider can be enabled. Add provider keys only after that review:
 
    | Secret | Value |
    |---|---|
-   | `ORIE_AI_ENABLED` | `on` |
+   | `ORIE_AI_PUBLIC_DATA_ONLY` | `on` (separate public-material-only policy gate) |
+   | `ORIE_AI_ENABLED` | `on` (only after policy review) |
    | `ORIE_GEMINI_API_KEY` | Gemini key |
    | `ORIE_GROQ_API_KEY` | Groq key |
    | `ORIE_OPENROUTER_API_KEY` and `ORIE_OPENROUTER_MODEL` | OpenRouter key; e.g. a `…:free` model ID |
