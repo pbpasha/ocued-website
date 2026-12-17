@@ -196,6 +196,9 @@ var AiError = class extends Error {
 function aiEnabled(env) {
   return (env.get("ORIE_AI_ENABLED") || "").trim().toLowerCase() === "on";
 }
+function publicDataPolicyEnabled(env) {
+  return (env.get("ORIE_AI_PUBLIC_DATA_ONLY") || "").trim().toLowerCase() === "on";
+}
 function secret(env, ...names) {
   for (const n of names) {
     const v = (env.get(n) || "").trim();
@@ -423,8 +426,10 @@ function sourcesBlock(sources) {
 }
 function cleanPresentationInput(b) {
   const topic = str(b?.topic, 300);
-  const sourceText = redactPersonal(typeof b?.source_text === "string" ? b.source_text.slice(0, 3e4) : "").trim();
-  if (topic.length < 3 && sourceText.length < 200) return "Give a topic (at least 3 characters) or a PDF with readable text.";
+  const rawSourceText = typeof b?.source_text === "string" ? b.source_text.trim() : "";
+  if (rawSourceText) return "PDF-extracted document text is not sent to external AI. Use a general topic and published literature metadata instead.";
+  const sourceText = "";
+  if (topic.length < 3) return "Give a topic (at least 3 characters). PDF-extracted text is not sent to external AI.";
   const audience = AUDIENCES.includes(b?.audience) ? b.audience : "residents_teaching";
   const n = Math.round(Number(b?.slide_count));
   const slideCount = Number.isFinite(n) ? Math.max(5, Math.min(n, 25)) : 12;
@@ -624,6 +629,7 @@ async function handleOrieAi(req, deps) {
     const used2 = await usageToday();
     return json(200, {
       enabled: aiEnabled(deps.env),
+      public_data_policy_enabled: publicDataPolicyEnabled(deps.env),
       daily_limit: dailyLimit(deps.env),
       used_today: used2 ?? {},
       usage_tracking: used2 !== null,
@@ -634,6 +640,12 @@ async function handleOrieAi(req, deps) {
   if (body.action !== "run" && body.action !== "speak") return json(400, { error: "Unknown action." });
   if (!aiEnabled(deps.env)) {
     return json(503, { kind: "disabled", error: "The ORIE AI Council is switched off (the default). An administrator turns it on by setting ORIE_AI_ENABLED=on for the orie-ai function and adding at least one free-tier key (docs/orie/AI_COUNCIL.md). ORIE works fully without it." });
+  }
+  if (!publicDataPolicyEnabled(deps.env)) {
+    return json(503, { kind: "data_policy", error: "External AI is blocked until the public-material-only data policy is explicitly enabled for this function. Nothing was sent." });
+  }
+  if (body.public_data_only !== true) {
+    return json(400, { kind: "data_policy", error: "Confirm that this request contains only already-published, non-confidential material. Nothing was sent." });
   }
   if (body.ai_opt_in !== true) {
     return json(400, { kind: "opt_in", error: "Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent." });
