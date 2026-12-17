@@ -116,3 +116,16 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - [ ] Reconcile PR #139 with the deployed `orie-ai` v5 `assist` action before any deployment. Preserve assist behavior and enforce the server public-data policy plus per-request confirmation before every assist kind (`selection_plan`, `chapter_draft`, `text_polish`, `stats_explain`, `stats_recommend`, `references_parse`, `originality_review`, `thesis_review`).
 - [ ] Add synthetic-marker tests proving zero provider fetch for every assist kind when server policy or request confirmation is absent; cover chapter text, paragraphs, stats results, references, passages and thesis excerpts. Never send real thesis/manuscript content to a provider.
 - [ ] Re-run exact-head PR #139 workflows after the research-ideas fixture correction; run #1403 had 70 passed / 1 failed because the fixture omitted `public_data_only: true`. New head checks #1406, #334, #317 and #1428 were pending/in progress at last inspection.
+
+
+## Latest implementation checkpoint — 2026-12-18 04:02 IST
+
+- PR #139 was advanced on its existing feature branch to commit `27f08c2771a0cd018ec22ad612e0def718b8f781`.
+- The PR's legacy `task: assist` route is now explicitly fail-closed with `503 data_policy` before prompt construction/provider fetch. It no longer silently becomes an unknown task, and no thesis/manuscript input is forwarded to an external provider by this route.
+- Added synthetic zero-provider-fetch tests for all eight assist kinds and a generated deployment bundle parity assertion; updated the bundle and AI Council documentation.
+- This is source-only. Exact-head CI for the new PR #139 commit has not yet appeared; do not claim these new tests passed.
+
+### Next
+1. Verify CI on PR #139 head `27f08c2771a0cd018ec22ad612e0def718b8f781`.
+2. Review all other text-bearing paths (presentation synthesis/review, arbitrary instructions, deck notes, narration) for content classification; `public_data_only: true` is only an administrator declaration.
+3. Do not deploy PR #139 until exact-head checks pass and a parity plan for live v5 is reviewed.
