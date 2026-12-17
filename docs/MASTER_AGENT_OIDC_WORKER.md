@@ -62,3 +62,8 @@ The worker workflow must not rely on a single pre-execution heartbeat: the confi
 ## Immutable OIDC subject enforcement
 
 The gateway requires the default immutable GitHub subject format for this repository: `repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/main`. It also independently matches the signed `repository`, `repository_id`, `repository_owner_id`, `workflow_ref` and `ref` claims against server-side configuration. This prevents a token with a mismatched numeric owner/repository identity or a legacy name-only subject from reaching any RPC. Tests cover wrong repository ID, wrong owner ID, wrong immutable subject and legacy subject rejection. No GitHub OIDC customization setting is changed by this code.
+
+
+## OIDC token destination pinning
+
+Before the workflow requests any GitHub OIDC token, it requires `OCUED_AGENT_WORKER_URL` to equal the exact OcuEd-Staging function endpoint `https://wkmzwmhwmbzmztktnuhq.supabase.co/functions/v1/ocued-agent-worker`. A missing, altered, redirected-to-by-configuration or production URL fails before token acquisition. The endpoint is not accepted as an arbitrary repository variable. The provider-free safe-check suite asserts that destination validation appears before the OIDC token request and checks the exact staging URL. Do not replace this with a configurable host without a separate trust review.
