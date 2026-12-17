@@ -1,3 +1,9 @@
+## OADE run update — 2026-12-17 14:05 UTC
+
+- [ ] PR #96 lifecycle PostgreSQL suite: exact-head run #1350 failed at `ocued_agent_finish` because the test cancelled the active claim before the finish assertion. Corrected the disposable fixture to test mismatched-run rejection while active, finish successfully, then test terminal idempotency-key reuse after completion. Await exact-head PostgreSQL CI.
+- [ ] Keep worker blocked: staging has no `ocued-agent-worker` Edge Function; existing lifecycle RPCs remain authenticated-admin-only and proposed worker authorization migration is not live. Runtime stays disabled with kill switch engaged.
+- [ ] Reconcile source/live SECURITY DEFINER search_path discrepancy only through a reviewed migration; do not change live staging in this audit run.
+
 ## OADE run update — 2026-12-17 13:06 UTC
 
 - [ ] PR #96 lifecycle behavior suite: run #1343 exposed a test-order defect: valid heartbeat was attempted after the fixture cancelled the active task. The test now heartbeats while the claim is active, then cancels it for terminal idempotency replay. Await exact-head PostgreSQL run.
