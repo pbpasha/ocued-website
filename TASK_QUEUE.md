@@ -103,3 +103,10 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - PR #96 PostgreSQL run #1358 (head `16ec556c34304e82e32798382c45574e17807028`) completed the core disposable PostgreSQL RLS/deployment suite with **291 passed, 0 failed**. This includes the Master Agent lifecycle tests, including the retry and lease-recovery assertions. The ORIE migration/security suite also passed **227/227**.
 - The overall job failed afterward in the distinct ORIE deploy-bundle integration test: the combined `deploy/02_ocued_deploy.sql` produced a syntax error near the JSONB default `'{}'::jsonb` around line 4020. Do not attribute this failure to the lifecycle tests or report the full PostgreSQL workflow as passing. Investigate the generated deploy bundle separately (existing deployment-bundle issue is tracked outside this audit).
 - Keep the overall regression-validation item open until the deploy-bundle issue is resolved and the full workflow passes. Remaining lifecycle audit work: explicit approval-enforcement coverage and gateway data-minimization checks.
+
+
+## 2026-12-17 — deploy-bundle failure root cause linked to existing PR #85
+
+- Follow-up inspection of PR #85 confirms the final failure in PR #96 run #1358 is caused by five truncated PL/pgSQL dollar-quote terminators (`$;` instead of `$$;`) in the generated core deployment bundle. The reported syntax error at the later JSONB default is downstream of the malformed function delimiter.
+- PR #85 already proposes the five repairs and an early regression guard. Its exact head `f5e42459f3ad39e40c6452327fe95b10116a342b` passed OcuEd safe checks (run ID 49736857779), but no PostgreSQL run was returned for that head. GitHub currently reports PR #85 non-mergeable and its base SHA predates the current PR #72 head; reconcile before integration.
+- PR #96 lifecycle suite itself is green (291/291 core PostgreSQL assertions; 227/227 ORIE migration/security assertions). Keep overall CI pending until the existing #85 fix is reconciled and the full PostgreSQL workflow passes.
