@@ -1,3 +1,12 @@
+## OADE run update — 2026-12-17 15:07 UTC
+
+- Refreshed live GitHub PRs, repository default branch, staging migration inventory and lifecycle RPC definitions. PR #96 remains open and mergeable, stacked on PR #72; its exact head is `762c728225945d99265a98dc688ea3e479d60775`.
+- Exact-head ORIE PostgreSQL run #1354 failed after the lifecycle success/heartbeat checks passed. The remaining failed assertion was `failed attempt is re-queued with bounded delayed retry`. Root cause: the concurrency fixture task `...0004` was deliberately left queued after its concurrency-limit assertion, so the later retry claim could select that earlier task instead of synthetic retry task `...0002`.
+- Corrected only the disposable PostgreSQL test: cancel fixture `...0004` as the test database owner after the concurrency assertion, then restore the authenticated admin test identity before the retry claim. No RPC, migration or live database code changed. Exact-head rerun is pending.
+- Live read-only staging catalog still shows the three lifecycle RPCs as SECURITY DEFINER with `search_path=public, pg_temp`; their bodies require `auth.uid()` and `is_ocued_admin()`. Migrations 024–026 are present; the OIDC worker migration/helper and `ocued-agent-worker` function remain absent. Runtime remains disabled with kill switch engaged (concurrency 1, lease 300s).
+- Repository remains public with default branch `main`. Current GitHub Actions documentation confirms standard hosted runners are free on public repositories; larger runners are billed. Account-level billing was not inspected.
+- No staging/production writes, migrations, secrets, deployment, worker activation, external model calls or student/manuscript access.
+
 ## OADE run update — 2026-12-17 14:05 UTC
 
 - Refreshed live GitHub open-PR inventory and OcuEd-Staging evidence. PR #96 remains open, mergeable, based on `feature/ocued-master-agent-worker-foundation`; current head before this correction: `50ea30906cc88f506ee56f194110503abb2c745a`.
