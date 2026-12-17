@@ -1027,8 +1027,9 @@ if (PHASE === 'before') {
     await page.context().close();
   }
   {
-    sql(`insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, published)
-         values ('Which nerve supplies the superior oblique?', 'III', 'IV', 'VI', 'V', 'B', 'Trochlear nerve.', current_date, true)`);
+    // Live from midnight today (India) for 24 hours, so the question is open whenever the test runs (migration 034).
+    sql(`insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, live_time, published)
+         values ('Which nerve supplies the superior oblique?', 'III', 'IV', 'VI', 'V', 'B', 'Trochlear nerve.', public.ocued_today(), '00:00', true)`);
     const page = await newPage('new');
     await login(page, n.email, PW);
     await nav(page, 'quiz');

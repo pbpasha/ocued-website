@@ -5764,12 +5764,13 @@ const CM = {
       { name:'option_d', label:'Option D', type:'text', required:true, max:500 },
       { name:'correct_option', label:'Correct option', type:'select', options:['A','B','C','D'], required:true },
       { name:'subspecialty', label:'Subspecialty', type:'text', max:80 },
-      { name:'publish_date', label:'Publish date', type:'date', required:true, today:true },
+      { name:'publish_date', label:'Quiz date (goes live on this day)', type:'date', required:true, today:true },
+      { name:'live_time', label:'Goes live at (India time) — stays live for 24 hours', type:'time', required:true, default:'09:00' },
       { name:'explanation', label:'Explanation and reference', type:'textarea', full:true, max:5000 },
-      { name:'published', label:'Published (students see it from the publish date)', type:'checkbox' }
+      { name:'published', label:'Scheduled / published (it goes live on its own at the date and time above, then closes 24 hours later)', type:'checkbox' }
     ],
     title: r => r.question,
-    meta: r => ['Correct: ' + r.correct_option, r.subspecialty, 'Publish date ' + fmtDate(r.publish_date)],
+    meta: r => ['Correct: ' + r.correct_option, r.subspecialty, quizWindowLabel(r)],
     body: r => ['A','B','C','D'].map(k => `${k}. ${r['option_' + k.toLowerCase()]}`).join('\n') + (r.explanation ? '\n\nExplanation: ' + r.explanation : '')
   },
   digest_posts: {
@@ -5819,6 +5820,20 @@ const cmForm = t => document.querySelector(`form[data-cm="${t}"]`);
 const cmStatus = t => document.querySelector(`[data-cm-status="${t}"]`);
 const cmList = t => document.querySelector(`[data-cm-list="${t}"]`);
 
+// Daily quiz window (migration 034): live from the quiz date + go-live time in India, for 24 hours.
+const IST_FMT = { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+const istWhen = d => new Date(d).toLocaleString('en-IN', IST_FMT);
+function quizWindow(r) {
+  const t = String(r.live_time || '09:00').slice(0, 5), from = Date.parse(String(r.publish_date).slice(0, 10) + 'T' + t + ':00+05:30');
+  return { from, until: from + 24 * 3600 * 1000 };
+}
+function quizWindowLabel(r) {
+  const w = quizWindow(r), now = Date.now();
+  if (!r.published) return 'Draft — not scheduled (tick Scheduled / published)';
+  if (now < w.from) return 'Scheduled · goes live ' + istWhen(w.from);
+  if (now < w.until) return 'Live now · closes ' + istWhen(w.until - 60000);
+  return 'Ended ' + istWhen(w.until - 60000);
+}
 function cmFieldHtml(table, f) {
   const id = `cm-${table}-${f.name}`;
   if (f.type === 'checkbox') return `<label class="check field full" for="${id}"><input id="${id}" type="checkbox" name="${f.name}"> ${esc(f.label)}</label>`;
@@ -5834,7 +5849,10 @@ function cmReset(table) {
   const form = cmForm(table);
   form.reset();
   delete form.dataset.editId;
-  for (const f of CM[table].fields) if (f.today) form.elements[f.name].value = localISODate();
+  for (const f of CM[table].fields) {
+    if (f.today) form.elements[f.name].value = localISODate();
+    if (f.default) form.elements[f.name].value = f.default;
+  }
   document.querySelector(`[data-cm-formtitle="${table}"]`).textContent = 'Add new';
   form.querySelector('button[type="submit"]').textContent = 'Save';
   form.querySelector('[data-cm-cancel]').style.display = 'none';
@@ -5918,7 +5936,7 @@ for (const table of Object.keys(CM)) {
       for (const f of cfg.fields) {
         const el = form.elements[f.name];
         if (f.type === 'checkbox') el.checked = !!row[f.name];
-        else el.value = f.type === 'date' ? String(row[f.name] || '').slice(0, 10) : (row[f.name] ?? '');
+        else el.value = f.type === 'date' ? String(row[f.name] || '').slice(0, 10) : f.type === 'time' ? String(row[f.name] || f.default || '').slice(0, 5) : (row[f.name] ?? '');
       }
       form.dataset.editId = id;
       document.querySelector(`[data-cm-formtitle="${table}"]`).textContent = 'Edit';
@@ -6007,7 +6025,8 @@ let quizRows = [], quizAttempts = new Map();
 // One attempt per question (migration 033): the first answer is recorded on the server and is final.
 function quizCard(q, today) {
   const att = quizAttempts.get(String(q.id));
-  const head = `<div class="eyebrow" style="color:var(--teal)">${esc([q.subspecialty, String(q.publish_date) === today ? "Today's question" : fmtDate(q.publish_date)].filter(Boolean).join(' · '))}</div>
+  const closes = q.live_until ? 'Live until ' + istWhen(Date.parse(q.live_until) - 60000) : (String(q.publish_date) === today ? "Today's question" : fmtDate(q.publish_date));
+  const head = `<div class="eyebrow" style="color:var(--teal)">${esc([q.subspecialty, closes].filter(Boolean).join(' · '))}</div>
       <h3 class="pre" style="color:var(--navy);margin:8px 0">${esc(q.question)}</h3>`;
   const opt = k => {
     const text = esc(q['option_' + k.toLowerCase()]);
@@ -6047,6 +6066,12 @@ async function loadPublicQuiz() {
   quizAttempts = new Map((mine.error ? [] : (mine.data || [])).map(a => [String(a.question_id), a]));
   demo.style.display = quizRows.length ? 'none' : '';
   box.innerHTML = quizRows.map(q => quizCard(q, today)).join('');
+  if (!quizRows.length && !qs.error) {
+    const next = await client.rpc('ocued_next_quiz_at');
+    demo.innerHTML = '<strong>No quiz is live right now.</strong><br>' + (next.data
+      ? 'The next question goes live on ' + esc(istWhen(next.data)) + ' and stays open for 24 hours.'
+      : 'Each question is live for 24 hours. New questions appear here when the OcuEd team schedules them.');
+  }
 }
 
 byId('quizLive').addEventListener('submit', async e => {
