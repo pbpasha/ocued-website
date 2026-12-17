@@ -196,6 +196,8 @@ console.log('Edge Function handler');
   r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Myopia progression in Indian children' } },
     { fetch: fakeFetch(() => openaiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
   check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
+  r = await call({ action: 'speak', ai_opt_in: true, text: 'Confidential notes' });
+  check(r.status === 400 && r.body.kind === 'data_policy' && r.fetch.calls.length === 0, 'narration without public-data confirmation is blocked before provider fetch');
   r = await call({ action: 'speak', ai_opt_in: true, public_data_only: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
   check(r.status === 200 && r.body.audio_base64.length === 300 && r.fetch.calls[0].body.prompt.includes('[email removed]'), 'narration works and personal details are removed');
 }
