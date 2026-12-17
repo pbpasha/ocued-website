@@ -1,3 +1,9 @@
+## 2026-12-17 — deterministic claim-race fixture isolation
+
+- Tightened the disposable PostgreSQL two-session claim race in `tests/rls/run_rls_tests.sh`: after resetting any in-progress fixtures, the test cancels pre-existing queued fixtures before inserting its two uniquely identified synthetic race tasks.
+- This prevents unrelated seed/earlier tasks from being claimed first and makes the race assertion exercise only the intended pair. The change is confined to the throwaway local PostgreSQL test cluster.
+- No live database, task data, student/manuscript records, credentials or secrets were accessed or changed. CI must validate the updated PR head.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Master Agent recovery foundation
