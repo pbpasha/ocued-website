@@ -2510,7 +2510,7 @@ begin
     'lease_expires_at', v_run.lease_expires_at
   );
 end;
-$;
+$$;
 
 create or replace function public.ocued_agent_finish(
   p_task_id uuid, p_run_id uuid, p_claim_token uuid,
