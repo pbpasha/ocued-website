@@ -125,3 +125,10 @@
 - Diagnosed PR #96 PostgreSQL run #1342: 291 assertions passed; the terminal idempotency assertion failed because its setup cancelled an unrelated queued concurrency fixture rather than the task associated with the captured active claim.
 - Updated the disposable test to cancel the actual claimed task using the task ID in `test.ma_claim`. This tests the intended terminal replay behavior without changing RPC implementation or live data.
 - Commit: `51cc63d517762b0a54ac87700c353306c06fe9b9`. Exact-head CI remains pending.
+
+
+## 2026-12-17 — PR #96 lifecycle suite passed; separate deploy bundle remains failing
+
+- Exact-head PostgreSQL run #1358 executed the core disposable PostgreSQL suite: 291 passed, 0 failed, including the Master Agent lifecycle assertions and retry/expired-lease recovery. The ORIE migration/security suite also passed 227/227.
+- The overall workflow failed only in its final separate ORIE deployment-bundle test, where the combined core deploy SQL raised a syntax error near the JSONB `'{}'::jsonb` default around generated line 4020. This is not a failure in the lifecycle behavior assertions; the generator/delimiter issue remains to be diagnosed before claiming the full PostgreSQL workflow is green.
+- Live staging was inspected read-only. All five Master Agent tables have RLS enabled; lifecycle RPC source/live search_path discrepancy remains unresolved. Runtime remains disabled with kill switch engaged. No live writes or deployments.
