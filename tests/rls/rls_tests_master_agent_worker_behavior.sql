@@ -66,6 +66,15 @@ select tests.check(
   tests.val($q$select public.ocued_agent_claim_next('second-worker','worker-concurrency-0004')->>'reason'$q$) = 'concurrency_limit'
   and tests.count($q$select id from public.ocued_agent_runs where status = 'running'$q$) = 1
 );
+
+-- The concurrency fixture intentionally remains queued after the limit assertion.
+-- Remove it from the disposable queue so the following retry test claims task ...0002.
+select tests.superuser();
+update public.ocued_agent_tasks
+   set status = 'cancelled', updated_at = now()
+ where id = '10000000-0000-4000-8000-000000000004';
+select tests.login(tests.id('a1'));
+
 select set_config(
   'test.ma_heartbeat',
   public.ocued_agent_heartbeat(
