@@ -107,3 +107,14 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## OADE live checkpoint — 2026-12-18
+
+- Inspected current default branch at `350f18bdb1832401c3295b245472ce7c0f165068`; latest main commit includes the student-document upload change (#140). This increases the importance of keeping uploaded thesis/manuscript documents out of external model requests.
+- Current open PR #139 proposes ORIE AI Council/Presentation Studio and states that staging migration 038 and an `orie-ai` Edge Function were deployed. Live staging independently confirms migration `orie_ai_usage_038` and an ACTIVE `orie-ai` Edge Function with JWT verification, currently version 4. The same live inventory reports `ocued-intelligence` ACTIVE version 7 (not the earlier v4 checkpoint).
+- Read-only inspection of the deployed `orie-ai` handler found that presentation input accepts up to 30,000 characters of `source_text`, applies email/phone redaction, and places the resulting text into prompts sent to configured external providers. The generic per-request `ai_opt_in: true` does not classify or prove authorization for the exact content. Email/phone removal is not manuscript/student-data de-identification.
+- No uploaded PDF, student record, manuscript record, provider secret value, or provider request was accessed or sent. The live function's provider-enabled environment value and configured secret presence were not exposed by the read-only metadata checks; do not infer that providers are disabled solely from the PR description.
+- Added a security finding to PR #139: block PDF/source-text and any student/manuscript content from external providers unless a separate explicit owner-approved data policy is implemented and the exact payload is authorized. The review API rejected a formal REQUEST_CHANGES because the connected GitHub identity is the PR author; a normal PR conversation comment was successfully posted instead.
+- Live staging runtime remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`. Existing lifecycle RPCs remain present; no worker activation or database writes occurred.
+- GitHub Actions billing documentation confirms standard GitHub-hosted runners are free for public repositories; larger runners are billed. Account-level billing settings remain unverified. OIDC documentation confirms immutable owner/repository IDs in default subject claims for repositories created after 2026-07-15.
