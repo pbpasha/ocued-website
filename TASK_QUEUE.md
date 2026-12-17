@@ -33,6 +33,13 @@
 
 # OcuEd — persistent implementation queue
 
+## Current evidence checkpoint — 2026-12-17
+
+- [ ] PR #96 deploy bundle repair: exact-head safe checks #262 passed; PostgreSQL run #1376 exposed deterministic generated-file drift (one regex anchor and five dollar-quote openers). Corrected on PR #96 commit e164613d05ae6acddd13366c8aedb53fc4098fc0; await full PostgreSQL CI.
+- [ ] Reconcile PR #103 (stale-state correction) with current main; it is open and GitHub reports a merge conflict. Do not treat its branch contents as current main.
+- [ ] Continue RPC security audit and worker credential proof only after the bundle regression is green. Keep runtime disabled.
+
+
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
 ## Priority 0 — establish reliable continuity and safe execution
@@ -126,3 +133,13 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - Corrected the existing PR #96 generated bundle: 23 migration sections now follow filename order; one outer begin/commit remains. Kept the existing reproducibility/terminator regression guard.
 - Await exact-head ORIE PostgreSQL validation before marking the deploy bundle fixed. PR #85 remains open/non-mergeable; its partial artifact was not treated as a complete integration.
 - Live staging still has the three admin-gated lifecycle RPCs and runtime disabled/kill-switch true/concurrency 1/lease 300 seconds. No worker deployment or activation.
+
+## OADE run evidence — 2026-12-17 18:02 IST
+
+- Rechecked repository metadata, open PRs, current durable files, exact-head Actions and live OcuEd-Staging. Main's durable state remains stale because PR #103 is still open and currently conflicting; its branch must be reconciled rather than assumed integrated.
+- PR #96 head before this repair: b328f2a5069ffdbc43057bf47de93977edf96e0f. Exact-head safe checks #262 passed. PostgreSQL run #1376 failed only in ORIE deploy reproducibility/application after core RLS 291/291 and ORIE migration/security 227/227 passed.
+- Inspected run #1376 job log. The checked-in deploy bundle differed from deterministic generator output in six exact places: one Master Agent event_type regex omitted its terminal $ anchor, and five SECURITY DEFINER function openers were as $ rather than as $$. The generator output had the correct forms. This is the verified cause; the later JSONB parse error was downstream.
+- Corrected only deploy/02_ocued_deploy.sql on this existing PR #96 branch. Exact guarded replacements: 1 regex anchor and 5 dollar-quote openers. Verified in-memory that all five corrected openers exist and no truncated opener remains. Commit: e164613d05ae6acddd13366c8aedb53fc4098fc0. Full PostgreSQL reproducibility/application CI is pending; no pass claimed.
+- Live staging project is ACTIVE_HEALTHY. All five ocued_agent_* tables have RLS enabled (not FORCE RLS); policy counts: approvals 3, events 2, runs 3, runtime_config 1, tasks 3. Claim/heartbeat/finish definitions remain SECURITY DEFINER with search_path=public, pg_temp; anon EXECUTE false and authenticated EXECUTE true. Their bodies require auth.uid() and is_ocued_admin(). Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. Migration history includes Master Agent 024–026; Edge Functions include ocued-intelligence v4 and no ocued-agent-worker.
+- Source/live search_path discrepancy remains unresolved and requires a reviewed migration proposal. No live DDL, task rows, student records or manuscript content were accessed. No secret operations, worker activation, external model calls, production changes or paid resources.
+- Current GitHub billing documentation reconfirmed: standard hosted runners in public repositories are free; larger runners are billed. Account-level billing was not inspected. Source: https://docs.github.com/en/actions/concepts/billing-and-usage (accessed 2026-12-17).
