@@ -32,7 +32,7 @@ declare
   v_new_tables text[] := array['thesis_request_details','manual_thesis_qc_reviews','manual_thesis_references','manual_thesis_chapter_versions','manual_thesis_chapters','manual_thesis_documents','manual_thesis_projects',
     'production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
-    'conferences', 'quiz_questions', 'digest_posts', 'university_guidelines'];
+    'conferences', 'quiz_attempts', 'quiz_questions', 'digest_posts', 'university_guidelines'];
 begin
   if current_setting('ocued.rollback_confirm', true) is distinct from 'YES' then
     raise exception 'OcuEd rollback: not confirmed. Change NO to YES on the set_config line and run again. Nothing was changed.';

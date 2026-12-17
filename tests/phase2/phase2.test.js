@@ -784,10 +784,10 @@ async function load(role, hash = '', opts = {}) {
     check('no answer → prompt to choose', /Choose an answer/.test(p.text('#quizLive [data-qresult]')));
     quiz[0].querySelector('input[value="A"]').checked = true;
     await p.submit(quiz[0]);
-    check('wrong answer explained', /Not quite\. The correct answer is B\. Trochlear/.test(p.text('#quizLive [data-qresult]')));
-    quiz[0].querySelector('input[value="B"]').checked = true;
-    await p.submit(quiz[0]);
-    check('right answer confirmed', /^Correct\./.test(p.text('#quizLive [data-qresult]')));
+    check('wrong answer explained', /Not quite\. The correct answer is B\. Trochlear/.test(p.text('#quizLive .quiz-done .status-msg')));
+    check('one attempt only: the answer is locked and cannot be changed to the right one',
+      !p.$('#quizLive .live-quiz') && [...p.$('#quizLive').querySelectorAll('input[type=radio]')].every(i => i.disabled)
+      && p.$('#quizLive input[type=radio]:checked')?.parentElement.textContent.includes('A.'));
     await p.go('dailyblog');
     check('only published digest posts', p.$$('#digestList .item').length === 2 && /Pearl: RAPD/.test(p.text('#digestList')) && /Retinal gene therapy review/.test(p.text('#digestList')) && !/DRAFT/.test(p.text('#digestList')) && p.$('#digestEmpty').style.display === 'none');
     check('published digest count and refresh control are visible', /2 published updates available/.test(p.text('#digestStatus')) && !!p.$('#digestRefresh'));
