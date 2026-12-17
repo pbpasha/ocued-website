@@ -96,3 +96,10 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - The test cancelled task `...0004` (the concurrency fixture) instead of the claimed task referenced by `test.ma_claim`; the claim RPC correctly returned its active idempotent replay.
 - Updated the test to cancel the task ID extracted from the captured claim envelope. No RPC/migration or live database change.
 - New commit `51cc63d517762b0a54ac87700c353306c06fe9b9`; re-run the PostgreSQL suite and retain this task as pending until exact-head success.
+
+
+## 2026-12-17 — exact-head lifecycle regression evidence
+
+- PR #96 PostgreSQL run #1358 (head `16ec556c34304e82e32798382c45574e17807028`) completed the core disposable PostgreSQL RLS/deployment suite with **291 passed, 0 failed**. This includes the Master Agent lifecycle tests, including the retry and lease-recovery assertions. The ORIE migration/security suite also passed **227/227**.
+- The overall job failed afterward in the distinct ORIE deploy-bundle integration test: the combined `deploy/02_ocued_deploy.sql` produced a syntax error near the JSONB default `'{}'::jsonb` around line 4020. Do not attribute this failure to the lifecycle tests or report the full PostgreSQL workflow as passing. Investigate the generated deploy bundle separately (existing deployment-bundle issue is tracked outside this audit).
+- Keep the overall regression-validation item open until the deploy-bundle issue is resolved and the full workflow passes. Remaining lifecycle audit work: explicit approval-enforcement coverage and gateway data-minimization checks.
