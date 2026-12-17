@@ -280,3 +280,12 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Corrected those exact three differences in deploy/02_ocued_deploy.sql. Latest bundle commit: 4d2f76f12d07d28b2ee2a23a751ea6d01f8361e7. The event_type line is now complete; duplicate tail is removed; spacing matches the generator diff. No local generator execution is claimed.
 - GitHub has not returned workflow runs for the latest commit yet. Run #1389 is a failure on the earlier f581003 commit and remains historical; the corrected latest commit is unvalidated until a new PostgreSQL run completes.
 - PR #96 currently reports mergeability false against feature/ocued-master-agent-worker-foundation; it remains open and stacked. Do not merge or retarget automatically.
+
+
+## OADE exact-head deployment regression follow-up — 2026-12-17
+
+- Inspected PostgreSQL run #1397 for PR #96 head `be1db411c1ecbca8f1c5f4590f4308c349eae703`: core RLS/deployment assertions passed 291/291 and ORIE migration/security assertions passed 227/227; the final generated-bundle reproducibility check failed on one remaining truncated `ocued_agent_claim_next` dollar-quote terminator (`$;` versus `$$;`).
+- Corrected the one exact remaining line in `deploy/02_ocued_deploy.sql` on this existing audit branch. This is source-only; exact-head PostgreSQL validation must rerun. No local generator pass is claimed.
+- Live staging recheck: project ACTIVE_HEALTHY; all five Master Agent tables have RLS enabled (not FORCE RLS); claim/heartbeat/finish remain SECURITY DEFINER with `search_path=public, pg_temp`; EXECUTE is granted to authenticated and service_role, not anon. Function bodies still require `auth.uid()` and `is_ocued_admin()`, so the service_role grant alone does not establish a working worker identity. Runtime remains disabled, kill switch true, concurrency 1, lease 300 seconds. Migration 027 and `ocued-agent-worker` are absent from live staging.
+- PR #114 exact head `f57a88bd117ff037b057b1c0c4eb3167160edc40` has successful safe checks #243, ORIE regression #1371 and ORIE PostgreSQL #1337. It remains draft/source-only; those runs do not prove deployment or staging authorization.
+- No live writes/migrations, secrets, deployment, worker activation, production change, external model call, student/manuscript data access or paid resource.
