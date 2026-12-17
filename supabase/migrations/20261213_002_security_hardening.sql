@@ -237,6 +237,8 @@ grant execute on function public.respond_to_quotation(uuid, boolean, text, numer
 drop policy if exists "ocued public reads released quiz" on public.quiz_questions;
 -- Only the admin policy remains on quiz_questions: students and visitors get no rows.
 
+-- Dropped first so this file can be re-applied after migration 034 widened the result (live_from, live_until).
+drop function if exists public.ocued_released_quiz(int);
 create or replace function public.ocued_released_quiz(p_limit int default 5)
 returns table (id uuid, question text, option_a text, option_b text, option_c text, option_d text,
                subspecialty text, publish_date date)

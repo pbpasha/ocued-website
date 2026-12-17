@@ -10,6 +10,16 @@ grant execute on function tests.id(text) to anon, authenticated;
 -- =====================================================================
 -- [Quiz answer protection]  (finding F1)
 -- =====================================================================
+-- Daily window (migration 034): the released question went live at midnight today (India), so it is live now
+-- whatever time the tests run; one question ended yesterday and one opens later.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quiz_questions' and column_name = 'live_time') then
+    update public.quiz_questions set publish_date = public.ocued_today(), live_time = '00:00' where id = tests.id('e1');
+    insert into public.quiz_questions(id, question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, live_time, published) values
+      (tests.id('e4'), 'Ended question', 'a', 'b', 'c', 'd', 'D', 'ended key', public.ocued_today() - 2, '00:00', true),
+      (tests.id('e5'), 'Later question', 'a', 'b', 'c', 'd', 'D', 'later key', public.ocued_today() + 1, '00:00', true);
+  end if;
+end $$;
 select tests.anon();
 select tests.check('quiz: anon cannot read correct_option from quiz_questions',
   tests.count($q$select correct_option from public.quiz_questions$q$) <= 0,
@@ -23,6 +33,16 @@ select tests.check('quiz: ocued_released_quiz() has no correct_option column',
   tests.try($q$select correct_option from public.ocued_released_quiz(5)$q$) <> 'OK');
 select tests.check('quiz: ocued_released_quiz() has no explanation column',
   tests.try($q$select explanation from public.ocued_released_quiz(5)$q$) <> 'OK');
+select tests.check('quiz window: a question whose 24 hours have passed is no longer shown',
+  tests.count($q$select 1 from public.ocued_released_quiz(20) where id = tests.id('e4')$q$) = 0);
+select tests.check('quiz window: a scheduled question is not shown before it goes live',
+  tests.count($q$select 1 from public.ocued_released_quiz(20) where id = tests.id('e5')$q$) = 0);
+select tests.check('quiz window: the live question reports when it closes (24 hours after going live)',
+  tests.val($q$select (live_until - live_from = interval '24 hours')::text from public.ocued_released_quiz(5) where id = tests.id('e1')$q$) = 'true');
+select tests.check('quiz window: the next scheduled go-live time is available (time only)',
+  tests.val($q$select (public.ocued_next_quiz_at() = public.ocued_quiz_live_from(public.ocued_today() + 1, '00:00'))::text$q$) = 'true');
+select tests.check('quiz window: 9:00 am India is 03:30 UTC',
+  tests.val($q$select to_char(public.ocued_quiz_live_from(date '2027-01-05', '09:00') at time zone 'UTC', 'YYYY-MM-DD HH24:MI')$q$) = '2027-01-05 03:30');
 select tests.check('quiz: visitors (not signed in) cannot answer — attempts belong to a person',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'B')$q$) <> 'OK');
 select tests.login(tests.id('b1'));
@@ -32,6 +52,10 @@ select tests.check('quiz: unpublished question cannot be checked',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e3'), 'A')$q$) = 'P0002');
 select tests.check('quiz: invalid option rejected',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'Z')$q$) = '22023');
+select tests.check('quiz window: a closed question cannot be answered',
+  tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e4'), 'D')$q$) = 'P0002');
+select tests.check('quiz window: a scheduled question cannot be answered before it opens',
+  tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e5'), 'D')$q$) = 'P0002');
 select tests.check('quiz: no attempt is recorded for refused answers',
   tests.count($q$select 1 from public.quiz_attempts$q$) = 0);
 select tests.check('quiz: first answer (wrong, A) is marked incorrect and the key is revealed',
@@ -60,7 +84,7 @@ select tests.check('quiz: student cannot insert quiz questions',
   tests.try($q$insert into public.quiz_questions(question, option_a, option_b, option_c, option_d, correct_option) values ('x','a','b','c','d','A')$q$) <> 'OK');
 select tests.login(tests.id('a1'));
 select tests.check('quiz: admin reads all questions including keys',
-  tests.count($q$select correct_option from public.quiz_questions$q$) = 3);
+  tests.count($q$select correct_option from public.quiz_questions$q$) >= 3 and tests.count($q$select 1 from public.quiz_questions where correct_option is null$q$) = 0);
 
 -- =====================================================================
 -- [Cross-student isolation]  (student b1 vs student b2)
