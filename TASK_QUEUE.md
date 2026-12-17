@@ -1,3 +1,11 @@
+## OADE run update — 2026-12-17 11:05 UTC
+
+- PR #127 latest exact head `9c1412300d9a4c73478955692ea4007e6564c293`: all four workflows passed (#244, #288, #1372, #1338).
+- PR #96 head `a6117f115f5b63db60a90ba1de67beb49bb09313`: safe checks #239 passed; PostgreSQL regression was absent because PR #96 targets the PR #72 feature branch while the workflow only accepted pull requests targeting main.
+- Added `audit/**` to the PostgreSQL regression workflow's push branch filter. The next commit to this audit branch should run the full disposable PostgreSQL suite; do not mark the race test passed until that run completes successfully.
+- PR #72 is open and GitHub currently reports it not mergeable. Do not force-retarget or merge; resolve its branch conflicts during reviewed consolidation.
+- Live staging still has three admin-gated lifecycle RPCs and disabled runtime (kill switch on, concurrency 1, lease 300 seconds). Source/live search_path discrepancy remains unresolved and must be handled by a reviewed migration proposal.
+
 ## 2026-12-17 — deterministic claim-race fixture isolation
 
 - Tightened the disposable PostgreSQL two-session claim race in `tests/rls/run_rls_tests.sh`: after resetting any in-progress fixtures, the test cancels pre-existing queued fixtures before inserting its two uniquely identified synthetic race tasks.
