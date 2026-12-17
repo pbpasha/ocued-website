@@ -1,5 +1,15 @@
 ## Current verified OADE status — 2026-12-17 (supersedes historical snapshot below)
 
+## 2026-12-17 — OADE exact-head CI revalidation
+
+- Re-queried GitHub Actions for PR #127 head `6639063ba2789506e2f4c1ddfe8ef6909b75f3a9` (not the earlier failing head `02d39f1d4beb859a7e2245c695d0136d934f5716`). All four workflows completed successfully: OcuEd autonomous safe checks #236, Student launch #285, ORIE regression #1352, and ORIE PostgreSQL #1318.
+- The earlier run #234 failure remains historical; the corrected exact head is green. The durable-state regression correction is therefore CI-validated on this head.
+- PR #96 head `ccb653cce9442029173e3632a341ce07ec8a0bbf` has OcuEd safe checks #231 passing, but the retrieved exact-head run list did not include the dedicated ORIE PostgreSQL workflow. Its concurrent PostgreSQL test must not be called passed until that workflow validates the current head.
+- Rechecked staging migrations: control-plane migrations 024, 025 and 026 are recorded; proposed worker migration 027 is not recorded. Read-only live function definitions still require signed-in admin identity and use `search_path=public, pg_temp`. The worker's migration/authorization helper remains source-only and undeployed.
+- No database writes, migrations, deployments, secret operations, worker activation, production changes or student/manuscript data access.
+
+
+
 ## 2026-12-17 — safe-check syntax regression corrected
 
 - GitHub Actions run 234 on PR #127 exact head `02d39f1d4beb859a7e2245c695d0136d934f5716` failed before application suites because the new durable-state test contained a literal escaped newline between assertions.
