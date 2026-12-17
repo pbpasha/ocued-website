@@ -1,3 +1,9 @@
+## 2026-12-18 — preserve ORIE thesis-assist API with fail-closed provider block
+
+- PR #139 now explicitly returns `503 data_policy` for the legacy `task: assist` route before prompt construction/provider fetch, rather than silently treating it as an unknown task.
+- Added fake-provider zero-fetch coverage for all eight thesis-assistance kinds and source/generated-bundle parity assertion.
+- Updated the generated ORIE deployment bundle and AI Council documentation. No real provider calls, staging deployment, database writes or student/manuscript data access.
+
 # OcuEd development changelog
 
 ## 2026-12-18 — ORIE public-data gate regression fixture
