@@ -30,6 +30,14 @@
 
 # OcuEd development changelog
 
+## 2026-12-17 — OADE exact-head CI and staging verification
+
+- Rechecked the live staging function catalog and runtime row without modifying data: three lifecycle RPCs exist, are admin-gated, and runtime remains disabled with kill switch engaged.
+- Verified PR #127 exact head passed all four workflows (#238, #287, #1354, #1320).
+- Verified PR #96 exact head passed safe checks #239 only; no PostgreSQL run was returned for that SHA, so lifecycle SQL regression remains unverified.
+- Verified PR #114 exact head passed safe checks #243, ORIE regression #1371 and ORIE PostgreSQL #1337; the PR remains draft and no worker is deployed.
+- No migrations, writes, deployments, secrets, external model calls or student/manuscript access.
+
 ## 2026-12-16 — Dashboard counts open their lists
 
 - Admin Command Centre: Total Requests, In Progress, Completed and Pending review open the Requests list with the matching status filter; Payments opens Payments; Students opens the student list; Unread messages opens the message inbox (Update Thesis).
