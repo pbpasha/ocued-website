@@ -132,3 +132,10 @@
 - Exact-head PostgreSQL run #1358 executed the core disposable PostgreSQL suite: 291 passed, 0 failed, including the Master Agent lifecycle assertions and retry/expired-lease recovery. The ORIE migration/security suite also passed 227/227.
 - The overall workflow failed only in its final separate ORIE deployment-bundle test, where the combined core deploy SQL raised a syntax error near the JSONB `'{}'::jsonb` default around generated line 4020. This is not a failure in the lifecycle behavior assertions; the generator/delimiter issue remains to be diagnosed before claiming the full PostgreSQL workflow is green.
 - Live staging was inspected read-only. All five Master Agent tables have RLS enabled; lifecycle RPC source/live search_path discrepancy remains unresolved. Runtime remains disabled with kill switch engaged. No live writes or deployments.
+
+
+## 2026-12-17 — traced deploy-bundle parser failure to existing PR #85
+
+- Follow-up review identified the exact root cause of PR #96 run #1358's final deploy test failure: five PL/pgSQL dollar-quote terminators in generated `deploy/02_ocued_deploy.sql` were truncated to `$;` instead of `$$;`. PostgreSQL then parsed subsequent SQL out of the function body and reported a later syntax error at the JSONB `'{}'::jsonb` default.
+- Existing PR #85 already proposes these five delimiter repairs plus an early test guard. Its safe-check workflow passed (run ID 49736857779); no PostgreSQL run was found for that head. PR #85 is currently non-mergeable and based on an older PR #72 commit, so it must be reconciled and tested before integration.
+- PR #96's own core lifecycle suite remains verified at 291/291, and the ORIE migration/security suite at 227/227. Full PostgreSQL workflow is not green yet.
