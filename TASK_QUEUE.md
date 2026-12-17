@@ -18,11 +18,11 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Priority 1 — dependable development workflow
 
-- [ ] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR.
+- [x] Add a single documented development workflow: task intake → scope/allowlist check → implementation → tests → checkpoint → PR (see `docs/DEVELOPMENT_RECOVERY_WORKFLOW.md`).
 - [x] Add a provider-free CI workflow for stable application suites on pull requests, main pushes, manual dispatch and daily schedule; it has no deploy job and no secrets.
 - [ ] Add the separate Supabase staging task-queue worker after the atomic claim/lease RPC and least-privilege credential path are implemented.
 - [ ] Add a concise machine-readable task/result format with schema versioning and payload size limits.
-- [ ] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR.
+- [x] Add a recovery guide for a new ChatGPT conversation: read `PROJECT_STATE.md`, then `TASK_QUEUE.md`, then inspect the active PR (see `docs/DEVELOPMENT_RECOVERY_WORKFLOW.md`).
 - [ ] Ensure each completed batch updates `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md`.
 
 ## Priority 2 — future integrations
