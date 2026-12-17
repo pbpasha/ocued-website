@@ -1,3 +1,12 @@
+## OADE exact-head verification — 2026-12-17 11:05 UTC
+
+- PR #127 head `9c1412300d9a4c73478955692ea4007e6564c293` passed all four exact-head workflows: OcuEd safe checks #244, Student Launch #288, ORIE regression #1372, ORIE PostgreSQL #1338.
+- PR #96 head `a6117f115f5b63db60a90ba1de67beb49bb09313` has safe checks #239 passed; no PostgreSQL run was returned. Its base is the open PR #72 feature branch, so the PostgreSQL workflow's existing pull_request target filter (`main` only) did not exercise this stacked head.
+- This change adds the existing PostgreSQL regression workflow's push trigger for `audit/**`, so future commits on the lifecycle-audit branch run the same disposable PostgreSQL suite without retargeting the stacked PR or enabling a paid runner.
+- Live staging read-only check: all three RPCs exist; SECURITY DEFINER; anon EXECUTE false; authenticated and service_role EXECUTE true; live search_path `public, pg_temp`; runtime `enabled=false`, `kill_switch=true`, concurrency 1, lease 300 seconds.
+- Source migrations 025 and 026 set empty SECURITY DEFINER search_path, while the live catalog reports `public, pg_temp`. This remains a source/live discrepancy; no DDL or live security change was made.
+- No task/student/manuscript rows, secrets, credentials or external model data were accessed. No migration, deployment, worker activation or production operation occurred.
+
 ## 2026-12-17 — deterministic claim-race fixture isolation
 
 - Tightened the disposable PostgreSQL two-session claim race in `tests/rls/run_rls_tests.sh`: after resetting any in-progress fixtures, the test cancels pre-existing queued fixtures before inserting its two uniquely identified synthetic race tasks.
