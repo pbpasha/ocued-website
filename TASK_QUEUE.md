@@ -2,6 +2,24 @@
 
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
+## Current OADE checkpoint — 2026-12-18 04:00 IST (live evidence supersedes older bullets below)
+
+- Current default branch SHA: `350f18bdb1832401c3295b245472ce7c0f165068`; repository is public and standard GitHub-hosted runners are the zero-billed runner class for public repositories (artifact/storage and larger-runner billing remain separate).
+- Open PR #139 head `8949b870a7145ae68c9ed71a79f6fbeb19403da3` has four successful exact-head workflows: OcuEd autonomous safe checks #317, Student Launch #334, ORIE PostgreSQL #1428 and ORIE regression #1406. This supersedes the prior pending status for that exact SHA.
+- PR #139's proposed handler is source-only; it is not deployed. Live staging `orie-ai` is ACTIVE v5 with JWT verification. The live source contains a thesis-assistance action, while PR #139's replacement handler only declares `presentation` and `ideas` stages and does not import/dispatch the assist module. **Do not deploy or merge PR #139 until the existing assist capability is explicitly preserved or a reviewed replacement is agreed.**
+- PR #139's public-data gate is placed before provider execution for the actions present in that branch, but the request flag is an administrator assertion, not automated content classification. It does not establish that arbitrary instructions/decks/narration are public.
+- Staging Master Agent lifecycle RPCs are present. Live definitions require `auth.uid()` and `is_ocued_admin()`; anonymous EXECUTE is absent, authenticated EXECUTE and service_role EXECUTE are granted. All three are SECURITY DEFINER with `search_path=public, pg_temp`.
+- Live runtime remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`. `ocued-intelligence` is ACTIVE v7; it remains a read-only status gateway, not a worker.
+- Staging migration history includes Master Agent migrations 024–026 and ORIE usage/assist migrations 038/040. Proposed OIDC worker migration 027 is not in live history. No worker is deployed; do not activate it.
+- Remaining lifecycle audit gaps: source-to-live search_path reconciliation, negative authorization tests using distinct anon/non-admin/admin identities, and a true two-session duplicate-claim/lease-race test. Catalog inspection alone is not a negative authorization test.
+
+### Next ordered work
+1. Review/consolidate #38 and the #89 → #91 → #94 execution chain against current main; avoid duplicate Intelligence/control-plane work.
+2. Reconcile the PR #139 handler with live v5 functionality before any deployment decision; add tests proving every text-bearing action is blocked before provider fetch when policy/consent is absent.
+3. Complete lifecycle negative authorization and two-session concurrency tests in a disposable PostgreSQL harness; resolve source/live search_path drift through a reviewed migration proposal only.
+4. Prove a least-privilege OIDC worker identity and exact staging destination before any deployment. Keep runtime disabled.
+5. Only after a worker exists, integrate truthful task/run/heartbeat status into the existing Intelligence panel and consider task-level Telegram events.
+
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
