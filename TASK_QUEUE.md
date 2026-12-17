@@ -55,3 +55,9 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 - [ ] Re-run PR #114's full PostgreSQL security/deployment regression after the disposable rollback fixture fix (`8e86115cb721bc21c6aad3acf8814e110c77a692`). The fix preserves the production rollback guard and tests its refusal when the seeded disabled runtime-config singleton exists.
 - [ ] Keep PR #114 blocked from deployment until all CI is green, source-to-live migration review is complete, true multi-session claim tests pass, and the least-privilege credential path is reviewed.
+
+
+## OIDC gateway hardening — 2026-12-17
+
+- [ ] Validate PR #114 current-head CI for exact immutable-subject matching and negative identity tests. The gateway requires `repo:pbpasha@266500118/ocued-website@1492699147:ref:refs/heads/main` and separately checks repository/owner IDs and workflow/ref claims.
+- [ ] Keep migration 027 and the worker Edge Function undeployed until the full PR chain, live source parity, least-privilege path, concurrency and rollback tests are reviewed; runtime stays disabled.
