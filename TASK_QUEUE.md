@@ -1,3 +1,10 @@
+## PR dependency audit — 2026-12-17
+
+- #38 is draft, 49 ahead / 110 behind main, and overlaps #72's Intelligence/control-plane/migration surface. Do not integrate as a second panel or set of tables; comment recorded on PR #38.
+- #89 → #91 → #94 are cleanly stacked: #91 is six commits ahead of #89; #94 is six commits ahead of #91. Exact-head CI evidence: #89 safe #66, Student #152, PostgreSQL #1146, ORIE #1162 all passed; #91 safe #70 passed; #94 safe #81 passed.
+- #89 is 10 ahead / 78 behind current main. Keep its current main base; do not force-update or retarget. Prepare a dependency-aware review against current main before any merge.
+- PR #96 exact head `d94ad0c1c80664ebfc5d2a7ae4c6ace91effd7e6` has safe #291 and PostgreSQL #1406 green. Its current PR head, not older chat-reported SHAs, is authoritative.
+
 ## Current priority checkpoint — 2026-12-17 21:05 IST
 
 1. **Executor chain consolidation:** inspect the three PR diffs and commit ancestry together (#89 → #91 → #94) against current main `a60a7581412422dd36a637c3dc51df70e857d5ba`. Keep each existing dependency branch; no duplicate executor, control-plane tables or Intelligence panel. Do not merge protected work.
