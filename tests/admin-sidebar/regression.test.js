@@ -82,6 +82,7 @@ window.__db = {
       select(c){ q.ops.push(['select', c]); return b; },
       order(c,o){ q.ops.push(['order', c]); return b; },
       limit(n){ q.ops.push(['limit', n]); return b; },
+      range(){ return b; }, is(c,v){ q.ops.push(['is', c, v]); return b; }, lte(c,v){ q.ops.push(['lte', c, v]); return b; },
       eq(c,v){ q.ops.push(['eq', c, v]); return b; },
       in(c,v){ q.ops.push(['in', c, v]); return b; },
       update(v){ q.ops.push(['update', v]); return b; },

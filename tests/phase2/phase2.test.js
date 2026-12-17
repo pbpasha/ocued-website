@@ -139,7 +139,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
   function builder(table){
     const q = {table, ops:[]};
     const b = {};
-    for (const m of ['select','order','eq','in','lte','gte','limit','update','insert','delete','maybeSingle'])
+    for (const m of ['select','order','eq','in','is','lte','gte','limit','range','update','insert','delete','maybeSingle'])
       b[m] = (...a) => { q.ops.push([m, ...a]); return b; };
     b.then = (res, rej) => {
       window.__calls.push(q);
@@ -154,6 +154,7 @@ window.__missing = ${JSON.stringify(opts.missing || [])};
       const match = r => q.ops.every(o =>
         o[0] === 'eq' ? r[o[1]] === o[2] :
         o[0] === 'in' ? o[2].includes(r[o[1]]) :
+        o[0] === 'is' ? (r[o[1]] ?? null) === o[2] :
         o[0] === 'lte' ? r[o[1]] <= o[2] :
         o[0] === 'gte' ? r[o[1]] >= o[2] : true);
       const ins = q.ops.find(o => o[0] === 'insert');
