@@ -1,5 +1,13 @@
 # ORIE AI Council and Presentation Studio
 
+> **CURRENT POLICY — 2026-12-18:** External AI requests are blocked server-side. Do not send student, thesis,
+> chapter, statistical-result, presentation-draft or manuscript content to Gemini, Groq, Cloudflare Workers AI,
+> OpenRouter or any other external model. This instruction supersedes the 2026-12-17 free-tier AI decision and
+> the earlier 2026-12-18 option-B consent note below. Do not add provider secrets or set `ORIE_AI_ENABLED=on`.
+> The `orie-ai` status action reports disabled/no providers; all `run` and `speak` actions return 503
+> `data_policy_blocked` before usage accounting or provider calls. The Thesis AI provider registry is also empty.
+
+
 **Owner decision (2026-12-17).** ORIE is OcuEd's single research brain. AI-assisted thesis production,
 statistical analysis, the conference scheduler and presentations all come under ORIE and share **one AI
 engine**: several **free-tier** AIs working together. This replaces the earlier rule "ORIE uses no AI"
@@ -46,40 +54,20 @@ log of who did what with each draft.
   pauses that AI until the next day.
 - **Network:** https only, one exact host per provider, no redirects, size and time limits, private
   addresses refused. Keys travel in headers only and never appear in responses, logs or the page.
-- **Data:** e-mail addresses and phone numbers are removed from text before sending. **Owner decision 2026-12-18
-  (option B):** the AI help may send thesis and student text to any configured free AI, including Gemini's free
-  tier, whose terms let Google use the content to improve its products and let human reviewers read it. Patient
-  details must still never be included. `orie_ai_usage` (migration 039) stores **no** text: provider, model,
-  task, stage, outcome and character counts only; admin-only; append-only.
+- **Data:** external AI requests are blocked. E-mail/phone redaction is not sufficient protection for thesis or
+  manuscript content. The prior option-B consent text is historical and superseded; no generic opt-in authorizes
+  sending student/manuscript data.
 - **Integrity:** every prompt carries the council rules (cite only supplied sources, no invented numbers,
   `[citation needed]` otherwise). The server strips citations to sources that do not exist and flags
   unsourced numbers. AI output is rendered as text only.
 
-## Switch it on (staging first)
+## External AI activation is blocked
 
-The `orie-ai` function and migration 039 are on **staging** (`wkmzwmhwmbzmztktnuhq`), switched off.
-
-1. Create free keys — **do not add a payment method anywhere**:
-   - Gemini: Google AI Studio → *Get API key* (a project with no billing account).
-   - Groq: console.groq.com → API keys.
-   - OpenRouter: openrouter.ai → Keys; pick a model whose ID ends in `:free`.
-   - Cloudflare Workers AI: dash.cloudflare.com → API tokens → template *Workers AI* (Read + Edit); note the
-     account ID (32 hexadecimal characters). Stay on the Workers **Free** plan.
-2. Supabase dashboard → staging project → Edge Functions → Secrets. Add any subset:
-
-   | Secret | Value |
-   |---|---|
-   | `ORIE_AI_ENABLED` | `on` |
-   | `ORIE_GEMINI_API_KEY` | Gemini key |
-   | `ORIE_GROQ_API_KEY` | Groq key |
-   | `ORIE_OPENROUTER_API_KEY` and `ORIE_OPENROUTER_MODEL` | OpenRouter key; e.g. a `…:free` model ID |
-   | `ORIE_CLOUDFLARE_AI_TOKEN` and `ORIE_CLOUDFLARE_ACCOUNT_ID` | Workers AI token and account ID |
-   | optional `ORIE_GEMINI_MODEL`, `ORIE_GROQ_MODEL`, `ORIE_WORKERS_AI_MODEL`, `ORIE_TTS_MODEL`, `ORIE_AI_DAILY_LIMIT` | overrides |
-
-3. Open ORIE → **AI Council**: each AI should show *Ready*. Never paste a key into the website, a chat or GitHub.
-
-Production needs the owner's approval: apply migration 039 (`deploy/orie/02_orie_deploy.sql` already includes
-it), deploy `deploy/orie/edge-functions/orie-ai/index.ts`, add the same secrets, then publish the website.
+Do not create provider keys, add Supabase provider secrets, set `ORIE_AI_ENABLED=on`, or enable
+`OCUED_AI_PROVIDER=orie`. These settings cannot override the server-side block. The current implementation is
+intentionally unavailable until a separately reviewed, server-enforced data-classification boundary can guarantee
+that no student/manuscript content is sent externally and the owner explicitly authorizes the exact permitted data
+categories. No production or staging deployment is authorized by this document.
 
 ## Limits to know
 
