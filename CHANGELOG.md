@@ -209,3 +209,9 @@
 - This is source/test validation only. Live staging orie-ai v6 and thesis-ai-draft v7 still contain the pre-guard external paths; no deployment or provider request occurred.
 - PR #114 OIDC worker review: OIDC claim pinning is positive, but broad service_role privileges mean least privilege is not proven. Keep worker and migration 027 undeployed.
 - PR #127 and duplicate PR #141 closed without merge; PR #142 is the current-main replacement.
+
+
+## 2026-12-18 — PR #96 negative authorization assertions
+
+- Added anon and authenticated non-admin denial tests for claim, heartbeat and finish on PR #96.
+- The exact head db98b18 has safe checks #350 in progress but no PostgreSQL workflow run. The ORIE PostgreSQL pull_request filter targets main while PR #96 is stacked on #72; SQL assertions remain unvalidated.
