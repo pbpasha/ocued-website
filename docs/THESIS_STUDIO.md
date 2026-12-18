@@ -23,13 +23,13 @@ Students see none of it. The site design is unchanged: only existing classes are
 
 ## Database
 
-Migration **043** (`20261231_043_thesis_studio.sql`) is additive only:
+Migration **048** (`20261231_048_thesis_studio.sql`) is additive only:
 
 - adds `manual_thesis_projects.thesis_settings` (jsonb, admin-only through the existing RLS policy);
 - widens `production_statistics_runs.run_type` with `bland_altman`, `one_way_anova`, `kruskal_wallis` and `friedman`;
 - widens the AI usage stage list with `citation_plan` and `rules_extract`.
 
-The ORIE AI migrations from this work are now **041** and **042**, because main already has its own 039 and 040.
+The ORIE AI migrations from this work are now **046** and **047**, because main already has its own 039, 040 and 041 (renumbered again on 18 Dec when main added 041_admin_delete_request).
 
 ## Tests
 
@@ -39,7 +39,7 @@ The ORIE AI migrations from this work are now **041** and **042**, because main 
 - `tests/production/manual_thesis_quality.test.mjs`: new final checks.
 - `tests/orie/orie_ai.test.mjs`: new AI help kinds.
 
-## Thesis Brain (migration 044)
+## Thesis Brain (migration 049)
 
 Thesis Studio → **Thesis Brain** teaches the AI how OcuEd writes theses, at zero cost (no fine-tuning, no new AI):
 
@@ -57,7 +57,7 @@ non-citable reference material (about 9,000 characters at most). The answer's no
 Cloudflare only for private text. `use_brain: false` skips it for one request. Admin-only tables; students see nothing.
 Tests: `tests/rls/rls_tests_thesis_brain.sql`, `tests/production/thesis_brain.test.mjs`, `tests/browser/thesis_brain.py`, orie_ai.
 
-### OcuEd standard library (migration 045)
+### OcuEd standard library (migration 050)
 
 A fixed, locked library shipped by OcuEd (only a new migration can change it; admins can read it, students cannot):
 8 standing instructions (order of authority, integrity and privacy, language and units, patients vs eyes, Vancouver,

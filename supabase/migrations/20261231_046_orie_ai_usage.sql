@@ -1,4 +1,4 @@
--- ORIE AI Council usage log (migration 041). Additive only; changes no existing table.
+-- ORIE AI Council usage log (migration 046). Additive only; changes no existing table.
 -- One row per call the orie-ai Edge Function makes to a free-tier AI provider. It powers the per-provider
 -- daily ceiling (a zero-cost guard on top of each provider's own free quota) and the usage shown in ORIE.
 -- Stores NO prompt, answer, topic, document text, student data or key: only provider, model, task, stage,

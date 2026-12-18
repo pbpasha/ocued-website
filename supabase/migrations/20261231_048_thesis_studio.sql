@@ -1,4 +1,4 @@
--- Thesis Studio (migration 043). Additive only: no table is dropped, no existing value is removed.
+-- Thesis Studio (migration 048). Additive only: no table is dropped, no existing value is removed.
 -- 1. manual_thesis_projects.thesis_settings: thesis details for the generated front pages (guide, HOD, principal,
 --    institution, academic year, acknowledgement), the university rules checklist (page size, margins, font,
 --    required pages and chapter order, similarity limit) and the linked Statistics project. Admin-only through
@@ -14,7 +14,7 @@ alter table public.manual_thesis_projects drop constraint if exists manual_thesi
 alter table public.manual_thesis_projects add constraint manual_thesis_projects_thesis_settings_check
   check (jsonb_typeof(thesis_settings) = 'object' and pg_column_size(thesis_settings) <= 100000);
 comment on column public.manual_thesis_projects.thesis_settings is
-  'Admin-only thesis details (front pages), university rules checklist and linked statistics project id. Migration 043.';
+  'Admin-only thesis details (front pages), university rules checklist and linked statistics project id. Migration 048.';
 
 alter table public.production_statistics_runs drop constraint if exists production_statistics_runs_run_type_check;
 alter table public.production_statistics_runs add constraint production_statistics_runs_run_type_check
@@ -24,7 +24,7 @@ alter table public.production_statistics_runs add constraint production_statisti
     'sample_size_proportion','sample_size_mean','sample_size_two_proportions','sample_size_two_means',
     'sample_size_paired_mean','sample_size_correlation'));
 
--- Only when the ORIE AI usage log (migration 041) is installed.
+-- Only when the ORIE AI usage log (migration 046) is installed.
 do $$
 begin
   if to_regclass('public.orie_ai_usage') is not null then

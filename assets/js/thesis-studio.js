@@ -1,6 +1,6 @@
 /* OcuEd Thesis Studio — additions to Manual Thesis Production (admin only; students never see any of this).
  * - Chapter tabs above the chapter editor, and "Set up all chapters" from the university's chapter list.
- * - Thesis details and university rules per project (manual_thesis_projects.thesis_settings, migration 043):
+ * - Thesis details and university rules per project (manual_thesis_projects.thesis_settings, migration 048):
  *   title page, declaration, certificates, endorsements, copyright, acknowledgement and list of abbreviations
  *   are generated in FOT, and the rules set the page size, margins, font and line spacing of print/PDF and Word.
  *   "Read rules with AI" turns pasted university rules into the checklist (Cloudflare AI; values not written in
@@ -203,7 +203,7 @@
     const id = pid(); if (!id) throw new Error('Open a project first.');
     const clean = normalizeSettings(next);
     const { error } = await client.from('manual_thesis_projects').update({ thesis_settings: clean }).eq('id', id);
-    if (error) throw new Error(/thesis_settings/.test(error.message || '') ? 'Thesis settings need database migration 043. Ask the administrator to apply it.' : errText(error));
+    if (error) throw new Error(/thesis_settings/.test(error.message || '') ? 'Thesis settings need database migration 048. Ask the administrator to apply it.' : errText(error));
     S.settings = clean; S.loaded = true; S.projectId = id; return clean;
   }
 
@@ -217,7 +217,7 @@
   function renderSettingsPanel() {
     const host = $('tsSettingsBody'); if (!host) return;
     const s = S.settings, d = s.details, r = s.rules, p = project() || {};
-    if (!S.available) { host.innerHTML = '<p class="hint">Thesis details need database migration 043. Until it is applied, the existing FOT front cover is used.</p>'; return; }
+    if (!S.available) { host.innerHTML = '<p class="hint">Thesis details need database migration 048. Until it is applied, the existing FOT front cover is used.</p>'; return; }
     host.innerHTML =
       '<details><summary><strong>Thesis details</strong> — used for the title page, declaration, certificates and endorsements</summary><div class="form-grid">' +
       DETAIL_FIELDS.map(([k, label]) => field('tsD_' + k, label, d[k] || (k === 'candidate' ? p.student_name : k === 'university_full' ? p.university : k === 'degree_full' ? p.degree : k === 'department' ? 'Department of Ophthalmology' : ''))).join('') +

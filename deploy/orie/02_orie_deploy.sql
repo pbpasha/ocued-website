@@ -3222,9 +3222,9 @@ grant execute on function public.orie_ingest_journal_items(uuid, jsonb, text) to
 
 
 -- ======================================================================
--- 20261231_041_orie_ai_usage.sql
+-- 20261231_046_orie_ai_usage.sql
 -- ======================================================================
--- ORIE AI Council usage log (migration 041). Additive only; changes no existing table.
+-- ORIE AI Council usage log (migration 046). Additive only; changes no existing table.
 -- One row per call the orie-ai Edge Function makes to a free-tier AI provider. It powers the per-provider
 -- daily ceiling (a zero-cost guard on top of each provider's own free quota) and the usage shown in ORIE.
 -- Stores NO prompt, answer, topic, document text, student data or key: only provider, model, task, stage,
@@ -3287,16 +3287,17 @@ grant execute on function public.orie_ai_usage_today() to authenticated;
 
 
 -- ======================================================================
--- 20261231_042_orie_ai_assist.sql
+-- 20261231_047_orie_ai_assist.sql
 -- ======================================================================
--- ORIE AI help on the admin pages (migration 042). Additive: widens the allowed values of the usage log
--- (migration 041) so the per-AI daily ceiling also counts AI help calls. Stores no text, as before.
+-- ORIE AI help on the admin pages (migration 047). Additive: widens the allowed values of the usage log
+-- (migration 046) so the per-AI daily ceiling also counts AI help calls. Stores no text, as before.
 alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_task_check;
 alter table public.orie_ai_usage add constraint orie_ai_usage_task_check
   check (task in ('presentation', 'ideas', 'narration', 'assist'));
 alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_stage_check;
 alter table public.orie_ai_usage add constraint orie_ai_usage_stage_check
   check (stage in ('draft', 'synthesize', 'review', 'speak', 'selection_plan', 'chapter_draft', 'text_polish', 'stats_explain',
-                   'stats_recommend', 'references_parse', 'originality_review', 'thesis_review'));
+                   'stats_recommend', 'references_parse', 'originality_review', 'thesis_review',
+                   'citation_plan', 'rules_extract', 'sample_size_help'));   -- Thesis Studio kinds (also widened by 048), so the order of the two deploy files does not matter
 
 commit;

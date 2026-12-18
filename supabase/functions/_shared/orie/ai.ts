@@ -10,7 +10,7 @@
 //   * Only two providers are used, each on its free tier: Google Gemini and Cloudflare Workers AI (see ACTIVE_PROVIDERS).
 //   * OpenRouter models MUST end in ":free" (anything else is refused before any request).
 //   * HTTP 402 (payment required) is treated as "refused", never retried.
-//   * A per-provider daily ceiling is enforced by the database (orie_ai_usage, migration 041) on top of
+//   * A per-provider daily ceiling is enforced by the database (orie_ai_usage, migration 046) on top of
 //     each provider's own free quota, in case someone ever attaches billing to a key.
 //   * Output tokens are capped per call.
 // Network guards: https only, exact host per provider, no redirects followed, time and size limits,

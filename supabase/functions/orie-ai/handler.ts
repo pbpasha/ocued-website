@@ -63,7 +63,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     return json(400, { kind: 'opt_in', error: 'Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent.' });
   }
   const used = await usageToday();
-  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 041) is not installed, so no AI call is made. Apply migration 041 first.' });
+  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 046) is not installed, so no AI call is made. Apply migration 046 first.' });
   const limit = dailyLimit(deps.env);
   const net = { fetch: deps.fetch, resolve: deps.resolve };
 
@@ -87,7 +87,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     const p = cleanAssistInput(stage, body.input && typeof body.input === 'object' ? body.input : {});
     if (typeof p === 'string') return json(400, { error: p });
     let prompt = assistPrompt(p);
-    // Thesis Brain (migration 044): the team's instructions and best-matching notes. Skipped if not installed or opted out.
+    // Thesis Brain (migration 049): the team's instructions and best-matching notes. Skipped if not installed or opted out.
     let brainUsed: { instructions: number; notes: string[] } = { instructions: 0, notes: [] };
     if (body.use_brain !== false) {
       const br = await db.rpc('thesis_brain_context', { p_scope: brainScope(p.kind), p_query: brainQuery(p) });

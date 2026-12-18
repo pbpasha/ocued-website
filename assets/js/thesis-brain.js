@@ -1,4 +1,4 @@
-/* Thesis Brain (admin only; migration 044).
+/* Thesis Brain (admin only; migration 049).
  * The OcuEd team's own instructions, knowledge notes, approved examples and source preferences.
  * The orie-ai Edge Function reads them (thesis_brain_context) before every Thesis Studio AI help call.
  * Source preferences are also used by the reference finder and the sample-size helper (window.OcuEdThesisBrain).
@@ -80,7 +80,7 @@
       client.from('thesis_brain_items').select('id,kind,scope,title,content,tags,active,standard,code,created_at,updated_at').order('created_at', { ascending: true }),
       client.from('thesis_brain_settings').select('sources').eq('id', 1).maybeSingle(),
     ]);
-    if (it.error) { say('error', /thesis_brain|does not exist|schema cache/i.test(it.error.message || '') ? 'Thesis Brain is not installed yet (database migration 044).' : errText(it.error)); return; }
+    if (it.error) { say('error', /thesis_brain|does not exist|schema cache/i.test(it.error.message || '') ? 'Thesis Brain is not installed yet (database migration 049).' : errText(it.error)); return; }
     S.items = it.data || []; S.sources = normSources(st.data && st.data.sources); S.loaded = true; sourcesPromise = Promise.resolve(S.sources);
     say('', ''); render(); fillSources();
   }

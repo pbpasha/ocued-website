@@ -1,4 +1,4 @@
--- Thesis Brain standards (migration 045). Additive; changes only the Thesis Brain tables of migration 044.
+-- Thesis Brain standards (migration 050). Additive; changes only the Thesis Brain tables of migration 049.
 -- The fixed OcuEd standard library for ophthalmology theses: standing instructions, chapter-by-chapter protocols,
 -- ethics and reporting rules, and the standard ophthalmic classifications with their original references.
 -- Standard items are LOCKED: administrators can read them (and they are used by every AI button), but only a new

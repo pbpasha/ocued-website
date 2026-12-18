@@ -338,7 +338,7 @@
   const fmt = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(d) : String(v ?? '—'); };
   function statisticsRunHtml(r, esc) {
     const res = r.results || {};
-    // Sample size: the Materials and Methods paragraph with the workings (Statistical Analysis, migration 043).
+    // Sample size: the Materials and Methods paragraph with the workings (Statistical Analysis, migration 048).
     if (String(r.run_type || '').startsWith('sample_size_') && res.methods_text) {
       return '<p>' + esc(res.methods_text) + '</p>' + (res.formula_reference ? '<p>' + esc('(Formula source: ' + res.formula_reference + '. Add it to the references.)') + '</p>' : '');
     }

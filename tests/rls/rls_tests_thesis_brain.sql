@@ -1,4 +1,4 @@
--- RLS and behaviour for migration 044: Thesis Brain (admin-only instructions, knowledge, examples, sources).
+-- RLS and behaviour for migration 049: Thesis Brain (admin-only instructions, knowledge, examples, sources).
 select tests.superuser();
 create or replace function tests.own(p jsonb) returns int language sql as $f$ select count(*)::int from jsonb_array_elements(p) e where coalesce((e->>'standard')::boolean, false) = false $f$;
 select tests.login(tests.id('a1'));
@@ -11,7 +11,7 @@ insert into public.thesis_brain_items(id, kind, scope, title, content, tags) val
 update public.thesis_brain_items set active = false where id = '00000000-0000-0000-0000-000000004405';
 insert into public.thesis_brain_settings(id, sources) values (1, '{"databases":["pubmed"],"from_year":2015}');
 
--- (migration 045 adds the locked OcuEd standard items; these checks count the team's own items only)
+-- (migration 050 adds the locked OcuEd standard items; these checks count the team's own items only)
 select tests.check('thesis brain: admin sees instructions for all help plus the matching scope only',
   tests.val($q$select tests.own(public.thesis_brain_context('writing', 'intraocular pressure after YAG capsulotomy')->'instructions')::text$q$) = '1'
   and tests.val($q$select tests.own(public.thesis_brain_context('references', 'x')->'instructions')::text$q$) = '2');
@@ -37,7 +37,7 @@ select tests.check('thesis brain: anonymous users have no access',
   tests.try($q$select count(*) from public.thesis_brain_items$q$) <> 'OK' and tests.try($q$select public.thesis_brain_context('writing', 'yag')$q$) <> 'OK');
 select tests.superuser();
 
--- Migration 045: the fixed OcuEd standard library.
+-- Migration 050: the fixed OcuEd standard library.
 select tests.login(tests.id('a1'));
 select tests.check('thesis brain standard: library installed (instructions, protocols, classifications)',
   tests.count($q$select 1 from public.thesis_brain_items where standard and kind = 'instruction'$q$) >= 8

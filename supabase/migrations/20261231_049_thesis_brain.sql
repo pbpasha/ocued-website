@@ -1,4 +1,4 @@
--- Thesis Brain (migration 044). Additive only; changes no existing table.
+-- Thesis Brain (migration 049). Additive only; changes no existing table.
 -- The OcuEd team's own instructions, knowledge notes, source preferences and approved example text, given to
 -- every Thesis Studio AI button before it writes. Admin-only (RLS). Nothing here is shown to students.
 -- Search is PostgreSQL full-text search (no external service, zero cost).

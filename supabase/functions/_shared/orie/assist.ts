@@ -89,7 +89,7 @@ export function cleanAssistInput(kind: string, b: any): AssistInput | string {
 }
 
 const ASSIST_RULES = COUNCIL_RULES.replace('one member of the ORIE AI Council', 'the ORIE assistant');
-// ---------- Thesis Brain (migration 044): the team's own instructions and knowledge, added to every AI help ----------
+// ---------- Thesis Brain (migration 049): the team's own instructions and knowledge, added to every AI help ----------
 export type BrainScope = 'writing' | 'references' | 'statistics' | 'review' | 'topics';
 const SCOPE_OF: Record<string, BrainScope> = {
   chapter_draft: 'writing', text_polish: 'writing', citation_plan: 'references', references_parse: 'references',

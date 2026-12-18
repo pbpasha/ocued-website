@@ -165,7 +165,7 @@ console.log('Edge Function handler');
   r = await call({ ...run, ai_opt_in: false });
   check(r.status === 400 && r.body.kind === 'opt_in' && r.fetch.calls.length === 0, 'explicit opt-in required');
   r = await call(run, { noUsage: true });
-  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 041 missing) -> no AI call');
+  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 046 missing) -> no AI call');
   r = await call(run, { usage: { gemini: 40 } });
   check(r.status === 429 && r.body.kind === 'limit' && r.fetch.calls.length === 0, 'daily ceiling enforced before calling');
   check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');

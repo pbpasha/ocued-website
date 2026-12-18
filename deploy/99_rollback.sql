@@ -56,7 +56,7 @@ begin
   -- 1. Refuse if a new OcuEd table holds data.
   foreach t in array v_new_tables loop
     if to_regclass('public.' || t) is not null then
-      -- The OcuEd standard library (migration 045) is shipped data, not user data: it does not block a rollback.
+      -- The OcuEd standard library (migration 050) is shipped data, not user data: it does not block a rollback.
       if t = 'thesis_brain_items' and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'thesis_brain_items' and column_name = 'standard') then
         execute 'select count(*) from public.thesis_brain_items where not standard' into v_rows;
       else

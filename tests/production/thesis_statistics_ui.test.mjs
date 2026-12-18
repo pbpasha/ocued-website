@@ -233,7 +233,7 @@ assert.match(pageSource,/id="statsRecordAuditControls"/);
 assert.match(pageSource,/id="statsAuditRecords"/);
 console.log('PASS master chart integrity audit: bilateral 100-patient/200-eye structure, duplicate laterality, missing keys and unknown eye labels are checked locally');
 
-// ---- Thesis Studio additions (migration 043): multi-group and repeated-measures tests, checked against SciPy.
+// ---- Thesis Studio additions (migration 048): multi-group and repeated-measures tests, checked against SciPy.
 {
   const near = (x, y, tol, msg) => assert.ok(Math.abs(x - y) < tol, msg + ' (got ' + x + ', expected ' + y + ')');
   const g = 'group,iop\n' + [[15.8,17.6,16.4,18.0,17.2].map(v => 'low,' + v), [15.9,18.1,16.6,19.0,18.4,17.7].map(v => 'mid,' + v), [16.2,24.2,20.7,22.5,23.9].map(v => 'high,' + v)].flat().join('\n') + '\n';

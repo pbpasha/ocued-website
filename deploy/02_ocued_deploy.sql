@@ -4147,9 +4147,66 @@ revoke all on function public.ocued_check_quiz_answer(uuid, text) from public, a
 grant execute on function public.ocued_check_quiz_answer(uuid, text) to authenticated;
 
 -- ======================================================================
--- 20261231_043_thesis_studio.sql
+-- 20261231_041_admin_delete_request.sql
 -- ======================================================================
--- Thesis Studio (migration 043). Additive only: no table is dropped, no existing value is removed.
+-- Thesis requests (migration 041): administrators can delete a request.
+-- A request with no thesis work attached (no production or manual-thesis project, payment, topic-selection case
+-- or research project) is deleted for good, with its messages, progress updates and document record.
+-- A request that has thesis work attached is not erased (that work and its review history are kept); it is
+-- removed from the administrator's lists instead (admin_archived_at) and can be restored. Students still see it.
+
+alter table public.thesis_requests add column if not exists admin_archived_at timestamptz;
+
+create or replace function public.ocued_admin_delete_request(p_request_id uuid)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare v_linked boolean;
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.thesis_requests where id = p_request_id) then
+    raise exception 'This request no longer exists' using errcode = 'P0002';
+  end if;
+  v_linked := exists (select 1 from public.production_projects where request_id = p_request_id)
+    or exists (select 1 from public.payments where request_id = p_request_id)
+    or exists (select 1 from public.thesis_selection_cases where request_id = p_request_id)
+    or exists (select 1 from public.manual_thesis_projects where request_id = p_request_id);
+  if v_linked then
+    update public.thesis_requests set admin_archived_at = now() where id = p_request_id;
+    return 'removed';
+  end if;
+  begin
+    delete from public.thesis_requests where id = p_request_id;   -- messages, updates and document record cascade
+  exception when foreign_key_violation then
+    -- Other work still points at this request (for example an optional module's project): keep it, remove from lists.
+    update public.thesis_requests set admin_archived_at = now() where id = p_request_id;
+    return 'removed';
+  end;
+  return 'deleted';
+end $$;
+revoke all on function public.ocued_admin_delete_request(uuid) from public, anon, service_role;
+grant execute on function public.ocued_admin_delete_request(uuid) to authenticated;
+
+create or replace function public.ocued_admin_restore_request(p_request_id uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if not public.is_ocued_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+  update public.thesis_requests set admin_archived_at = null where id = p_request_id;
+end $$;
+revoke all on function public.ocued_admin_restore_request(uuid) from public, anon, service_role;
+grant execute on function public.ocued_admin_restore_request(uuid) to authenticated;
+
+-- Administrators may remove a student's uploaded document when the request is deleted.
+drop policy if exists "admins delete thesis intake documents" on storage.objects;
+create policy "admins delete thesis intake documents" on storage.objects for delete to authenticated
+  using (bucket_id = 'thesis-intake' and public.is_ocued_admin());
+
+-- ======================================================================
+-- 20261231_048_thesis_studio.sql
+-- ======================================================================
+-- Thesis Studio (migration 048). Additive only: no table is dropped, no existing value is removed.
 -- 1. manual_thesis_projects.thesis_settings: thesis details for the generated front pages (guide, HOD, principal,
 --    institution, academic year, acknowledgement), the university rules checklist (page size, margins, font,
 --    required pages and chapter order, similarity limit) and the linked Statistics project. Admin-only through
@@ -4164,7 +4221,7 @@ alter table public.manual_thesis_projects drop constraint if exists manual_thesi
 alter table public.manual_thesis_projects add constraint manual_thesis_projects_thesis_settings_check
   check (jsonb_typeof(thesis_settings) = 'object' and pg_column_size(thesis_settings) <= 100000);
 comment on column public.manual_thesis_projects.thesis_settings is
-  'Admin-only thesis details (front pages), university rules checklist and linked statistics project id. Migration 043.';
+  'Admin-only thesis details (front pages), university rules checklist and linked statistics project id. Migration 048.';
 
 alter table public.production_statistics_runs drop constraint if exists production_statistics_runs_run_type_check;
 alter table public.production_statistics_runs add constraint production_statistics_runs_run_type_check
@@ -4174,7 +4231,7 @@ alter table public.production_statistics_runs add constraint production_statisti
     'sample_size_proportion','sample_size_mean','sample_size_two_proportions','sample_size_two_means',
     'sample_size_paired_mean','sample_size_correlation'));
 
--- Only when the ORIE AI usage log (migration 041) is installed.
+-- Only when the ORIE AI usage log (migration 046) is installed.
 do $$
 begin
   if to_regclass('public.orie_ai_usage') is not null then
@@ -4187,9 +4244,9 @@ end;
 $$;
 
 -- ======================================================================
--- 20261231_044_thesis_brain.sql
+-- 20261231_049_thesis_brain.sql
 -- ======================================================================
--- Thesis Brain (migration 044). Additive only; changes no existing table.
+-- Thesis Brain (migration 049). Additive only; changes no existing table.
 -- The OcuEd team's own instructions, knowledge notes, source preferences and approved example text, given to
 -- every Thesis Studio AI button before it writes. Admin-only (RLS). Nothing here is shown to students.
 -- Search is PostgreSQL full-text search (no external service, zero cost).
@@ -4270,9 +4327,9 @@ revoke all on function public.thesis_brain_context(text, text) from public, anon
 grant execute on function public.thesis_brain_context(text, text) to authenticated;
 
 -- ======================================================================
--- 20261231_045_thesis_brain_standards.sql
+-- 20261231_050_thesis_brain_standards.sql
 -- ======================================================================
--- Thesis Brain standards (migration 045). Additive; changes only the Thesis Brain tables of migration 044.
+-- Thesis Brain standards (migration 050). Additive; changes only the Thesis Brain tables of migration 049.
 -- The fixed OcuEd standard library for ophthalmology theses: standing instructions, chapter-by-chapter protocols,
 -- ethics and reporting rules, and the standard ophthalmic classifications with their original references.
 -- Standard items are LOCKED: administrators can read them (and they are used by every AI button), but only a new

@@ -1,4 +1,4 @@
--- ORIE AI Council usage log (migration 041): admin-only, append-only, no text stored, daily counts.
+-- ORIE AI Council usage log (migration 046): admin-only, append-only, no text stored, daily counts.
 select tests.superuser();
 delete from public.orie_ai_usage;
 select tests.anon();
@@ -40,7 +40,7 @@ select tests.check('ai usage: old rows excluded from the daily count',
   tests.val($q$select public.orie_ai_usage_today()->>'groq'$q$) = '1');
 select tests.superuser();
 select tests.login('00000000-0000-0000-0000-0000000000a1');
-select tests.check('ai usage (042): AI help calls are recorded and counted',
+select tests.check('ai usage (047): AI help calls are recorded and counted',
   tests.try($q$select public.orie_ai_record_usage('gemini', 'gemini-flash-latest', 'assist', 'chapter_draft', 'ok', 900, 700, null)$q$) = 'OK'
   and tests.try($q$select public.orie_ai_record_usage('groq', 'x', 'assist', 'write_anything', 'ok', 1, 1, null)$q$) <> 'OK');
 select tests.superuser();
