@@ -4171,15 +4171,17 @@ begin
     or exists (select 1 from public.payments where request_id = p_request_id)
     or exists (select 1 from public.thesis_selection_cases where request_id = p_request_id)
     or exists (select 1 from public.manual_thesis_projects where request_id = p_request_id);
-  -- ORIE is an optional module: check its research projects only when it is installed.
-  if not v_linked and to_regclass('public.orie_research_projects') is not null then
-    execute 'select exists (select 1 from public.orie_research_projects where source_request_id = $1)' into v_linked using p_request_id;
-  end if;
   if v_linked then
     update public.thesis_requests set admin_archived_at = now() where id = p_request_id;
     return 'removed';
   end if;
-  delete from public.thesis_requests where id = p_request_id;   -- messages, updates and document record cascade
+  begin
+    delete from public.thesis_requests where id = p_request_id;   -- messages, updates and document record cascade
+  exception when foreign_key_violation then
+    -- Other work still points at this request (for example an optional module's project): keep it, remove from lists.
+    update public.thesis_requests set admin_archived_at = now() where id = p_request_id;
+    return 'removed';
+  end;
   return 'deleted';
 end $$;
 revoke all on function public.ocued_admin_delete_request(uuid) from public, anon, service_role;
