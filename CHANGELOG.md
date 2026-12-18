@@ -194,3 +194,10 @@
 - Replaced the misleading external-free-AI thesis prompt with a policy notice and early return.
 - Latest PR #139 head 4b350c5 triggered safe #342 and PostgreSQL #1453 (in progress), Student Launch #359 and ORIE regression #1431 (queued). No exact-head pass claimed.
 - Closed duplicate documentation-only PR #141; PR #127 remains the active evidence checkpoint.
+
+## 2026-12-18 — PR #139 test and navigation correction
+
+- Diagnosed exact-head failures #342/#359/#1431: old Phase2 tests expected a thesis stage prompt to reach an external provider, and browser/admin-sidebar tests expected a Thesis Management link missing from the interim sidebar edit.
+- Restored the two original Thesis Management links and original sidebar structure, appended only AI Council/Presentation Studio links, and updated the sidebar regression to the preserved navigation.
+- Replaced the obsolete AI-provider success test with assertions for the data-policy alert, zero thesis-ai-draft calls and zero AI-version writes.
+- New PR #139 head f9ae23d92cf58bcc4c607266aec1d7faf95e91ed triggered fresh CI; results pending.
