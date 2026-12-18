@@ -212,3 +212,9 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 ## Owner action required for lifecycle SQL validation
 
 Run the existing GitHub Actions workflow manually: open https://github.com/pbpasha/ocued-website/actions/workflows/orie-postgres-regression.yml, choose “Run workflow”, select branch audit/master-agent-rpc-source-live-parity, and run it. This is required because the current PR96 base is stacked on PR72 and no exact-head PostgreSQL run has been returned. The workflow uses a disposable local PostgreSQL cluster. Do not execute the tests against live staging or production.
+
+## Live ORIE deployment correction — 2026-12-18
+
+- Current live versions are orie-ai v7 and thesis-ai-draft v7 (not v6/v7 as previously recorded). The live sources still contain the external provider routes/registry; PR #139's fail-closed changes remain source-only.
+- Keep external AI blocked in source and do not add provider secrets or set enablement flags. Owner review and a staging-only deployment plan are required before relying on the guard.
+- Runtime remains enabled=false, kill_switch=true, concurrency 1, lease 300 seconds. No worker is deployed.
