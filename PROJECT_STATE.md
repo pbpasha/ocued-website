@@ -7,6 +7,24 @@
 **Production Supabase project:** `lnmkirecnigsybzbcqeg`  
 **Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
 
+
+
+## Verified live checkpoint — 2026-12-18 11:04 IST
+
+- Current main inspected at `676485576e272e1ef3f583c28b1a74d21ab37cd9` (latest commit observed during this run).
+- Supabase project identity was checked before database inspection: staging is `wkmzwmhwmbzmztktnuhq` (ap-south-1); production is `lnmkirecnigsybzbcqeg`. All SQL in this checkpoint targeted staging only.
+- Staging Edge Functions observed ACTIVE: `ocued-intelligence` v8, `orie-ai` v7, `thesis-ai-draft` v7, `orie-literature` v7, `orie-conference-scan` v7, `orie-conference-scheduler` v6 (scheduler JWT verification false; others true).
+- Staging migration history includes `master_agent_control_plane_024`, `master_agent_resumable_worker`, and `master_agent_worker_claim_hardening`. Guessed migration file paths were not found on main; source-to-live migration parity is therefore NOT yet proven.
+- Live `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` are SECURITY DEFINER, require `auth.uid()` and `public.is_ocued_admin()`, deny anon EXECUTE and grant authenticated EXECUTE. All three currently use `search_path=public, pg_temp`.
+- All five `ocued_agent_*` tables inspected have RLS enabled and FORCE RLS disabled. Twelve policies target authenticated admins. Events have SELECT/INSERT policies; no UPDATE/DELETE policy was observed.
+- Live constraints: task attempts 0–5; max_attempts 1–5; task descriptions <=8000 chars; task/run metadata and event payload <=16384 bytes; event payload must be a JSON object; run attempt 1–100; runtime lease 60–900 seconds; max concurrency 1–2. The task retry cap is five, not the separate run-attempt cap.
+- Claim implementation uses singleton runtime-row locking, `FOR UPDATE SKIP LOCKED`, active-claim idempotent replay for matching worker/key, consumed-key rejection, expired-lease recovery and exponential backoff capped at 900 seconds. Finish enforces the task retry cap. This function-body inspection is not a substitute for two-session race testing.
+- Runtime row remains `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- Live `ocued-intelligence` v8 is a caller-JWT/publishable-key, admin-gated read-only gateway. Its `master_agent_status` implementation currently hardcodes runtime disabled and does not query the live runtime row or expose heartbeat timestamps. It returns aggregate counts only; no task descriptions or manuscript text.
+- No worker credential path was proven. Do not infer GitHub OIDC is accepted by Supabase Auth, and do not use a service-role key or long-lived personal JWT as a substitute.
+- Repository search connector returned issue results rather than a complete open-PR inventory; PR state must be rechecked through GitHub's Pull Requests view/API before consolidation decisions. Do not rely on stale PR lists in this file.
+- This checkpoint was read-only against Supabase. No migration, deployment, secret operation, provider call or worker activation occurred.
+
 This file is the first stop for every new development session. Update it at the end of each meaningful batch. Never infer live state from an old handover document when a current API or deployment check is available.
 
 ## Operating rules
