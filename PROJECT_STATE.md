@@ -1,9 +1,9 @@
 # OcuEd — durable project state
 
-**Checkpoint:** 2026-12-16  
+**Checkpoint:** 2026-12-18  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
-**Current documentation branch:** `ops/master-agent-live-checkpoint`  
+**Current documentation branch:** `automation/oade-20261218-staging-live-audit` (proposed checkpoint PR #146)  
 **Production Supabase project:** `lnmkirecnigsybzbcqeg`  
 **Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`
 
@@ -45,7 +45,7 @@ This file is the first stop for every new development session. Update it at the 
 ### GitHub
 
 - Repository exists and is public: `pbpasha/ocued-website`.
-- Default branch is `main`; latest inspected main commit before this checkpoint update: `4f0cdb83372cd6e4de6247e84845bd56376d648a`.
+- Default branch is `main`; latest inspected main commit: `676485576e272e1ef3f583c28b1a74d21ab37cd9`.
 - PR #68 merged successfully as `4f0cdb83372cd6e4de6247e84845bd56376d648a`; it adds durable project checkpoints and the first safe CI runner.
 - Main branch protection was reported disabled by the existing Shared Brain PR; re-check before relying on required reviews.
 - Existing open work must be reviewed before starting overlapping work. In particular:
@@ -65,8 +65,8 @@ This file is the first stop for every new development session. Update it at the 
 - Four existing Master Agent control-plane tables exist: `ocued_agent_tasks`, `ocued_agent_runs`, `ocued_agent_events`, `ocued_agent_approvals`.
 - Their inspected schemas include bounded metadata, status/action allowlists, idempotency fields and approval records.
 - All four tables were empty at the last count.
-- `ocued-intelligence` Edge Function is ACTIVE v4 with JWT verification enabled.
-- `thesis-ai-draft` is ACTIVE v2 with JWT verification enabled.
+- `ocued-intelligence` Edge Function was ACTIVE v8 at the 2026-12-18 live inspection with JWT verification enabled.
+- `thesis-ai-draft` was ACTIVE v7 at the 2026-12-18 live inspection with JWT verification enabled.
 - Master Agent runtime is explicitly disabled. The status endpoint reports no external model calls and no execution runtime.
 - Staging is the only permitted database target for future non-destructive development work.
 
@@ -92,7 +92,7 @@ This file is the first stop for every new development session. Update it at the 
 - `ocued_agent_events` grants authenticated users INSERT and SELECT only; no authenticated UPDATE or DELETE grant appeared, consistent with append-only intent.
 - Tasks, runs and approvals grant authenticated INSERT/SELECT/UPDATE, with RLS admin predicates. Approval UPDATE is therefore an admin-controlled database capability and must not be confused with an independent execution permission.
 - Service-role grants are broad, as expected for Supabase's service role; any future worker using privileged credentials must be server-side, narrowly scoped by application logic, and never exposed to the browser.
-- No public-schema function with a name matching `%agent%` or `%task%` was found in the catalog query. In particular, no atomic task-claim/lease RPC currently exists.
+- Superseded by the verified live checkpoint above: `ocued_agent_claim_next`, `ocued_agent_heartbeat` and `ocued_agent_finish` exist in staging. Do not use this preliminary 2026-12-16 observation as current evidence.
 - This was a preliminary catalog inspection only. Constraints, function definitions, migration parity and negative authorization tests still need a full source-to-live audit. No writes were performed.
 
 ## Architecture decision
@@ -105,7 +105,7 @@ Separate the system into three responsibilities:
 
 **First stage is now active:** GitHub Actions workflow `.github/workflows/ocued-safe-checks.yml` runs provider-free application regression tests on pull requests, manual dispatch, pushes to `main`, and daily at 02:17 UTC. Its successful PR run #4 completed on 2026-12-16 (run ID `49700127446`). It has read-only repository permissions, no Supabase credentials, no production access and no AI provider. Dedicated Student Launch and ORIE PostgreSQL workflows also passed on the same PR head.
 
-This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a secure staging-only credential path and atomic claim/lease RPC; model-driven coding additionally needs an authorised model endpoint. Do not imply that a ChatGPT subscription is a website API credential.
+This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a proven least-privilege staging credential path compatible with the existing authenticated-admin lifecycle RPCs; model-driven coding additionally needs an explicitly authorised model endpoint. Atomic lifecycle RPCs already exist in staging. Do not imply that a ChatGPT subscription is a website API credential.
 
 A provider-neutral AI adapter may be added later, but the default registry must remain empty and disabled. Do not add a paid provider or require an API key.
 
