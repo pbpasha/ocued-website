@@ -84,7 +84,7 @@ with sync_playwright() as p:
         check('council' in tabs and 'studio' in tabs, f'[{dev}] ORIE tab bar has AI Council and Presentation Studio')
         if dev == 'desktop':
             nav = page.eval_on_selector_all('#orieNavChildren a', 'els => els.map(e => e.textContent.trim())')
-            check('AI Council' in nav and 'Presentation Studio' in nav and nav[0] == 'Project Management' and len(nav) == len(set(nav)), '[desktop] sidebar ORIE group has AI Council and Presentation Studio, no duplicates', nav)
+            check('AI Council' in nav and 'Presentation Studio' in nav and nav[0] == 'Research Workspace' and len(nav) == len(set(nav)), '[desktop] sidebar ORIE group has AI Council and Presentation Studio, no duplicates', nav)
 
         # --- AI Council: research ideas ---
         page.click('#admin-orie .tabbar [data-orie-tab="council"]'); page.wait_for_timeout(700)

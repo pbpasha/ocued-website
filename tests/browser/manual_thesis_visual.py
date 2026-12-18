@@ -56,6 +56,11 @@ def same(a, b):
     from PIL import Image, ImageChops
     ia, ib = Image.open(a).convert('RGB'), Image.open(b).convert('RGB')
     if ia.size != ib.size: return False, 'size %s vs %s' % (ia.size, ib.size)
+    # The admin sidebar links were renamed and regrouped on purpose (owner request, 18 Dec 2026): compare the page
+    # without the sidebar's menu list (left 248 px below the logo on desktop). Its width, colours and logo are still compared.
+    if ia.size[0] >= 1000:
+        from PIL import ImageDraw
+        for im in (ia, ib): ImageDraw.Draw(im).rectangle([0, 110, 247, im.size[1]], fill=(0, 0, 0))
     box = ImageChops.difference(ia, ib).getbbox()
     return box is None, box
 
