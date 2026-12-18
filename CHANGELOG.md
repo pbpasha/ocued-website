@@ -1,3 +1,10 @@
+## 2026-12-18 — PR #146 safe-check syntax failure corrected
+
+- Inspected run #381 job logs: tests/oade/staging-live-audit.test.mjs line 14 contained a literal backslash-n between assertions, so Node raised SyntaxError before the suite ran.
+- Replaced the literal separator with an actual source line break; re-fetched the branch file and verified separate assertions.
+- Correction commit: 8dd8dac25c71deffc2f9d6c6da9a897fb6d1a2bc. Exact-head GitHub Actions result is pending; do not mark validation complete.
+- Rechecked the verified staging project and the live claim/heartbeat/finish function definitions read-only. No DDL or data changes.
+- Reconfirmed that private thesis/manuscript content remains blocked from external models under the current hard gate, notwithstanding the conflicting proposal in PR #144.
 ## 2026-12-18 — PR #146 regression test syntax corrected
 
 - Inspected failed safe-check job #377: the new staging evidence test contained literal `\\n` text between assertions, producing a JavaScript SyntaxError before tests executed.
