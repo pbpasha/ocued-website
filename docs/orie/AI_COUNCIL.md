@@ -46,9 +46,10 @@ log of who did what with each draft.
   pauses that AI until the next day.
 - **Network:** https only, one exact host per provider, no redirects, size and time limits, private
   addresses refused. Keys travel in headers only and never appear in responses, logs or the page.
-- **Data:** e-mail addresses and phone numbers are removed from text before sending. Send topics and
-  published material only — never unpublished student manuscripts or patient details (free tiers may use
-  prompts to improve their models). `orie_ai_usage` (migration 039) stores **no** text: provider, model,
+- **Data:** e-mail addresses and phone numbers are removed from text before sending. **Owner decision 2026-12-18
+  (option B):** the AI help may send thesis and student text to any configured free AI, including Gemini's free
+  tier, whose terms let Google use the content to improve its products and let human reviewers read it. Patient
+  details must still never be included. `orie_ai_usage` (migration 039) stores **no** text: provider, model,
   task, stage, outcome and character counts only; admin-only; append-only.
 - **Integrity:** every prompt carries the council rules (cite only supplied sources, no invented numbers,
   `[citation needed]` otherwise). The server strips citations to sources that do not exist and flags
