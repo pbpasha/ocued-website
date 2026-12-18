@@ -316,3 +316,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Latest PR #96 head is 161afa71c4901d4525ab7cb113eecef9560893e1. Safe checks #350 is from prior head db98b18; no exact-head PostgreSQL workflow run has been returned.
 - The ORIE PostgreSQL workflow has workflow_dispatch, but the connected GitHub actions interface in this run exposes no dispatch action. Updating the PR #72 base branch filter did not schedule a run.
 - Exact owner action to validate: GitHub Actions → ORIE PostgreSQL regression → Run workflow → branch audit/master-agent-rpc-source-live-parity. This uses disposable local PostgreSQL; do not use live staging or production.
+
+## Latest live staging refresh — 2026-12-18
+
+- Fresh Edge Function inventory supersedes earlier version numbers: orie-ai v7, thesis-ai-draft v7, orie-literature v7, ocued-intelligence v8, orie-conference-scan v7, orie-conference-scheduler v6. All ACTIVE; JWT verification is enabled except the existing conference scheduler.
+- Read-only source inspection of live orie-ai v7 confirms the old status response and external run/speak/provider path are still present; the new PR #139 data-policy block is NOT deployed.
+- Read-only source inspection of live thesis-ai-draft v7 confirms its shared provider registry still registers the external orie provider. No provider environment values or secrets were inspected; no request was sent.
+- Runtime SQL recheck: enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. No ocued-agent-worker exists.
