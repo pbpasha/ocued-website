@@ -1,3 +1,8 @@
+## Latest exact-head CI finding — 2026-12-18
+
+- Final documentation head 3297e3e9d4d14e46f159ba41d2c8ca1fdbecd9a9 started four checks. Provider-free application regression failed at staging-live-audit.test.mjs:14 with an assertion mismatch, not a syntax error.
+- The assertion expected the phrase 'migrations 025/026 declare empty search_path', while the canonical checkpoint says 'migration sources specify an empty path'. Updated the assertion to match the actual evidence wording; no policy or implementation was relaxed.
+- Correction commit: 68cb21ab296b03d94b410e2ad9bb8a6cc74bb3f9. Exact-head CI must complete before validation is marked green.
 ## Latest run — 2026-12-18 13:05 IST
 
 - PR #146 safe-check run #381 failed at tests/oade/staging-live-audit.test.mjs:14 because two assertions were joined by literal backslash-n text, causing a JavaScript SyntaxError before tests ran.
