@@ -47,3 +47,13 @@ assert.ok(state.includes("manual_thesis_references_quality_027"));
 assert.ok(queue.includes("service-role grant does not bypass"));
 
 console.log("OADE durable-state consistency: passed");
+
+// Guard the staging/production project mapping so a future audit cannot silently
+// query production while describing the result as staging.
+assert.ok(state.includes("wkmzwmhwmbzmztktnuhq is **OcuEd-Staging**"));
+assert.ok(state.includes("lnmkirecnigsybzbcqeg is **OcuEd-Production**"));
+assert.ok(state.includes("A prior scheduled inspection in this sequence queried the production project"));
+assert.ok(queue.includes("Cloudflare Workers AI is still an external model endpoint"));
+assert.ok(queue.includes("Treat as blocked"));
+
+console.log("OADE project-target and provider-policy guard: passed");
