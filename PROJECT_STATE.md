@@ -330,3 +330,8 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Exact PR #96 head 161afa71c4901d4525ab7cb113eecef9560893e1 passed OcuEd safe checks #353 and ORIE PostgreSQL regression #1468. The disposable PostgreSQL suite executed the six new negative authorization assertions: anon denied on claim/heartbeat/finish and authenticated non-admin rejected by all three function bodies.
 - The same suite validates active-claim idempotent replay, different-worker idempotency-key rejection, concurrency ceiling, stale-lease recovery, retry/backoff cap, heartbeat validation, mismatched finish rejection and successful finish.
 - The concurrency ceiling test is sequential in one database session; a genuine simultaneous two-session race remains untested. Source/live search_path drift (source 025/026 empty, live public/pg_temp) remains unresolved and review-gated.
+
+## PR #139 scope cleanup — 2026-12-18
+
+- PR #139 reset PROJECT_STATE.md and TASK_QUEUE.md to current main so it no longer carries OADE state/queue changes; CHANGELOG.md retains only the ORIE feature-specific data-policy entry. PR #142 remains the dedicated OADE state reconciliation.
+- Latest PR #139 head 99a931656969e04fb4334499a46ce5af53442860 has safe checks #358 in progress, Student Launch #372 queued, ORIE PostgreSQL #1473 queued and ORIE regression #1444 queued. The prior code head f9ae23d passed all four workflows, but the new scope-cleanup head still needs validation.
