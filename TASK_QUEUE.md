@@ -174,7 +174,7 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 ### Priority 0 — consolidation and security blockers
 1. [ ] Reconcile PR #72's merge conflict against current main; review PR #38's overlapping Intelligence/control-plane changes and keep one existing panel/schema only. Do not merge protected work.
 2. [ ] Review the combined #72 + #96 lifecycle foundation and #89 → #91 → #94 executor chain against current main. Preserve dependency order; no blind retarget or merge.
-3. [ ] Complete disposable PostgreSQL negative authorization tests (anon, authenticated non-admin, authenticated admin) and genuine two-session claim race/duplicate/idempotency/stale-lease tests. Verify retry cap and finish/heartbeat semantics.
+3. [x] Added anon and authenticated non-admin negative authorization assertions for all three lifecycle RPCs in PR #96. [ ] Obtain a PostgreSQL workflow run for exact head db98b18; current ORIE PostgreSQL pull_request filter targets main only while PR #96 is stacked on #72. [ ] Complete genuine two-session claim race/duplicate/idempotency/stale-lease execution.
 4. [ ] Prepare a reviewed migration proposal for the source/live SECURITY DEFINER search-path drift (source 025/026 empty path; live public, pg_temp). Do not apply it automatically.
 5. [x] PR #139 exact-head CI passed on f9ae23d (safe #346, Student Launch #363, ORIE PostgreSQL #1457, ORIE regression #1435). [ ] Complete screenshot-based visual review and owner review; live staging v6/v7 still contain prior external paths. Keep guards source-only until a staging-only deployment is reviewed.
 6. [ ] Review PR #114's OIDC gateway and service-role scope. A short-lived GitHub OIDC token is proposed, but broad service_role privileges mean least privilege is not proven. Keep worker undeployed and runtime disabled.
@@ -203,3 +203,8 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 - [x] Verify exact-head CI for PR #139 f9ae23d92cf58bcc4c607266aec1d7faf95e91ed: all four workflows passed. The prior 4b350c5 failures were stale test expectations, not database regressions; the latest head restores the original sidebar and asserts no external AI calls.
 - [ ] If CI still fails, inspect the exact job logs and fix only the failing assertion/implementation; do not weaken security assertions or restore external AI calls.
 - [ ] Keep the current external AI block in source until all exact-head tests and owner review pass; live staging v6/v7 remains unchanged.
+
+
+## OADE SQL CI trigger blocker — 2026-12-18
+
+- PR #96 negative authorization assertions are committed, but the ORIE PostgreSQL workflow did not trigger for its stacked base. Its pull_request filter targets main only; safe checks #350 is not SQL validation. Do not mark the lifecycle audit complete until exact-head disposable PostgreSQL tests pass.
