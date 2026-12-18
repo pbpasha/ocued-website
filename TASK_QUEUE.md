@@ -1,3 +1,10 @@
+## Latest OADE run — 2026-12-18 15:08 IST
+
+- [x] Correct the OIDC workflow test's Deno filesystem permission: both safe-check and ORIE regression commands now grant read access only to `.github/workflows/ocued-agent-worker.yml`; broad filesystem permission is not granted.
+- [ ] Verify exact-head CI after the permission correction. Previous PR #114 safe-check run 50258402060 and ORIE regression run 50258394290 failed with Deno `NotCapable: Requires read access`; the OIDC assertions themselves passed 6/7. PR #114 PostgreSQL run 50258394519 passed.
+- [ ] Keep PR #114 draft and undeployed until a genuinely least-privilege database identity is proven; server-side service-role key remains broad even though it is not sent to GitHub Actions.
+- [x] Reconfirm staging 024–026 present, migration 027 absent, no worker function deployed, five RLS control-plane tables/twelve policies, zero task/run/event/approval rows, and runtime disabled/kill switch engaged.
+
 # OcuEd — persistent implementation queue
 
 
