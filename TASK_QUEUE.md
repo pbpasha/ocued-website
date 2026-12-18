@@ -171,3 +171,10 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Resolve the live SECURITY DEFINER `search_path=public, pg_temp` versus source empty-path discrepancy through a reviewed migration proposal; do not apply it automatically.
 
 - [ ] Verify PR #96 PostgreSQL run #1403 on commit `3b78d1bf7f2fa562b42809558d1d3119dfe1c131`; require full generator diff and deploy/rollback regression to pass.
+
+
+## Lifecycle authorization test update — 2026-12-18
+
+- [x] Added disposable PostgreSQL negative tests for anon and authenticated non-admin callers against all three lifecycle RPCs (claim, heartbeat, finish).
+- [ ] Run the updated lifecycle suite on the exact PR #96 head; do not count the prior safe-check result as PostgreSQL validation.
+- [ ] Keep live staging read-only; never run negative tests against the production or staging project.
