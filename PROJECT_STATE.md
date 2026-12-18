@@ -303,3 +303,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - PR #139 exact head f9ae23d92cf58bcc4c607266aec1d7faf95e91ed passed all four workflows: OcuEd safe checks #346, Student Launch #363, ORIE PostgreSQL #1457 and ORIE regression #1435. This validates the source/test branch only; staging remains on orie-ai v6 and thesis-ai-draft v7 without the new guards.
 - PR #114 review comment 7827353902 records that GitHub OIDC is short-lived and claim-pinned, but the gateway still holds broad Supabase service_role privileges. A dedicated least-privilege worker identity is not proven. Keep migration 027 and the worker undeployed.
 - PR #127 and duplicate PR #141 are closed without merge. PR #142 is the replacement branch created directly from current main and contains the five-file reconciliation plus current evidence.
+
+
+## Lifecycle test status — 2026-12-18
+
+- PR #96 now contains six disposable PostgreSQL negative authorization assertions: anon cannot execute claim/heartbeat/finish, and authenticated non-admin cannot invoke each of the three RPCs. The test commit is db98b18ea746a459c0c68ccc8051ea48a478b6d9.
+- These assertions are committed but not yet validated by PostgreSQL CI. The ORIE PostgreSQL workflow pull_request filter targets main only, while PR #96 is stacked on PR #72's feature branch; no SQL workflow run is associated with the current PR #96 head. Safe checks #350 is in progress and does not validate SQL behavior.
+- PR #96's existing suite also covers duplicate/active idempotency, cross-worker key rejection, concurrency, stale-lease recovery, retry/backoff, heartbeat token validation and finish semantics. Genuine two-session PostgreSQL execution still needs a completed workflow run.
