@@ -1,5 +1,14 @@
 # OcuEd — persistent implementation queue
 
+
+## Latest OADE run — 2026-12-18
+
+- [x] Recheck PR #146 exact-head CI: all four pull_request workflows passed on `bf74e7343ef73901c18841b398abb6c27a409d14` (safe checks #389, Student Launch #402, ORIE PostgreSQL #1500, ORIE regression #1471). Branch is 31 ahead / 4 behind main; refresh before merge.
+- [ ] PR #114: correct the OIDC test fixture workflow_ref to the actual `.github/workflows/ocued-agent-worker.yml` and assert the checked-in workflow requests `id-token: write`; correction committed on the existing PR branch, exact-head CI pending.
+- [ ] Review migration 027's internal service-role authorization predicate and server-side service-key boundary. It is not deployed to staging; the `ocued-agent-worker` Edge Function is not present in the live staging inventory. Do not deploy or enable without explicit staging approval.
+- [x] Reverify staging lifecycle RPC authorization and disabled runtime row read-only on 2026-12-18.
+- [ ] Refresh PR #146 against current main (main is `8ab877e10120a2d9afdef74fd6c90ef34b414d0b`; PR #150 merged after its base checkpoint) before merge consideration.
+
 This is the durable work queue for development sessions. Keep tasks short, ordered and evidence-based. Mark an item complete only after its implementation and stated validation are actually complete.
 
 ## Priority 0 — establish reliable continuity and safe execution
