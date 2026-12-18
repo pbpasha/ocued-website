@@ -70,4 +70,4 @@ receives. Provider-specific settings (model, timeouts, keys) belong in its own f
 
 ## Known limitations
 
-- External provider calls are currently blocked by policy. Fake-provider unit tests validate the provider-neutral core only; they do not authorize or exercise live model access.\n
+- External provider calls are currently blocked by policy. Fake-provider unit tests validate the provider-neutral core only; they do not authorize or exercise live model access.
