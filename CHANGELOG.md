@@ -89,3 +89,11 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+
+## 2026-12-16 — provider-free Master Agent execution adapter
+
+- Added a fixed-command task dispatcher for repository health, student regression, ORIE regression and documentation tasks.
+- Rejected arbitrary task fields and unsupported task types; disabled shell interpretation and restricted child-process environment.
+- Added deterministic contract tests and included them in the existing safe CI workflow.
+- Queue polling, authenticated RPC integration and a deployed worker remain unimplemented and disabled. No database, secrets, provider, deployment or production resources were accessed.
