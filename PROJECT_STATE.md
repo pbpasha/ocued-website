@@ -365,3 +365,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - PR #143 PostgreSQL workflow improvement is open and mergeable; exact-head PostgreSQL run #1475 passed. Its change only removes the main-only PR base filter and adds a deterministic trigger regression test; it does not automatically alter existing stacked base branches until they incorporate the workflow revision.
 - GitHub Actions cost check (2026-12-18): standard GitHub-hosted runners are free for public repositories; larger runners are billed and storage has separate limits. Account billing settings remain unverified. OcuEd's repository was created 2026-12-11; current GitHub OIDC docs say repositories created after 2026-07-15 use immutable owner/repository IDs in default subject claims. No paid resource was created.
 - No database writes, migrations, secret reads/changes, production operations, student/manuscript data access, external provider requests or worker activation occurred in this run.
+
+
+## PR #143 exact-head CI result — 2026-12-18 08:10 IST
+
+- PR #143 head `0043da80a4b3c1a3f08d36b4bf1afe5549d6aaf9` passed all four exact-head workflows: OcuEd autonomous safe checks #360, Student Launch #374, ORIE regression #1446 and ORIE PostgreSQL regression #1475. All four completed successfully.
+- PR #142 was subsequently extended with the project-identity/provider-policy regression assertions (test commit `3a1bcf6268121776c8c8b7f161b87a2c9e318251`) and final changelog commit `c0693f2db5d6d184cff90f00e0a2b0fbd4a5515b`. GitHub returned zero workflow runs for that exact final head at inspection; no CI pass is claimed for the final PR #142 head.
+- PR #142 compare against main: 34 commits ahead, 0 behind, merge base equals main SHA `350f18bdb1832401c3295b245472ce7c0f165068`. GitHub PR metadata reported mergeable=false at the latest query despite the zero-behind compare; treat mergeability as unresolved and do not merge automatically.
