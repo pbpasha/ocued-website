@@ -233,3 +233,8 @@
 - PR #96 exact head 161afa71 passed safe checks #353 and ORIE PostgreSQL regression #1468.
 - The disposable suite validated anon and authenticated non-admin denial for claim/heartbeat/finish, idempotent active-claim replay, different-worker key rejection, concurrency ceiling, stale-lease recovery, retry/backoff, heartbeat and finish.
 - The concurrency-ceiling assertion is sequential, not a genuine simultaneous two-session race. Source/live search_path discrepancy remains unresolved.
+
+## 2026-12-18 — PR #139 scope cleanup
+
+- Reset PROJECT_STATE.md and TASK_QUEUE.md to main on the ORIE feature branch so it no longer competes with the dedicated OADE reconciliation PR #142.
+- The new PR #139 head 99a9316 triggered safe #358 (in progress), Student Launch #372 (queued), ORIE PostgreSQL #1473 (queued), ORIE regression #1444 (queued). Prior code head f9ae23d had all four workflows green.
