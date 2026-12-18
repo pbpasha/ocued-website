@@ -220,3 +220,9 @@
 
 - The latest PR #96 head 161afa71 has six anon/non-admin negative authorization assertions, but no exact-head PostgreSQL workflow run has been returned.
 - The workflow exposes workflow_dispatch. Owner action: run ORIE PostgreSQL regression on branch audit/master-agent-rpc-source-live-parity using the GitHub Actions UI. No live database tests should be run.
+
+## 2026-12-18 — live ORIE version correction
+
+- Latest staging inventory reports orie-ai v7 and thesis-ai-draft v7. Live source still contains the pre-guard external routes and ORIE provider registry; the PR #139 block is not deployed.
+- Runtime recheck remains disabled/kill-switch-on with concurrency 1 and a 300-second lease. No worker exists.
+- No provider environment values/secrets were inspected and no provider request or student/manuscript access occurred.
