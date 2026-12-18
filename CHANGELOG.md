@@ -189,3 +189,9 @@
 
 - After PostgreSQL run #1397, confirmed one remaining line exactly `$;` in the generated `ocued_agent_claim_next` function block. Replaced it with `$$;` using an exact single-match guard; verified zero truncated terminator lines remain in the edited file.
 - Final correction commit: `3b78d1bf7f2fa562b42809558d1d3119dfe1c131`. PostgreSQL run #1403 is pending; no pass is claimed.
+
+
+## 2026-12-18 — Master Agent negative authorization tests
+
+- Added disposable PostgreSQL tests proving anon cannot EXECUTE claim, heartbeat or finish, and authenticated non-admin users are rejected by all three RPC bodies.
+- The tests use synthetic UUIDs and the local disposable harness only. Exact-head PostgreSQL CI is pending; no live database calls or writes were made.
