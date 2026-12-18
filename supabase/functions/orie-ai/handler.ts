@@ -77,7 +77,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     } catch (e) {
       const err = e instanceof AiError ? e : new AiError('upstream', 'Narration failed.', 'workers_ai');
       await record('workers_ai', '', 'narration', 'speak', 'error', text.length, 0, err.kind);
-      return json(err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : 502, { kind: err.kind, error: err.message });
+      return json(err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : 424, { kind: err.kind, error: err.message });
     }
   }
 
@@ -114,7 +114,8 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
         tried.push(`${label}: ${err.message}`);
       }
     }
-    return json(502, { kind: 'upstream', error: 'No AI could help this time. ' + tried.join(' · '), tried });
+    // 424, not 502/504: gateway errors can arrive in the browser without their message.
+    return json(424, { kind: 'upstream', error: 'No AI could help this time. ' + tried.join(' · ') + ' Please try again in a minute.', tried });
   }
   if (!STAGES[task]) return json(400, { error: 'Unknown task.' });
   if (!STAGES[task].includes(stage)) return json(400, { error: 'Unknown stage for this task.' });
@@ -176,7 +177,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   } catch (e) {
     const err = e instanceof AiError ? e : new AiError('upstream', 'The AI call failed.', provider);
     await record(provider, cfg.model, task, stage, 'error', inChars, 0, err.kind);
-    const status = err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : err.kind === 'timeout' ? 504 : err.kind === 'refused' ? 422 : 502;
+    const status = err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : err.kind === 'refused' ? 422 : 424;
     return json(status, { kind: err.kind, provider, error: `${cfg.label}: ${err.message}`, retry_after: err.retryAfterSeconds ?? null });
   }
 }

@@ -51,7 +51,7 @@
     if (error) {
       let b = null; try { b = await error.context.json(); } catch (_) { /* no body */ }
       const st = error.context && error.context.status;
-      throw new Error(b && b.error ? b.error : st === 404 ? `The ${name} function is not deployed yet.` : /fetch|send a request/i.test(String(error.message)) ? `Could not reach ${name}. Check the site address in OCUED_ALLOWED_ORIGINS.` : (error.message || 'Request failed.'));
+      throw new Error(b && b.error ? b.error : st === 404 ? `The ${name} function is not deployed yet.` : /fetch|send a request/i.test(String(error.message)) ? `The connection to ${name} dropped before the answer arrived (slow mobile network or the free AI was busy). Please try again.` : (error.message || 'Request failed.'));
     }
     return data;
   }

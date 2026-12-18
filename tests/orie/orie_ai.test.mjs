@@ -57,7 +57,7 @@ console.log('Provider requests');
   const req = { system: 'S', user: 'U', maxTokens: 99999, json: true };
   const g = await generate(env(KEYS), 'gemini', req, deps);
   const c0 = f.calls[0];
-  check(g.text === '{"a":1}' && c0.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent'), 'Gemini: official endpoint and default free model');
+  check(g.text === '{"a":1}' && c0.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent'), 'Gemini: official endpoint and fast default free model');
   check(!c0.url.includes('key=') && c0.init.headers['x-goog-api-key'] === KEYS.ORIE_GEMINI_API_KEY, 'Gemini: key sent in a header, never in the URL');
   check(c0.body.generationConfig.maxOutputTokens === 4096, 'output tokens are capped at 4096');
   check(c0.init.redirect === 'manual' && c0.init.method === 'POST', 'redirects are not followed');
@@ -98,6 +98,16 @@ console.log('Provider requests');
   try { await generate(env(KEYS), 'workers_ai', req, { fetch: async () => jsonRes(200, { success: false, errors: [{ message: 'daily free allocation of neurons exceeded' }] }) }); } catch (e) { e6 = e; }
   check(e6 && e6.kind === 'quota', 'Workers AI neuron limit -> quota');
   check(Object.values(PROVIDER_HOST).length === 4, 'exactly four allowed AI hosts');
+  // Gemini busy (503) or slow: the next free Gemini model is tried once
+  const gf = fakeFetch((url, init, n) => n === 1 ? jsonRes(503, { error: { message: 'The model is overloaded' } }) : geminiOk('{"ok":1}'));
+  const gr = await generate(env(KEYS), 'gemini', req, { fetch: gf });
+  check(gr.text === '{"ok":1}' && gr.model === 'gemini-flash-latest' && gf.calls.length === 2, 'Gemini: busy model -> second free model answers', gr.model);
+  const g3 = fakeFetch(() => jsonRes(503, {}));
+  let ge = null; try { await generate(env(KEYS), 'gemini', req, { fetch: g3 }); } catch (e) { ge = e; }
+  check(ge && g3.calls.length === 2, 'Gemini: at most two models tried per request');
+  const g4 = fakeFetch(() => jsonRes(503, {}));
+  try { await generate(env({ ...KEYS, ORIE_GEMINI_MODEL: 'gemini-2.5-flash' }), 'gemini', req, { fetch: g4 }); } catch (_) { /* expected */ }
+  check(g4.calls.length === 1 && g4.calls[0].url.includes('gemini-2.5-flash:'), 'Gemini: a model chosen by secret is used alone');
   // TTS
   const tts = await speak(env(KEYS), 'Hello residents', { fetch: async () => jsonRes(200, { success: true, result: { audio: 'A'.repeat(400) } }) });
   check(tts.audioBase64.length === 400 && tts.mime === 'audio/mpeg', 'free narration through Workers AI returns audio');
@@ -241,7 +251,7 @@ console.log('AI help on the admin pages (assist)');
   check(r.status === 200 && r.body.provider === 'groq' && /Gemini.*Free-tier limit/.test(r.body.tried[0]) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: Gemini at its limit, Groq answers', JSON.stringify(r.body).slice(0, 300));
   check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'error,ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: every attempt recorded under assist');
   r = await call(body, fakeFetch(() => jsonRes(500, {})));
-  check(r.status === 502 && r.body.tried.length === 3, 'auto: at most three AIs tried, then a clear error');
+  check(r.status === 424 && r.body.tried.length === 3, 'auto: at most three AIs tried, then a clear error');
   r = await call(body, fakeFetch(() => openaiOk('{}')), { ...KEYS, ORIE_GEMINI_API_KEY: '', ORIE_GROQ_API_KEY: '', ORIE_OPENROUTER_API_KEY: '', ORIE_CLOUDFLARE_AI_TOKEN: '' });
   check(r.status === 503 && /No free AI is set up/.test(r.body.error), 'auto: no keys -> clear message');
   r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });

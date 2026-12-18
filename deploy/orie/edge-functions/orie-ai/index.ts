@@ -173,13 +173,15 @@ var PROVIDER_HOST = {
   openrouter: "openrouter.ai"
 };
 var DEFAULT_MODEL = {
-  gemini: "gemini-flash-latest",
+  gemini: "gemini-flash-lite-latest",
+  // fast; the next ones are tried if it is busy, slow or missing
   groq: "openai/gpt-oss-120b",
   workers_ai: "@cf/meta/llama-3.1-8b-instruct",
   openrouter: ""
   // must be chosen: a model ID ending in ":free"
 };
 var DEFAULT_TTS_MODEL = "@cf/myshell-ai/melotts";
+var GEMINI_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite"];
 var MODEL_RE = /^[A-Za-z0-9._:/@-]{1,120}$/;
 var AiError = class extends Error {
   kind;
@@ -307,12 +309,26 @@ async function generate(env, id, req, deps) {
   const maxTokens = Math.max(64, Math.min(req.maxTokens ?? 2048, MAX_OUTPUT_TOKENS));
   const temperature = Math.max(0, Math.min(req.temperature ?? 0.4, 1));
   if (id === "gemini") {
-    const url2 = `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const j2 = await aiPost(id, url2, { "x-goog-api-key": cfg.key }, {
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: "user", parts: [{ text: req.user }] }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens, ...req.json ? { responseMimeType: "application/json" } : {} }
-    }, deps);
+    const chosen = (env.get("ORIE_GEMINI_MODEL") || "").trim();
+    const models = chosen ? [cfg.model] : GEMINI_FALLBACKS;
+    let j2 = null, model = cfg.model, lastErr = null;
+    for (const m of models.slice(0, 2)) {
+      try {
+        j2 = await aiPost(id, `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(m)}:generateContent`, { "x-goog-api-key": cfg.key }, {
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: "user", parts: [{ text: req.user }] }],
+          generationConfig: { temperature, maxOutputTokens: maxTokens, ...req.json ? { responseMimeType: "application/json" } : {} }
+        }, deps, 45e3);
+        model = m;
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e instanceof AiError ? e : new AiError("upstream", "Gemini failed.", id);
+        if (lastErr.kind === "config" && !/model/i.test(lastErr.message) || lastErr.kind === "refused") throw lastErr;
+      }
+    }
+    if (lastErr) throw lastErr;
+    cfg.model = model;
     if (j2?.promptFeedback?.blockReason) throw new AiError("refused", "Gemini declined this request.", id);
     const cand = Array.isArray(j2?.candidates) ? j2.candidates[0] : null;
     if (cand?.finishReason === "SAFETY" || cand?.finishReason === "PROHIBITED_CONTENT") throw new AiError("refused", "Gemini declined this request.", id);
@@ -924,7 +940,7 @@ async function handleOrieAi(req, deps) {
     } catch (e) {
       const err = e instanceof AiError ? e : new AiError("upstream", "Narration failed.", "workers_ai");
       await record("workers_ai", "", "narration", "speak", "error", text.length, 0, err.kind);
-      return json(err.kind === "quota" ? 429 : err.kind === "config" ? 503 : 502, { kind: err.kind, error: err.message });
+      return json(err.kind === "quota" ? 429 : err.kind === "config" ? 503 : 424, { kind: err.kind, error: err.message });
     }
   }
   const task = String(body.task || ""), stage = String(body.stage || "");
@@ -967,7 +983,7 @@ async function handleOrieAi(req, deps) {
         tried.push(`${label}: ${err.message}`);
       }
     }
-    return json(502, { kind: "upstream", error: "No AI could help this time. " + tried.join(" \xB7 "), tried });
+    return json(424, { kind: "upstream", error: "No AI could help this time. " + tried.join(" \xB7 ") + " Please try again in a minute.", tried });
   }
   if (!STAGES[task]) return json(400, { error: "Unknown task." });
   if (!STAGES[task].includes(stage)) return json(400, { error: "Unknown stage for this task." });
@@ -1041,7 +1057,7 @@ async function handleOrieAi(req, deps) {
   } catch (e) {
     const err = e instanceof AiError ? e : new AiError("upstream", "The AI call failed.", provider);
     await record(provider, cfg.model, task, stage, "error", inChars, 0, err.kind);
-    const status = err.kind === "quota" ? 429 : err.kind === "config" ? 503 : err.kind === "timeout" ? 504 : err.kind === "refused" ? 422 : 502;
+    const status = err.kind === "quota" ? 429 : err.kind === "config" ? 503 : err.kind === "refused" ? 422 : 424;
     return json(status, { kind: err.kind, provider, error: `${cfg.label}: ${err.message}`, retry_after: err.retryAfterSeconds ?? null });
   }
 }

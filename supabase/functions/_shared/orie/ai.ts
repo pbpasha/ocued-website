@@ -34,12 +34,14 @@ export const PROVIDER_HOST: Record<ProviderId, string> = {
 };
 // Defaults are free-tier models; each can be changed with a secret (names in docs/orie/AI_COUNCIL.md).
 export const DEFAULT_MODEL: Record<ProviderId, string> = {
-  gemini: 'gemini-flash-latest',
+  gemini: 'gemini-flash-lite-latest',   // fast; the next ones are tried if it is busy, slow or missing
   groq: 'openai/gpt-oss-120b',
   workers_ai: '@cf/meta/llama-3.1-8b-instruct',
   openrouter: '',                       // must be chosen: a model ID ending in ":free"
 };
 export const DEFAULT_TTS_MODEL = '@cf/myshell-ai/melotts';
+// Gemini free models tried in order when no ORIE_GEMINI_MODEL is set (the free tier is often busy: HTTP 503).
+export const GEMINI_FALLBACKS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
 const MODEL_RE = /^[A-Za-z0-9._:/@-]{1,120}$/;
 
 export interface AiEnv { get(name: string): string | undefined }
@@ -169,12 +171,25 @@ export async function generate(env: AiEnv, id: ProviderId, req: GenerateRequest,
   const maxTokens = Math.max(64, Math.min(req.maxTokens ?? 2048, MAX_OUTPUT_TOKENS));
   const temperature = Math.max(0, Math.min(req.temperature ?? 0.4, 1));
   if (id === 'gemini') {
-    const url = `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const j = await aiPost(id, url, { 'x-goog-api-key': cfg.key }, {
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: 'user', parts: [{ text: req.user }] }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens, ...(req.json ? { responseMimeType: 'application/json' } : {}) },
-    }, deps);
+    // Two attempts at most (each up to 45 s) so a request stays well inside the Edge Function time limit.
+    const chosen = (env.get('ORIE_GEMINI_MODEL') || '').trim();
+    const models = chosen ? [cfg.model] : GEMINI_FALLBACKS;
+    let j: any = null, model = cfg.model, lastErr: AiError | null = null;
+    for (const m of models.slice(0, 2)) {
+      try {
+        j = await aiPost(id, `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(m)}:generateContent`, { 'x-goog-api-key': cfg.key }, {
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: 'user', parts: [{ text: req.user }] }],
+          generationConfig: { temperature, maxOutputTokens: maxTokens, ...(req.json ? { responseMimeType: 'application/json' } : {}) },
+        }, deps, 45_000);
+        model = m; lastErr = null; break;
+      } catch (e) {
+        lastErr = e instanceof AiError ? e : new AiError('upstream', 'Gemini failed.', id);
+        if (lastErr.kind === 'config' && !/model/i.test(lastErr.message) || lastErr.kind === 'refused') throw lastErr;
+      }
+    }
+    if (lastErr) throw lastErr;
+    cfg.model = model;
     if (j?.promptFeedback?.blockReason) throw new AiError('refused', 'Gemini declined this request.', id);
     const cand = Array.isArray(j?.candidates) ? j.candidates[0] : null;
     if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') throw new AiError('refused', 'Gemini declined this request.', id);
