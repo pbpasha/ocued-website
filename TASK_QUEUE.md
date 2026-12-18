@@ -1,3 +1,15 @@
+## OADE current priority refresh — 2026-12-18 10:07 IST
+
+1. [ ] Verify PR #142 after correcting its durable-state test assertion; the previous exact head failed only because the test expected a phrase absent from the actual queue. Do not mark green until all four exact-head workflows pass.
+2. [ ] Keep PR #144's private-data Cloudflare Workers AI route blocked under the current hard instruction prohibiting student/manuscript data transmission to any external model. Public-only Gemini is a separate path and still requires server-enforced provenance checks.
+3. [ ] Complete the two-session concurrent claim race in disposable PostgreSQL; do not run race tests against live staging.
+4. [ ] Reconcile migration source and live SECURITY DEFINER search path (`''` in source versus `public, pg_temp` live) with a reviewed migration proposal; do not change live functions in this run.
+5. [ ] Consolidate the existing #72 foundation and #89 → #91 → #94 executor chain against current main without a duplicate control plane or Intelligence panel. #38 overlaps #72 and remains draft.
+6. [ ] Prove a least-privilege worker credential that satisfies the existing authenticated-admin RPC guard without service-role exposure or a long-lived personal JWT. OIDC workflow identity alone is not a Supabase user identity; PR #114 remains a draft proposal.
+7. [ ] Keep provider-neutral execution provider-free by default; no external model may receive student/manuscript data.
+8. [ ] Add worker heartbeat/task status to the existing Intelligence v8 panel only after a worker exists. Task-level Telegram notifications remain deferred; PR #95 is PR/CI only.
+9. [ ] Preserve the runtime settings exactly: enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300.
+
 ## OADE automation verification — 2026-12-17 22:09 IST
 
 - Re-read the canonical open-PR inventory and the current main-based reconciliation branch. PR #127 remains open and unmerged; its branch is 39 commits ahead and 9 behind the current main base reported by GitHub compare. Do not treat the earlier main SHA in historical notes as current.
