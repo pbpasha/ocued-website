@@ -271,3 +271,11 @@
 
 - PR #143 head 0043da80 passed safe checks #360, Student Launch #374, ORIE regression #1446 and ORIE PostgreSQL regression #1475.
 - PR #142 adds assertions for correct Supabase staging/production project identity and the current prohibition on private-data external-model routing. Final-head workflow runs were not returned at this inspection.
+
+
+## 2026-12-18 — OADE exact-head CI correction and provider-policy block (09:10 IST)
+
+- Diagnosed PR #142 safe-check failure #366 from job logs: test expected a bold project identity phrase not used by the canonical PROJECT_STATE header. Updated the regression to assert the actual explicit Staging/Production header fields; commit `7313c47c4bd29dcd44b5ee188e1d55e45d26062f`. New exact-head validation pending.
+- On previous PR #142 head `406b548c`, PostgreSQL #1480, Student Launch #379 and ORIE regression #1451 passed; safe checks #366 failed only at the project identity assertion.
+- Reconfirmed the correct staging target `wkmzwmhwmbzmztktnuhq` and live lifecycle grants/configuration using read-only access.
+- Posted PR #144 policy-block comment 7829379155: private thesis/manuscript data may not be routed to Cloudflare Workers AI under the current hard gate. No provider call or deployment.
