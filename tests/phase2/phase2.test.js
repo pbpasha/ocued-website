@@ -1086,7 +1086,7 @@ async function load(role, hash = '', opts = {}) {
       !p.$('#quizLive .live-quiz') && [...p.$('#quizLive').querySelectorAll('input[type=radio]')].every(i => i.disabled) && p.$('#quizLive input[type=radio]:checked')?.parentElement.textContent.includes('B.'));
     await p.go('home'); await p.go('quiz');
     check('single attempt: after leaving and coming back the answer is still locked',
-      !p.$('#quizLive .live-quiz') && /One attempt per question/.test(p.text('#quizLive')) && p.w.__calls.filter(c => c.rpc === 'ocued_check_quiz_answer').length === 1);
+      !p.$('#quizLive .live-quiz') && p.$('#quizLive .quiz-done') && p.w.__calls.filter(c => c.rpc === 'ocued_check_quiz_answer').length === 1);
   }
 
   console.log('\n[Quotation changed while the student was looking]');
