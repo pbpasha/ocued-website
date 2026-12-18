@@ -3845,12 +3845,15 @@ async function loadAdminAudit() {
 }
 
 async function fetchAdminCore() {
-  const [pr, rr] = await Promise.all([
+  const REQ_COLS = 'id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at';
+  let [pr, rr] = await Promise.all([
     client.from('profiles').select('id,full_name,email,mobile,college,course,university'),
-    client.from('thesis_requests')
-      .select('id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at,admin_archived_at')
-      .order('created_at', {ascending:false})
+    client.from('thesis_requests').select(REQ_COLS + ',admin_archived_at').order('created_at', {ascending:false})
   ]);
+  // A database without migration 041 has no admin_archived_at column: load the list without it.
+  if (rr.error && (rr.error.code === '42703' || /admin_archived_at/.test(rr.error.message || ''))) {
+    rr = await client.from('thesis_requests').select(REQ_COLS).order('created_at', {ascending:false});
+  }
   if (pr.error) throw pr.error;
   if (rr.error) throw rr.error;
   adminData.profiles = pr.data || [];
