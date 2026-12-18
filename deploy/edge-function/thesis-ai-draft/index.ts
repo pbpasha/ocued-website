@@ -470,7 +470,7 @@ function orieProvider(env, net = { fetch: (i, o) => fetch(i, o) }) {
 }
 
 // supabase/functions/_shared/providers/index.ts
-var REGISTRY = { orie: (env) => orieProvider(env) };
+var REGISTRY = {};
 var AI_DISABLED_VALUES = ["", "disabled", "none", "off"];
 function configuredProvider(env) {
   const name = (env.get("OCUED_AI_PROVIDER") || "").trim().toLowerCase();
