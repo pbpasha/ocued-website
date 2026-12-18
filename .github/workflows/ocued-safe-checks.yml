@@ -35,6 +35,8 @@ jobs:
           deno-version: v2.x
       - name: Install isolated UI test dependency
         run: (cd tests/admin-sidebar && npm ci)
+      - name: Guard PostgreSQL regression PR trigger scope
+        run: node tests/oade/postgres-pr-trigger.test.mjs
       - name: Run stable application regression suites
         run: |
           set -euo pipefail
@@ -55,8 +57,8 @@ jobs:
           {
             echo "## OcuEd safe automation"
             echo
-            echo "- Trigger: \`${{ github.event_name }}\`"
-            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Trigger: ${{ github.event_name }}"
+            echo "- Commit: ${{ github.sha }}"
             echo "- Scope: provider-free application tests only"
             echo "- Production access: none"
             echo "- Supabase credentials: none"
