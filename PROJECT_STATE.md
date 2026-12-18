@@ -245,3 +245,38 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - The main TASK_QUEUE still contains older contradictory claims that atomic claim/lease RPCs do not exist. The current PR #127 branch records later evidence but remains a separate unmerged branch; reconcile its divergence before merge.
 - Public GitHub docs checked 2026-12-17: standard hosted runners are free for public repositories; larger runners are billed. Immutable OIDC subject claims apply to repositories created after 2026-07-15 and include numeric owner/repository IDs. Account billing is unverified.
 - No staging writes, migrations, secret operations, production changes, model calls, data export, paid resources, merge or branch retarget.
+
+## OADE live checkpoint — 2026-12-18 07:02 IST
+
+### Repository and PR evidence
+- Current main commit: 350f18bdb1832401c3295b245472ce7c0f165068. Main's own PROJECT_STATE/TASK_QUEUE still contain older 2026-12-16 statements and must be superseded by this reconciliation PR before future sessions rely on them.
+- PR #38 is open/draft and GitHub reports mergeable=false; it overlaps PR #72's control-plane, generated deploy SQL, Intelligence handler/panel and migrations 024–026. Do not create or merge a second control plane/panel.
+- PR #72 is open and mergeable=false. It contains migrations 024–026, existing Intelligence integration and the worker foundation.
+- Executor chain remains stacked: #89 (base main, old base SHA 2f62074...) → #91 (base #89) → #94 (base #91). Current inspected heads: #89 4364e5f2..., #91 e9a35972..., #94 250c670d.... #89/#91/#94 are individually reported mergeable, but their ancestry is old relative to current main; do not retarget/merge without a combined diff review.
+- PR #94's stated exact-head safe check #81 passed. It includes fixed commands, strict claim-envelope validation and a 120-second child-process timeout; it does not poll the queue or provide a worker.
+- PR #96 is an open, mergeable lifecycle audit/test PR stacked on #72. PR #114 is an open draft OIDC worker proposal stacked on #72. Its code keeps GitHub's short-lived OIDC token on the caller side and the Supabase service-role key inside the Edge Function, but service_role has broad table privileges; least privilege is not yet proven and no worker is deployed.
+- PR #95 is optional PR/CI Telegram notification only. It does not provide task-level notifications or a worker. Owner setup names remain OCUED_TELEGRAM_BOT_TOKEN and OCUED_TELEGRAM_CHAT_ID.
+- PR #127 is an earlier main-based evidence PR; PR #141 is the current durable-state reconciliation branch. Both remain open; avoid introducing another duplicate checkpoint branch.
+
+### Live OcuEd-Staging snapshot (read-only)
+- Project wkmzwmhwmbzmztktnuhq is ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Edge Functions: orie-ai v6, thesis-ai-draft v7, orie-literature v7, ocued-intelligence v8, orie-conference-scan v7, orie-conference-scheduler v6. All are ACTIVE; JWT verification is enabled except the existing conference scheduler.
+- Migration history includes Master Agent 024–026 and ORIE AI usage/assist 039–040. The worker gateway proposed in PR #114 is not applied/deployed.
+- The three existing RPCs ocued_agent_claim_next, ocued_agent_heartbeat, ocued_agent_finish are SECURITY DEFINER. All bodies require non-null auth.uid() and public.is_ocued_admin(); anon EXECUTE=false, authenticated EXECUTE=true. Live search_path=public, pg_temp.
+- Source migrations 025/026 set empty search_path; live functions report public, pg_temp. This source/live drift remains unresolved; do not apply a correction without a reviewed migration and disposable PostgreSQL regression.
+- Claim uses singleton runtime-config locking, FOR UPDATE SKIP LOCKED, active idempotent replay for same worker/key, rejects previously consumed keys, recovers expired leases, enforces concurrency and selects eligible queued tasks. Task attempts/max_attempts are capped at 5; run.attempt has a separate schema cap of 100. Retry backoff is capped at 900 seconds. Heartbeat validates the active task/token/lease and updates the run/event; finish validates task/run/token/lease and maps bounded outcomes.
+- Five control-plane tables have RLS enabled with policy counts 3/2/3/3/1. FORCE RLS is false on all five. Authenticated grants: tasks/runs/approvals INSERT/SELECT/UPDATE; events INSERT/SELECT; runtime config SELECT. No anon table grants appeared in the inspected results; service_role has broad table privileges and must remain server-side.
+- Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300.
+- Live ocued-intelligence v8 is a caller-JWT/publishable-key admin-gated read-only gateway. Its handler allows only dashboard summary, conference scan status, publication pipeline status and master-agent status; it exposes no service-role key, arbitrary SQL/RPC, external fetch or write operation. No ocued-agent-worker function exists.
+
+### External-model data policy — current instruction supersedes earlier option B
+- Current standing instruction: never send student, thesis, chapter, statistical-result, presentation-draft or manuscript content to an external model. This supersedes the earlier free-tier/option-B consent text on PR #139.
+- Live orie-ai v6 still contains the external assist, presentation/ideas and narration provider paths; live thesis-ai-draft v7 still has the orie provider adapter available in source. Provider environment values/secrets were not inspected. No provider requests or student/manuscript data were accessed.
+- PR #139 branch now adds a fail-closed server block: orie-ai status reports disabled/no providers; every run/speak returns 503 data_policy_blocked before usage/provider calls. Thesis AI registry is empty and generated bundle updated. Fake-provider negative tests cover eight assist kinds, presentation stages, ideas and narration.
+- Latest PR #139 head: 059c88eee1b7fbb68e4398a17f2f45c6fe83aed4. Exact-head workflows currently: safe checks #339 in progress, Student Launch #356 in progress, ORIE PostgreSQL #1450 in progress, ORIE regression #1428 pending. No new-head pass is claimed. This code is NOT deployed to staging; live v6/v7 still predate these guards. Do not add provider secrets or set AI enablement flags.
+- PR #139 also changes index.html and assets/css/orie.css; the binding design-preservation directive requires a separate visual/design review before approval. No visual approval is inferred.
+
+### Cost and safety
+- GitHub's current billing documentation (checked 2026-12-18) states standard GitHub-hosted runners in public repositories are free; larger runners are billed and artifact/cache storage have separate allowances. Account-level billing settings remain unverified.
+- OcuEd repository was created 2026-12-11, after the 2026-07-15 immutable OIDC subject rollout; default subject includes numeric owner and repository IDs. This does not by itself prove a Supabase trust policy or least-privilege worker credential.
+- No staging writes, migrations, deployments, provider calls, secret reads/changes, production changes, student/manuscript data access, worker activation or paid resources occurred in this run.
