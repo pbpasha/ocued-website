@@ -8,5 +8,5 @@ alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_stage_c
 alter table public.orie_ai_usage add constraint orie_ai_usage_stage_check
   check (stage in ('draft', 'synthesize', 'review', 'speak', 'selection_plan', 'chapter_draft', 'text_polish', 'stats_explain',
                    'stats_recommend', 'references_parse', 'originality_review', 'thesis_review',
-                   'citation_plan', 'rules_extract', 'sample_size_help'));   -- Thesis Studio kinds (also widened by 048), so the order of the two deploy files does not matter
+                   'citation_plan', 'rules_extract', 'sample_size_help'));   -- Thesis Studio AI kinds (migrations 048-050)
 commit;

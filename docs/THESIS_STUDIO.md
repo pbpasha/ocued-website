@@ -27,7 +27,7 @@ Migration **048** (`20261231_048_thesis_studio.sql`) is additive only:
 
 - adds `manual_thesis_projects.thesis_settings` (jsonb, admin-only through the existing RLS policy);
 - widens `production_statistics_runs.run_type` with `bland_altman`, `one_way_anova`, `kruskal_wallis` and `friedman`;
-- widens the AI usage stage list with `citation_plan` and `rules_extract`.
+- (the AI usage stage list for the Thesis Studio AI kinds is in ORIE migration 047, so the core deploy holds no ORIE object).
 
 The ORIE AI migrations from this work are now **046** and **047**, because main already has its own 039, 040 and 041 (renumbered again on 18 Dec when main added 041_admin_delete_request).
 

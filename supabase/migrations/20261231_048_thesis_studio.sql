@@ -5,7 +5,7 @@
 --    the existing RLS policy on manual_thesis_projects. Never shown to students.
 -- 2. production_statistics_runs.run_type: allows saving Bland–Altman results (the page already offered the test
 --    but the database refused to save it) and the new tests one-way ANOVA, Kruskal–Wallis and Friedman.
--- 3. orie_ai_usage.stage: counts the two new AI help kinds (citation_plan, rules_extract, sample_size_help) against the daily ceiling.
+-- (The AI usage log's list of Thesis Studio AI kinds is in the ORIE migration 047, so this core file has no ORIE object.)
 begin;
 
 alter table public.manual_thesis_projects
@@ -24,16 +24,5 @@ alter table public.production_statistics_runs add constraint production_statisti
     'sample_size_proportion','sample_size_mean','sample_size_two_proportions','sample_size_two_means',
     'sample_size_paired_mean','sample_size_correlation'));
 
--- Only when the ORIE AI usage log (migration 046) is installed.
-do $$
-begin
-  if to_regclass('public.orie_ai_usage') is not null then
-    alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_stage_check;
-    alter table public.orie_ai_usage add constraint orie_ai_usage_stage_check
-      check (stage in ('draft', 'synthesize', 'review', 'speak', 'selection_plan', 'chapter_draft', 'text_polish', 'stats_explain',
-                       'stats_recommend', 'references_parse', 'originality_review', 'thesis_review', 'citation_plan', 'rules_extract', 'sample_size_help'));
-  end if;
-end;
-$$;
 
 commit;
