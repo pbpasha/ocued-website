@@ -63,7 +63,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     return json(400, { kind: 'opt_in', error: 'Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent.' });
   }
   const used = await usageToday();
-  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 039) is not installed, so no AI call is made. Apply migration 039 first.' });
+  if (used === null) return json(503, { kind: 'config', error: 'AI usage tracking (migration 041) is not installed, so no AI call is made. Apply migration 041 first.' });
   const limit = dailyLimit(deps.env);
   const net = { fetch: deps.fetch, resolve: deps.resolve };
 

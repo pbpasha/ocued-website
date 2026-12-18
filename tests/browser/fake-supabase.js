@@ -64,7 +64,9 @@
     },
     from: builder,
     rpc: async (name, args) => {
-      if (name === 'ocued_released_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
+      if (name === 'ocued_quiz_archive_days') { const m = new Map(); for (const q of (window.__fakeDb.quiz_questions || []).filter(q => q.published && q.archived)) m.set(q.publish_date, (m.get(q.publish_date) || 0) + 1); return { data: [...m].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([quiz_date, questions]) => ({ quiz_date, questions })), error: null }; }
+      if (name === 'ocued_archived_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published && q.archived && q.publish_date === args.p_date).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
+      if (name === 'ocued_released_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published && !q.archived).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
       if (name === 'ocued_check_quiz_answer' || name === 'ocued_my_quiz_attempts') {
         const db = window.__fakeDb; db.quiz_attempts = db.quiz_attempts || [];
         if (name === 'ocued_check_quiz_answer') {

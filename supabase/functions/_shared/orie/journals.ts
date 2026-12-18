@@ -34,13 +34,24 @@ export function parseSearch(json: unknown): string[] {
 }
 
 const MON: Record<string, string> = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
-// PubMed dates: "2025 Apr 1", "2025 Apr", "2025", "2025/04/01 00:00" (sortpubdate).
-export function pubmedDate(sort: unknown, pub: unknown): string | null {
-  const s = typeof sort === 'string' ? /^(\d{4})\/(\d{2})\/(\d{2})/.exec(sort) : null;
+// PubMed dates: "2025 Apr 1", "2025 Apr", "2025", "2025/04/01 00:00" (sortpubdate, history dates).
+function oneDate(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const s = /^(\d{4})\/(\d{2})\/(\d{2})/.exec(v);
   if (s) return `${s[1]}-${s[2]}-${s[3]}`;
-  const p = typeof pub === 'string' ? /^(\d{4})(?:\s+([A-Za-z]{3})(?:\s+(\d{1,2}))?)?/.exec(pub) : null;
+  const p = /^(\d{4})(?:\s+([A-Za-z]{3})(?:\s+(\d{1,2}))?)?/.exec(v);
   if (!p) return null;
   return `${p[1]}-${p[2] ? (MON[p[2].toLowerCase()] || '01') : '01'}-${String(p[3] || '1').padStart(2, '0')}`;
+}
+// The date students see is when the article actually came out: the earliest of the journal issue date, the
+// online (epub) date and the date PubMed received it. Journals often list an article under a future issue
+// (for example "2027 Jan") while it is already online, so the issue date alone can lie in the future.
+export function pubmedDate(sort: unknown, pub: unknown, epub?: unknown, history?: unknown): string | null {
+  const issue = oneDate(sort) || oneDate(pub);
+  const extra = [oneDate(epub)];
+  if (Array.isArray(history)) for (const h of history) if (h && ['entrez', 'pubmed'].includes(String((h as any).pubstatus))) extra.push(oneDate((h as any).date));
+  const all = [issue, ...extra].filter((d): d is string => !!d);
+  return all.length ? all.sort()[0] : null;
 }
 const clean = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
@@ -61,7 +72,7 @@ export function parseSummary(json: unknown): JournalItem[] {
       pmid: String(uid), title,
       doi: typeof doi === 'string' && /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : null,
       journal: clean(r.fulljournalname || r.source, 300) || null,
-      pub_date: pubmedDate(r.sortpubdate, r.pubdate),
+      pub_date: pubmedDate(r.sortpubdate, r.pubdate, r.epubdate, r.history),
       authors,
       pub_types: Array.isArray(r.pubtype) ? r.pubtype.map((t: unknown) => clean(t, 80)).filter(Boolean).slice(0, 10) : [],
     });

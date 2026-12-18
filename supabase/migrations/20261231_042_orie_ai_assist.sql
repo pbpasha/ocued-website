@@ -1,5 +1,5 @@
--- ORIE AI help on the admin pages (migration 040). Additive: widens the allowed values of the usage log
--- (migration 039) so the per-AI daily ceiling also counts AI help calls. Stores no text, as before.
+-- ORIE AI help on the admin pages (migration 042). Additive: widens the allowed values of the usage log
+-- (migration 041) so the per-AI daily ceiling also counts AI help calls. Stores no text, as before.
 begin;
 alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_task_check;
 alter table public.orie_ai_usage add constraint orie_ai_usage_task_check
