@@ -9,9 +9,10 @@
 
 
 
-## Verified live checkpoint — 2026-12-18 11:04 IST
+## Verified live checkpoint — 2026-12-18 12:10 IST
 
 - Current main inspected at `676485576e272e1ef3f583c28b1a74d21ab37cd9` (latest commit observed during this run).
+- PR #146 exact-head safe-check run failed because `staging-live-audit.test.mjs` contained literal `\\n` characters between two assertions, causing a JavaScript SyntaxError before the suite ran. Corrected the source in commit `26143fe7014efa3cc6becc442ea6bc86e28445d8`; the new exact-head CI result is pending.
 - Supabase project identity was checked before database inspection: staging is `wkmzwmhwmbzmztktnuhq` (ap-south-1); production is `lnmkirecnigsybzbcqeg`. All SQL in this checkpoint targeted staging only.
 - Staging Edge Functions observed ACTIVE: `ocued-intelligence` v8, `orie-ai` v7, `thesis-ai-draft` v7, `orie-literature` v7, `orie-conference-scan` v7, `orie-conference-scheduler` v6 (scheduler JWT verification false; others true).
 - Staging migration history includes `master_agent_control_plane_024`, `master_agent_resumable_worker`, and `master_agent_worker_claim_hardening`. Exact sources were located on PR #72 branch `feature/ocued-master-agent-worker-foundation`: `20261215_024_master_agent_control_plane.sql`, `20261216_025_master_agent_resumable_worker.sql`, `20261216_026_master_agent_worker_claim_hardening.sql`. Reviewed table constraints, policies, grants and lifecycle logic match the live catalog; the material source/live discrepancy is SECURITY DEFINER `search_path`: migrations 025/026 declare an empty path, while live RPCs report `public, pg_temp`. Do not silently change staging; retain this as a reviewed migration/deployment reconciliation item.
