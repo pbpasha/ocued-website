@@ -23,7 +23,7 @@ Do not silently change staging or production. Reconcile the migration history an
 
 ## Behavioral coverage status
 
-The existing disposable PostgreSQL behavior suite covers default-off, student denial, successful claim, same-worker idempotent replay, heartbeat, finish, retry backoff, kill switch and stale-lease recovery. This batch adds cross-worker idempotency-key rejection, the configured single-run concurrency ceiling, terminal-key reuse rejection, mismatched-run finish rejection and heartbeat-after-finish rejection. The suite must pass CI before these cases are considered validated.
+The existing disposable PostgreSQL behavior suite covers default-off, student denial, successful claim, same-worker idempotent replay, heartbeat, finish, retry backoff, kill switch and stale-lease recovery. The updated suite now explicitly tests anon EXECUTE denial and authenticated non-admin rejection for claim, heartbeat and finish individually. This batch adds cross-worker idempotency-key rejection, the configured single-run concurrency ceiling, terminal-key reuse rejection, mismatched-run finish rejection and heartbeat-after-finish rejection. The suite must pass CI before these cases are considered validated.
 
 A deterministic multi-session race test now runs in the disposable PostgreSQL harness: a lock-barrier session queues two independent authenticated claim callers against the singleton runtime row, then asserts exactly one receives a claim and the other receives `concurrency_limit`. The harness restores the disabled/kill-switch runtime defaults afterward. CI must pass before this coverage is considered validated.
 
