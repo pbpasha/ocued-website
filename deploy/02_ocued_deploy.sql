@@ -4521,6 +4521,8 @@ Source: Craig JP, Nichols KK, Akpek EK, et al. TFOS DEWS II Definition and Class
  $s$Diagnosis and progression by corneal tomography (posterior elevation, thinnest pachymetry, Kmax) as in the Global Consensus on Keratoconus and Ectatic Diseases; state the instrument and the progression criteria used.
 Source: Gomes JA, Tan D, Rapuano CJ, et al. Global consensus on keratoconus and ectatic diseases. Cornea. 2015;34(4):359-69.$s$)
 on conflict (code) where code is not null do update set
-  standard = true, active = true, kind = excluded.kind, scope = excluded.scope, title = excluded.title, tags = excluded.tags, content = excluded.content;
+  standard = true, active = true, kind = excluded.kind, scope = excluded.scope, title = excluded.title, tags = excluded.tags, content = excluded.content
+  where (thesis_brain_items.standard, thesis_brain_items.active, thesis_brain_items.kind, thesis_brain_items.scope, thesis_brain_items.title, thesis_brain_items.tags, thesis_brain_items.content)
+    is distinct from (true, true, excluded.kind, excluded.scope, excluded.title, excluded.tags, excluded.content);
 
 commit;
