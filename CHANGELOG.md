@@ -1,3 +1,10 @@
+## 2026-12-18 — Scope Deno read permission for OIDC workflow identity test
+
+- Inspected PR #114 workflow job logs. The new test reads the checked-in worker workflow to prevent OIDC fixture drift, but Deno's default test permissions denied that read.
+- Granted `--allow-read=.github/workflows/ocued-agent-worker.yml` to the two existing Deno test invocations (safe checks and ORIE regression). This is a single-file read grant, not broad filesystem access.
+- Prior results: PR #114 PostgreSQL passed; safe checks and ORIE regression failed at the same permission boundary after six OIDC tests passed. Exact-head CI for this correction is pending.
+- No worker deployment, migration, secrets, runtime enablement or provider calls.
+
 ## 2026-12-17 — Pin OIDC worker token destination to staging
 
 - Added a fail-closed workflow step that compares the configured worker URL to the exact OcuEd-Staging Edge Function endpoint before requesting a GitHub OIDC token.
