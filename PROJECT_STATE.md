@@ -335,3 +335,16 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 
 - PR #139 reset PROJECT_STATE.md and TASK_QUEUE.md to current main so it no longer carries OADE state/queue changes; CHANGELOG.md retains only the ORIE feature-specific data-policy entry. PR #142 remains the dedicated OADE state reconciliation.
 - Latest PR #139 head 99a931656969e04fb4334499a46ce5af53442860 has safe checks #358 in progress, Student Launch #372 queued, ORIE PostgreSQL #1473 queued and ORIE regression #1444 queued. The prior code head f9ae23d passed all four workflows, but the new scope-cleanup head still needs validation.
+
+
+## OADE scheduled verification — 2026-12-18 02:02 UTC
+
+- Current main remains `350f18bdb1832401c3295b245472ce7c0f165068` at this inspection.
+- PR #139 exact head `99a931656969e04fb4334499a46ce5af53442860`: all four workflows passed — safe #358, Student Launch #372, ORIE PostgreSQL #1473, ORIE regression #1444. This validates source/tests only; no staging deployment is implied.
+- PR #142 exact head `d16cad0ad7cacb4bf95619bce38bece4f78823c2`: all four workflows passed — safe #359, Student Launch #373, ORIE PostgreSQL #1474, ORIE regression #1445.
+- PR #143 adds an all-base-branch pull_request trigger to the ORIE PostgreSQL workflow plus a safe-CI guard test. Exact-head run lookup returned PostgreSQL #1475 and Student Launch #374 queued; safe-check and ORIE unit run results were not returned at this lookup.
+- Live staging Edge Function inventory: orie-ai v7, thesis-ai-draft v7, orie-literature v7, ocued-intelligence v8, orie-conference-scan v7, orie-conference-scheduler v6. All are ACTIVE; JWT verification is false only for the existing conference scheduler.
+- Live lifecycle RPC definitions remain SECURITY DEFINER, require auth.uid() and is_ocued_admin(), deny anon EXECUTE and grant authenticated EXECUTE. Live search_path remains public, pg_temp. Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300.
+- The five existing Master Agent tables retain RLS and twelve administrator-scoped policies; FORCE RLS is false. PR #96's disposable PostgreSQL exact-head suite passed #1468, including six anon/non-admin authorization denials and lifecycle semantics. Simultaneous two-session race testing remains open.
+- PR #114 remains a draft: the proposed gateway's broad service_role credential is not least privilege. No worker credential path is proven and no worker is deployed.
+- No staging writes, migrations, provider requests, secrets, production changes, student/manuscript access, worker activation or paid resources occurred.
