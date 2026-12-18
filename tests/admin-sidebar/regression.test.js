@@ -13,7 +13,7 @@ const CDN = (SRC.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabas
 if (!CDN) throw new Error('Supabase CDN tag not found');
 
 // The admin pages: core admin workspaces plus the Verified Publications, Knowledge Base, Publication Studio and ORIE pages.
-const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences', 'admin-manual-thesis'];
+const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis', 'admin-production', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences', 'admin-manual-thesis', 'admin-thesis-brain'];
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
@@ -56,6 +56,8 @@ window.__db = {
   ],
   thesis_selection_cases: [],
   manual_thesis_projects: [],
+  thesis_brain_items: [],
+  thesis_brain_settings: [],
   manual_thesis_documents: [],
   manual_thesis_chapters: [],
   manual_thesis_chapter_versions: [],
@@ -92,7 +94,7 @@ window.__db = {
         } else if (q.ops.some(o => o[0] === 'maybeSingle')) {
           out = {data: window.__db.profiles.find(p => p.id === (user && user.id)) || null, error:null};
         } else {
-          out = {data: window.__db[table].slice(), error:null};
+          out = {data: (window.__db[table] || []).slice(), error:null};   // tables this test does not seed read as empty
         }
         return Promise.resolve(out).then(res, rej);
       }
@@ -189,7 +191,7 @@ async function load(role, hash = '') {
     check('Submit and Thesis Update pages have Thesis sub-tabs', ['submit', 'updates'].every(id => p.d.querySelectorAll(`#${id} .subtabs a`).length === 2));
     check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
     check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
-    check('Command Centre tabs: Overview, Requests, Production, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Production,Payments,Content');
+    check('Command Centre tabs: Overview, Requests, Thesis Studio, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Thesis Studio,Payments,Content');
     check('Knowledge Base and Publication Studio remain separate top-level admin pages', !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-knowledge"]') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-publication"]'));
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-selection', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
