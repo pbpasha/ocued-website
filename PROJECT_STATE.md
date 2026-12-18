@@ -1,3 +1,12 @@
+## Latest run — 2026-12-18 13:05 IST
+
+- PR #146 safe-check run #381 failed at tests/oade/staging-live-audit.test.mjs:14 because two assertions were joined by literal backslash-n text, causing a JavaScript SyntaxError before tests ran.
+- Replaced the literal separator with an actual line break and re-fetched the branch file to verify separate JavaScript statements. Correction commit: 8dd8dac25c71deffc2f9d6c6da9a897fb6d1a2bc. Exact-head CI remains to be verified; no pass is claimed.
+- Reconfirmed project mapping: staging wkmzwmhwmbzmztktnuhq (ap-south-1); production lnmkirecnigsybzbcqeg (ap-northeast-1). SQL in this run targeted staging only.
+- Re-read all three live lifecycle functions: SECURITY DEFINER, auth.uid() plus is_ocued_admin() checks, search_path public, pg_temp, anon EXECUTE denied, authenticated EXECUTE granted.
+- Migration source/live search-path discrepancy remains open; no DDL was applied.
+- PR #144 proposes external Cloudflare Workers AI for private thesis/manuscript material, conflicting with the active OADE hard gate. PR #139 blocks external AI for these routes. No provider request was made.
+- No database writes, migrations, deployments, secret operations, external provider calls, student/manuscript access or worker activation.
 # OcuEd — durable project state
 
 **Checkpoint:** 2026-12-18  
