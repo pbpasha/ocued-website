@@ -226,3 +226,10 @@
 - Latest staging inventory reports orie-ai v7 and thesis-ai-draft v7. Live source still contains the pre-guard external routes and ORIE provider registry; the PR #139 block is not deployed.
 - Runtime recheck remains disabled/kill-switch-on with concurrency 1 and a 300-second lease. No worker exists.
 - No provider environment values/secrets were inspected and no provider request or student/manuscript access occurred.
+
+
+## 2026-12-18 — PR #96 lifecycle PostgreSQL regression passed
+
+- PR #96 exact head 161afa71 passed safe checks #353 and ORIE PostgreSQL regression #1468.
+- The disposable suite validated anon and authenticated non-admin denial for claim/heartbeat/finish, idempotent active-claim replay, different-worker key rejection, concurrency ceiling, stale-lease recovery, retry/backoff, heartbeat and finish.
+- The concurrency-ceiling assertion is sequential, not a genuine simultaneous two-session race. Source/live search_path discrepancy remains unresolved.
