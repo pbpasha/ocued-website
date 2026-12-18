@@ -258,3 +258,10 @@
 - PR #144 introduces an owner-authored proposal to route private thesis/manuscript data to Cloudflare Workers AI. That conflicts with the current run's explicit prohibition on sending student/manuscript data to any external model. The conflict is recorded as blocked; no provider call or configuration occurred. Cloudflare preview bot reports a PR preview on the existing ocued-staging Worker at c26df289; this is not a Supabase function deployment.
 - PR #143 exact-head PostgreSQL workflow #1475 passed. Other exact-head checks are not inferred from that single result.
 - Current GitHub billing docs confirm standard hosted runners are free for public repositories; larger runners are billed and storage limits are separate. Current OIDC docs confirm immutable owner/repository IDs in default subject claims for repositories created after 2026-07-15. Account billing remains unverified.
+
+
+## 2026-12-18 — OADE project-target regression guard (08:10 IST)
+
+- Added deterministic assertions to the existing durable-state test for the correct Supabase project mapping (wkm... staging, lnmk... production) and for the currently blocked private-data external-model proposal.
+- This guards against repeating the prior scheduled-run project-target mix-up and against treating the PR #144 Cloudflare Workers AI route as approved under the current no-external-model data gate.
+- Test is committed on PR #142; exact-head GitHub Actions validation is pending.
