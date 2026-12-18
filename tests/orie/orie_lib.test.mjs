@@ -620,6 +620,9 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
     su.protocol === 'https:' && su.hostname === PUBMED_HOST && su.searchParams.get('retmode') === 'json' && su.searchParams.get('reldate') === '14' && su.searchParams.get('tool') === 'ocued-orie');
   check('journals: search ids are validated and capped', JSON.stringify(parseSearch({ esearchresult: { idlist: ['39976940', 'x1', '36786791'] } })) === '["39976940","36786791"]' && parseSearch({}).length === 0);
   check('journals: PubMed dates parsed from sortpubdate, then pubdate', pubmedDate('2025/04/01 00:00', '2025 Apr') === '2025-04-01' && pubmedDate(null, '2023 Feb 14') === '2023-02-14' && pubmedDate(null, '2024') === '2024-01-01' && pubmedDate(null, 'Spring') === null);
+  check('journals: a future issue date gives way to the online or PubMed date', pubmedDate('2027/01/01 00:00', '2027 Jan', '2026 Dec 10', [{ pubstatus: 'entrez', date: '2026/12/16 06:00' }]) === '2026-12-10'
+    && pubmedDate('2027/01/01 00:00', '2027 Jan-Feb', '', [{ pubstatus: 'received', date: '2026/01/02 00:00' }, { pubstatus: 'entrez', date: '2026/12/16 06:00' }]) === '2026-12-16'
+    && pubmedDate('2025/04/01 00:00', '2025 Apr', '', [{ pubstatus: 'entrez', date: '2025/05/03 00:00' }]) === '2025-04-01');
   const summary = { result: { uids: ['39976940', '1', '36786791'],
     '39976940': { title: 'Semaglutide and Nonarteritic Anterior Ischemic Optic Neuropathy.', fulljournalname: 'JAMA ophthalmology', sortpubdate: '2025/04/01 00:00', pubdate: '2025 Apr 1',
       authors: [{ name: 'Cai CX' }, { name: 'Hribar M' }, { name: 'Baxter S' }, { name: 'Goetz K' }], pubtype: ['Journal Article', 'Multicenter Study'],
