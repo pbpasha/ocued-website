@@ -53,7 +53,8 @@ console.log("OADE durable-state consistency: passed");
 assert.ok(state.includes("**Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`"));
 assert.ok(state.includes("**Production Supabase project:** `lnmkirecnigsybzbcqeg`"));
 assert.ok(state.includes("A prior scheduled inspection in this sequence queried the production project"));
-assert.ok(queue.includes("Cloudflare Workers AI is still an external model endpoint"));
+assert.ok(queue.includes("PR #144 proposes Cloudflare Workers AI for private thesis/manuscript material"));
+assert.ok(queue.includes("Treat as blocked"));
 assert.ok(queue.includes("Treat as blocked"));
 
 console.log("OADE project-target and provider-policy guard: passed");
