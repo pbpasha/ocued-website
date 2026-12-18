@@ -176,7 +176,7 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 2. [ ] Review the combined #72 + #96 lifecycle foundation and #89 → #91 → #94 executor chain against current main. Preserve dependency order; no blind retarget or merge.
 3. [ ] Complete disposable PostgreSQL negative authorization tests (anon, authenticated non-admin, authenticated admin) and genuine two-session claim race/duplicate/idempotency/stale-lease tests. Verify retry cap and finish/heartbeat semantics.
 4. [ ] Prepare a reviewed migration proposal for the source/live SECURITY DEFINER search-path drift (source 025/026 empty path; live public, pg_temp). Do not apply it automatically.
-5. [ ] Validate PR #139 exact-head CI. Current source branch blocks all ORIE external run/speak requests and empties Thesis AI provider registry; live staging v6/v7 still contain the prior external paths. Keep the block in source until exact-head tests and design-preservation review pass; then prepare a staging-only deployment plan for owner review.
+5. [x] PR #139 exact-head CI passed on f9ae23d (safe #346, Student Launch #363, ORIE PostgreSQL #1457, ORIE regression #1435). [ ] Complete screenshot-based visual review and owner review; live staging v6/v7 still contain prior external paths. Keep guards source-only until a staging-only deployment is reviewed.
 6. [ ] Review PR #114's OIDC gateway and service-role scope. A short-lived GitHub OIDC token is proposed, but broad service_role privileges mean least privilege is not proven. Keep worker undeployed and runtime disabled.
 7. [ ] Keep external model providers unregistered/disabled for student/manuscript data. No free endpoint or authorized data boundary is established; no paid fallback.
 8. [ ] Preserve one existing Intelligence panel; ocued-intelligence v8 is read-only caller-JWT/admin-gated. Do not add a second panel.
@@ -200,6 +200,6 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 
 ## OADE CI follow-up — 2026-12-18
 
-- [ ] Verify exact-head CI for PR #139 f9ae23d92cf58bcc4c607266aec1d7faf95e91ed. The prior 4b350c5 failures were stale test expectations, not database regressions: Phase2 expected an AI provider call; browser tests expected a Thesis Management link removed by the interim nav edit; admin sidebar tests expected the temporary restructured menu. These were corrected on the latest head.
+- [x] Verify exact-head CI for PR #139 f9ae23d92cf58bcc4c607266aec1d7faf95e91ed: all four workflows passed. The prior 4b350c5 failures were stale test expectations, not database regressions; the latest head restores the original sidebar and asserts no external AI calls.
 - [ ] If CI still fails, inspect the exact job logs and fix only the failing assertion/implementation; do not weaken security assertions or restore external AI calls.
 - [ ] Keep the current external AI block in source until all exact-head tests and owner review pass; live staging v6/v7 remains unchanged.
