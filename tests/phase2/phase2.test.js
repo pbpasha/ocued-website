@@ -1207,17 +1207,33 @@ async function load(role, hash = '', opts = {}) {
     check('approve calls prod_review_version with attestation', rv && rv.args.p_decision === 'approved' && rv.args.p_attest === true);
     check('stage approved and shown', p.db().production_stages[0].status === 'approved' && /1\/8 stages approved/.test(p.text('#prodProjects')));
 
-    // External AI draft is blocked by the current no-student/manuscript-data policy.
+    // AI draft on stage 2
     await p.click(p.$$('#prodWorkspace [data-prod-stage]')[1]); await tick(60);
-    p.w.__alerts = [];
-    p.w.alert = message => p.w.__alerts.push(String(message));
-    const aiCallsBefore = p.w.__calls.filter(c => c.fn === 'thesis-ai-draft').length;
-    const versionsBefore = p.db().production_versions.length;
+    p.w.__confirm = false;
+    await p.submit(p.$('#prodAiForm'));
+    check('AI draft cancelled at cost confirm → function not called', !p.w.__calls.some(c => c.fn));
+    p.w.__confirm = true;
     p.$('#prodAiInstructions').value = 'Use PICO';
+    await p.submit(p.$('#prodAiForm')); await tick(100);
+    const fc = p.w.__calls.find(c => c.fn === 'thesis-ai-draft');
+    check('AI draft calls thesis-ai-draft with stage id, instructions and the administrator\'s explicit AI opt-in only', fc && fc.body.stage_id === 'st2' && fc.body.instructions === 'Use PICO' && fc.body.reopen === false && fc.body.ai_opt_in === true && Object.keys(fc.body).length === 4, JSON.stringify(fc && fc.body));
+    check('AI version shown as unapproved AI-assisted draft', /AI-assisted \(claude-opus-5-5\)/.test(p.text('#prodStagePanel')) && /unapproved/.test(p.text('#prodStageStatus')));
+    await p.click(p.$('#prodStagePanel [data-prod-mode="review"]'));
+    rf().elements.attest.checked = true;
+    await decide('approved');
+    check('AI draft approval needs review notes', /Record what you checked/.test(p.text('#prodStageStatus')));
+    p.w.__fnError = 'ANTHROPIC_API_KEY is not set';
     await p.submit(p.$('#prodAiForm')); await tick(80);
-    check('AI draft is blocked with an explicit data-policy notice', p.w.__alerts.some(x => /External thesis AI is disabled by OcuEd data policy/.test(x)));
-    check('blocked AI draft never calls thesis-ai-draft', p.w.__calls.filter(c => c.fn === 'thesis-ai-draft').length === aiCallsBefore);
-    check('blocked AI draft creates no AI version', p.db().production_versions.length === versionsBefore);
+    check('AI function error message shown', /ANTHROPIC_API_KEY is not set/.test(p.text('#prodStageStatus')));
+    p.w.__fnError = undefined;
+    p.w.__fnStatus = 404;
+    await p.submit(p.$('#prodAiForm')); await tick(80);
+    check('function not deployed -> clear message', /not deployed yet/.test(p.text('#prodStageStatus')), p.text('#prodStageStatus'));
+    p.w.__fnStatus = 401;
+    await p.submit(p.$('#prodAiForm')); await tick(80);
+    check('gateway rejects login -> log in again', /Log out, log in again/.test(p.text('#prodStageStatus')));
+    p.w.__fnStatus = undefined;
+
     // references
     p.$('#prodRefCitation').value = 'Smith J. Cataract outcomes. Ophthalmology. 2020;127:1-9.';
     p.$('#prodRefDoi').value = 'not-a-doi';

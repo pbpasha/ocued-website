@@ -1,12 +1,21 @@
 # ORIE AI Council and Presentation Studio
 
-> **CURRENT POLICY — 2026-12-18:** External AI requests are blocked server-side. Do not send student, thesis,
-> chapter, statistical-result, presentation-draft or manuscript content to Gemini, Groq, Cloudflare Workers AI,
-> OpenRouter or any other external model. This instruction supersedes the 2026-12-17 free-tier AI decision and
-> the earlier 2026-12-18 option-B consent note below. Do not add provider secrets or set `ORIE_AI_ENABLED=on`.
-> The `orie-ai` status action reports disabled/no providers; all `run` and `speak` actions return 503
-> `data_policy_blocked` before usage accounting or provider calls. The Thesis AI provider registry is also empty.
-
+> **CURRENT POLICY — owner decision 2026-12-18, 07:35 IST (supersedes the earlier 2026-12-18 block and
+> option-B notes in this pull request's history):** OcuEd uses exactly **two free AIs**, each for its own kind of material.
+>
+> | Material | AI | Why |
+> |---|---|---|
+> | **Public:** a typed topic, published records from ORIE literature search, research ideas | Google Gemini (free tier) | Good quality; the free tier lets Google use and review what is sent, so nothing private goes there |
+> | **Private:** thesis text and chapters, polish, statistics, reference lists, similarity checks, final thesis review, Thesis AI stage drafts, any uploaded PDF, thesis-defence and case presentations, narration | Cloudflare Workers AI (free daily allocation, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | Cloudflare states it does not train models on this content |
+>
+> Groq and OpenRouter are **not used**: the code refuses them before any request, even if a key is added.
+> Enforced on the server (`_shared/orie/ai.ts` `ACTIVE_PROVIDERS`, `PRIVATE_PROVIDERS`, `isPrivatePresentation`;
+> `orie-ai` refuses Gemini for private presentations with 400 `private_only`; AI help and the Thesis AI `orie`
+> provider call only Workers AI) and mirrored on the page. Tested in `tests/orie/orie_ai.test.mjs` and
+> `tests/browser/orie_studio.py`. Patient details must never be included. Admin-only. Free tiers only.
+> Secrets: `ORIE_GEMINI_API_KEY`, `ORIE_CLOUDFLARE_AI_TOKEN`, `ORIE_CLOUDFLARE_ACCOUNT_ID`, `ORIE_AI_ENABLED=on`,
+> and `OCUED_AI_PROVIDER=orie` for thesis-ai-draft. Changing this needs a new owner decision.
+> Some sections below still describe earlier rules; this box wins where they differ.
 
 **Owner decision (2026-12-17).** ORIE is OcuEd's single research brain. AI-assisted thesis production,
 statistical analysis, the conference scheduler and presentations all come under ORIE and share **one AI

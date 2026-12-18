@@ -6,7 +6,8 @@
 //   POST { action: 'speak', ai_opt_in: true, text }              -> free Workers AI narration (optional)
 //   POST { action: 'run', ai_opt_in: true, task: 'assist', stage: <kind>, provider: 'auto', input }
 //        AI help on the admin pages (thesis selection, chapters, polish, statistics, references, similarity,
-//        final review): the first free AI that is set up and under its ceiling answers; if it fails the next is tried.
+//        final review): private material, so Cloudflare Workers AI only (owner decision 2026-12-18).
+// Two free AIs only: Gemini for public material, Cloudflare Workers AI for anything private (ai.ts ACTIVE_PROVIDERS).
 // The page runs the council one step at a time (drafts from several AIs in parallel, then a merge, then a
 // review by a different AI), so each call stays short and the administrator sees progress.
 // Order of operations (tested): origin -> login -> is_ocued_admin() -> AI enabled -> opt-in -> input ->
@@ -15,10 +16,10 @@
 import { adminGate, readJson, type EdgeDeps } from '../_shared/orie/edge.ts';
 import {
   AiError, aiEnabled, cleanIdeasInput, cleanPresentationInput, generate, ideasDraftPrompt, ideasSynthesisPrompt,
-  normalizeDeck, normalizeIdeas, normalizeReview, parseJsonLoose, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
+  isPrivatePresentation, normalizeDeck, NOT_USED_PROBLEM, normalizeIdeas, normalizeReview, parseJsonLoose, PRIVATE_PROVIDERS, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
   presentationReviewPrompt, presentationSynthesisPrompt, redactPersonal, speak, type GenerateRequest, type ProviderId,
 } from '../_shared/orie/ai.ts';
-import { assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL } from '../_shared/orie/assist.ts';
+import { ASSIST_MAX_CHARS, assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL } from '../_shared/orie/assist.ts';
 
 const STAGES: Record<string, string[]> = { presentation: ['draft', 'synthesize', 'review'], ideas: ['draft', 'synthesize'] };
 
@@ -46,22 +47,15 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   };
 
   if (body.action === 'status') {
+    const used = await usageToday();
     return json(200, {
-      enabled: false,
-      external_requests_blocked: true,
-      daily_limit: dailyLimit(deps.env),
-      used_today: {},
-      usage_tracking: false,
-      providers: [],
-      rules: 'External AI requests are blocked by OcuEd data policy. Do not send student, thesis, chapter, manuscript, statistics or presentation-draft content to external models.',
+      enabled: aiEnabled(deps.env), daily_limit: dailyLimit(deps.env), used_today: used ?? {}, usage_tracking: used !== null,
+      providers: providerConfigs(deps.env), private_providers: PRIVATE_PROVIDERS,
+      rules: 'Two free AIs only. Gemini gets public material (a typed topic, published records). Cloudflare Workers AI gets everything private (thesis text, statistics, reference lists, uploaded PDFs, thesis-defence and case presentations). AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI.',
     });
   }
 
   if (body.action !== 'run' && body.action !== 'speak') return json(400, { error: 'Unknown action.' });
-  return json(503, {
-    kind: 'data_policy_blocked',
-    error: 'External AI requests are disabled until OcuEd can enforce a verified public-data-only boundary. No content was sent.',
-  });
   if (!aiEnabled(deps.env)) {
     return json(503, { kind: 'disabled', error: 'External AI requests are blocked by OcuEd data policy. No provider can be enabled through an environment variable; no content was sent.' });
   }
@@ -84,7 +78,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     } catch (e) {
       const err = e instanceof AiError ? e : new AiError('upstream', 'Narration failed.', 'workers_ai');
       await record('workers_ai', '', 'narration', 'speak', 'error', text.length, 0, err.kind);
-      return json(err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : 502, { kind: err.kind, error: err.message });
+      return json(err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : 424, { kind: err.kind, error: err.message });
     }
   }
 
@@ -96,10 +90,11 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     const inChars = prompt.system.length + prompt.user.length;
     const cfgs = providerConfigs(deps.env);
     const ready = cfgs.filter(c => c.configured && (used[c.id] || 0) < limit).map(c => c.id);
+    if (inChars > ASSIST_MAX_CHARS) return json(400, { kind: 'too_long', error: 'This text is too long for the free AI in one go. Select one section (or one chapter) and try again.' });
     const order = assistOrder(ready, inChars);
     if (!order.length) {
-      const anySet = cfgs.some(c => c.configured);
-      return json(anySet ? 429 : 503, { kind: anySet ? 'limit' : 'config', error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : 'No free AI is set up yet (add a key in Supabase secrets; see docs/orie/AI_COUNCIL.md).' });
+      const anySet = cfgs.some(c => c.configured && c.id === 'workers_ai');
+      return json(anySet ? 429 : 503, { kind: anySet ? 'limit' : 'config', error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : 'Cloudflare Workers AI is not set up yet (thesis text is sent only to Cloudflare). Add ORIE_CLOUDFLARE_AI_TOKEN and ORIE_CLOUDFLARE_ACCOUNT_ID in Supabase secrets; see docs/orie/AI_COUNCIL.md.' });
     }
     const tried: string[] = [];
     for (const provider of order.slice(0, 3)) {
@@ -121,13 +116,19 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
         tried.push(`${label}: ${err.message}`);
       }
     }
-    return json(502, { kind: 'upstream', error: 'No AI could help this time. ' + tried.join(' · '), tried });
+    // 424, not 502/504: gateway errors can arrive in the browser without their message.
+    return json(424, { kind: 'upstream', error: 'No AI could help this time. ' + tried.join(' · ') + ' Please try again in a minute.', tried });
   }
   if (!STAGES[task]) return json(400, { error: 'Unknown task.' });
   if (!STAGES[task].includes(stage)) return json(400, { error: 'Unknown stage for this task.' });
   const provider = String(body.provider || '') as ProviderId;
   if (!PROVIDER_IDS.includes(provider)) return json(400, { error: 'Unknown AI provider.' });
-  const cfg = providerConfigs(deps.env).find(p => p.id === provider)!;
+  const rawInput = (body.input && typeof body.input === 'object') ? body.input : {};
+  if (task === 'presentation' && isPrivatePresentation(rawInput) && !PRIVATE_PROVIDERS.includes(provider)) {
+    return json(400, { kind: 'private_only', provider, error: 'This presentation uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare Workers AI is used. Nothing was sent.' });
+  }
+  const cfg = providerConfigs(deps.env).find(p => p.id === provider);
+  if (!cfg) return json(503, { kind: 'config', provider, error: NOT_USED_PROBLEM });
   if (!cfg.configured) return json(503, { kind: 'config', provider, error: `${cfg.label}: ${cfg.problem}` });
   if ((used[provider] || 0) >= limit) return json(429, { kind: 'limit', provider, error: `Today's ORIE ceiling for ${cfg.label} (${limit} calls) is reached.` });
 
@@ -183,7 +184,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   } catch (e) {
     const err = e instanceof AiError ? e : new AiError('upstream', 'The AI call failed.', provider);
     await record(provider, cfg.model, task, stage, 'error', inChars, 0, err.kind);
-    const status = err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : err.kind === 'timeout' ? 504 : err.kind === 'refused' ? 422 : 502;
+    const status = err.kind === 'quota' ? 429 : err.kind === 'config' ? 503 : err.kind === 'refused' ? 422 : 424;
     return json(status, { kind: err.kind, provider, error: `${cfg.label}: ${err.message}`, retry_after: err.retryAfterSeconds ?? null });
   }
 }

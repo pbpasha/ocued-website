@@ -7,7 +7,7 @@
 // never calculates a statistic. Every output is a draft for an administrator.
 //
 // Zero-cost guards (all enforced here, tested):
-//   * Only four providers, each on its free tier: Google Gemini, Groq, Cloudflare Workers AI, OpenRouter.
+//   * Only two providers are used, each on its free tier: Google Gemini and Cloudflare Workers AI (see ACTIVE_PROVIDERS).
 //   * OpenRouter models MUST end in ":free" (anything else is refused before any request).
 //   * HTTP 402 (payment required) is treated as "refused", never retried.
 //   * A per-provider daily ceiling is enforced by the database (orie_ai_usage, migration 039) on top of
@@ -20,6 +20,21 @@ import { checkUrl, isPrivateAddress } from './net.ts';
 
 export type ProviderId = 'gemini' | 'groq' | 'workers_ai' | 'openrouter';
 export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'workers_ai', 'openrouter'];
+// Owner decision (2026-12-18): OcuEd uses exactly TWO free AIs. Groq and OpenRouter stay in the code only so
+// older settings fail safely; they are never called, even if a key is added.
+//   * Google Gemini (free tier): PUBLIC material only (a typed topic, published records from ORIE literature
+//     search, research ideas). The free tier lets Google use and review what is sent, so nothing private goes there.
+//   * Cloudflare Workers AI (free daily allocation): everything PRIVATE (thesis text, chapters, statistics,
+//     reference lists, similarity checks, uploaded PDFs, thesis-defence and case presentations). Cloudflare
+//     states that it does not use this content to train models.
+export const ACTIVE_PROVIDERS: ProviderId[] = ['gemini', 'workers_ai'];
+export const PRIVATE_PROVIDERS: ProviderId[] = ['workers_ai'];
+export const NOT_USED_PROBLEM = 'Not used: OcuEd uses only Gemini (public material) and Cloudflare Workers AI (private material).';
+// Presentations are private when a PDF was attached or the audience implies student or patient material.
+export const PRIVATE_AUDIENCES = ['thesis_defence', 'case_presentation'];
+export function isPrivatePresentation(input: any): boolean {
+  return (typeof input?.source_text === 'string' && input.source_text.trim().length > 0) || PRIVATE_AUDIENCES.includes(input?.audience);
+}
 export const PROVIDER_LABEL: Record<ProviderId, string> = {
   gemini: 'Google Gemini (free tier)',
   groq: 'Groq (free tier)',
@@ -34,12 +49,14 @@ export const PROVIDER_HOST: Record<ProviderId, string> = {
 };
 // Defaults are free-tier models; each can be changed with a secret (names in docs/orie/AI_COUNCIL.md).
 export const DEFAULT_MODEL: Record<ProviderId, string> = {
-  gemini: 'gemini-flash-latest',
+  gemini: 'gemini-flash-lite-latest',   // fast; the next ones are tried if it is busy, slow or missing
   groq: 'openai/gpt-oss-120b',
-  workers_ai: '@cf/meta/llama-3.1-8b-instruct',
+  workers_ai: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',   // larger free model: it handles all private text
   openrouter: '',                       // must be chosen: a model ID ending in ":free"
 };
 export const DEFAULT_TTS_MODEL = '@cf/myshell-ai/melotts';
+// Gemini free models tried in order when no ORIE_GEMINI_MODEL is set (the free tier is often busy: HTTP 503).
+export const GEMINI_FALLBACKS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
 const MODEL_RE = /^[A-Za-z0-9._:/@-]{1,120}$/;
 
 export interface AiEnv { get(name: string): string | undefined }
@@ -91,7 +108,8 @@ export function providerConfig(env: AiEnv, id: ProviderId): ProviderConfig & { k
     account = secret(env, 'ORIE_CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID');
     if (key && !/^[0-9a-f]{32}$/i.test(account)) problem = 'Set ORIE_CLOUDFLARE_ACCOUNT_ID (32 hexadecimal characters).';
   }
-  if (!key) problem = 'No API key has been added for this provider.';
+  if (!ACTIVE_PROVIDERS.includes(id)) problem = NOT_USED_PROBLEM;
+  else if (!key) problem = 'No API key has been added for this provider.';
   else if (!problem && !MODEL_RE.test(model)) problem = 'The model name is not valid.';
   else if (!problem && id === 'openrouter' && !model.endsWith(':free')) problem = 'Choose an OpenRouter model whose ID ends in ":free" (zero-cost rule). Paid models are refused.';
   else if (!problem && id === 'workers_ai' && !/^@(cf|hf)\//.test(model)) problem = 'Workers AI model names start with @cf/ or @hf/.';
@@ -99,7 +117,7 @@ export function providerConfig(env: AiEnv, id: ProviderId): ProviderConfig & { k
 }
 
 export function providerConfigs(env: AiEnv): ProviderConfig[] {
-  return PROVIDER_IDS.map(id => { const { key: _k, account: _a, ...pub } = providerConfig(env, id); return pub; });
+  return ACTIVE_PROVIDERS.map(id => { const { key: _k, account: _a, ...pub } = providerConfig(env, id); return pub; });
 }
 
 // ---------- network ----------
@@ -166,15 +184,29 @@ export const MAX_OUTPUT_TOKENS = 4096;
 export async function generate(env: AiEnv, id: ProviderId, req: GenerateRequest, deps: AiNetDeps): Promise<GenerateResult> {
   const cfg = providerConfig(env, id);
   if (!cfg.configured) throw new AiError('config', cfg.problem || 'Not configured.', id);
+  if (!ACTIVE_PROVIDERS.includes(id)) throw new AiError('config', NOT_USED_PROBLEM, id);
   const maxTokens = Math.max(64, Math.min(req.maxTokens ?? 2048, MAX_OUTPUT_TOKENS));
   const temperature = Math.max(0, Math.min(req.temperature ?? 0.4, 1));
   if (id === 'gemini') {
-    const url = `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const j = await aiPost(id, url, { 'x-goog-api-key': cfg.key }, {
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: 'user', parts: [{ text: req.user }] }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens, ...(req.json ? { responseMimeType: 'application/json' } : {}) },
-    }, deps);
+    // Two attempts at most (each up to 45 s) so a request stays well inside the Edge Function time limit.
+    const chosen = (env.get('ORIE_GEMINI_MODEL') || '').trim();
+    const models = chosen ? [cfg.model] : GEMINI_FALLBACKS;
+    let j: any = null, model = cfg.model, lastErr: AiError | null = null;
+    for (const m of models.slice(0, 2)) {
+      try {
+        j = await aiPost(id, `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(m)}:generateContent`, { 'x-goog-api-key': cfg.key }, {
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: 'user', parts: [{ text: req.user }] }],
+          generationConfig: { temperature, maxOutputTokens: maxTokens, ...(req.json ? { responseMimeType: 'application/json' } : {}) },
+        }, deps, 45_000);
+        model = m; lastErr = null; break;
+      } catch (e) {
+        lastErr = e instanceof AiError ? e : new AiError('upstream', 'Gemini failed.', id);
+        if (lastErr.kind === 'config' && !/model/i.test(lastErr.message) || lastErr.kind === 'refused') throw lastErr;
+      }
+    }
+    if (lastErr) throw lastErr;
+    cfg.model = model;
     if (j?.promptFeedback?.blockReason) throw new AiError('refused', 'Gemini declined this request.', id);
     const cand = Array.isArray(j?.candidates) ? j.candidates[0] : null;
     if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') throw new AiError('refused', 'Gemini declined this request.', id);

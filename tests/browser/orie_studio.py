@@ -46,15 +46,13 @@ FAKE_FN = r"""(() => {
   const fns = {
     'orie-ai': body => {
       window.__aiCalls.push(body);
-      if (body.action === 'status') return { enabled: true, daily_limit: 40, used_today: { workers_ai: 40 }, usage_tracking: true, rules: 'Free tiers only.',
-        providers: [{ id: 'gemini', label: 'Google Gemini (free tier)', model: 'gemini-flash-latest', configured: true, problem: null },
-                    { id: 'groq', label: 'Groq (free tier)', model: 'openai/gpt-oss-120b', configured: true, problem: null },
-                    { id: 'workers_ai', label: 'Cloudflare Workers AI', model: '@cf/meta/llama-3.1-8b-instruct', configured: true, problem: null },
-                    { id: 'openrouter', label: 'OpenRouter (:free models only)', model: 'x:free', configured: true, problem: null }] };
+      if (body.action === 'status') return { enabled: true, daily_limit: 40, used_today: { gemini: 3 }, usage_tracking: true, rules: 'Two free AIs only.', private_providers: ['workers_ai'],
+        providers: [{ id: 'gemini', label: 'Google Gemini (free tier)', model: 'gemini-flash-lite-latest', configured: true, problem: null },
+                    { id: 'workers_ai', label: 'Cloudflare Workers AI', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', configured: true, problem: null }] };
       if (body.ai_opt_in !== true) return { __error: { status: 400, error: 'opt in' } };
       if (body.action === 'speak') return { model: 'melotts', mime: 'audio/mpeg', audio_base64: '' };
+      if (body.task === 'ideas' && body.provider === 'workers_ai') return { __error: { status: 429, error: 'Cloudflare Workers AI: Free-tier limit reached for now.' } };
       if (body.task === 'ideas') return { provider: body.provider, ideas: [{ title: 'Idea from ' + body.provider + ' ' + EVIL, question: 'In children...', design: 'Cohort', why: 'Agreement', sources: ['S1'] }] };
-      if (body.provider === 'openrouter' && body.stage === 'draft') return { __error: { status: 429, error: 'OpenRouter (:free models only): Free-tier limit reached for now.' } };
       if (body.stage === 'draft' || body.stage === 'synthesize') return { provider: body.provider, deck: deck(body.stage === 'draft' ? body.provider : 'merged'), warnings: ['Slide 2: has statements marked [citation needed].'] };
       if (body.stage === 'review') return { provider: body.provider, review: { overall: 'Accurate overall ' + EVIL, issues: [{ slide: 2, severity: 'high', issue: 'Check the risk figure', suggestion: 'Cite the source' }] } };
     },
@@ -86,19 +84,20 @@ with sync_playwright() as p:
         check('council' in tabs and 'studio' in tabs, f'[{dev}] ORIE tab bar has AI Council and Presentation Studio')
         if dev == 'desktop':
             nav = page.eval_on_selector_all('#orieNavChildren a', 'els => els.map(e => e.textContent.trim())')
-            check('AI Council' in nav and 'Presentation Studio' in nav and nav[0] == 'Research Workspace' and len(nav) == len(set(nav)), '[desktop] sidebar ORIE group has AI Council and Presentation Studio, no duplicates', nav)
+            check('AI Council' in nav and 'Presentation Studio' in nav and nav[0] == 'Project Management' and len(nav) == len(set(nav)), '[desktop] sidebar ORIE group has AI Council and Presentation Studio, no duplicates', nav)
 
         # --- AI Council: research ideas ---
         page.click('#admin-orie .tabbar [data-orie-tab="council"]'); page.wait_for_timeout(700)
         body = page.locator('#orieBody')
-        check('Google Gemini (free tier)' in body.inner_text() and '40 / 40' in body.inner_text(), f'[{dev}] council status lists the free AIs and today\'s use')
+        check('Google Gemini (free tier)' in body.inner_text() and '3 / 40' in body.inner_text() and 'Groq' not in body.inner_text(), f'[{dev}] council status lists the free AIs and today\'s use')
         body.locator('input[name=topic]').fill('Myopia progression in Indian schoolchildren')
         check(body.locator('input[name=consent]').count() == 0 and 'Do not type student names' in body.inner_text(), f'[{dev}] no tick box; a short privacy note instead')
         body.get_by_role('button', name='Ask the AI Council for research ideas').click(); page.wait_for_timeout(1500)
         txt = body.inner_text()
-        check('Idea from gemini' in txt and 'ideas from Gemini, Groq' in txt, f'[{dev}] several AIs give ideas, then one merges', txt[-600:])
+        check('Idea from gemini' in txt and 'ideas from Gemini.' in txt, f'[{dev}] ideas from the free AIs that answered', txt[-600:])
+        check('Cloudflare AI — ideas: not available (Cloudflare Workers AI: Free-tier limit' in txt, f'[{dev}] an AI at its free limit is reported and the other continues', txt[-600:])
         runs = [c for c in page.evaluate('window.__aiCalls') if c.get('action') == 'run']
-        check(not any(c['provider'] == 'workers_ai' for c in runs), f'[{dev}] an AI at its daily ceiling is skipped')
+        check({c['provider'] for c in runs} == {'gemini', 'workers_ai'}, f'[{dev}] only Gemini and Cloudflare AI are asked', runs)
 
         # --- Presentation Studio: topic -> council -> deck ---
         page.click('#admin-orie .tabbar [data-orie-tab="studio"]'); page.wait_for_timeout(900)
@@ -107,12 +106,12 @@ with sync_playwright() as p:
         txt = body.inner_text()
         check('Draft ready' in page.inner_text('#admin-orie') or 'Slides (' in txt, f'[{dev}] the council produces a draft deck', txt[:500])
         check('How the AI Council worked on this draft' in txt, f'[{dev}] the council log is kept with the draft')
-        check('Drafted by' in txt and 'merged by Gemini' in txt and 'checked by Groq' in txt, f'[{dev}] contributors, merger and reviewer are shown', txt[:400])
+        check('Drafted by' in txt and 'merged by Gemini' in txt and 'checked by Cloudflare AI' in txt, f'[{dev}] contributors, merger and reviewer are shown', txt[:400])
         check('HIGH: Check the risk figure' in txt and 'Reviewer: Accurate overall' in txt, f'[{dev}] the reviewer\'s issues appear on the slide')
         check('[S1] ' in txt and 'Prevalence of angle closure in South India' in txt, f'[{dev}] real ORIE literature records are listed as sources')
         calls = [c for c in page.evaluate('window.__aiCalls') if c.get('task') == 'presentation']
         check({c['stage'] for c in calls} == {'draft', 'synthesize', 'review'} and all(c['ai_opt_in'] for c in calls), f'[{dev}] draft, merge and review steps ran with opt-in')
-        check(any(c['stage'] == 'draft' and c['provider'] == 'openrouter' for c in calls) and 'OpenRouter — drafting: not available (OpenRouter (:free models only): Free-tier limit' in body.text_content(), f'[{dev}] a provider at its free limit is reported and the rest continue')
+        check({c['provider'] for c in calls if c['stage'] == 'draft'} == {'gemini', 'workers_ai'}, f'[{dev}] a topic-only presentation is drafted by Gemini and Cloudflare AI')
         merge = next(c for c in calls if c['stage'] == 'synthesize')
         check(len(merge['input']['drafts']) == 2 and len(merge['input']['sources']) == 2, f'[{dev}] the merge receives every successful draft and the sources')
         check(page.evaluate('window.__pwned') is None and page.locator('#orieBody img').count() == 0, f'[{dev}] AI text is shown as text (no injected markup)')
@@ -201,6 +200,8 @@ p=Presentation(sys.argv[1]); print(json.dumps([{"title": s.shapes.title.text if 
             txt0 = sent[0]['input'].get('source_text', '') if sent else ''
             check(sent and 'Page 2 line 40' in txt0 and sent[0]['input']['topic'] == 'paper', '[desktop] a PDF is read in the browser and its text goes to the council', (len(sent), txt0[:120], body.inner_text()[:300]))
             check('Slides (' in body.inner_text(), '[desktop] a deck is made from the PDF')
+            pdf_runs = [c for c in page.evaluate('window.__aiCalls')[n0:] if c.get('action') == 'run']
+            check(pdf_runs and all(c['provider'] == 'workers_ai' for c in pdf_runs), '[desktop] an attached PDF goes only to Cloudflare AI, never to Gemini', [c['provider'] for c in pdf_runs])
             body.get_by_role('button', name='Close this presentation').click(); page.wait_for_timeout(400)
 
         # blank presentation, no AI at all

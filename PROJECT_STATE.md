@@ -107,3 +107,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+## Owner decision 2026-12-18 07:35 IST — ORIE AI: Gemini for public material, Cloudflare for private
+
+Two free AIs only. Gemini (free tier) receives public material only (typed topics, published records, research ideas).
+Cloudflare Workers AI receives everything private (thesis text, statistics, reference lists, similarity checks, final review,
+Thesis AI drafts, uploaded PDFs, thesis-defence and case presentations). Groq and OpenRouter are not used. Supersedes the
+earlier 2026-12-18 block and option-B entries. Details: docs/orie/AI_COUNCIL.md. Changing this needs a new owner decision.

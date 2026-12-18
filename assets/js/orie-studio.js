@@ -17,8 +17,11 @@
   const AUDIENCES = [['residents_teaching', 'Teaching session for residents'], ['case_presentation', 'Clinical case presentation'], ['journal_club', 'Journal club'],
     ['conference_talk', 'Conference talk'], ['thesis_defence', 'Thesis / dissertation defence'], ['patient_education', 'Patient education (plain language)']];
   const LAYOUTS = [['title', 'Title'], ['section', 'Section divider'], ['bullets', 'Bullet points'], ['two_column', 'Two columns'], ['summary', 'Summary'], ['references', 'References']];
-  const ORDER = ['gemini', 'groq', 'openrouter', 'workers_ai'];
-  const NAME = { gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter', workers_ai: 'Workers AI' };
+  // Two free AIs only (owner decision 2026-12-18): Gemini for public material, Cloudflare Workers AI for private.
+  const ORDER = ['gemini', 'workers_ai'];
+  const NAME = { gemini: 'Gemini', workers_ai: 'Cloudflare AI' };
+  const PRIVATE_AUDIENCES = ['thesis_defence', 'case_presentation'];
+  const isPrivate = (task, input) => task === 'presentation' && ((input.source_text || '').trim().length > 0 || PRIVATE_AUDIENCES.includes(input.audience));
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
   const BRAND = { navy: '#0B2D4D', teal: '#00A79D', blue: '#08A0E9', ink: '#203443', muted: '#687B88', line: '#E1E8EC', white: '#FFFFFF' };
   const CHART_COLOURS = ['#00A79D', '#0B2D4D', '#08A0E9', '#E07A1F', '#7D4EA1', '#5A8F29', '#C0392B', '#6B7B8C'];
@@ -244,8 +247,9 @@
   async function runCouncil(kit, task, input, onStep) {
     const st = await councilStatus(kit);
     if (!st.enabled) throw new Error('The AI Council is switched off. See "How to switch it on" in the AI Council section.');
-    const ready = readyProviders(st);
-    if (!ready.length) throw new Error('No free AI is available right now (no keys added, or today\'s free limits are used). Try again tomorrow or add another free provider.');
+    const priv = isPrivate(task, input);
+    const ready = readyProviders(st).filter(p => !priv || p === 'workers_ai');
+    if (!ready.length) throw new Error(priv ? 'This uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare AI may be used, and it is not available right now (not set up, or today\'s free limit is used). Nothing was sent.' : 'No free AI is available right now (no keys added, or today\'s free limits are used). Try again tomorrow.');
     const call = (provider, stage, extra) => kit.fn('orie-ai', { action: 'run', ai_opt_in: true, task, stage, provider, input: Object.assign({}, input, extra || {}) });
     const drafts = [];
     await Promise.all(ready.map(async (p, i) => {
@@ -337,12 +341,12 @@
         h('p', { class: 'muted' }, 'Every available free AI suggests ideas on its own, from a different angle; then one AI merges them and notes where they agreed. ORIE gives them real literature records so they do not invent references.'),
         h('div', { class: 'form-grid' }, field('Research area', topic)),
         h('label', { class: 'check' }, useLit, ' Use ORIE literature search for real references'),
-        h('p', { class: 'hint' }, 'The topic is sent to free AI services. Do not type student names or personal details.'),
+        h('p', { class: 'hint' }, 'The topic is sent to Gemini and Cloudflare AI (free). Do not type student names or personal details.'),
         h('div', { class: 'row-actions' }, go), msg, steps, out),
       panel('How to switch it on (zero cost)',
         h('ol', null,
-          h('li', null, 'Create free keys (no payment method): Google AI Studio (Gemini), console.groq.com (Groq), openrouter.ai (OpenRouter, ":free" models only), and a Cloudflare API token with Workers AI permission.'),
-          h('li', null, 'In Supabase (staging first) → Edge Functions → orie-ai → Secrets, add ORIE_GEMINI_API_KEY, ORIE_GROQ_API_KEY, ORIE_OPENROUTER_API_KEY with ORIE_OPENROUTER_MODEL (ending in :free), ORIE_CLOUDFLARE_AI_TOKEN and ORIE_CLOUDFLARE_ACCOUNT_ID. Any subset works.'),
+          h('li', null, 'Create two free keys (no payment method): Google AI Studio (Gemini, used for public material only) and a Cloudflare API token with Workers AI permission (used for everything private: thesis text, statistics, PDFs).'),
+          h('li', null, 'In Supabase (staging first) → Edge Functions → Secrets, add ORIE_GEMINI_API_KEY, ORIE_CLOUDFLARE_AI_TOKEN and ORIE_CLOUDFLARE_ACCOUNT_ID.'),
           h('li', null, 'Set ORIE_AI_ENABLED=on. Never paste keys into this website, chat or GitHub.'),
           h('li', null, 'Never add billing to these accounts. Without billing, a used-up free limit simply pauses that AI until the next day.')),
         h('p', { class: 'hint' }, 'Rules: AI drafts; people verify, approve and publish. Statistics are calculated by code, never by AI. References are verified only under ORIE-RVP-001.')));
@@ -418,7 +422,7 @@
         h('p', { class: 'muted' }, 'Give a topic or a PDF (a paper, guideline or your own notes). Each free AI drafts the deck from its own angle, one merges the drafts, and a different one checks the facts. You then edit, preview and download a PowerPoint or a video.'),
         h('div', { class: 'form-grid' }, field('Topic', f.topic), field('Or a PDF (read in this browser)', f.pdf), field('Audience', f.audience), field('Number of slides', f.count), field('Instructions (optional)', f.instructions)),
         h('label', { class: 'check' }, f.lit, ' Find real references with ORIE literature search'),
-        h('p', { class: 'hint' }, 'The topic or PDF text is sent to free AI services. Do not use files with patient details or unpublished student work.'),
+        h('p', { class: 'hint' }, 'A topic alone goes to Gemini and Cloudflare AI. An attached PDF, a thesis defence or a case presentation goes only to Cloudflare AI. Do not use files with patient details.'),
         h('div', { class: 'row-actions' }, go, blank), pmsg, steps);
     }
 

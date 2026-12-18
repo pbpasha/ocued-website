@@ -51,7 +51,7 @@
     if (error) {
       let b = null; try { b = await error.context.json(); } catch (_) { /* no body */ }
       const st = error.context && error.context.status;
-      throw new Error(b && b.error ? b.error : st === 404 ? `The ${name} function is not deployed yet.` : /fetch|send a request/i.test(String(error.message)) ? `Could not reach ${name}. Check the site address in OCUED_ALLOWED_ORIGINS.` : (error.message || 'Request failed.'));
+      throw new Error(b && b.error ? b.error : st === 404 ? `The ${name} function is not deployed yet.` : /fetch|send a request/i.test(String(error.message)) ? `The connection to ${name} dropped before the answer arrived (slow mobile network or the free AI was busy). Please try again.` : (error.message || 'Request failed.'));
     }
     return data;
   }
@@ -62,7 +62,7 @@
   const note = r => [r.note, ...(r.warnings || [])].filter(Boolean).join(' ');
   function aiBox(title, intro, ...kids) {
     return el('section', { class: 'panel', 'data-ai-help': '1' }, el('h3', { class: 'subhead' }, 'AI help — ' + title), intro ? el('p', { class: 'hint' }, intro) : null, kids,
-      el('p', { class: 'hint' }, 'Text for this step is sent to free AI services. Do not include patient details.'));
+      el('p', { class: 'hint' }, 'Text for this step goes only to Cloudflare AI (free; it does not train on your text). Do not include patient details.'));
   }
   // Real records from ORIE literature search (not verification).
   async function literature(topic, limit) {

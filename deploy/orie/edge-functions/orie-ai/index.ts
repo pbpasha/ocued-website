@@ -160,6 +160,13 @@ function checkUrl(raw, allowedHosts) {
 
 // supabase/functions/_shared/orie/ai.ts
 var PROVIDER_IDS = ["gemini", "groq", "workers_ai", "openrouter"];
+var ACTIVE_PROVIDERS = ["gemini", "workers_ai"];
+var PRIVATE_PROVIDERS = ["workers_ai"];
+var NOT_USED_PROBLEM = "Not used: OcuEd uses only Gemini (public material) and Cloudflare Workers AI (private material).";
+var PRIVATE_AUDIENCES = ["thesis_defence", "case_presentation"];
+function isPrivatePresentation(input) {
+  return typeof input?.source_text === "string" && input.source_text.trim().length > 0 || PRIVATE_AUDIENCES.includes(input?.audience);
+}
 var PROVIDER_LABEL = {
   gemini: "Google Gemini (free tier)",
   groq: "Groq (free tier)",
@@ -173,13 +180,16 @@ var PROVIDER_HOST = {
   openrouter: "openrouter.ai"
 };
 var DEFAULT_MODEL = {
-  gemini: "gemini-flash-latest",
+  gemini: "gemini-flash-lite-latest",
+  // fast; the next ones are tried if it is busy, slow or missing
   groq: "openai/gpt-oss-120b",
-  workers_ai: "@cf/meta/llama-3.1-8b-instruct",
+  workers_ai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  // larger free model: it handles all private text
   openrouter: ""
   // must be chosen: a model ID ending in ":free"
 };
 var DEFAULT_TTS_MODEL = "@cf/myshell-ai/melotts";
+var GEMINI_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite"];
 var MODEL_RE = /^[A-Za-z0-9._:/@-]{1,120}$/;
 var AiError = class extends Error {
   kind;
@@ -215,14 +225,15 @@ function providerConfig(env, id) {
     account = secret(env, "ORIE_CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_ACCOUNT_ID");
     if (key && !/^[0-9a-f]{32}$/i.test(account)) problem = "Set ORIE_CLOUDFLARE_ACCOUNT_ID (32 hexadecimal characters).";
   }
-  if (!key) problem = "No API key has been added for this provider.";
+  if (!ACTIVE_PROVIDERS.includes(id)) problem = NOT_USED_PROBLEM;
+  else if (!key) problem = "No API key has been added for this provider.";
   else if (!problem && !MODEL_RE.test(model)) problem = "The model name is not valid.";
   else if (!problem && id === "openrouter" && !model.endsWith(":free")) problem = 'Choose an OpenRouter model whose ID ends in ":free" (zero-cost rule). Paid models are refused.';
   else if (!problem && id === "workers_ai" && !/^@(cf|hf)\//.test(model)) problem = "Workers AI model names start with @cf/ or @hf/.";
   return { ...base, configured: !problem, problem, key, account };
 }
 function providerConfigs(env) {
-  return PROVIDER_IDS.map((id) => {
+  return ACTIVE_PROVIDERS.map((id) => {
     const { key: _k, account: _a, ...pub } = providerConfig(env, id);
     return pub;
   });
@@ -304,15 +315,30 @@ var MAX_OUTPUT_TOKENS = 4096;
 async function generate(env, id, req, deps) {
   const cfg = providerConfig(env, id);
   if (!cfg.configured) throw new AiError("config", cfg.problem || "Not configured.", id);
+  if (!ACTIVE_PROVIDERS.includes(id)) throw new AiError("config", NOT_USED_PROBLEM, id);
   const maxTokens = Math.max(64, Math.min(req.maxTokens ?? 2048, MAX_OUTPUT_TOKENS));
   const temperature = Math.max(0, Math.min(req.temperature ?? 0.4, 1));
   if (id === "gemini") {
-    const url2 = `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const j2 = await aiPost(id, url2, { "x-goog-api-key": cfg.key }, {
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: "user", parts: [{ text: req.user }] }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens, ...req.json ? { responseMimeType: "application/json" } : {} }
-    }, deps);
+    const chosen = (env.get("ORIE_GEMINI_MODEL") || "").trim();
+    const models = chosen ? [cfg.model] : GEMINI_FALLBACKS;
+    let j2 = null, model = cfg.model, lastErr = null;
+    for (const m of models.slice(0, 2)) {
+      try {
+        j2 = await aiPost(id, `https://${PROVIDER_HOST.gemini}/v1beta/models/${encodeURIComponent(m)}:generateContent`, { "x-goog-api-key": cfg.key }, {
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: "user", parts: [{ text: req.user }] }],
+          generationConfig: { temperature, maxOutputTokens: maxTokens, ...req.json ? { responseMimeType: "application/json" } : {} }
+        }, deps, 45e3);
+        model = m;
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e instanceof AiError ? e : new AiError("upstream", "Gemini failed.", id);
+        if (lastErr.kind === "config" && !/model/i.test(lastErr.message) || lastErr.kind === "refused") throw lastErr;
+      }
+    }
+    if (lastErr) throw lastErr;
+    cfg.model = model;
     if (j2?.promptFeedback?.blockReason) throw new AiError("refused", "Gemini declined this request.", id);
     const cand = Array.isArray(j2?.candidates) ? j2.candidates[0] : null;
     if (cand?.finishReason === "SAFETY" || cand?.finishReason === "PROHIBITED_CONTENT") throw new AiError("refused", "Gemini declined this request.", id);
@@ -669,7 +695,9 @@ function cleanAssistInput(kind, b) {
     if (!d.passages.length) return "No similar passages to review.";
   } else if (k === "thesis_review") {
     d.title = txt(b?.title, 400);
-    d.chapters = Array.isArray(b?.chapters) ? b.chapters.slice(0, 20).map((c) => ({ title: str2(c?.title, 200), text: txt(c?.text, 4e3) })).filter((c) => c.title) : [];
+    const list = Array.isArray(b?.chapters) ? b.chapters.slice(0, 20) : [];
+    const share = Math.max(800, Math.min(4e3, Math.floor(4e4 / Math.max(1, list.length))));
+    d.chapters = list.map((c) => ({ title: str2(c?.title, 200), text: txt(c?.text, share) })).filter((c) => c.title);
     if (!d.chapters.length) return "Assemble the thesis first.";
   }
   return { kind: k, data: d, sources };
@@ -855,9 +883,10 @@ function normalizeAssist(p, raw) {
     }
   }
 }
+var ASSIST_MAX_CHARS = 6e4;
 function assistOrder(available, inputChars) {
-  const order = ["gemini", "groq", "openrouter", "workers_ai"];
-  return order.filter((p) => available.includes(p) && !(p === "workers_ai" && inputChars > 18e3));
+  if (inputChars > ASSIST_MAX_CHARS) return [];
+  return ["workers_ai"].filter((p) => available.includes(p));
 }
 
 // supabase/functions/orie-ai/handler.ts
@@ -892,21 +921,18 @@ async function handleOrieAi(req, deps) {
     if (r.error) log("usage record", r.error.message);
   };
   if (body.action === "status") {
+    const used2 = await usageToday();
     return json(200, {
-      enabled: false,
-      external_requests_blocked: true,
+      enabled: aiEnabled(deps.env),
       daily_limit: dailyLimit(deps.env),
-      used_today: {},
-      usage_tracking: false,
-      providers: [],
-      rules: "External AI requests are blocked by OcuEd data policy. Do not send student, thesis, chapter, manuscript, statistics or presentation-draft content to external models."
+      used_today: used2 ?? {},
+      usage_tracking: used2 !== null,
+      providers: providerConfigs(deps.env),
+      private_providers: PRIVATE_PROVIDERS,
+      rules: "Two free AIs only. Gemini gets public material (a typed topic, published records). Cloudflare Workers AI gets everything private (thesis text, statistics, reference lists, uploaded PDFs, thesis-defence and case presentations). AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI."
     });
   }
   if (body.action !== "run" && body.action !== "speak") return json(400, { error: "Unknown action." });
-  return json(503, {
-    kind: "data_policy_blocked",
-    error: "External AI requests are disabled until OcuEd can enforce a verified public-data-only boundary. No content was sent."
-  });
   if (!aiEnabled(deps.env)) {
     return json(503, { kind: "disabled", error: "External AI requests are blocked by OcuEd data policy. No provider can be enabled through an environment variable; no content was sent." });
   }
@@ -928,7 +954,7 @@ async function handleOrieAi(req, deps) {
     } catch (e) {
       const err = e instanceof AiError ? e : new AiError("upstream", "Narration failed.", "workers_ai");
       await record("workers_ai", "", "narration", "speak", "error", text.length, 0, err.kind);
-      return json(err.kind === "quota" ? 429 : err.kind === "config" ? 503 : 502, { kind: err.kind, error: err.message });
+      return json(err.kind === "quota" ? 429 : err.kind === "config" ? 503 : 424, { kind: err.kind, error: err.message });
     }
   }
   const task = String(body.task || ""), stage = String(body.stage || "");
@@ -939,10 +965,11 @@ async function handleOrieAi(req, deps) {
     const inChars2 = prompt2.system.length + prompt2.user.length;
     const cfgs = providerConfigs(deps.env);
     const ready = cfgs.filter((c) => c.configured && (used[c.id] || 0) < limit).map((c) => c.id);
+    if (inChars2 > ASSIST_MAX_CHARS) return json(400, { kind: "too_long", error: "This text is too long for the free AI in one go. Select one section (or one chapter) and try again." });
     const order = assistOrder(ready, inChars2);
     if (!order.length) {
-      const anySet = cfgs.some((c) => c.configured);
-      return json(anySet ? 429 : 503, { kind: anySet ? "limit" : "config", error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : "No free AI is set up yet (add a key in Supabase secrets; see docs/orie/AI_COUNCIL.md)." });
+      const anySet = cfgs.some((c) => c.configured && c.id === "workers_ai");
+      return json(anySet ? 429 : 503, { kind: anySet ? "limit" : "config", error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : "Cloudflare Workers AI is not set up yet (thesis text is sent only to Cloudflare). Add ORIE_CLOUDFLARE_AI_TOKEN and ORIE_CLOUDFLARE_ACCOUNT_ID in Supabase secrets; see docs/orie/AI_COUNCIL.md." });
     }
     const tried = [];
     for (const provider2 of order.slice(0, 3)) {
@@ -971,13 +998,18 @@ async function handleOrieAi(req, deps) {
         tried.push(`${label}: ${err.message}`);
       }
     }
-    return json(502, { kind: "upstream", error: "No AI could help this time. " + tried.join(" \xB7 "), tried });
+    return json(424, { kind: "upstream", error: "No AI could help this time. " + tried.join(" \xB7 ") + " Please try again in a minute.", tried });
   }
   if (!STAGES[task]) return json(400, { error: "Unknown task." });
   if (!STAGES[task].includes(stage)) return json(400, { error: "Unknown stage for this task." });
   const provider = String(body.provider || "");
   if (!PROVIDER_IDS.includes(provider)) return json(400, { error: "Unknown AI provider." });
+  const rawInput = body.input && typeof body.input === "object" ? body.input : {};
+  if (task === "presentation" && isPrivatePresentation(rawInput) && !PRIVATE_PROVIDERS.includes(provider)) {
+    return json(400, { kind: "private_only", provider, error: "This presentation uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare Workers AI is used. Nothing was sent." });
+  }
   const cfg = providerConfigs(deps.env).find((p) => p.id === provider);
+  if (!cfg) return json(503, { kind: "config", provider, error: NOT_USED_PROBLEM });
   if (!cfg.configured) return json(503, { kind: "config", provider, error: `${cfg.label}: ${cfg.problem}` });
   if ((used[provider] || 0) >= limit) return json(429, { kind: "limit", provider, error: `Today's ORIE ceiling for ${cfg.label} (${limit} calls) is reached.` });
   const input = body.input && typeof body.input === "object" ? body.input : {};
@@ -1045,7 +1077,7 @@ async function handleOrieAi(req, deps) {
   } catch (e) {
     const err = e instanceof AiError ? e : new AiError("upstream", "The AI call failed.", provider);
     await record(provider, cfg.model, task, stage, "error", inChars, 0, err.kind);
-    const status = err.kind === "quota" ? 429 : err.kind === "config" ? 503 : err.kind === "timeout" ? 504 : err.kind === "refused" ? 422 : 502;
+    const status = err.kind === "quota" ? 429 : err.kind === "config" ? 503 : err.kind === "refused" ? 422 : 424;
     return json(status, { kind: err.kind, provider, error: `${cfg.label}: ${err.message}`, retry_after: err.retryAfterSeconds ?? null });
   }
 }

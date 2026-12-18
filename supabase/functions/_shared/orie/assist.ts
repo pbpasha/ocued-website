@@ -10,7 +10,7 @@ function sourcesBlock(sources: Source[]): string {
 }
 
 // =====================================================================================================
-// AI help on the admin pages (task 'assist'): one AI at a time, the first free one available.
+// AI help on the admin pages (task 'assist'): Cloudflare Workers AI only (private material; owner decision 2026-12-18).
 // Every kind keeps the same rule: AI drafts; numbers, references and approvals stay with code and people.
 // =====================================================================================================
 export const ASSIST_KINDS = ['selection_plan', 'chapter_draft', 'text_polish', 'stats_explain', 'stats_recommend',
@@ -65,7 +65,10 @@ export function cleanAssistInput(kind: string, b: any): AssistInput | string {
     if (!(d.passages as unknown[]).length) return 'No similar passages to review.';
   } else if (k === 'thesis_review') {
     d.title = txt(b?.title, 400);
-    d.chapters = Array.isArray(b?.chapters) ? b.chapters.slice(0, 20).map((c: any) => ({ title: str(c?.title, 200), text: txt(c?.text, 4000) })).filter((c: any) => c.title) : [];
+    // The whole thesis must fit the free Cloudflare model in one request: each chapter gets an equal share.
+    const list = Array.isArray(b?.chapters) ? b.chapters.slice(0, 20) : [];
+    const share = Math.max(800, Math.min(4000, Math.floor(40_000 / Math.max(1, list.length))));
+    d.chapters = list.map((c: any) => ({ title: str(c?.title, 200), text: txt(c?.text, share) })).filter((c: any) => c.title);
     if (!(d.chapters as unknown[]).length) return 'Assemble the thesis first.';
   }
   return { kind: k, data: d, sources };
@@ -200,8 +203,10 @@ export function normalizeAssist(p: AssistInput, raw: any): { result: Record<stri
   }
 }
 
-// Long inputs skip the small Workers AI model (about 8k tokens of context).
+// AI help always works on private material (thesis text, statistics, reference lists): Cloudflare Workers AI only.
+// The 70B model reads about 24k tokens; longer inputs are refused with a clear message (ASSIST_MAX_CHARS).
+export const ASSIST_MAX_CHARS = 60_000;
 export function assistOrder(available: ProviderId[], inputChars: number): ProviderId[] {
-  const order: ProviderId[] = ['gemini', 'groq', 'openrouter', 'workers_ai'];
-  return order.filter(p => available.includes(p) && !(p === 'workers_ai' && inputChars > 18_000));
+  if (inputChars > ASSIST_MAX_CHARS) return [];
+  return (['workers_ai'] as ProviderId[]).filter(p => available.includes(p));
 }

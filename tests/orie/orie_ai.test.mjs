@@ -3,7 +3,7 @@
 import {
   aiEnabled, providerConfigs, providerConfig, generate, speak, parseJsonLoose, normalizeDeck, normalizeReview, normalizeIdeas,
   cleanPresentationInput, cleanSources, redactPersonal, presentationDraftPrompt, presentationSynthesisPrompt, presentationReviewPrompt,
-  pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST,
+  pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST, isPrivatePresentation,
 } from '../../supabase/functions/_shared/orie/ai.ts';
 import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder } from '../../supabase/functions/_shared/orie/assist.ts';
 import { orieProvider } from '../../supabase/functions/_shared/providers/orie.ts';
@@ -38,12 +38,11 @@ console.log('Configuration and zero-cost guards');
 {
   check(!aiEnabled(env({})) && !aiEnabled(env({ ORIE_AI_ENABLED: 'yes' })) && aiEnabled(env({ ORIE_AI_ENABLED: 'ON' })), 'AI is off unless ORIE_AI_ENABLED=on');
   const cfgs = providerConfigs(env(KEYS));
-  check(cfgs.length === 4 && cfgs.every(c => c.configured), 'all four free providers configured with keys', JSON.stringify(cfgs));
+  check(cfgs.map(c => c.id).join() === 'gemini,workers_ai' && cfgs.every(c => c.configured), 'only two free AIs: Gemini and Cloudflare Workers AI', JSON.stringify(cfgs));
   check(!JSON.stringify(cfgs).includes('FAKE'), 'provider status never contains key values');
-  const paid = providerConfig(env({ ...KEYS, ORIE_OPENROUTER_MODEL: 'openai/gpt-5' }), 'openrouter');
-  check(!paid.configured && /:free/.test(paid.problem), 'OpenRouter model without ":free" is refused (zero cost)');
-  const noModel = providerConfig(env({ ...KEYS, ORIE_OPENROUTER_MODEL: '' }), 'openrouter');
-  check(!noModel.configured, 'OpenRouter needs an explicit :free model');
+  const gq = providerConfig(env(KEYS), 'groq'), orr = providerConfig(env(KEYS), 'openrouter');
+  check(!gq.configured && !orr.configured && /only Gemini/.test(gq.problem), 'Groq and OpenRouter are never used, even with keys');
+  check(isPrivatePresentation({ topic: 'x', source_text: 'PDF text' }) && isPrivatePresentation({ topic: 'x', audience: 'thesis_defence' }) && isPrivatePresentation({ audience: 'case_presentation' }) && !isPrivatePresentation({ topic: 'Glaucoma', audience: 'journal_club' }), 'private presentations: attached PDF, thesis defence, case presentation');
   const badAcct = providerConfig(env({ ...KEYS, ORIE_CLOUDFLARE_ACCOUNT_ID: 'nope' }), 'workers_ai');
   check(!badAcct.configured, 'Workers AI needs a valid account id');
   const none = providerConfigs(env({ ORIE_AI_ENABLED: 'on' }));
@@ -57,19 +56,16 @@ console.log('Provider requests');
   const req = { system: 'S', user: 'U', maxTokens: 99999, json: true };
   const g = await generate(env(KEYS), 'gemini', req, deps);
   const c0 = f.calls[0];
-  check(g.text === '{"a":1}' && c0.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent'), 'Gemini: official endpoint and default free model');
+  check(g.text === '{"a":1}' && c0.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent'), 'Gemini: official endpoint and fast default free model');
   check(!c0.url.includes('key=') && c0.init.headers['x-goog-api-key'] === KEYS.ORIE_GEMINI_API_KEY, 'Gemini: key sent in a header, never in the URL');
   check(c0.body.generationConfig.maxOutputTokens === 4096, 'output tokens are capped at 4096');
   check(c0.init.redirect === 'manual' && c0.init.method === 'POST', 'redirects are not followed');
-  await generate(env(KEYS), 'groq', req, deps);
-  check(f.calls[1].url === 'https://api.groq.com/openai/v1/chat/completions' && f.calls[1].init.headers.Authorization === 'Bearer ' + KEYS.ORIE_GROQ_API_KEY && f.calls[1].body.response_format.type === 'json_object', 'Groq: OpenAI-compatible endpoint, JSON mode');
-  await generate(env(KEYS), 'openrouter', req, deps);
-  check(f.calls[2].url === 'https://openrouter.ai/api/v1/chat/completions' && f.calls[2].body.model.endsWith(':free'), 'OpenRouter: only the :free model is requested');
+  let gqe = null, ore = null;
+  try { await generate(env(KEYS), 'groq', req, deps); } catch (e) { gqe = e; }
+  try { await generate(env(KEYS), 'openrouter', req, deps); } catch (e) { ore = e; }
+  check(gqe && gqe.kind === 'config' && ore && ore.kind === 'config' && f.calls.length === 1, 'Groq and OpenRouter: refused before any request');
   await generate(env(KEYS), 'workers_ai', req, deps);
-  check(f.calls[3].url === 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/meta/llama-3.1-8b-instruct', 'Workers AI: account REST endpoint');
-  let err = null;
-  try { await generate(env({ ...KEYS, ORIE_OPENROUTER_MODEL: 'openai/gpt-5' }), 'openrouter', req, deps); } catch (e) { err = e; }
-  check(err instanceof AiError && err.kind === 'config' && f.calls.length === 4, 'a paid OpenRouter model is refused before any request');
+  check(f.calls[1].url === 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast' && f.calls[1].init.headers.Authorization === 'Bearer ' + KEYS.ORIE_CLOUDFLARE_AI_TOKEN, 'Workers AI: account REST endpoint, larger free model');
   // provider errors
   const cases = [
     [jsonRes(429, { error: { message: 'Resource exhausted' } }, { 'retry-after': '30' }), 'quota'],
@@ -82,14 +78,14 @@ console.log('Provider requests');
   ];
   for (const [res, kind] of cases) {
     let e2 = null;
-    try { await generate(env(KEYS), 'groq', req, { fetch: async () => res }); } catch (e) { e2 = e; }
+    try { await generate(env(KEYS), 'workers_ai', req, { fetch: async () => res }); } catch (e) { e2 = e; }
     check(e2 instanceof AiError && e2.kind === kind && !/FAKE/.test(e2.message), `HTTP ${res.status} -> ${kind}, no key in the message`, e2 && e2.kind);
   }
   let e3 = null;
-  try { await generate(env(KEYS), 'groq', req, { fetch: async () => { throw new Error('boom'); } }); } catch (e) { e3 = e; }
+  try { await generate(env(KEYS), 'workers_ai', req, { fetch: async () => { throw new Error('boom'); } }); } catch (e) { e3 = e; }
   check(e3 && e3.kind === 'upstream', 'network failure -> upstream');
   let e4 = null;
-  try { await generate(env(KEYS), 'groq', req, { fetch: f, resolve: async () => ['10.0.0.5'] }); } catch (e) { e4 = e; }
+  try { await generate(env(KEYS), 'gemini', req, { fetch: f, resolve: async () => ['10.0.0.5'] }); } catch (e) { e4 = e; }
   check(e4 && e4.kind === 'config', 'a provider resolving to a private address is refused');
   let e5 = null;
   try { await generate(env(KEYS), 'gemini', req, { fetch: async () => jsonRes(200, { promptFeedback: { blockReason: 'SAFETY' } }) }); } catch (e) { e5 = e; }
@@ -98,6 +94,16 @@ console.log('Provider requests');
   try { await generate(env(KEYS), 'workers_ai', req, { fetch: async () => jsonRes(200, { success: false, errors: [{ message: 'daily free allocation of neurons exceeded' }] }) }); } catch (e) { e6 = e; }
   check(e6 && e6.kind === 'quota', 'Workers AI neuron limit -> quota');
   check(Object.values(PROVIDER_HOST).length === 4, 'exactly four allowed AI hosts');
+  // Gemini busy (503) or slow: the next free Gemini model is tried once
+  const gf = fakeFetch((url, init, n) => n === 1 ? jsonRes(503, { error: { message: 'The model is overloaded' } }) : geminiOk('{"ok":1}'));
+  const gr = await generate(env(KEYS), 'gemini', req, { fetch: gf });
+  check(gr.text === '{"ok":1}' && gr.model === 'gemini-flash-latest' && gf.calls.length === 2, 'Gemini: busy model -> second free model answers', gr.model);
+  const g3 = fakeFetch(() => jsonRes(503, {}));
+  let ge = null; try { await generate(env(KEYS), 'gemini', req, { fetch: g3 }); } catch (e) { ge = e; }
+  check(ge && g3.calls.length === 2, 'Gemini: at most two models tried per request');
+  const g4 = fakeFetch(() => jsonRes(503, {}));
+  try { await generate(env({ ...KEYS, ORIE_GEMINI_MODEL: 'gemini-2.5-flash' }), 'gemini', req, { fetch: g4 }); } catch (_) { /* expected */ }
+  check(g4.calls.length === 1 && g4.calls[0].url.includes('gemini-2.5-flash:'), 'Gemini: a model chosen by secret is used alone');
   // TTS
   const tts = await speak(env(KEYS), 'Hello residents', { fetch: async () => jsonRes(200, { success: true, result: { audio: 'A'.repeat(400) } }) });
   check(tts.audioBase64.length === 400 && tts.mime === 'audio/mpeg', 'free narration through Workers AI returns audio');
@@ -125,10 +131,10 @@ console.log('Parsing, normalisation and integrity');
   check(cleanSources(Array(40).fill({ citation: 'A real enough citation' })).length === 25, 'at most 25 sources');
   const dp = presentationDraftPrompt(inp, 1);
   check(dp.system === COUNCIL_RULES && /Never invent references/.test(dp.system) && /\[S1\]/.test(dp.user) && /evidence first/.test(dp.user), 'drafts carry the integrity rules, numbered sources and a distinct angle');
-  check(/Merge these independent drafts/.test(presentationSynthesisPrompt(inp, [{ provider: 'groq', deck: DECK }]).user), 'synthesis prompt merges drafts');
+  check(/Merge these independent drafts/.test(presentationSynthesisPrompt(inp, [{ provider: 'workers_ai', deck: DECK }]).user), 'synthesis prompt merges drafts');
   check(/strict ophthalmology reviewer/.test(presentationReviewPrompt(inp, DECK).user), 'review prompt checks facts');
-  const roles = pickRoles(['workers_ai', 'groq', 'gemini']);
-  check(roles.merger === 'gemini' && roles.reviewer === 'groq' && roles.drafters.length === 3, 'Gemini merges, a different AI reviews');
+  const roles = pickRoles(['workers_ai', 'gemini']);
+  check(roles.merger === 'gemini' && roles.reviewer === 'workers_ai' && roles.drafters.length === 2, 'Gemini merges, Cloudflare reviews');
   check(pickRoles(['workers_ai']).reviewer === 'workers_ai' && pickRoles([]).merger === null, 'one or no AI handled');
 }
 
@@ -146,7 +152,7 @@ console.log('Edge Function handler');
   };
   const call = async (body, o = {}) => {
     const db = o.db || mkDb(o);
-    const f = o.fetch || fakeFetch(url => url.includes('googleapis') ? geminiOk(JSON.stringify(DECK)) : openaiOk(JSON.stringify(DECK)));
+    const f = o.fetch || fakeFetch(url => url.includes('googleapis') ? geminiOk(JSON.stringify(DECK)) : cfOk(JSON.stringify(DECK)));
     const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt', 'content-type': 'application/json' }, body: JSON.stringify(body) }),
       { env: env(o.env || KEYS), fetch: f, createUserClient: () => db });
     return { status: res.status, body: await res.json(), db, fetch: f };
@@ -154,25 +160,51 @@ console.log('Edge Function handler');
   const run = { action: 'run', ai_opt_in: true, task: 'presentation', stage: 'draft', provider: 'gemini', input: { topic: 'Diabetic retinopathy screening', sources: [{ citation: 'Screening for diabetic retinopathy, Lancet 2010' }] } };
   let r = await call(run, { admin: false });
   check(r.status === 403 && r.fetch.calls.length === 0, 'non-admin refused before any AI call');
-  r = await call({ action: 'status' });
-  check(r.status === 200 && r.body.enabled === false && r.body.external_requests_blocked === true && r.body.providers.length === 0 && r.fetch.calls.length === 0,
-    'status truthfully reports the external data-policy block without provider details');
-  const blocked = [
-    ...['selection_plan','chapter_draft','text_polish','stats_explain','stats_recommend','references_parse','originality_review','thesis_review']
-      .map(stage => ({ action: 'run', ai_opt_in: true, task: 'assist', stage, provider: 'auto', input: { text: 'synthetic test marker' } })),
-    ...['draft','synthesize','review'].map(stage => ({ action: 'run', ai_opt_in: true, task: 'presentation', stage, provider: 'gemini', input: { topic: 'Synthetic public topic', source_text: 'synthetic test marker', drafts: [{ deck: DECK }], deck: DECK } })),
-    { action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Synthetic public topic' } },
-    { action: 'speak', ai_opt_in: true, text: 'Synthetic narration marker' },
-  ];
-  for (const request of blocked) {
-    r = await call(request);
-    check(r.status === 503 && r.body.kind === 'data_policy_blocked' && r.fetch.calls.length === 0
-      && !r.db.calls.some(x => x.fn === 'orie_ai_usage_today' || x.fn === 'orie_ai_record_usage'),
-      `external request ${request.task || request.action}/${request.stage || ''} is blocked before usage/provider calls`);
-  }
-  r = await call({ action: 'unknown' });
-  check(r.status === 400, 'unknown action remains a client error');
+  r = await call(run, { env: { ...KEYS, ORIE_AI_ENABLED: '' } });
+  check(r.status === 503 && r.body.kind === 'disabled' && r.fetch.calls.length === 0, 'disabled by default: nothing sent');
+  r = await call({ ...run, ai_opt_in: false });
+  check(r.status === 400 && r.body.kind === 'opt_in' && r.fetch.calls.length === 0, 'explicit opt-in required');
+  r = await call(run, { noUsage: true });
+  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 039 missing) -> no AI call');
+  r = await call(run, { usage: { gemini: 40 } });
+  check(r.status === 429 && r.body.kind === 'limit' && r.fetch.calls.length === 0, 'daily ceiling enforced before calling');
   check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');
+  for (const pv of ['groq', 'openrouter']) {
+    r = await call({ ...run, provider: pv });
+    check(r.status === 503 && /only Gemini/.test(r.body.error) && r.fetch.calls.length === 0, `${pv} refused by the function, nothing sent`);
+  }
+  for (const priv of [{ source_text: 'Text of an uploaded thesis PDF '.repeat(10) }, { audience: 'thesis_defence' }, { audience: 'case_presentation' }]) {
+    for (const stage of ['draft', 'synthesize', 'review']) {
+      r = await call({ ...run, stage, input: { ...run.input, ...priv, deck: DECK, drafts: [{ provider: 'x', deck: DECK }] } });
+      check(r.status === 400 && r.body.kind === 'private_only' && r.fetch.calls.length === 0, `private presentation (${Object.keys(priv)[0]}=${String(Object.values(priv)[0]).slice(0, 14)}, ${stage}): Gemini refused, nothing sent`);
+    }
+  }
+  r = await call({ ...run, provider: 'workers_ai', input: { ...run.input, source_text: 'Text of an uploaded PDF '.repeat(10) } });
+  check(r.status === 200 && r.fetch.calls.length === 1 && r.fetch.calls[0].url.includes('api.cloudflare.com'), 'private presentation goes to Cloudflare Workers AI');
+  r = await call({ ...run, provider: 'chatgpt' });
+  check(r.status === 400, 'unknown provider refused');
+  r = await call({ ...run, task: 'anything' });
+  check(r.status === 400, 'unknown task refused');
+  r = await call(run);
+  const rec = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
+  check(r.status === 200 && r.body.deck.slides.length === 3 && r.body.warnings.length >= 1 && /AI-assisted draft/.test(r.body.note), 'draft returns a normalised deck with warnings', JSON.stringify(r.body).slice(0, 300));
+  check(rec && rec.args.p_status === 'ok' && rec.args.p_provider === 'gemini' && !JSON.stringify(rec.args).includes('retinopathy'), 'usage recorded without any topic text');
+  r = await call({ ...run, stage: 'synthesize', input: { ...run.input, drafts: [{ provider: 'gemini', deck: DECK }, { provider: 'workers_ai', deck: DECK }] } });
+  check(r.status === 200 && r.body.stage === 'synthesize' && /Draft 2 \(from workers_ai\)/.test(r.fetch.calls[0].body.contents[0].parts[0].text), 'synthesis merges the drafts');
+  r = await call({ ...run, stage: 'review', provider: 'workers_ai', input: { ...run.input, deck: DECK } }, { fetch: fakeFetch(() => cfOk('{"overall":"Mostly fine","issues":[{"slide":3,"severity":"high","issue":"Unsourced prevalence","suggestion":"Cite or remove"}]}')) });
+  check(r.status === 200 && r.body.review.issues[0].severity === 'high', 'review by a different AI returns issues');
+  r = await call(run, { fetch: fakeFetch(() => jsonRes(429, {})) });
+  const rec2 = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
+  check(r.status === 429 && r.body.kind === 'quota' && rec2.args.p_status === 'error' && rec2.args.p_error_kind === 'quota', 'free quota reached -> 429, recorded as an error');
+  r = await call(run, { fetch: fakeFetch(() => geminiOk('I cannot make slides')) });
+  check(r.status === 422 && r.body.kind === 'bad_output', 'unusable answer -> 422');
+  r = await call({ action: 'status' });
+  check(r.status === 200 && r.body.enabled === true && r.body.providers.length === 2 && r.body.private_providers.join() === 'workers_ai' && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
+  r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'gemini', input: { topic: 'Myopia progression in Indian children' } },
+    { fetch: fakeFetch(() => geminiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
+  check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
+  r = await call({ action: 'speak', ai_opt_in: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
+  check(r.status === 200 && r.body.audio_base64.length === 300 && r.fetch.calls[0].body.prompt.includes('[email removed]'), 'narration works and personal details are removed');
 }
 
 
@@ -213,30 +245,38 @@ console.log('AI help on the admin pages (assist)');
   check(cdr.result.paragraphs[0] === 'Glaucoma is common [S1] .' && cdr.warnings.some(w => /data needed/.test(w)), 'chapter draft: unknown citations stripped; data gaps flagged');
   const orr = normalizeAssist(cleanAssistInput('originality_review', { passages: [{ text: 'IOP was 21 in 40 eyes [2].', match: 'similar' }] }), { items: [{ index: 0, risk: 'high', advice: 'Rewrite', rewrite: 'Pressure measured 22 in 40 eyes [2].' }, { index: 7, advice: 'x' }] });
   check(orr.result.items.length === 1 && orr.result.items[0].rewrite === '', 'similarity: rewrites that change numbers are dropped; bad indexes ignored');
+  const tr = cleanAssistInput('thesis_review', { chapters: Array(20).fill({ title: 'Chapter', text: 'z'.repeat(9000) }) });
+  check(assistPrompt(tr).user.length < 50000, 'final review: a whole thesis is trimmed to fit the free Cloudflare model');
   check(normalizeAssist(cleanAssistInput('thesis_review', { chapters: [{ title: 'Results', text: 'x' }] }), { overall: 'OK', issues: [{ chapter: 'Results', severity: 'high', issue: 'Numbers differ from abstract' }] }).result.issues[0].severity === 'high', 'thesis review issues normalised');
-  check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'gemini,groq' && assistOrder(['workers_ai'], 2000).join() === 'workers_ai', 'long texts skip the small Workers AI model');
-  // The ORIE assist endpoint is blocked before usage or provider calls.
-  const mkDb = () => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
-    if (fn === 'is_ocued_admin') return { data: true, error: null }; return { data: null, error: null }; } }; };
-  const call = async (body, fetchImpl = fakeFetch(() => openaiOk('{}')), envO = KEYS) => {
-    const db = mkDb();
-    const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }),
-      { env: env(envO), fetch: fetchImpl, createUserClient: () => db });
-    return { status: res.status, body: await res.json(), db };
-  };
-  const assistBody = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Synthetic test question' } };
-  const fetcher = fakeFetch(() => openaiOk('{"recommendations":[]}'));
-  const blockedAssist = await call(assistBody, fetcher);
-  check(blockedAssist.status === 503 && blockedAssist.body.kind === 'data_policy_blocked' && fetcher.calls.length === 0
-    && !blockedAssist.db.calls.some(c => c.fn === 'orie_ai_usage_today' || c.fn === 'orie_ai_record_usage'),
-    'assist cannot transmit thesis/statistics text to any external provider');
-  // The low-level adapter remains unit-testable with a fake transport, but it is not registered for Thesis AI.
-  const tp = orieProvider(env(KEYS), { fetch: fakeFetch(url => url.includes('googleapis') ? jsonRes(429, {}) : openaiOk('Draft text')) });
-  const out = await tp.generate({ system: 's', prompt: 'synthetic', maxTokens: 100 });
-  check(out.text === 'Draft text' && out.provider === 'orie:groq', 'provider adapter contract remains testable with fake transport');
-  let pe = null; try { getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })); } catch (e) { pe = e; }
-  check(pe && pe.kind === 'config' && /No external AI provider is installed/.test(pe.message),
-    'thesis provider registry has no external provider even if OCUED_AI_PROVIDER=orie');
+  check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'workers_ai' && assistOrder(['gemini'], 2000).join() === '' && assistOrder(['workers_ai'], 70000).join() === '', 'AI help (thesis text) goes only to Cloudflare Workers AI; Gemini never');
+  // handler: auto provider with fallback
+  const mkDb = (usage = {}) => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
+    if (fn === 'is_ocued_admin') return { data: true, error: null }; if (fn === 'orie_ai_usage_today') return { data: usage, error: null }; return { data: null, error: null }; } }; };
+  const call = async (body, fetchImpl, envO = KEYS, usage) => { const db = mkDb(usage); const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }), { env: env(envO), fetch: fetchImpl, createUserClient: () => db }); return { status: res.status, body: await res.json(), db }; };
+  const body = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Is IOP lower after SLT?', variables: [{ name: 'iop_pre', type: 'continuous' }] } };
+  let f = fakeFetch(url => url.includes('googleapis') ? geminiOk('{}') : cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  let r = await call(body, f);
+  check(r.status === 200 && r.body.provider === 'workers_ai' && f.calls.length === 1 && f.calls.every(c => c.url.includes('api.cloudflare.com')) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: thesis help answered by Cloudflare only; nothing sent to Gemini', JSON.stringify(r.body).slice(0, 300));
+  check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: attempt recorded under assist');
+  f = fakeFetch(() => jsonRes(500, {}));
+  r = await call(body, f);
+  check(r.status === 424 && r.body.tried.length === 1 && f.calls.every(c => !c.url.includes('googleapis')), 'auto: Cloudflare fails -> clear error, no fallback to Gemini');
+  f = fakeFetch(() => geminiOk('{}'));
+  r = await call(body, f, { ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '' });
+  check(r.status === 503 && /Cloudflare Workers AI is not set up/.test(r.body.error) && f.calls.length === 0, 'auto: Cloudflare not set up -> clear message, Gemini not used');
+  r = await call({ ...body, stage: 'text_polish', input: { paragraphs: Array(30).fill('Word '.repeat(560)) } }, fakeFetch(() => cfOk('{}')));
+  check(r.status === 400 && /one chapter|one section/.test(r.body.error), 'auto: very long text -> asks for one chapter or section');
+  r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });
+  check(r.status === 429 && r.body.kind === 'limit', 'auto: all AIs at the ceiling -> 429, nothing sent');
+  // Thesis AI uses the same free engine
+  const tf = fakeFetch(url => url.includes('googleapis') ? geminiOk('Gemini text') : cfOk('Draft text'));
+  const tp = orieProvider(env(KEYS), { fetch: tf });
+  const out = await tp.generate({ system: 's', prompt: 'p', maxTokens: 9000 });
+  check(out.text === 'Draft text' && out.provider === 'orie:workers_ai' && tf.calls.every(c => !c.url.includes('googleapis')), 'Thesis AI "orie" provider: Cloudflare only, never Gemini');
+  let te = null; try { await orieProvider(env({ ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '' }), { fetch: tf }).generate({ system: 's', prompt: 'p' }); } catch (e) { te = e; }
+  check(te && te.kind === 'config' && tf.calls.length === 1, 'Thesis AI without Cloudflare: refused, Gemini not used');
+  check(getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })).name === 'orie', 'OCUED_AI_PROVIDER=orie selects the free engine for Thesis AI');
+  let pe = null; try { await orieProvider(env({})).generate({ system: 's', prompt: 'p' }); } catch (e) { pe = e; } check(pe && pe.kind === 'config', '"orie" provider without keys -> config error');
 }
 
 console.log(`RESULT orie ai council: ${pass} passed, ${fail} failed`);

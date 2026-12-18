@@ -1588,7 +1588,7 @@ input,select,textarea{
 
 <section class="page" id="admin-orie" data-orie-tab="overview">
   <div class="page-head">
-    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace, conference intelligence, the AI Council and Presentation Studio. Admin-only; external AI actions are blocked by current data policy; browser-only Studio editing and export remain available.</p></div>
+    <div><h2>Research Intelligence (ORIE)</h2><p>Ophthalmology Research Intelligence Engine: literature search, reference verification under ORIE-RVP-001, evidence library, research workspace, conference intelligence, the AI Council and Presentation Studio. Admin-only and free: Gemini helps with public material (topics, published papers); Cloudflare AI handles anything private (thesis text, statistics, PDFs).</p></div>
     <span class="tag">ORIE-RVP-001 v1.0</span>
   </div>
   <nav class="tabbar" aria-label="ORIE sections">
@@ -1688,8 +1688,8 @@ input,select,textarea{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="assets/js/orie.js?v=20261217c"></script>
 <script src="assets/js/orie-pptx.js?v=20261217b"></script>
-<script src="assets/js/orie-studio.js?v=20261218b"></script>
-<script src="assets/js/orie-assist.js?v=20261218b"></script>
+<script src="assets/js/orie-studio.js?v=20261218d"></script>
+<script src="assets/js/orie-assist.js?v=20261218d"></script>
 
 <script>
 // Cloudflare staging previews must use the isolated staging project, never production.
@@ -4554,7 +4554,7 @@ const prodHandlers = {
       if (!confirm('This stage is approved. A new draft will reopen it for review. Continue?')) return;
       reopen = true;
     }
-    alert('External thesis AI is disabled by OcuEd data policy. Use manual drafting instead. No thesis or manuscript content was sent.'); return;
+    if (!confirm('Generate an AI draft for this stage? It is written by Cloudflare AI (free; Cloudflare does not train on your text; thesis text never goes to Gemini). No student name, email or phone is sent, and only ORIE-verified references are included.')) return;
     setStatus(byId('prodStageStatus'), 'info', 'Generating a draft. This can take a few minutes…');
     const { data, error } = await client.functions.invoke('thesis-ai-draft', {
       body: { stage_id: prodState.stageId, instructions: byId('prodAiInstructions').value.trim(), reopen, ai_opt_in: true }
