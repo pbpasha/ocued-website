@@ -280,3 +280,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - GitHub's current billing documentation (checked 2026-12-18) states standard GitHub-hosted runners in public repositories are free; larger runners are billed and artifact/cache storage have separate allowances. Account-level billing settings remain unverified.
 - OcuEd repository was created 2026-12-11, after the 2026-07-15 immutable OIDC subject rollout; default subject includes numeric owner and repository IDs. This does not by itself prove a Supabase trust policy or least-privilege worker credential.
 - No staging writes, migrations, deployments, provider calls, secret reads/changes, production changes, student/manuscript data access, worker activation or paid resources occurred in this run.
+
+## OADE follow-up — 2026-12-18 07:02 IST
+
+- PR #139 latest code head is 4b350c55e74a3bd0d7d12f920a1a13bd0ff2ac08 (30 commits; GitHub reports mergeable=true). The earlier 059c88e head is superseded.
+- Exact-head workflows on 4b350c5: safe checks #342 in progress, ORIE PostgreSQL #1453 in progress, Student Launch #359 queued, ORIE regression #1431 queued. No passing result is claimed for this head.
+- Design-preservation correction: restored original main sidebar group labels, existing item labels and original ORIE/Thesis Production group order. Only AI Council and Presentation Studio entries are appended to the existing ORIE group. Removed CSS that changed existing checkbox alignment; remaining CSS additions target the new preview and new AI-help controls. Logo, brand colours and typography tokens were not changed. Screenshot-based visual regression remains unrun.
+- Thesis AI UI prompt now states external AI is disabled by data policy and returns before attempting the request. Server-side ORIE run/speak block and empty Thesis AI provider registry remain the authoritative safeguards.
+- PR #141 was closed as a duplicate documentation-only checkpoint; its latest durable evidence is preserved in PR #127. PR #127 remains the single active OADE evidence checkpoint.
