@@ -38,14 +38,9 @@ must not interpret an administrator's generic opt-in as permission to send stude
 ## Safeguards (all tested)
 
 - **Blocked by policy.** No environment variable or generic opt-in enables external AI requests.
-- **Order:** origin → login → `is_ocued_admin()` → enabled → opt-in flag (sent by the page) → input checks → daily ceiling
-  → provider. Nothing leaves OcuEd before all pass. The page shows a short privacy note instead of tick boxes (owner decision 2026-12-18).
-- **Zero cost:** OpenRouter models must end in `:free` (refused otherwise); HTTP 402 is refused, never
-  retried; output tokens capped (4,096); per-AI daily ceiling `ORIE_AI_DAILY_LIMIT` (default 40, max 500)
-  counted in the database, on top of each provider's own free limit. Without billing, a used-up limit just
-  pauses that AI until the next day.
-- **Network:** https only, one exact host per provider, no redirects, size and time limits, private
-  addresses refused. Keys travel in headers only and never appear in responses, logs or the page.
+- **Order:** origin → login → `is_ocued_admin()` → server-side data-policy block. No `run` or `speak` request reaches usage accounting or a provider.
+- **Zero cost:** no external provider is called. No model keys are required; do not add provider secrets.
+- **Network:** the current handler returns before any external network/provider request. No provider key is read.
 - **Data:** external AI requests are blocked. E-mail/phone redaction is not sufficient protection for thesis or
   manuscript content. The prior option-B consent text is historical and superseded; no generic opt-in authorizes
   sending student/manuscript data.
@@ -65,18 +60,15 @@ categories. No production or staging deployment is authorized by this document.
 
 - **Video is recorded in real time** in the browser (a 10-minute talk takes about 10 minutes); keep the tab
   visible. Chrome on Android/desktop usually records WebM; MP4 depends on the browser.
-- The microphone is blocked by the site's `Permissions-Policy` (`microphone=()`), so narration is uploaded or
-  generated, not recorded on the page. Allowing it is a security-header change for the owner to approve.
+- External narration is blocked by data policy. The browser microphone remains blocked by the site's `Permissions-Policy` (`microphone=()`).
 - Element-by-element animations are in the preview and the video; the PPTX has fade transitions between slides.
 - PDF text is read in the browser with PDF.js 6.2.108 (legacy build from jsdelivr, already allowed by the CSP);
   scanned PDFs without selectable text are refused.
-- Free models are smaller than paid ones: always review medical content before presenting.
+- Any future external-model integration requires a separately reviewed server-enforced public-data boundary and explicit owner authorization.
 
 ## AI help on the admin pages (2026-12-18)
 
-One **AI help** box is added to each admin page below. Nothing existing was removed; each page works as before
-without AI. The first free AI that is set up answers (`orie-ai`, task `assist`, provider `auto`); if it fails or is
-at its limit the next one is tried. No tick boxes or pop-ups (owner decision 2026-12-18); a short privacy note sits on each AI box.
+Legacy AI help controls remain in the admin pages, but the server now blocks every external `assist` request with 503 `data_policy_blocked`. No thesis, chapter, reference-list, statistics or originality-review text is sent to an external provider.
 
 | Page | AI help | Guard |
 |---|---|---|
@@ -94,10 +86,9 @@ limits: it is **not** a Turnitin/iThenticate plagiarism report (no free full-tex
 The admin menu was also tidied: duplicate links that opened the same page were merged (one entry per page). No page
 or tab was removed; the production stage editor keeps its own entry ("Manual Stage Editor").
 
-## Next modules on the same engine
+## Future work
 
-1. Conference scheduler: AI reads source pages and proposes dates; the existing rule checks and an
-   administrator still confirm them.
+A future local or separately reviewed non-sensitive assistant may be considered only after a server-enforced data-provenance boundary is implemented. Do not enable external model calls for student/manuscript content.
 
 ## Files
 
