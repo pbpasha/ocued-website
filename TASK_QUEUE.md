@@ -16,6 +16,7 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Verify and document ongoing GitHub Actions usage against the account's current free allowance; monitor scheduled runs.
 - [ ] Verify whether an independent Cloudflare execution option is available within the user's zero-cost constraint. If pricing or availability is unclear, do not adopt it.
 - [ ] Correct existing Intelligence `master_agent_status` to read actual runtime configuration and report truthful heartbeat/last-run metadata (aggregate only); current v8 handler hardcodes disabled and omits heartbeat timestamps. Reuse the existing panel/gateway.
+- [ ] Remove the live Intelligence handler's stale setup checklist directing administrators to create an OpenAI API project and choose a spending limit; keep provider setup optional, provider-neutral and disabled unless a genuinely zero-cost authorised route is verified.
 - [ ] Add tests for unauthorized access, replay/idempotency, simultaneous duplicate claims, stale-run recovery, retry caps, approval enforcement, kill switch and data minimization.
 
 ## Priority 1 — dependable development workflow
