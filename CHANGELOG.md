@@ -18,6 +18,15 @@
 
 # OcuEd development changelog
 
+## 2026-12-18 — OIDC worker test fixture aligned with real workflow
+
+- Found that PR #114's OIDC handler test fixture referred to `.github/workflows/ocued-task-execution.yml`, but the actual workflow is `.github/workflows/ocued-agent-worker.yml`. This mismatch meant the test could validate a synthetic path instead of the checked-in worker workflow.
+- Corrected the fixture and added a Deno regression test that reads the checked-in workflow, verifies `id-token: write`, and checks the exact `workflow_ref` used by the fixture.
+- Live staging recheck: migrations 024–026 are present; proposed migration 027 and `ocued-agent-worker` are not deployed. Existing three lifecycle RPCs retain admin checks and the runtime remains disabled.
+- PR #146 exact-head four-workflow CI is now green; its branch remains four commits behind main and requires a reviewed refresh.
+- Source-only change on the existing PR #114 branch. No deployment, migration, secret change, provider call or worker activation. Exact-head CI pending.
+
+
 ## 2026-12-16 — Master Agent recovery foundation
 
 - Added `PROJECT_STATE.md` as the durable evidence-based current-state checkpoint.
