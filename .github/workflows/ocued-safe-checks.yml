@@ -38,6 +38,7 @@ jobs:
       - name: Run stable application regression suites
         run: |
           set -euo pipefail
+          node tests/oade/staging-live-audit.test.mjs
           node tests/phase2/phase2.test.js
           node tests/production/production_core.test.mjs
           node tests/production/manual_thesis_fot.test.mjs
