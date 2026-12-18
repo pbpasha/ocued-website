@@ -251,3 +251,11 @@ PR #143 changes only CI trigger scope and a deterministic guard test. It runs di
 10. [ ] PR #143 exact-head PostgreSQL regression #1475 passed. Safe and ORIE unit workflow results must be verified separately before calling the whole PR green.
 11. [ ] PR #95 remains PR/CI Telegram only. Do not configure secrets. Task-level notifications remain deferred until an independent worker exists.
 12. [ ] Keep runtime disabled=true? No: exact state is enabled=false, kill_switch=true, concurrency=1, lease=300 seconds; never auto-enable.
+
+
+## OADE run 11 verification update — 2026-12-18 08:10 IST
+
+- [x] PR #143 exact head passed all four workflows: safe #360, Student Launch #374, ORIE regression #1446, ORIE PostgreSQL #1475.
+- [x] Added project-target and provider-policy assertions to the existing durable-state test on PR #142.
+- [ ] Validate the latest PR #142 head with exact-head CI; GitHub returned zero runs for the final head at this inspection.
+- [ ] Resolve GitHub mergeability status for PR #142. Compare shows 34 ahead / 0 behind from current main, but PR metadata reports mergeable=false. Do not merge until reconciled.
