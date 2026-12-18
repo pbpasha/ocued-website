@@ -50,7 +50,7 @@ with sync_playwright() as p:
         vis(page, '#admin-manual-thesis [data-manual-thesis-tab="projects"]').click(); page.wait_for_timeout(300)
         vis(page, '#manualThesisProjectList [data-manual-thesis-open]').click(); page.wait_for_timeout(600)
         page.click('#manualThesisQuickEditor'); page.wait_for_timeout(1200)
-        page.select_option('#manualThesisChapterSelect', 'c1'); page.wait_for_timeout(1000)
+        page.click('#tsChapterTabs [data-ts-chapter="c1"]'); page.wait_for_timeout(1000)  # chapter tabs (Thesis Studio)
         btns = page.locator('#manualThesisChapterEditor .subsection-image-layer > button:not([data-sub-here])')
         labels = btns.evaluate_all('els => els.map(e => e.textContent)')
         check(labels == ['+ Image', '+ Image', '+ Image', '+ Image', '+ Add image here'], f'[{dev}] editor: one button per subheading (4) and per placeholder (1)', labels)

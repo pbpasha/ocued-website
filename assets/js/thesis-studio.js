@@ -209,12 +209,12 @@
     const s = S.settings, d = s.details, r = s.rules, p = project() || {};
     if (!S.available) { host.innerHTML = '<p class="hint">Thesis details need database migration 043. Until it is applied, the existing FOT front cover is used.</p>'; return; }
     host.innerHTML =
-      '<details open><summary><strong>Thesis details</strong> — used for the title page, declaration, certificates and endorsements</summary><div class="form-grid">' +
+      '<details><summary><strong>Thesis details</strong> — used for the title page, declaration, certificates and endorsements</summary><div class="form-grid">' +
       DETAIL_FIELDS.map(([k, label]) => field('tsD_' + k, label, d[k] || (k === 'candidate' ? p.student_name : k === 'university_full' ? p.university : k === 'degree_full' ? p.degree : k === 'department' ? 'Department of Ophthalmology' : ''))).join('') +
       field('tsD_acknowledgement', 'Acknowledgement (one paragraph per line)', d.acknowledgement, { rows: 4, full: true }) +
       field('tsD_abbreviations', 'Extra abbreviations (one per line, e.g. "IOP – Intraocular pressure"). Abbreviations written as “Full term (ABBR)” in the chapters are found automatically.', d.abbreviations, { rows: 3, full: true }) +
       '</div></details>' +
-      '<details' + (r.preset ? '' : ' open') + '><summary><strong>University rules</strong> — page layout, required pages and chapter order</summary>' +
+      '<details><summary><strong>University rules</strong> — page layout, required pages and chapter order</summary>' +
       '<p class="hint">Students may upload their university\'s rules as a “University guideline” document above. Paste the rules text below and let the AI fill the checklist, or choose a preset. The checklist sets the PDF/Word layout, the generated front pages, “Set up all chapters” and the final check. Signatures, seals and dates stay blank for the people concerned.</p>' +
       '<div class="form-grid">' +
       field('tsR_preset', 'Start from', r.preset, { options: [['', 'Choose…'], ['rguhs', PRESETS.rguhs.label], ['generic', PRESETS.generic.label], ['custom', 'Custom (from the university\'s own rules)']] }) +
@@ -308,19 +308,40 @@
     const detail = $('manualThesisProjectDetail'); if (!detail || $('tsSettingsPanel')) return;
     const anchor = $('manualThesisUploadForm'); if (!anchor) return;
     const panel = document.createElement('section'); panel.className = 'panel'; panel.id = 'tsSettingsPanel';
-    panel.innerHTML = '<div class="panel-head"><div><h3 class="subhead">Thesis Studio</h3><p class="hint">Thesis details, university rules and the Statistics workspace for this thesis.</p></div></div>' +
-      '<div class="row-actions"><button class="btn small" type="button" id="tsOpenStats">Statistics for this thesis</button><button class="btn small ghost" type="button" id="tsMasterChart">Master chart template from the Case Sheet Proforma</button></div>' +
-      '<div id="tsSettingsStatus" class="status-msg" role="status" aria-live="polite"></div><div id="tsSettingsBody"><p class="muted">Open a project to see its thesis details.</p></div>';
+    panel.innerHTML = '<div class="row-actions"><button class="btn small" type="button" id="tsGoWrite">Write the thesis (chapter tabs)</button><button class="btn small ghost" type="button" id="tsOpenStats">Statistics for this thesis</button><button class="btn small ghost" type="button" id="tsMasterChart">Master chart template</button></div>' +
+      '<div id="tsSettingsStatus" class="status-msg" role="status" aria-live="polite"></div>' +
+      '<details id="tsSettingsDetails"><summary><strong>Thesis details and university rules</strong> — for the title page, certificates and PDF/Word layout (fill once)</summary><div id="tsSettingsBody"><p class="muted">Open a project to see its thesis details.</p></div></details>';
     anchor.parentNode.insertBefore(panel, anchor);
     $('tsOpenStats').addEventListener('click', openStatistics);
+    $('tsGoWrite').addEventListener('click', () => openWriting(true));
     $('tsMasterChart').addEventListener('click', () => downloadMasterChart().catch(e => say($('tsSettingsStatus'), 'error', e.message)));
   }
+  let lastOpened = null;
   async function onProjectShown() {
     if (!pid()) return;
     installSettingsPanel();
     say($('tsSettingsStatus'), null, '');
+    const first = lastOpened !== pid(); lastOpened = pid();
     await loadSettings(S.projectId !== pid());
     renderSettingsPanel();
+    if (first) await openWriting(false);
+  }
+  // Open the chapter editor with its tabs; a project with no chapters gets every heading at once.
+  let opening = false;
+  async function openWriting(scroll) {
+    const editor = $('manualThesisChapterEditor'); if (!editor || !pid() || opening) return;
+    opening = true;
+    try {
+      if (editor.hidden) { editor.hidden = false; if (typeof manualThesisLoadChapters === 'function') await manualThesisLoadChapters(); }
+      const ed = edState();
+      if (ed && !ed.chapters.length) await setupChapters();
+      const tabs = $('tsChapterTabs');
+      if (tabs) setTimeout(() => {
+        const bar = document.querySelector('.topbar,header'); const off = (bar && /fixed|sticky/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0) + 12;
+        window.scrollTo({ top: Math.max(0, tabs.getBoundingClientRect().top + window.scrollY - off), behavior: 'smooth' });
+      }, scroll ? 0 : 450);
+    } catch (e) { console.warn('Thesis Studio:', e); }
+    finally { opening = false; }
   }
 
   // ---------------------------------------------------------------- 3. chapter tabs and "Set up all chapters"
@@ -337,6 +358,22 @@
         setTimeout(renderTabs, 0);
       });
     }
+    if (!$('tsAiRow')) {
+      const row = document.createElement('div'); row.className = 'row-actions'; row.id = 'tsAiRow';
+      row.innerHTML = '<button class="btn small" type="button" data-ts-ai="draft">AI: write this chapter</button><button class="btn small ghost" type="button" data-ts-ai="polish">AI: improve the language</button><button class="btn small ghost" type="button" data-ts-ai="refs">AI: add references</button><button class="btn small ghost" type="button" data-ts-ai="save">Save chapter</button>';
+      nav.after(row);
+      row.addEventListener('click', e => {
+        const b = e.target.closest('[data-ts-ai]'); if (!b) return;
+        const kind = b.dataset.tsAi;
+        if (kind === 'save') { const sv = $('manualThesisSaveChapter'); if (sv) sv.click(); return; }
+        if (kind === 'refs') { const f = $('tsRefFinder'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); findReferences(); return; }
+        const box = editor.querySelector('[data-ai-help]');
+        const label = kind === 'draft' ? 'Draft this chapter' : 'Polish whole chapter';
+        const target = box && [...box.querySelectorAll('button')].find(x => x.textContent.trim() === label);
+        if (!target) return typeof manualThesisNotice === 'function' && manualThesisNotice('error', 'AI help is not available on this page yet. Reload the page and try again.');
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' }); target.click();
+      });
+    }
     const opts = [...sel.options].filter(o => o.value);
     nav.innerHTML = opts.length ? opts.map(o => '<a href="#admin-manual-thesis" data-ts-chapter="' + E(o.value) + '"' + (o.value === sel.value ? ' class="active" aria-current="page"' : '') + '>' + E(String(o.textContent || '').replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\(v\d+\)\s*$/i, '').replace(/\s*·\s*v\d+\s*$/i, '').replace(/\s*·\s*archived\s*$/i, '').trim()) + '</a>').join('') : '<span class="muted">No chapters yet — tap “Set up all chapters”.</span>';
   }
@@ -347,6 +384,15 @@
     wrap.innerHTML = '<button class="btn small" type="button" id="tsSetupChapters">Set up all chapters</button><p class="hint">Adds every missing chapter in the university\'s order (Thesis details → University rules; RGUHS order by default). Existing chapters are not changed.</p>';
     label.parentNode.insertBefore(wrap, label);
     $('tsSetupChapters').addEventListener('click', setupChapters);
+    // The tabs replace the long chapter list for everyday use: on phones the list and its tools fold away.
+    const aside = sel.closest('.manual-thesis-chapter-list');
+    if (aside && !$('tsChapterTools')) {
+      const det = document.createElement('details'); det.id = 'tsChapterTools';
+      det.innerHTML = '<summary><strong>Chapter list and tools</strong> — reorder, archive, add a chapter</summary>';
+      while (aside.firstChild) det.appendChild(aside.firstChild);
+      aside.appendChild(det);
+      det.open = !(g.matchMedia && g.matchMedia('(max-width: 760px)').matches);
+    }
     sel.addEventListener('change', () => setTimeout(renderTabs, 0));
     new MutationObserver(() => renderTabs()).observe(sel, { childList: true, subtree: true, attributes: true });
     renderTabs();

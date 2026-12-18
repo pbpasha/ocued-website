@@ -68,6 +68,12 @@ with sync_playwright() as p:
         vis(page, '#admin-manual-thesis [data-manual-thesis-tab="projects"]').click(); page.wait_for_timeout(300)
         vis(page, '[data-manual-thesis-open]').click(); page.wait_for_timeout(1200)
 
+        # ---- 0. Opening a project goes straight to the chapter tabs with AI buttons ----
+        check(page.is_visible('#manualThesisChapterEditor') and page.is_visible('#tsChapterTabs') and page.is_visible('#tsAiRow'), f'[{dev}] opening a thesis shows the chapter tabs and AI buttons at once')
+        check([x.strip() for x in page.locator('#tsAiRow button').all_inner_texts()] == ['AI: write this chapter', 'AI: improve the language', 'AI: add references', 'Save chapter'], f'[{dev}] AI buttons under the tabs', page.locator('#tsAiRow button').all_inner_texts())
+        check(not page.is_visible('#tsR_preset'), f'[{dev}] thesis details and rules are folded away until needed')
+        page.wait_for_timeout(800); page.screenshot(path=str(OUT / f'open-{dev}.png'), full_page=False)
+        page.evaluate("document.querySelectorAll('#tsSettingsPanel details').forEach(d => d.open = true)")
         # ---- 1. Thesis details and university rules ----
         check(page.locator('#tsSettingsPanel').count() == 1 and page.locator('#manualThesisUploadForm').count() == 1, f'[{dev}] Thesis Studio panel added above the existing document upload')
         page.select_option('#tsR_preset', 'rguhs'); page.wait_for_timeout(100)
@@ -95,6 +101,8 @@ with sync_playwright() as p:
         page.locator('#tsChapterTabs [data-ts-chapter]', has_text='Results').click(); page.wait_for_timeout(400)
         check(page.input_value('#manualThesisChapterSelect') == 'c2' and 'n = 118 eyes' in page.inner_text('#manualThesisChapterBody') and 'active' in (page.get_attribute('#tsChapterTabs [data-ts-chapter="c2"]', 'class') or ''), f'[{dev}] a tab opens its chapter')
         before = page.evaluate('window.__fakeDb.manual_thesis_chapters.length')
+        check((page.evaluate("document.getElementById('tsChapterTools').open")) == (dev == 'desktop'), f'[{dev}] chapter list folded away on phones, open on desktop')
+        page.evaluate("document.getElementById('tsChapterTools').open = true")
         page.click('#tsSetupChapters'); page.wait_for_timeout(2500)
         titles = page.evaluate('window.__fakeDb.manual_thesis_chapters.filter(c => !c.archived_at).map(c => c.title)')
         check(page.evaluate('window.__fakeDb.manual_thesis_chapters.length') == before + 10 and 'Abstract' in titles and 'Case Sheet Proforma' in titles and titles.count('Introduction') == 1, f'[{dev}] missing chapters added in RGUHS order, none duplicated', titles)
@@ -103,7 +111,7 @@ with sync_playwright() as p:
 
         # ---- 3. Find references ----
         page.locator('#tsChapterTabs [data-ts-chapter]', has_text='Introduction').click(); page.wait_for_timeout(400)
-        page.click('#tsFindRefs'); page.wait_for_timeout(1500)
+        page.click('#tsAiRow [data-ts-ai="refs"]'); page.wait_for_timeout(1500)
         page.locator('#tsRefFinder').scroll_into_view_if_needed(); page.screenshot(path=str(OUT / f'refs-{dev}.png'), full_page=False)
         res = page.inner_text('#tsFindResults')
         check('The prevalence in India is high.' in res and 'George R, Vijaya L. Prevalence of glaucoma in rural South India. Indian J Ophthalmol. 2010;58(3):183-9.' in res and page.evaluate('window.__pwned') is None, f'[{dev}] sentence needing a source shown with real PubMed papers in Vancouver style', res[:500])
@@ -150,6 +158,14 @@ with sync_playwright() as p:
         check(page.locator('#statsAnalysisType option[value="friedman"]').count() == 1 and page.locator('#statsAnalysisType option[value="one_way_anova"]').count() == 1, f'[{dev}] the new tests are offered')
         if dev == 'mobile': page.screenshot(path=str(OUT / 'stats-mobile.png'), full_page=False)
 
+        # ---- 6. A new, empty thesis opens with every heading as a tab ----
+        page.evaluate("() => { window.__fakeDb.manual_thesis_projects.push({ id: '00000000-0000-4000-8000-000000000999', title: 'Empty thesis', status: 'planning', thesis_settings: {}, created_at: new Date().toISOString() }); }")
+        page.evaluate("() => showPage('admin-manual-thesis')"); page.wait_for_timeout(1200)
+        vis(page, '#admin-manual-thesis [data-manual-thesis-tab="projects"]').click(); page.wait_for_timeout(300)
+        page.evaluate("() => loadManualThesis()"); page.wait_for_timeout(600)
+        page.locator('[data-manual-thesis-open="00000000-0000-4000-8000-000000000999"] >> visible=true').first.click(); page.wait_for_timeout(4500)
+        tabs2 = page.locator('#tsChapterTabs [data-ts-chapter]').all_inner_texts()
+        check(tabs2[:3] == ['Abstract', 'Introduction', 'Aims and Objectives'] and len(tabs2) == 13 and page.is_visible('#manualThesisChapterBody'), f'[{dev}] empty thesis: all 13 headings created as tabs, editor open', tabs2)
         check(not errs, f'[{dev}] no page errors', errs[:3])
         check(not csp, f'[{dev}] nothing blocked by the CSP', csp[:3])
         ctx.close()

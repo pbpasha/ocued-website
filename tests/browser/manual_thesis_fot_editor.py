@@ -104,7 +104,7 @@ with sync_playwright() as p:
         # Revision comparison in the chapter editor.
         vis(page, '#admin-manual-thesis [data-manual-thesis-tab="projects"]').click(); page.wait_for_timeout(300)
         vis(page, '#manualThesisOpenEditor').click(); page.wait_for_timeout(800)
-        page.select_option('#manualThesisChapterSelect', 'c2'); page.wait_for_timeout(800)
+        page.click('#tsChapterTabs [data-ts-chapter="c2"]'); page.wait_for_timeout(800)  # chapter tabs (Thesis Studio)
         page.evaluate("() => document.querySelector('.manual-thesis-history').open = true")
         page.evaluate("() => { const b = document.getElementById('manualThesisChapterBody'); b.querySelector('p').append(' Extra words.'); }")
         btns = page.locator('#manualThesisVersionHistory [data-fot-compare]')
