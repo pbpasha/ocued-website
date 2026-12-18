@@ -17,7 +17,8 @@ This owner decision supersedes the earlier blanket external-AI block and option-
 
 ## Server-enforced routing requirements
 
-- Public material may use Gemini or Cloudflare Workers AI.
+- Public material may use Gemini only.
+- Private material may use Cloudflare Workers AI only.
 - Private material may use Cloudflare Workers AI only.
 - Thesis AI provider `orie` must call Cloudflare Workers AI only.
 - Private presentation inputs (including attached PDFs, thesis-defence and case presentations) must be rejected if a caller explicitly selects Gemini. The server must not silently reroute or fall back to Gemini.
