@@ -18,12 +18,12 @@ engine**: several **free-tier** AIs working together. This replaces the earlier 
 
 **Budget: ₹0.** Free tiers only. No billing on any AI account, ever.
 
-## What it does today
+## Current availability
 
 | Section (ORIE tab) | What you do | What happens |
 |---|---|---|
 | **AI Council** | Type a research area | UI remains available, but all external AI requests are currently blocked by server policy. No provider is contacted. |
-| **Presentation Studio** | Type a topic **or** choose a PDF; pick audience and length | ORIE literature search finds real records → each free AI drafts the deck → one AI merges the drafts → a different AI checks the facts → you edit, preview full screen, download an **editable PowerPoint (.pptx)** or **record a video** (WebM, or MP4 where the browser can) with captions and optional narration. |
+| **Presentation Studio** | Create a blank deck or edit slides | Browser-only slide editing, charts from typed data, PowerPoint export and local video recording remain available. External AI drafting, PDF-to-AI, synthesis, review and narration are blocked. |
 
 Also in the Studio: blank presentations without AI; slide editor (layouts, two columns, notes, move, delete);
 **charts only from numbers you type** (bar, line, pie); images; browser-local drafts (IndexedDB); a `.vtt`
