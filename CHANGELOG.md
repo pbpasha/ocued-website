@@ -201,3 +201,11 @@
 - Restored the two original Thesis Management links and original sidebar structure, appended only AI Council/Presentation Studio links, and updated the sidebar regression to the preserved navigation.
 - Replaced the obsolete AI-provider success test with assertions for the data-policy alert, zero thesis-ai-draft calls and zero AI-version writes.
 - New PR #139 head f9ae23d92cf58bcc4c607266aec1d7faf95e91ed triggered fresh CI; results pending.
+
+
+## 2026-12-18 — PR #139 exact-head CI green
+
+- Exact head f9ae23d92cf58bcc4c607266aec1d7faf95e91ed passed OcuEd safe checks #346, Student Launch #363, ORIE PostgreSQL #1457 and ORIE regression #1435.
+- This is source/test validation only. Live staging orie-ai v6 and thesis-ai-draft v7 still contain the pre-guard external paths; no deployment or provider request occurred.
+- PR #114 OIDC worker review: OIDC claim pinning is positive, but broad service_role privileges mean least privilege is not proven. Keep worker and migration 027 undeployed.
+- PR #127 and duplicate PR #141 closed without merge; PR #142 is the current-main replacement.
