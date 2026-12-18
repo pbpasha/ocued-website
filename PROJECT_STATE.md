@@ -288,3 +288,11 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Design-preservation correction: restored original main sidebar group labels, existing item labels and original ORIE/Thesis Production group order. Only AI Council and Presentation Studio entries are appended to the existing ORIE group. Removed CSS that changed existing checkbox alignment; remaining CSS additions target the new preview and new AI-help controls. Logo, brand colours and typography tokens were not changed. Screenshot-based visual regression remains unrun.
 - Thesis AI UI prompt now states external AI is disabled by data policy and returns before attempting the request. Server-side ORIE run/speak block and empty Thesis AI provider registry remain the authoritative safeguards.
 - PR #141 was closed as a duplicate documentation-only checkpoint; its latest durable evidence is preserved in PR #127. PR #127 remains the single active OADE evidence checkpoint.
+
+## OADE follow-up — 2026-12-18 (latest PR #139 source)
+
+- PR #139 latest head is f9ae23d92cf58bcc4c607266aec1d7faf95e91ed. The preceding head 4b350c5 failed safe checks #342, Student Launch #359 and ORIE regression #1431 due to stale UI-test expectations after the external-AI block and a missing preserved Thesis Management link. ORIE PostgreSQL #1453 passed.
+- Corrections on PR #139: restored the original Thesis Management links (Thesis Projects and Manual Thesis Production), original ORIE/Thesis Production sidebar labels/order, and added only AI Council/Presentation Studio links. Updated sidebar tests to match the original approved navigation plus the two new links.
+- Updated Phase 2 regression to assert the Thesis AI action displays a data-policy notice and makes zero thesis-ai-draft calls or AI-version writes. This replaces the obsolete expectation that an external model should receive a thesis stage brief.
+- Latest head f9ae23d has exact-head workflows #1435 ORIE regression, #1457 ORIE PostgreSQL and #363 Student Launch queued; safe checks has not yet appeared. No new-head result is claimed.
+- No screenshot-based visual regression has run. The main sidebar labels/order, logo, brand colours and typography tokens remain unchanged; CSS changes are limited to the new preview and AI-help controls.
