@@ -35,7 +35,7 @@ The former multi-provider flow is not active. `orie-ai` keeps a read-only `statu
 `data_policy_blocked` for every `run` or `speak` action before usage accounting and provider calls. The UI
 must not interpret an administrator's generic opt-in as permission to send student or manuscript content.
 
-## Safeguards (all tested)
+## Safeguards (implementation committed; exact-head CI pending)
 
 - **Blocked by policy.** No environment variable or generic opt-in enables external AI requests.
 - **Order:** origin → login → `is_ocued_admin()` → server-side data-policy block. No `run` or `speak` request reaches usage accounting or a provider.
@@ -72,16 +72,14 @@ Legacy AI help controls remain in the admin pages, but the server now blocks eve
 
 | Page | AI help | Guard |
 |---|---|---|
-| Help in Thesis Selection | **Suggest a thesis plan**: titles, question, PICO, gap, objectives, design, criteria, sample-size method, analysis plan, feasibility (fills empty boxes; you save) | No student name sent; sample size never calculated by AI (numbers flagged) |
-| Manual Thesis → chapter editor | **Draft this chapter** (from title, design and the project's *verified* references), **Polish whole chapter**, **Polish selected text**, **Similarity check**, **Undo last AI change** | Polish refused per paragraph if any number or citation changes; citations stay real links; tables/figures untouched |
-| Manual Thesis → References | **Paste a reference list** → AI splits it → each is looked up on PubMed/Crossref through ORIE → added in Vancouver style, unverified | AI may not add a DOI/PMID that is not in the pasted text; titles not in the text are dropped |
-| Manual Thesis → FOT | **AI final review** before the Word export | Adds to the existing quality check; changes nothing |
-| Statistics | **Which test should I use?** and **Write the interpretation** | Only summary results sent; an explanation containing any number not in the results is refused |
+| Help in Thesis Selection | Legacy **Suggest a thesis plan** control remains visible | Server returns 503 `data_policy_blocked`; no prompt or provider request is made |
+| Manual Thesis → chapter editor | Legacy draft, polish and similarity controls remain visible | All external assist requests are blocked before usage accounting/provider access |
+| Manual Thesis → References | Manual reference tools remain available | External AI parsing is blocked; use the existing ORIE lookup and human verification workflow |
+| Manual Thesis → FOT | Legacy AI final-review control remains visible | External AI review is blocked; deterministic quality checks remain available |
+| Statistics | Legacy test suggestion and interpretation controls remain visible | External AI requests are blocked; deterministic analysis remains available |
 | Thesis Projects → AI Thesis Writing | Existing control remains visible but the server has no registered external provider | Manual drafting remains available; no thesis content is sent externally |
 
-**Similarity check** compares each sentence with the abstracts of related papers found through ORIE (5-word
-sequences; 30 % overlap or more is shown) and the AI suggests how to fix each one. It is free and honest about its
-limits: it is **not** a Turnitin/iThenticate plagiarism report (no free full-text database exists).
+Legacy similarity controls are currently blocked from external AI. The local/ORIE literature comparison is not a Turnitin/iThenticate plagiarism report and must not be described as one.
 
 The admin menu was also tidied: duplicate links that opened the same page were merged (one entry per page). No page
 or tab was removed; the production stage editor keeps its own entry ("Manual Stage Editor").
