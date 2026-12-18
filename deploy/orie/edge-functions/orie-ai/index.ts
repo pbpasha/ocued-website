@@ -892,17 +892,21 @@ async function handleOrieAi(req, deps) {
     if (r.error) log("usage record", r.error.message);
   };
   if (body.action === "status") {
-    const used2 = await usageToday();
     return json(200, {
-      enabled: aiEnabled(deps.env),
+      enabled: false,
+      external_requests_blocked: true,
       daily_limit: dailyLimit(deps.env),
-      used_today: used2 ?? {},
-      usage_tracking: used2 !== null,
-      providers: providerConfigs(deps.env),
-      rules: "Free tiers only. AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI."
+      used_today: {},
+      usage_tracking: false,
+      providers: [],
+      rules: "External AI requests are blocked by OcuEd data policy. Do not send student, thesis, chapter, manuscript, statistics or presentation-draft content to external models."
     });
   }
   if (body.action !== "run" && body.action !== "speak") return json(400, { error: "Unknown action." });
+  return json(503, {
+    kind: "data_policy_blocked",
+    error: "External AI requests are disabled until OcuEd can enforce a verified public-data-only boundary. No content was sent."
+  });
   if (!aiEnabled(deps.env)) {
     return json(503, { kind: "disabled", error: "The ORIE AI Council is switched off (the default). An administrator turns it on by setting ORIE_AI_ENABLED=on for the orie-ai function and adding at least one free-tier key (docs/orie/AI_COUNCIL.md). ORIE works fully without it." });
   }
