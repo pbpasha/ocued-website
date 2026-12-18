@@ -1005,8 +1005,15 @@ async function handleOrieAi(req, deps) {
   const provider = String(body.provider || "");
   if (!PROVIDER_IDS.includes(provider)) return json(400, { error: "Unknown AI provider." });
   const rawInput = body.input && typeof body.input === "object" ? body.input : {};
-  if (task === "presentation" && isPrivatePresentation(rawInput) && !PRIVATE_PROVIDERS.includes(provider)) {
-    return json(400, { kind: "private_only", provider, error: "This presentation uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare Workers AI is used. Nothing was sent." });
+  const privateMaterial = task === "presentation" && isPrivatePresentation(rawInput);
+  const permittedProvider = privateMaterial ? "workers_ai" : "gemini";
+  if (provider !== permittedProvider) {
+    return json(400, {
+      kind: "data_route_blocked",
+      provider,
+      permitted_provider: permittedProvider,
+      error: privateMaterial ? "This presentation contains private material, so only Cloudflare Workers AI may receive it. Nothing was sent." : "This is public research material, so only Gemini may receive it. Nothing was sent."
+    });
   }
   const cfg = providerConfigs(deps.env).find((p) => p.id === provider);
   if (!cfg) return json(503, { kind: "config", provider, error: NOT_USED_PROBLEM });

@@ -51,7 +51,7 @@ FAKE_FN = r"""(() => {
                     { id: 'workers_ai', label: 'Cloudflare Workers AI', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', configured: true, problem: null }] };
       if (body.ai_opt_in !== true) return { __error: { status: 400, error: 'opt in' } };
       if (body.action === 'speak') return { model: 'melotts', mime: 'audio/mpeg', audio_base64: '' };
-      if (body.task === 'ideas' && body.provider === 'workers_ai') return { __error: { status: 429, error: 'Cloudflare Workers AI: Free-tier limit reached for now.' } };
+      if (body.task === 'ideas' && body.input.member === 1) return { __error: { status: 429, error: 'Google Gemini (free tier): Free-tier limit reached for now.' } };
       if (body.task === 'ideas') return { provider: body.provider, ideas: [{ title: 'Idea from ' + body.provider + ' ' + EVIL, question: 'In children...', design: 'Cohort', why: 'Agreement', sources: ['S1'] }] };
       if (body.stage === 'draft' || body.stage === 'synthesize') return { provider: body.provider, deck: deck(body.stage === 'draft' ? body.provider : 'merged'), warnings: ['Slide 2: has statements marked [citation needed].'] };
       if (body.stage === 'review') return { provider: body.provider, review: { overall: 'Accurate overall ' + EVIL, issues: [{ slide: 2, severity: 'high', issue: 'Check the risk figure', suggestion: 'Cite the source' }] } };
@@ -94,10 +94,10 @@ with sync_playwright() as p:
         check(body.locator('input[name=consent]').count() == 0 and 'Do not type student names' in body.inner_text(), f'[{dev}] no tick box; a short privacy note instead')
         body.get_by_role('button', name='Ask the AI Council for research ideas').click(); page.wait_for_timeout(1500)
         txt = body.inner_text()
-        check('Idea from gemini' in txt and 'ideas from Gemini.' in txt, f'[{dev}] ideas from the free AIs that answered', txt[-600:])
-        check('Cloudflare AI — ideas: not available (Cloudflare Workers AI: Free-tier limit' in txt, f'[{dev}] an AI at its free limit is reported and the other continues', txt[-600:])
+        check('Idea from gemini' in txt, f'[{dev}] research ideas come back', txt[-600:])
+        check('Gemini (second angle) — ideas: not available (Google Gemini (free tier): Free-tier limit' in txt, f'[{dev}] a failed angle is reported and the other continues', txt[-600:])
         runs = [c for c in page.evaluate('window.__aiCalls') if c.get('action') == 'run']
-        check({c['provider'] for c in runs} == {'gemini', 'workers_ai'}, f'[{dev}] only Gemini and Cloudflare AI are asked', runs)
+        check({c['provider'] for c in runs} == {'gemini'} and {c['input'].get('member') for c in runs if c['stage'] == 'draft'} == {0, 1}, f'[{dev}] public research ideas go only to Gemini, from two angles', [(c['provider'], c['stage']) for c in runs])
 
         # --- Presentation Studio: topic -> council -> deck ---
         page.click('#admin-orie .tabbar [data-orie-tab="studio"]'); page.wait_for_timeout(900)
@@ -106,12 +106,12 @@ with sync_playwright() as p:
         txt = body.inner_text()
         check('Draft ready' in page.inner_text('#admin-orie') or 'Slides (' in txt, f'[{dev}] the council produces a draft deck', txt[:500])
         check('How the AI Council worked on this draft' in txt, f'[{dev}] the council log is kept with the draft')
-        check('Drafted by' in txt and 'merged by Gemini' in txt and 'checked by Cloudflare AI' in txt, f'[{dev}] contributors, merger and reviewer are shown', txt[:400])
+        check('Drafted by' in txt and 'merged by Gemini' in txt and 'checked by Gemini' in txt, f'[{dev}] contributors, merger and reviewer are shown', txt[:400])
         check('HIGH: Check the risk figure' in txt and 'Reviewer: Accurate overall' in txt, f'[{dev}] the reviewer\'s issues appear on the slide')
         check('[S1] ' in txt and 'Prevalence of angle closure in South India' in txt, f'[{dev}] real ORIE literature records are listed as sources')
         calls = [c for c in page.evaluate('window.__aiCalls') if c.get('task') == 'presentation']
         check({c['stage'] for c in calls} == {'draft', 'synthesize', 'review'} and all(c['ai_opt_in'] for c in calls), f'[{dev}] draft, merge and review steps ran with opt-in')
-        check({c['provider'] for c in calls if c['stage'] == 'draft'} == {'gemini', 'workers_ai'}, f'[{dev}] a topic-only presentation is drafted by Gemini and Cloudflare AI')
+        check({c['provider'] for c in calls} == {'gemini'} and len([c for c in calls if c['stage'] == 'draft']) == 2, f'[{dev}] a topic-only (public) presentation goes only to Gemini: two drafts, merge, review')
         merge = next(c for c in calls if c['stage'] == 'synthesize')
         check(len(merge['input']['drafts']) == 2 and len(merge['input']['sources']) == 2, f'[{dev}] the merge receives every successful draft and the sources')
         check(page.evaluate('window.__pwned') is None and page.locator('#orieBody img').count() == 0, f'[{dev}] AI text is shown as text (no injected markup)')

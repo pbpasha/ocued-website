@@ -171,12 +171,12 @@ console.log('Edge Function handler');
   check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');
   for (const pv of ['groq', 'openrouter']) {
     r = await call({ ...run, provider: pv });
-    check(r.status === 503 && /only Gemini/.test(r.body.error) && r.fetch.calls.length === 0, `${pv} refused by the function, nothing sent`);
+    check(r.status === 400 && r.body.kind === 'data_route_blocked' && r.fetch.calls.length === 0, `${pv} refused by the function, nothing sent`);
   }
   for (const priv of [{ source_text: 'Text of an uploaded thesis PDF '.repeat(10) }, { audience: 'thesis_defence' }, { audience: 'case_presentation' }]) {
     for (const stage of ['draft', 'synthesize', 'review']) {
       r = await call({ ...run, stage, input: { ...run.input, ...priv, deck: DECK, drafts: [{ provider: 'x', deck: DECK }] } });
-      check(r.status === 400 && r.body.kind === 'private_only' && r.fetch.calls.length === 0, `private presentation (${Object.keys(priv)[0]}=${String(Object.values(priv)[0]).slice(0, 14)}, ${stage}): Gemini refused, nothing sent`);
+      check(r.status === 400 && r.body.kind === 'data_route_blocked' && r.body.permitted_provider === 'workers_ai' && r.fetch.calls.length === 0, `private presentation (${Object.keys(priv)[0]}=${String(Object.values(priv)[0]).slice(0, 14)}, ${stage}): Gemini refused, nothing sent`);
     }
   }
   r = await call({ ...run, provider: 'workers_ai', input: { ...run.input, source_text: 'Text of an uploaded PDF '.repeat(10) } });
@@ -191,8 +191,14 @@ console.log('Edge Function handler');
   check(rec && rec.args.p_status === 'ok' && rec.args.p_provider === 'gemini' && !JSON.stringify(rec.args).includes('retinopathy'), 'usage recorded without any topic text');
   r = await call({ ...run, stage: 'synthesize', input: { ...run.input, drafts: [{ provider: 'gemini', deck: DECK }, { provider: 'workers_ai', deck: DECK }] } });
   check(r.status === 200 && r.body.stage === 'synthesize' && /Draft 2 \(from workers_ai\)/.test(r.fetch.calls[0].body.contents[0].parts[0].text), 'synthesis merges the drafts');
-  r = await call({ ...run, stage: 'review', provider: 'workers_ai', input: { ...run.input, deck: DECK } }, { fetch: fakeFetch(() => cfOk('{"overall":"Mostly fine","issues":[{"slide":3,"severity":"high","issue":"Unsourced prevalence","suggestion":"Cite or remove"}]}')) });
-  check(r.status === 200 && r.body.review.issues[0].severity === 'high', 'review by a different AI returns issues');
+  r = await call({ ...run, stage: 'review', provider: 'gemini', input: { ...run.input, deck: DECK } }, { fetch: fakeFetch(() => geminiOk('{"overall":"Mostly fine","issues":[{"slide":3,"severity":"high","issue":"Unsourced prevalence","suggestion":"Cite or remove"}]}')) });
+  check(r.status === 200 && r.body.review.issues[0].severity === 'high', 'review of a public deck (Gemini) returns issues');
+  for (const stage of ['draft', 'synthesize', 'review']) {
+    r = await call({ ...run, stage, provider: 'workers_ai', input: { ...run.input, deck: DECK, drafts: [{ provider: 'x', deck: DECK }] } });
+    check(r.status === 400 && r.body.kind === 'data_route_blocked' && r.body.permitted_provider === 'gemini' && r.fetch.calls.length === 0, `public presentation (${stage}): only Gemini; Cloudflare refused, nothing sent`);
+  }
+  r = await call({ ...run, task: 'ideas', provider: 'workers_ai', input: { topic: 'Myopia' } });
+  check(r.status === 400 && r.body.kind === 'data_route_blocked' && r.fetch.calls.length === 0, 'research ideas (public): only Gemini');
   r = await call(run, { fetch: fakeFetch(() => jsonRes(429, {})) });
   const rec2 = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
   check(r.status === 429 && r.body.kind === 'quota' && rec2.args.p_status === 'error' && rec2.args.p_error_kind === 'quota', 'free quota reached -> 429, recorded as an error');

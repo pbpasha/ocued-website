@@ -253,10 +253,12 @@
     if (!ready.length) throw new Error(priv ? 'This uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare AI may be used, and it is not available right now (not set up, or today\'s free limit is used). Nothing was sent.' : 'No free AI is available right now (no keys added, or today\'s free limits are used). Try again tomorrow.');
     const call = (provider, stage, extra) => kit.fn('orie-ai', { action: 'run', ai_opt_in: true, task, stage, provider, input: Object.assign({}, input, extra || {}) });
     const drafts = [];
-    await Promise.all(ready.map(async (p, i) => {
-      onStep(p, 'draft', 'working');
-      try { const r = await call(p, 'draft', { member: i }); drafts.push(Object.assign({ provider: p }, r)); onStep(p, 'draft', 'ok', r); }
-      catch (e) { onStep(p, 'draft', 'error', e); }
+    // Each data class has one permitted AI, so that AI drafts twice from two different angles; then it merges them.
+    const members = ready.length === 1 ? [[ready[0], 0], [ready[0], 1]] : ready.map((p, i) => [p, i]);
+    await Promise.all(members.map(async ([p, i]) => {
+      onStep(p, 'draft', 'working', null, i);
+      try { const r = await call(p, 'draft', { member: i }); drafts.push(Object.assign({ provider: p, member: i }, r)); onStep(p, 'draft', 'ok', r, i); }
+      catch (e) { onStep(p, 'draft', 'error', e, i); }
     }));
     if (!drafts.length) throw new Error('None of the AIs could draft this time (free limits or errors, listed above). Nothing was changed.');
     drafts.sort((a, b) => ORDER.indexOf(a.provider) - ORDER.indexOf(b.provider));
@@ -266,7 +268,8 @@
       for (const p of ready) {
         onStep(p, 'synthesize', 'working');
         try {
-          const payload = task === 'presentation' ? { drafts: drafts.map(d => ({ provider: NAME[d.provider], deck: d.deck })) } : { drafts: drafts.map(d => ({ provider: NAME[d.provider], ideas: d.ideas })) };
+          const label = d => NAME[d.provider] + (members.length > ready.length ? ' (angle ' + (d.member + 1) + ')' : '');
+          const payload = task === 'presentation' ? { drafts: drafts.map(d => ({ provider: label(d), deck: d.deck })) } : { drafts: drafts.map(d => ({ provider: label(d), ideas: d.ideas })) };
           final = Object.assign({ provider: p }, await call(p, 'synthesize', payload)); onStep(p, 'synthesize', 'ok', final); break;
         } catch (e) { onStep(p, 'synthesize', 'error', e); }
       }
@@ -280,7 +283,7 @@
         catch (e) { onStep(p, 'review', 'error', e); }
       }
     }
-    return { drafts, final, review, reviewer, contributors: drafts.map(d => d.provider) };
+    return { drafts, final, review, reviewer, contributors: [...new Set(drafts.map(d => d.provider))] };
   }
 
   // Real records from ORIE's literature search (PubMed / Europe PMC); a search result is not verification.
@@ -323,9 +326,9 @@
       let sources = [];
       if (useLit.checked) { const s = step('ORIE literature search (PubMed, Europe PMC)…'); try { sources = await findSources(kit, t); s.textContent = `ORIE literature search: ${sources.length} records found.`; } catch (e) { s.textContent = 'Literature search failed: ' + e.message + ' (continuing without sources).'; } }
       const lis = {};
-      const res = await runCouncil(kit, 'ideas', { topic: t, sources }, (p, stage, state, r) => {
-        const key = p + stage; if (!lis[key]) lis[key] = step('');
-        lis[key].textContent = `${NAME[p]} — ${stage === 'draft' ? 'ideas' : 'merging'}: ${state === 'working' ? 'working…' : state === 'ok' ? 'done' : state === 'error' ? 'not available (' + (r && r.message) + ')' : state}`;
+      const res = await runCouncil(kit, 'ideas', { topic: t, sources }, (p, stage, state, r, m) => {
+        const key = p + stage + (m == null ? '' : m); if (!lis[key]) lis[key] = step('');
+        lis[key].textContent = `${NAME[p]}${m != null && m > 0 ? ' (second angle)' : ''} — ${stage === 'draft' ? 'ideas' : 'merging'}: ${state === 'working' ? 'working…' : state === 'ok' ? 'done' : state === 'error' ? 'not available (' + (r && r.message) + ')' : state}`;
       });
       const ideas = res.final.ideas || [];
       ideas.forEach(x => out.appendChild(h('article', { class: 'item' }, h('div', null,
@@ -406,9 +409,9 @@
         const input = { topic: topic || (file ? file.name.replace(/\.pdf$/i, '') : ''), audience: f.audience.value, slide_count: Number(f.count.value) || 12,
           instructions: f.instructions.value.trim(), source_text: text.slice(0, 30000), sources: sources.map(s => ({ citation: s.citation, doi: s.doi, pmid: s.pmid, url: s.url, abstract: s.abstract })) };
         const lis = {};
-        const res = await runCouncil(kit, 'presentation', input, (p, stage, state, r) => {
-          const key = p + stage; if (!lis[key]) lis[key] = step('');
-          lis[key].textContent = `${NAME[p]} — ${{ draft: 'drafting', synthesize: 'merging the drafts', review: 'checking facts' }[stage]}: ${state === 'working' ? 'working…' : state === 'ok' ? 'done' : state === 'error' ? 'not available (' + (r && r.message) + ')' : state === 'skipped' ? 'only one draft, nothing to merge' : 'used the first draft'}`;
+        const res = await runCouncil(kit, 'presentation', input, (p, stage, state, r, m) => {
+          const key = p + stage + (m == null ? '' : m); if (!lis[key]) lis[key] = step('');
+          lis[key].textContent = `${NAME[p]}${m != null && m > 0 ? ' (second angle)' : ''} — ${{ draft: 'drafting', synthesize: 'merging the drafts', review: 'checking facts' }[stage]}: ${state === 'working' ? 'working…' : state === 'ok' ? 'done' : state === 'error' ? 'not available (' + (r && r.message) + ')' : state === 'skipped' ? 'only one draft, nothing to merge' : 'used the first draft'}`;
         });
         const deck = res.final.deck;
         deck.byline = 'OcuEd · prepared with the ORIE AI Council';
