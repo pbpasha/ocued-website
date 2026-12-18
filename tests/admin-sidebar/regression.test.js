@@ -33,12 +33,9 @@ const ADMIN_NAV = [
   ['admin-orie', 'studio', 'Presentation Studio'],
   ['admin-orie', 'conferences', 'Conference Automater'],
   ['admin-publication', '', 'Publication Studio'],
-  ['admin-production', 'projects', 'Production Projects'],
-  ['admin-production', 'ai', 'AI Thesis Writing'],
-  ['admin-production', 'manual', 'Manual Stage Editor'],
-  ['admin-production', 'review', 'Review & Final Thesis'],
   ['admin-payments', '', 'Payments & Finance'],
   ['admin', 'students', 'Users & Access'],
+  ['admin-production', 'projects', 'Old production pages (archive)'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
 const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['compass', 'Thesis Compass'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
@@ -181,7 +178,7 @@ async function load(role, hash = '') {
     check('Manual Thesis Production has its own independent admin page and editor shell', !!p.d.getElementById('admin-manual-thesis') && !!p.d.getElementById('manualThesisChapterEditor') && !!p.d.getElementById('manualThesisChapterBody') && !!p.d.getElementById('manualThesisSaveChapter'));
     check('Manual Thesis Production exposes chapter versioning and inline figure/table tools', ['manualThesisSaveChapter','manualThesisVersionHistory','manualThesisInsertFigure','manualThesisInsertTable','manualThesisPreviewPage','manualThesisCustomChapter','manualThesisAddCustomChapter'].every(id => !!p.d.getElementById(id)) && /manual_thesis_save_chapter/.test(SRC));
     check('Manual Thesis Production exposes explicit chapter reorder controls and a revision-safe reorder RPC', ['manualThesisMoveChapterUp','manualThesisMoveChapterDown'].every(id => !!p.d.getElementById(id)) && /manual_thesis_reorder_chapter/.test(SRC));
-        check('Thesis Management, Thesis Studio, ORIE and Paid Request Production are expandable submenus', ['thesisManagementNav','thesisStudioNav','orieNavGroup','prodNavGroup'].every(id => !!p.d.querySelector(`#${id} .nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length >= 3 && p.d.querySelectorAll('#thesisStudioChildren a').length >= 3 && p.d.querySelectorAll('#prodNavChildren a').length >= 4 && p.d.querySelectorAll('#orieNavChildren a').length >= 5);
+        check('Thesis Management, Thesis Studio and ORIE are expandable submenus; old production pages are one archive link', !p.d.getElementById('prodNavGroup') && ['thesisManagementNav','thesisStudioNav','orieNavGroup'].every(id => !!p.d.querySelector(`#${id} .nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length >= 3 && p.d.querySelectorAll('#thesisStudioChildren a').length >= 3 && p.d.querySelectorAll('#orieNavChildren a').length >= 5 && !!p.d.querySelector('#adminNav > a[data-page="admin-production"]'));
         check('no two sidebar links open the same place', (() => { const k = [...p.d.querySelectorAll('#adminNav a[data-page]')].map(a => [a.dataset.page, a.dataset.adminTab || '', a.dataset.prodTab || '', a.dataset.orieTab || ''].join('|')); return new Set(k).size === k.length; })());
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
@@ -304,7 +301,7 @@ async function load(role, hash = '') {
       check('Knowledge Base (the reported bug): its own page is shown and Thesis Production is hidden',
         p.active() === 'admin-knowledge' && !p.d.getElementById('admin-production').classList.contains('active') && /Ophthalmology Knowledge Base/.test(p.d.querySelector('.page.active h2').textContent)
         && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Ophthalmology Knowledge Base');
-      check('Thesis Production submenu open on production pages', p.d.getElementById('prodNavGroup').classList.contains('open') || (p.go('admin-production'), p.d.getElementById('prodNavGroup').classList.contains('open')));
+      check('old production pages: one archive link in the sidebar', p.d.querySelectorAll('#adminNav a[data-page="admin-production"]').length === 1);
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
       // switching tabs on the open page does not reload it
       p.clickNav('admin'); await tick(60);
@@ -312,10 +309,11 @@ async function load(role, hash = '') {
       p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').click(); await tick(60);
       check('Command Centre tab switch: no reload, tab shown, tab highlighted', p.calls('thesis_requests') === n && p.d.getElementById('admin').dataset.tab === 'requests'
         && p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').classList.contains('active') && p.d.querySelector('#sidebar a[data-admin-tab="requests"]').classList.contains('active'));
-      p.d.querySelector('#admin .tabbar a[data-prod-tab="dashboard"]').click(); await tick(60);
-      check('Production tab opens the Production Dashboard', p.active() === 'admin-production' && p.d.getElementById('admin-production').dataset.prodTab === 'dashboard');
+      p.d.querySelector('#admin .tabbar a[data-page="admin-manual-thesis"]').click(); await tick(60);
+      check('Command Centre Thesis Studio tab opens Thesis Studio', p.active() === 'admin-manual-thesis');
+      p.go('admin-production'); await tick(60);
       p.d.querySelector('#admin-production .tabbar a[data-prod-tab="review"]').click(); await tick(60);
-      check('Thesis Production tab switch → Review & Approval', p.d.getElementById('admin-production').dataset.prodTab === 'review' && p.d.querySelector('#prodNavChildren a[data-prod-tab="review"]').classList.contains('active'));
+      check('Thesis Production tab switch → Review & Approval', p.d.getElementById('admin-production').dataset.prodTab === 'review');
       p.d.querySelector('#sidebar .brand').click(); await tick(60);
       check('sidebar logo → Command Centre overview', p.active() === 'admin' && p.d.getElementById('admin').dataset.tab === 'overview');
     } else {

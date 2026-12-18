@@ -718,18 +718,9 @@ input,select,textarea{
       </div>
     </div>
 
-    <div class="nav-sub" id="prodNavGroup">
-      <button type="button" class="nav-parent" id="prodNavToggle" aria-expanded="false" aria-controls="prodNavChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Paid Request Production</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="prodNavChildren">
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Production Projects</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="ai"><span class="nav-text">AI Thesis Writing</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="manual"><span class="nav-text">Manual Stage Editor</span></a>
-        <a href="#admin-production" data-page="admin-production" data-prod-tab="review"><span class="nav-text">Review &amp; Final Thesis</span></a>
-      </div>
-    </div>
-
     <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments &amp; Finance</span></a>
     <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Users &amp; Access</span></a>
+    <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Old production pages (archive)</span></a>
     <!-- Settings is intentionally omitted until a real settings workspace exists. -->
   </div></nav>
 </aside>
@@ -837,7 +828,7 @@ input,select,textarea{
   <nav class="tabbar" aria-label="Command Centre sections">
     <a href="#admin" data-page="admin" data-admin-tab="overview">Overview</a>
     <a href="#admin" data-page="admin" data-admin-tab="requests">Requests</a>
-    <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard">Production</a>
+    <a href="#admin-manual-thesis" data-page="admin-manual-thesis">Thesis Studio</a>
     <a href="#admin-payments" data-page="admin-payments">Payments</a>
     <a href="#admin" data-page="admin" data-admin-tab="content">Content</a>
   </nav>
@@ -861,7 +852,7 @@ input,select,textarea{
           <a href="#admin-quiz" data-page="admin-quiz"><svg class="i gold" aria-hidden="true"><use href="#i-trophy"/></svg>Add Daily Quiz</a>
           <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Update Digest</a>
           <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>New Conference</a>
-          <a href="#admin-production" data-page="admin-production" data-prod-tab="dashboard"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Thesis Production</a>
+          <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Thesis Studio</a>
           <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Research Intelligence (ORIE)</a>
         </div>
       </section>
@@ -1006,7 +997,7 @@ input,select,textarea{
 
 <section class="page" id="admin-production" data-prod-tab="dashboard">
   <div class="page-head">
-    <div><h2>Paid Request Production</h2><p>The eight-stage production workflow for paid student requests (started from an accepted quotation). For any thesis, Thesis Studio is the main workspace. Admin-only: nothing here is shown to students.</p></div>
+    <div><h2>Old production pages (archive)</h2><p>Older workflow, kept so earlier projects stay readable. Write new theses in Thesis Studio. The eight-stage production workflow for paid student requests (started from an accepted quotation). For any thesis, Thesis Studio is the main workspace. Admin-only: nothing here is shown to students.</p></div>
     <span class="tag">Beta</span>
   </div>
   <nav class="tabbar" aria-label="Thesis Production sections">
@@ -1988,7 +1979,7 @@ const labels = {
   'admin-illustrations':'Administration / Thesis Studio / Images and Illustrations',
   'admin-tables-statistics':'Administration / Thesis Studio / Statistics and Master Chart',
   'admin-thesis':'Administration / Student Messages',
-  'admin-production':'Administration / Paid Request Production',
+  'admin-production':'Administration / Old production pages (archive)',
   'admin-manual-thesis':'Administration / Thesis Studio',
   'admin-knowledge':'Administration / Knowledge Base',
   'admin-publication':'Administration / Publication Studio',
