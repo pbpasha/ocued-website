@@ -1,6 +1,7 @@
 -- Behavioral regression tests for the Master Agent worker RPCs.
 -- Executed by run_rls_tests.sh against its disposable local PostgreSQL cluster only.
 -- All task/run rows created here are synthetic and are discarded with that cluster.
+-- The ORIE PostgreSQL workflow also targets the PR #72 foundation base so these stacked tests execute.
 
 select tests.superuser();
 
