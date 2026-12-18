@@ -478,12 +478,9 @@ function configuredProvider(env) {
 }
 function getProvider(env) {
   const name = configuredProvider(env);
-  if (!name) throw new ProviderError("AI drafting is disabled for this function (OCUED_AI_PROVIDER is not set).", "disabled");
+  if (!name) throw new ProviderError("AI drafting is disabled by OcuEd data policy.", "disabled");
   const factory = REGISTRY[name];
-  if (!factory) {
-    const available = Object.keys(REGISTRY);
-    throw new ProviderError(`Unknown AI provider "${name}". ${available.length ? `Available: ${available.join(", ")}.` : "No AI provider is installed."}`, "config");
-  }
+  if (!factory) throw new ProviderError("No external AI provider is installed under the current OcuEd data policy.", "config");
   return factory(env);
 }
 
