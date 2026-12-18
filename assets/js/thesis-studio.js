@@ -287,18 +287,24 @@
       if (typeof showPage === 'function') showPage('admin-tables-statistics'); else location.hash = '#admin-tables-statistics';
     } catch (e) { say(st, 'error', e.message || errText(e)); }
   }
-  async function downloadMasterChart() {
-    const st = $('tsSettingsStatus'), ed = edState();
+  // Columns from the thesis's Case Sheet Proforma (saved chapter; the open editor's unsaved copy if newer). Returns null or an error text.
+  async function proformaColumns() {
+    const ed = edState();
     // The saved chapter (the editor copy may be older); the open editor's unsaved text is used only for the open chapter.
     let proforma = null;
     if (pid()) { const { data } = await client.from('manual_thesis_chapters').select('id,title,content_html').eq('project_id', pid()); proforma = (data || []).find(c => /proforma|case sheet|case record/i.test(c.title || '')); }
     if (proforma && ed && ed.chapterId === proforma.id && ed.dirty && $('manualThesisChapterBody')) proforma = Object.assign({}, proforma, { content_html: $('manualThesisChapterBody').innerHTML });
     if (!proforma) proforma = (ed && ed.chapters || []).find(c => /proforma|case sheet|case record/i.test(c.title || ''));
-    if (!proforma || !String(proforma.content_html || '').trim()) return say(st, 'error', 'Write the Case Sheet Proforma chapter first (one item per line, like "Age :", "IOP after 1 hour :").');
+    if (!proforma || !String(proforma.content_html || '').trim()) return { error: pid() ? 'Write the Case Sheet Proforma chapter first (one item per line, like "Age :", "IOP after 1 hour :").' : 'Open the thesis in Thesis Projects first, or type the column names yourself.' };
     const tmp = document.createElement('div'); tmp.innerHTML = typeof manualThesisSanitizeHtml === 'function' ? manualThesisSanitizeHtml(proforma.content_html) : '';
     tmp.querySelectorAll('p,li,br,h2,h3,h4,tr').forEach(n => n.insertAdjacentText('afterend', '\n'));
     const cols = masterChartColumns(tmp.textContent);
-    if (cols.length < 2) return say(st, 'error', 'No items like "Age :" were found in the Case Sheet Proforma.');
+    if (cols.length < 2) return { error: 'No items like "Age :" were found in the Case Sheet Proforma.' };
+    return { cols };
+  }
+  async function downloadMasterChart() {
+    const st = $('tsSettingsStatus');
+    const r = await proformaColumns(); if (r.error) return say(st, 'error', r.error); const cols = r.cols;
     const blob = new Blob([csvLine(cols) + '\n'], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'master-chart-template.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     say(st, 'success', 'Master chart template downloaded with ' + (cols.length - 1) + ' columns from the Case Sheet Proforma. Names, addresses and hospital numbers are left out: use a study code (P001, P002…) for each patient. Fill it in Excel, then upload it in Statistics for this thesis.');
@@ -433,14 +439,14 @@
     $('tsFindRefs').addEventListener('click', findReferences);
   }
   const metaKey = m => (m.pmid ? 'pmid:' + m.pmid : m.doi ? 'doi:' + String(m.doi).toLowerCase() : 'title:' + String(m.title || '').toLowerCase().slice(0, 80));
-  async function literature(q) {
-    const data = await invoke('orie-literature', { action: 'search', query: { kind: 'topic', q: String(q).slice(0, 300), limit: 5 }, providers: ['pubmed', 'europepmc'] });
+  async function literature(q, limit) {
+    const data = await invoke('orie-literature', { action: 'search', query: { kind: 'topic', q: String(q).slice(0, 300), limit: limit || 5 }, providers: ['pubmed', 'europepmc'] });
     const groups = data.groups || (data.search && data.search.groups) || [];
     return groups.map(gr => {
       const best = gr.records.find(r => r.provider === 'pubmed') || gr.records[0]; const m = Object.assign({}, best.metadata);
-      gr.records.forEach(r => { for (const k of ['doi', 'pmid', 'journal', 'year', 'volume', 'issue', 'pages', 'authors']) if ((!m[k] || (Array.isArray(m[k]) && !m[k].length)) && r.metadata[k]) m[k] = r.metadata[k]; });
+      gr.records.forEach(r => { for (const k of ['doi', 'pmid', 'journal', 'year', 'volume', 'issue', 'pages', 'authors', 'abstract']) if ((!m[k] || (Array.isArray(m[k]) && !m[k].length)) && r.metadata[k]) m[k] = r.metadata[k]; });
       return m;
-    }).filter(m => m.title).slice(0, 3);
+    }).filter(m => m.title).slice(0, limit ? limit : 3);
   }
   async function findReferences() {
     const st = $('tsFindStatus'), out = $('tsFindResults'), b = $('tsFindRefs'), ed = edState(), p = project();
@@ -541,6 +547,135 @@
     finally { b.disabled = false; }
   }
 
+  // ---------------------------------------------------------------- 4b. AI help for the sample-size calculator (Statistics page)
+  const SS_LABEL = { sample_size_proportion: 'Single proportion', sample_size_mean: 'Single mean', sample_size_two_proportions: 'Two independent proportions', sample_size_two_means: 'Two independent means', sample_size_paired_mean: 'Paired mean difference (before–after)', sample_size_correlation: 'Correlation' };
+  const SS_FIELD = { p: 'Expected proportion', precision: 'Absolute precision', sd: 'Standard deviation', difference: 'Minimum difference to detect', p1: 'Proportion, group 1', p2: 'Proportion, group 2', sd_difference: 'SD of the paired differences', r: 'Expected correlation' };
+  function installSampleAi() {
+    const form = $('statsSampleForm'); if (!form || $('tsSampleAi')) return;
+    const box = document.createElement('div'); box.id = 'tsSampleAi';
+    box.innerHTML = '<div class="field"><label for="tsSampleQuestion">AI help: describe the study (research question, design and main outcome)</label><textarea id="tsSampleQuestion" rows="3" maxlength="1200" placeholder="e.g. Change in IOP 1 hour after Nd:YAG capsulotomy compared with before the laser, prospective study"></textarea></div>' +
+      '<div class="row-actions"><button class="btn small" type="button" id="tsSampleAiGo">AI: suggest method and values</button></div>' +
+      '<div id="tsSampleAiStatus" class="status-msg" role="status" aria-live="polite"></div><div id="tsSampleAiOut" class="item-list"></div>' +
+      '<p class="hint">The AI chooses the formula and takes expected values only from real PubMed / Europe PMC abstracts, quoted word for word; OcuEd does the calculation. The study description goes only to Cloudflare AI; only search words go to PubMed. Check each value against the paper before you use it.</p>';
+    form.parentNode.insertBefore(box, form);
+    $('tsSampleAiGo').addEventListener('click', sampleAi);
+  }
+  async function sampleAi() {
+    const st = $('tsSampleAiStatus'), out = $('tsSampleAiOut'), b = $('tsSampleAiGo'), q = ($('tsSampleQuestion').value || '').trim();
+    if (q.length < 10) return say(st, 'error', 'Describe the study first (research question, design and main outcome).');
+    b.disabled = true; out.innerHTML = ''; say(st, 'info', 'Searching PubMed for earlier studies…');
+    try {
+      const papers = (await literature(q, 8)).filter(m => m.abstract);
+      if (!papers.length) throw new Error('No published abstracts were found for this description. Try shorter, clearer words (disease, test, outcome).');
+      const Q = g.OcuEdManualThesisQuality;
+      const sources = papers.map(m => ({ citation: Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : m.title, doi: m.doi || null, pmid: m.pmid ? String(m.pmid) : null, abstract: String(m.abstract).slice(0, 900) }));
+      say(st, 'info', 'Reading ' + sources.length + ' abstracts… (free AI, usually 10–40 seconds)');
+      const r = await assist('sample_size_help', { question: q, sources });
+      const x = r.result || {};
+      const sel = $('statsSampleMethod'); sel.value = x.method; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 50));
+      const f = $('statsSampleForm'), set = (n, v) => { const el = f.elements[n]; if (el && v !== undefined && v !== null && v !== '') el.value = String(v); };
+      (x.values || []).forEach(v => set(v.field, v.value));
+      set('alpha', x.alpha); set('power', x.power); set('nonresponse', x.nonresponse); if (f.elements.design_effect && !f.elements.design_effect.value) f.elements.design_effect.value = '1';
+      out.innerHTML = '<div class="item"><div style="flex:1;min-width:0"><strong>Method: ' + E(SS_LABEL[x.method] || x.method) + '</strong><div class="muted">' + E(x.why || '') + '</div></div></div>' +
+        (x.values || []).map(v => '<div class="item"><div style="flex:1;min-width:0"><strong>' + E(SS_FIELD[v.field] || v.field) + ' = ' + E(v.value) + '</strong><div class="muted">“' + E(v.quote) + '” — ' + E(v.citation) + '</div></div></div>').join('') +
+        ((x.missing || []).length || (x.needs_decision || []).length ? '<div class="item"><div style="flex:1;min-width:0"><strong>You decide</strong><div class="muted">' + E((x.missing || []).map(k => SS_FIELD[k] || k).join(', ')) + (x.needs_decision && x.needs_decision.length ? ' — ' + E(x.needs_decision.join(' ')) : '') + '</div></div></div>' : '') +
+        '<div class="item"><div style="flex:1;min-width:0"><div class="muted">Confidence ' + E(x.alpha === '0.01' ? '99%' : x.alpha === '0.10' ? '90%' : '95%') + (x.power ? ', power ' + E(Math.round(Number(x.power) * 100)) + '%' : '') + ', non-response allowance ' + E(Math.round(Number(x.nonresponse) * 100)) + '% (usual values; change them if your guide prefers). Add the papers above to the thesis references.</div></div></div>';
+      say(st, 'success', 'Calculator filled. Check the values, fill anything under “You decide”, then tap Calculate sample size. ' + (r.warnings || []).join(' '));
+    } catch (e) { say(st, 'error', e.message); }
+    finally { b.disabled = false; }
+  }
+
+  // ---------------------------------------------------------------- 4c. make the master chart on the website (Statistics page)
+  // A simple grid: one row per patient. Kept as a draft on this device only; "Save as dataset" sends it through the
+  // existing upload checks (de-identification, hash, validation). Patient values are never sent to any AI.
+  const MC = { cols: ['study_code', 'age_years', 'sex', 'group', 'outcome'], rows: [] };
+  const mcKey = () => 'ocued.masterchart.' + (($('statsProject') && $('statsProject').value) || 'none');
+  function mcStore() { try { localStorage.setItem(mcKey(), JSON.stringify(MC)); } catch (_) { /* storage off: still works for this visit */ } }
+  function mcLoad() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(mcKey()) || 'null'); } catch (_) { d = null; }
+    if (d && Array.isArray(d.cols) && d.cols.length && Array.isArray(d.rows)) { MC.cols = d.cols.map(String); MC.rows = d.rows.map(r => MC.cols.map((_, i) => String((r || [])[i] ?? ''))); }
+    else { MC.cols = ['study_code', 'age_years', 'sex', 'group', 'outcome']; MC.rows = []; }
+  }
+  const mcCode = n => 'S' + String(n).padStart(3, '0');
+  function mcRender() {
+    const box = $('tsMcGrid'); if (!box) return;
+    const head = '<tr><th>#</th>' + MC.cols.map((c, i) => '<th><input data-mc-col="' + i + '" value="' + E(c) + '" aria-label="Column ' + (i + 1) + ' name"' + (i === 0 ? ' readonly' : '') + '>' + (i > 0 ? ' <button class="btn ghost small" type="button" data-mc-delcol="' + i + '" aria-label="Remove column ' + E(c) + '">×</button>' : '') + '</th>').join('') + '<th></th></tr>';
+    const body = MC.rows.map((r, ri) => '<tr><td>' + (ri + 1) + '</td>' + r.map((v, ci) => '<td><input data-mc-r="' + ri + '" data-mc-c="' + ci + '" value="' + E(v) + '" aria-label="Row ' + (ri + 1) + ' ' + E(MC.cols[ci]) + '"></td>').join('') + '<td><button class="btn ghost small" type="button" data-mc-delrow="' + ri + '" aria-label="Remove row ' + (ri + 1) + '">×</button></td></tr>').join('');
+    box.innerHTML = '<table class="stats-table" style="min-width:' + Math.max(480, 150 * MC.cols.length) + 'px"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + (MC.cols.length + 2) + '" class="muted">No patients yet. Tap “Add patient”.</td></tr>') + '</tbody></table>';
+    $('tsMcCount').textContent = MC.rows.length + ' patient' + (MC.rows.length === 1 ? '' : 's') + ', ' + MC.cols.length + ' columns';
+  }
+  function mcAddRow(focus) {
+    let n = MC.rows.length + 1; const used = new Set(MC.rows.map(r => r[0])); while (used.has(mcCode(n))) n++;
+    MC.rows.push(MC.cols.map((_, i) => (i === 0 ? mcCode(n) : ''))); mcStore(); mcRender();
+    if (focus) { const el = document.querySelector('#tsMcGrid input[data-mc-r="' + (MC.rows.length - 1) + '"][data-mc-c="1"]'); if (el) el.focus(); }
+  }
+  function mcColName(v) { return String(v || '').trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50); }
+  function installMasterChartGrid() {
+    const form = $('statsUploadForm'); if (!form || $('tsMcPanel')) return;
+    const panel = document.createElement('details'); panel.id = 'tsMcPanel'; panel.className = 'stats-paste-panel'; panel.open = true;
+    panel.innerHTML = '<summary>Make the master chart here (no Excel needed)</summary>' +
+      '<p class="hint">One row per patient. Use the study code (S001, S002…) instead of names, addresses or hospital numbers. The draft is kept on this device as you type; nothing is uploaded until you save. Patient values are never sent to any AI.</p>' +
+      '<div class="row-actions"><button class="btn small" type="button" id="tsMcAddRow">Add patient</button><button class="btn ghost small" type="button" id="tsMcAddCol">Add column</button><button class="btn ghost small" type="button" id="tsMcFromProforma">Columns from Case Sheet Proforma</button></div>' +
+      '<div id="tsMcStatus" class="status-msg" role="status" aria-live="polite"></div><p class="muted" id="tsMcCount"></p>' +
+      '<div class="stats-table-wrap" id="tsMcGrid" tabindex="0" aria-label="Master chart grid (scroll sideways for more columns)"></div>' +
+      '<div class="row-actions"><button class="btn" type="button" id="tsMcSave">Save as dataset</button><button class="btn ghost small" type="button" id="tsMcCsv">Download as CSV (Excel)</button><button class="btn ghost small" type="button" id="tsMcClear">Clear draft</button></div>';
+    form.parentNode.insertBefore(panel, form);
+    mcLoad(); mcRender();
+    const st = $('tsMcStatus');
+    $('statsProject') && $('statsProject').addEventListener('change', () => { mcLoad(); mcRender(); say(st, '', ''); });
+    $('tsMcAddRow').addEventListener('click', () => mcAddRow(true));
+    $('tsMcAddCol').addEventListener('click', () => { let n = MC.cols.length; while (MC.cols.includes('variable_' + n)) n++; MC.cols.push('variable_' + n); MC.rows.forEach(r => r.push('')); mcStore(); mcRender(); const el = document.querySelector('#tsMcGrid input[data-mc-col="' + (MC.cols.length - 1) + '"]'); if (el) { el.focus(); el.select(); } });
+    $('tsMcFromProforma').addEventListener('click', async () => {
+      try {
+        const r = await proformaColumns(); if (r.error) return say(st, 'error', r.error);
+        if (MC.rows.some(row => row.slice(1).some(v => String(v).trim())) && !confirm('Replace the columns? Values in columns that are not in the proforma will be removed.')) return;
+        const old = MC.cols.slice(); MC.cols = r.cols; MC.rows = MC.rows.map(row => MC.cols.map(c => { const i = old.indexOf(c); return i >= 0 ? row[i] : ''; }));
+        mcStore(); mcRender(); say(st, 'success', (MC.cols.length - 1) + ' columns taken from the Case Sheet Proforma. Names and hospital numbers are left out.');
+      } catch (e) { say(st, 'error', errText(e)); }
+    });
+    const grid = $('tsMcGrid');
+    grid.addEventListener('input', e => {
+      const t = e.target; if (t.dataset.mcR !== undefined) { MC.rows[+t.dataset.mcR][+t.dataset.mcC] = t.value; mcStore(); }
+    });
+    grid.addEventListener('change', e => {
+      const t = e.target; if (t.dataset.mcCol === undefined) return;
+      const i = +t.dataset.mcCol, v = mcColName(t.value);
+      if (!v || MC.cols.some((c, j) => j !== i && c === v)) { say(st, 'error', 'Each column needs a different, non-empty name.'); t.value = MC.cols[i]; return; }
+      if (IDENTIFIER.test(t.value.trim()) || IDENTIFIER.test(v.replace(/_/g, ' '))) { say(st, 'error', '“' + t.value + '” would identify the patient. Use the study code column instead.'); t.value = MC.cols[i]; return; }
+      MC.cols[i] = v; t.value = v; mcStore(); mcRender(); say(st, '', '');
+    });
+    grid.addEventListener('keydown', e => {
+      const t = e.target; if (e.key !== 'Enter' || t.dataset.mcR === undefined) return; e.preventDefault();
+      const r = +t.dataset.mcR + 1, c = t.dataset.mcC; if (r >= MC.rows.length) mcAddRow(false);
+      const n = document.querySelector('#tsMcGrid input[data-mc-r="' + r + '"][data-mc-c="' + c + '"]'); if (n) n.focus();
+    });
+    grid.addEventListener('click', e => {
+      const dr = e.target.closest('[data-mc-delrow]'), dc = e.target.closest('[data-mc-delcol]');
+      if (dr) { const i = +dr.dataset.mcDelrow; if (MC.rows[i].slice(1).some(v => String(v).trim()) && !confirm('Remove patient ' + MC.rows[i][0] + '?')) return; MC.rows.splice(i, 1); mcStore(); mcRender(); }
+      if (dc) { const i = +dc.dataset.mcDelcol; if (MC.rows.some(r => String(r[i]).trim()) && !confirm('Remove the column “' + MC.cols[i] + '” and its values?')) return; MC.cols.splice(i, 1); MC.rows.forEach(r => r.splice(i, 1)); mcStore(); mcRender(); }
+    });
+    const filled = () => MC.rows.filter(r => r.slice(1).some(v => String(v).trim()));
+    const tsv = rows => [MC.cols, ...rows].map(r => r.map(v => { const x = String(v ?? '').replace(/\t/g, ' '); return /["\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join('\t')).join('\n');
+    $('tsMcCsv').addEventListener('click', () => {
+      const blob = new Blob(['\uFEFF' + [MC.cols, ...filled()].map(r => csvLine(r.map(String))).join('\r\n') + '\r\n'], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'master-chart.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    $('tsMcClear').addEventListener('click', () => { if (!confirm('Clear this draft master chart on this device?')) return; MC.rows = []; mcStore(); mcRender(); });
+    $('tsMcSave').addEventListener('click', () => {
+      const rows = filled();
+      if (!$('statsProject').value) return say(st, 'error', 'Choose the project at the top of the page first.');
+      if (!rows.length) return say(st, 'error', 'Add at least one patient with values.');
+      const codes = rows.map(r => String(r[0]).trim()); const dup = codes.find((c, i) => !c || codes.indexOf(c) !== i);
+      if (dup !== undefined) return say(st, 'error', dup ? 'The study code ' + dup + ' is used twice.' : 'Every patient needs a study code.');
+      $('statsPasteGrid').value = tsv(rows);
+      const name = form.elements.display_name; if (!name.value.trim()) name.value = 'Master chart (' + rows.length + ' patients, ' + new Date().toISOString().slice(0, 10) + ')';
+      $('statsPreparePaste').click();
+      say(st, 'success', 'Ready: ' + rows.length + ' patients. Now tick “I confirm … de-identified” below and press Upload master chart. Your draft stays here for corrections.');
+      const box = form.elements.deidentified_attested; if (box) { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); box.focus(); }
+    });
+  }
+
   // ---------------------------------------------------------------- 5. front pages in FOT
   let decorating = false;
   async function decorateFot() {
@@ -564,7 +699,7 @@
 
   // ---------------------------------------------------------------- install
   function install() {
-    installChapterTools(); installFinder();
+    installChapterTools(); installFinder(); installSampleAi(); installMasterChartGrid();
     const detail = $('manualThesisProjectDetail');
     if (detail && !detail.dataset.tsObserved) {
       detail.dataset.tsObserved = '1';

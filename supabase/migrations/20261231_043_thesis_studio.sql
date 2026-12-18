@@ -5,7 +5,7 @@
 --    the existing RLS policy on manual_thesis_projects. Never shown to students.
 -- 2. production_statistics_runs.run_type: allows saving Bland–Altman results (the page already offered the test
 --    but the database refused to save it) and the new tests one-way ANOVA, Kruskal–Wallis and Friedman.
--- 3. orie_ai_usage.stage: counts the two new AI help kinds (citation_plan, rules_extract) against the daily ceiling.
+-- 3. orie_ai_usage.stage: counts the two new AI help kinds (citation_plan, rules_extract, sample_size_help) against the daily ceiling.
 begin;
 
 alter table public.manual_thesis_projects
@@ -31,7 +31,7 @@ begin
     alter table public.orie_ai_usage drop constraint if exists orie_ai_usage_stage_check;
     alter table public.orie_ai_usage add constraint orie_ai_usage_stage_check
       check (stage in ('draft', 'synthesize', 'review', 'speak', 'selection_plan', 'chapter_draft', 'text_polish', 'stats_explain',
-                       'stats_recommend', 'references_parse', 'originality_review', 'thesis_review', 'citation_plan', 'rules_extract'));
+                       'stats_recommend', 'references_parse', 'originality_review', 'thesis_review', 'citation_plan', 'rules_extract', 'sample_size_help'));
   end if;
 end;
 $$;

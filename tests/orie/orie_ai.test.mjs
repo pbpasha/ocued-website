@@ -264,6 +264,21 @@ console.log('AI help on the admin pages (assist)');
     'rules: values written in the rules are kept', JSON.stringify(rxr.result));
   check(rxr.result.margin_bottom_in === null && rxr.result.line_spacing === null && rxr.result.word_limits.length === 0 && !rxr.result.front_pages.some(x => /Holographic/.test(x)),
     'rules: numbers and pages not in the rules are removed', JSON.stringify(rxr.result));
+  // sample-size help: method chosen by AI, every value must be quoted word-for-word from a supplied abstract
+  const ssIn = cleanAssistInput('sample_size_help', { question: 'Change in IOP 1 hour after Nd:YAG capsulotomy compared with baseline', design: 'Prospective, before-after', outcome: 'IOP (mmHg)',
+    sources: [{ citation: 'Shetty NK, Sridhar S. Study of variation in IOP spike following Nd-YAG capsulotomy. J Clin Diagn Res. 2016.', pmid: '28208899', abstract: 'Mean IOP rose from 14.91 mmHg to 15.18 mmHg; the SD of the change was 2.37 mmHg in 50 eyes.' }] });
+  check(/Fill the inputs ONLY with numbers written in the supplied abstracts/.test(assistPrompt(ssIn).user) && /Never calculate the sample size yourself/.test(assistPrompt(ssIn).user), 'sample-size help: values only from abstracts; AI never calculates');
+  const ssOut = normalizeAssist(ssIn, { method: 'sample_size_paired_mean', why: 'Before-after IOP in the same eyes', alpha: '0.05', power: '0.80', nonresponse: 0.1,
+    values: [{ field: 'sd_difference', value: 2.37, source: 'S1', quote: 'the SD of the change was 2.37 mmHg' }, { field: 'difference', value: 1.5, source: 'S1', quote: 'a clinically important rise of 1.5 mmHg' }, { field: 'p', value: 0.3, source: 'S1', quote: 'x' }],
+    needs_decision: ['Choose the smallest IOP rise worth detecting'] });
+  check(ssOut.result.method === 'sample_size_paired_mean' && ssOut.result.values.length === 1 && ssOut.result.values[0].value === 2.37 && ssOut.result.missing.join() === 'difference' && /Not filled/.test(ssOut.warnings.join(' ')),
+    'sample-size help: invented values dropped; missing inputs listed for the investigator', JSON.stringify(ssOut));
+  const ssPct = normalizeAssist(cleanAssistInput('sample_size_help', { question: 'Prevalence of dry eye among computer users', sources: [{ citation: 'A real survey of dry eye in computer users, 2020.', abstract: 'Dry eye was present in 32.5% of computer users.' }] }),
+    { method: 'sample_size_proportion', values: [{ field: 'p', value: 0.325, source: 'S1', quote: 'Dry eye was present in 32.5% of computer users' }] });
+  check(ssPct.result.values[0].value === 0.325 && ssPct.result.power === '', 'sample-size help: a percentage in the abstract is accepted as a proportion');
+  let ssE = null; try { normalizeAssist(ssIn, { method: 'magic', values: [] }); } catch (e) { ssE = e; }
+  check(ssE && ssE.kind === 'bad_output', 'sample-size help: unknown method refused');
+  check(typeof cleanAssistInput('sample_size_help', { question: 'IOP after YAG laser', sources: [] }) === 'string', 'sample-size help: needs at least one abstract');
   // selection plan
   const sp = cleanAssistInput('selection_plan', { topic: 'Dry eye after cataract surgery', requirements: 'Call me on 9876543210', sources: [{ citation: 'A real paper on dry eye after phaco, Cornea 2019' }] });
   check(/\[phone removed\]/.test(assistPrompt(sp).user) && /Do not calculate a sample size/.test(assistPrompt(sp).user), 'selection: personal details removed; no sample-size calculation asked');

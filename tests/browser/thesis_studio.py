@@ -37,6 +37,8 @@ FAKE_FN = r"""(() => {
   window.__aiCalls = []; window.__litCalls = []; window.__rpcCalls = [];
   const R = {
     citation_plan: i => ({ items: i.paragraphs.flatMap((p, k) => /prevalence in India is high/.test(p) ? [{ paragraph: k, sentence: 'The prevalence in India is high.', query: 'glaucoma prevalence India' }] : []) }),
+    sample_size_help: i => ({ method: 'sample_size_paired_mean', why: 'Same eyes before and after the laser', alpha: '0.05', power: '0.80', nonresponse: 0.1,
+      values: i.sources.length ? [{ field: 'sd_difference', value: 2.37, source: 'S1', quote: 'the SD of the change was 2.37 mmHg', citation: '' }] : [], missing: ['difference'], needs_decision: ['Choose the smallest IOP rise worth detecting'] }),
     rules_extract: i => ({ university: 'Demo University', page_size: 'A4', margin_left_in: 1.5, margin_right_in: 1, margin_top_in: 1, margin_bottom_in: 1, font: 'Times New Roman', font_size_pt: 12, line_spacing: 1.5,
       citation_style: 'Vancouver', similarity_limit_percent: 10, front_pages: ['Title page', 'Declaration by the candidate', 'Certificate by the guide'], chapters: ['Introduction', 'Results'], word_limits: [], other_rules: ['Bind in black ' + EVIL] }),
   };
@@ -44,7 +46,7 @@ FAKE_FN = r"""(() => {
     'orie-ai': b => { window.__aiCalls.push(b); if (b.ai_opt_in !== true || b.task !== 'assist' || b.provider !== 'auto') return { __error: { status: 400, error: 'bad request' } };
       return { provider: 'workers_ai', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', kind: b.stage, result: R[b.stage](b.input), warnings: [] }; },
     'orie-literature': b => { window.__litCalls.push(b); return { status: 'complete', groups: [
-      { publication_ids: ['p1'], records: [{ provider: 'pubmed', metadata: { title: 'Prevalence of glaucoma in rural South India', authors: [{ family: 'George', given: 'Ronnie' }, { family: 'Vijaya', given: 'Lingam' }], journal: 'Indian J Ophthalmol', year: 2010, volume: '58', issue: '3', pages: '183-9', pmid: '20413921', doi: '10.4103/0301-4738.62641' } }] },
+      { publication_ids: ['p1'], records: [{ provider: 'pubmed', metadata: { title: 'Prevalence of glaucoma in rural South India', authors: [{ family: 'George', given: 'Ronnie' }, { family: 'Vijaya', given: 'Lingam' }], journal: 'Indian J Ophthalmol', year: 2010, volume: '58', issue: '3', pages: '183-9', pmid: '20413921', doi: '10.4103/0301-4738.62641', abstract: 'Mean IOP rose after laser; the SD of the change was 2.37 mmHg in 50 eyes.' } }] },
       { publication_ids: ['p2'], records: [{ provider: 'pubmed', metadata: { title: 'Another glaucoma paper ' + EVIL, authors: [{ family: 'Kim', given: 'A' }], journal: 'J Glaucoma', year: 2019, pmid: '30000001' } }] }] }; },
   };
   const wrap = sb => { const orig = sb.createClient; sb.createClient = (...a) => { const c = orig(...a); const inv = c.functions.invoke; const rpc = c.rpc;
@@ -156,6 +158,37 @@ with sync_playwright() as p:
         check(sid == '0b9e5a8e-1111-4222-8333-944455556666' and 'prod_create_research_project' in page.evaluate('window.__rpcCalls'), f'[{dev}] a Statistics project is created for the thesis and remembered')
         check(page.is_visible('#admin-tables-statistics') and page.input_value('#statsProject') == sid, f'[{dev}] Statistics opens with this thesis selected', page.input_value('#statsProject') if page.locator('#statsProject').count() else 'no select')
         check(page.locator('#statsAnalysisType option[value="friedman"]').count() == 1 and page.locator('#statsAnalysisType option[value="one_way_anova"]').count() == 1, f'[{dev}] the new tests are offered')
+        # master chart made on the website
+        page.evaluate("localStorage.clear()"); page.evaluate("document.getElementById('statsProject').dispatchEvent(new Event('change',{bubbles:true}))"); page.wait_for_timeout(300)
+        page.click('#tsMcFromProforma'); page.wait_for_timeout(800)
+        cols = page.eval_on_selector_all('#tsMcGrid input[data-mc-col]', 'els => els.map(e => e.value)')
+        check(cols[0] == 'study_code' and len(cols) >= 3 and not any(c in ('name', 'address', 'ip_no', 'op_no') for c in cols), f'[{dev}] master chart columns come from the Case Sheet Proforma, without names or hospital numbers', cols)
+        page.click('#tsMcAddRow'); page.keyboard.type('45'); page.keyboard.press('Enter'); page.keyboard.type('52')
+        page.wait_for_timeout(200)
+        codes = page.eval_on_selector_all('#tsMcGrid input[data-mc-c="0"]', 'els => els.map(e => e.value)')
+        check(codes == ['S001', 'S002'] and page.input_value('#tsMcGrid input[data-mc-r="1"][data-mc-c="1"]') == '52', f'[{dev}] Add patient gives study codes; Enter moves to the next patient', codes)
+        page.fill('#tsMcGrid input[data-mc-col="1"]', 'Patient Name'); page.press('#tsMcGrid input[data-mc-col="1"]', 'Tab'); page.wait_for_timeout(200)
+        check('identify the patient' in page.inner_text('#tsMcStatus') and page.input_value('#tsMcGrid input[data-mc-col="1"]') == cols[1], f'[{dev}] an identifying column name is refused')
+        sw = lambda v: page.evaluate(f"(()=>{{const s=document.getElementById('statsProject');s.value='{v}';s.dispatchEvent(new Event('change',{{bubbles:true}}));}})()")
+        sw(''); page.wait_for_timeout(300); empty = page.eval_on_selector_all('#tsMcGrid input[data-mc-c="0"]', 'els => els.length')
+        sw(sid); page.wait_for_timeout(500)
+        check(empty == 0 and page.eval_on_selector_all('#tsMcGrid input[data-mc-c="0"]', 'els => els.length') == 2 and 'S001' in page.evaluate("Object.values(localStorage).join()"), f'[{dev}] each project keeps its own draft on this device', empty)
+        page.click('#tsMcSave'); page.wait_for_timeout(400)
+        pasted = page.input_value('#statsPasteGrid'); nfiles = page.eval_on_selector('#statsUploadForm', 'f => f.elements.file.files.length')
+        check(pasted.startswith('study_code\t') and 'S001\t45' in pasted and nfiles == 1 and 'tick' in page.inner_text('#tsMcStatus'), f'[{dev}] Save as dataset prepares the upload through the normal checks', [pasted[:80], nfiles])
+        if dev == 'mobile': page.locator('#tsMcPanel').screenshot(path=str(OUT / 'masterchart-mobile.png'))
+        # sample-size AI help
+        page.fill('#tsSampleQuestion', 'Change in IOP 1 hour after Nd:YAG capsulotomy compared with baseline, prospective')
+        page.click('#tsSampleAiGo'); page.wait_for_timeout(1200)
+        f = lambda n: page.eval_on_selector('#statsSampleForm', f"f => f.elements['{n}'] ? f.elements['{n}'].value : null")
+        check(page.input_value('#statsSampleMethod') == 'sample_size_paired_mean' and f('sd_difference') == '2.37' and f('difference') == '' and f('alpha') == '0.05' and f('power') == '0.80' and f('nonresponse') == '0.1',
+              f'[{dev}] AI fills the calculator: method and values from the abstract; the difference is left for you', [page.input_value('#statsSampleMethod'), f('sd_difference'), f('difference')])
+        t = page.inner_text('#tsSampleAiOut')
+        check('the SD of the change was 2.37 mmHg' in t and 'You decide' in t and 'Minimum difference to detect' in t, f'[{dev}] each value shows the quote and paper; missing values are named', t[:400])
+        ss = [c for c in page.evaluate('window.__aiCalls') if c['stage'] == 'sample_size_help'][-1]
+        check(len(ss['input']['sources']) >= 1 and all(x.get('abstract') for x in ss['input']['sources']), f'[{dev}] only papers with abstracts are sent')
+        page.fill('#statsSampleForm [name=difference]', '1'); page.click('#statsSampleForm button[type=submit]'); page.wait_for_timeout(400)
+        check('Required sample size' in page.inner_text('#statsSampleOutput') and 'SDdiff = 2.37' in page.input_value('#statsSampleMethodsText'), f'[{dev}] OcuEd calculates and writes the Methods paragraph', page.inner_text('#statsSampleOutput')[:200])
         if dev == 'mobile': page.screenshot(path=str(OUT / 'stats-mobile.png'), full_page=False)
 
         # ---- 6. A new, empty thesis opens with every heading as a tab ----

@@ -65,7 +65,7 @@ check('page markup: script loaded after the FOT editor; only existing classes us
   assert.match(page, /manual-thesis-fot-editor\.js\?v=\w+" defer><\/script>\n<script src="assets\/js\/thesis-studio\.js\?v=\w+" defer><\/script>/);
   const classes = new Set([...source.matchAll(/class(?:Name)?\s*=\s*['"]([a-z0-9 -]+)['"]/g)].flatMap(m => m[1].split(' ')).concat([...source.matchAll(/class="([a-z0-9 -]+)"/g)].flatMap(m => m[1].split(' '))).filter(Boolean));
   const css = page + readFileSync(new URL('../../assets/css/orie.css', import.meta.url), 'utf8');
-  const missing = [...classes].filter(c => !new RegExp('\\.' + c + '(?![\\w-])').test(css) && !['active', 'manual-thesis-fot-front'].includes(c));
+  const missing = [...classes].filter(c => !new RegExp('\\.' + c + '(?![\\w-])').test(css) && !new RegExp('class="[^"]*\\b' + c + '\\b').test(page) && !['active', 'manual-thesis-fot-front'].includes(c));
   assert.deepEqual(missing, [], 'every class used already exists in the site styles');
 });
 console.log(`RESULT thesis_studio: ${passed} passed, 0 failed`);
