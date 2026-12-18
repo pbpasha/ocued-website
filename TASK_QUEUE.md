@@ -168,3 +168,24 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 4. **Worker gate:** no worker deployed and no least-privilege worker identity proven. Runtime stays disabled and kill switch engaged. Do not apply worker migration or enable runtime.
 5. **Source/live discrepancy:** source empty search_path versus live public,pg_temp requires a separately reviewed migration proposal.
 6. Keep external model registry empty/disabled; never send student/manuscript data to external models. Task-level Telegram remains deferred until a worker exists. PR #95 is PR/CI only; owner-configured secrets required are OCUED_TELEGRAM_BOT_TOKEN and OCUED_TELEGRAM_CHAT_ID.
+
+## OADE queue refresh — 2026-12-18 07:02 IST
+
+### Priority 0 — consolidation and security blockers
+1. [ ] Reconcile PR #72's merge conflict against current main; review PR #38's overlapping Intelligence/control-plane changes and keep one existing panel/schema only. Do not merge protected work.
+2. [ ] Review the combined #72 + #96 lifecycle foundation and #89 → #91 → #94 executor chain against current main. Preserve dependency order; no blind retarget or merge.
+3. [ ] Complete disposable PostgreSQL negative authorization tests (anon, authenticated non-admin, authenticated admin) and genuine two-session claim race/duplicate/idempotency/stale-lease tests. Verify retry cap and finish/heartbeat semantics.
+4. [ ] Prepare a reviewed migration proposal for the source/live SECURITY DEFINER search-path drift (source 025/026 empty path; live public, pg_temp). Do not apply it automatically.
+5. [ ] Validate PR #139 exact-head CI. Current source branch blocks all ORIE external run/speak requests and empties Thesis AI provider registry; live staging v6/v7 still contain the prior external paths. Keep the block in source until exact-head tests and design-preservation review pass; then prepare a staging-only deployment plan for owner review.
+6. [ ] Review PR #114's OIDC gateway and service-role scope. A short-lived GitHub OIDC token is proposed, but broad service_role privileges mean least privilege is not proven. Keep worker undeployed and runtime disabled.
+7. [ ] Keep external model providers unregistered/disabled for student/manuscript data. No free endpoint or authorized data boundary is established; no paid fallback.
+8. [ ] Preserve one existing Intelligence panel; ocued-intelligence v8 is read-only caller-JWT/admin-gated. Do not add a second panel.
+9. [ ] Keep hourly provider-free CI. Public standard runners are free, but larger runners and storage can be billed; account-level billing remains unverified.
+10. [ ] PR #95 is PR/CI Telegram only. Owner may later add OCUED_TELEGRAM_BOT_TOKEN and OCUED_TELEGRAM_CHAT_ID; task-level notifications remain deferred until a worker exists.
+
+### Priority 1 — after P0 evidence is complete
+- [ ] Prove a least-privilege staging worker credential path without exposing service-role keys to GitHub or relying on a long-lived personal JWT.
+- [ ] Implement/retain a provider-neutral executor that works with no model provider; keep registry empty.
+- [ ] Integrate truthful task/run/heartbeat status into the existing Intelligence panel only after a worker exists.
+- [ ] Add task-level completed/blocked Telegram notifications only after a worker exists; never include student/manuscript data.
+- [ ] Keep staging runtime enabled=false, kill_switch=true, concurrency 1, lease 300 seconds until review and explicit staging enablement.
