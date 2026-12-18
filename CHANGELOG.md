@@ -1,3 +1,11 @@
+## 2026-12-18 — External AI transmission blocked by current data policy
+
+- Disabled every `orie-ai` external `run` and `speak` request at the server boundary; status now reports disabled, no providers and `external_requests_blocked=true`.
+- Emptied the Thesis AI external provider registry and synchronized its generated single-file deployment bundle. Setting `OCUED_AI_PROVIDER=orie` no longer selects an external provider.
+- Added fake-transport negative tests for ORIE presentation, ideas, all eight thesis-assistance categories and narration; updated the Thesis AI Edge Function regression expectation.
+- Updated AI Engine and AI Council documentation. The 2026-12-17/18 free-tier opt-in decisions are superseded for student/manuscript content by the current standing instruction.
+- No live provider calls, secret reads, database writes, migrations or deployments. CI is required on the updated PR head.
+
 # OcuEd development changelog
 
 ## 2026-12-18 — AI help on the admin pages; tidier admin menu
