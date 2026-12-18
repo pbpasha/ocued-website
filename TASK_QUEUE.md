@@ -197,3 +197,9 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 - [ ] Keep staging ORIE v6 / Thesis AI v7 unchanged until #139 exact-head CI and owner review; the data-policy guards are source-only.
 - [ ] After the privacy/design work is settled, resume Master Agent conflict-aware consolidation: #72/#38 overlap; #89 → #91 → #94 remain stacked; #96 and #114 depend on #72.
 - [ ] Keep #127 as the only active OADE durable-state checkpoint; #141 was closed as duplicate, no merge performed.
+
+## OADE CI follow-up — 2026-12-18
+
+- [ ] Verify exact-head CI for PR #139 f9ae23d92cf58bcc4c607266aec1d7faf95e91ed. The prior 4b350c5 failures were stale test expectations, not database regressions: Phase2 expected an AI provider call; browser tests expected a Thesis Management link removed by the interim nav edit; admin sidebar tests expected the temporary restructured menu. These were corrected on the latest head.
+- [ ] If CI still fails, inspect the exact job logs and fix only the failing assertion/implementation; do not weaken security assertions or restore external AI calls.
+- [ ] Keep the current external AI block in source until all exact-head tests and owner review pass; live staging v6/v7 remains unchanged.
