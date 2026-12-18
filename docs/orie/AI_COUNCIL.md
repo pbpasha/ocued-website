@@ -1,105 +1,66 @@
 # ORIE AI Council and Presentation Studio
 
-> **CURRENT POLICY — owner decision 2026-12-18, 07:35 IST (supersedes the earlier 2026-12-18 block and
-> option-B notes in this pull request's history):** OcuEd uses exactly **two free AIs**, each for its own kind of material.
->
-> | Material | AI | Why |
-> |---|---|---|
-> | **Public:** a typed topic, published records from ORIE literature search, research ideas | Google Gemini (free tier) | Good quality; the free tier lets Google use and review what is sent, so nothing private goes there |
-> | **Private:** thesis text and chapters, polish, statistics, reference lists, similarity checks, final thesis review, Thesis AI stage drafts, any uploaded PDF, thesis-defence and case presentations, narration | Cloudflare Workers AI (free daily allocation, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | Cloudflare states it does not train models on this content |
->
-> Groq and OpenRouter are **not used**: the code refuses them before any request, even if a key is added.
-> Enforced on the server (`_shared/orie/ai.ts` `ACTIVE_PROVIDERS`, `PRIVATE_PROVIDERS`, `isPrivatePresentation`;
-> `orie-ai` refuses Gemini for private presentations with 400 `private_only`; AI help and the Thesis AI `orie`
-> provider call only Workers AI) and mirrored on the page. Tested in `tests/orie/orie_ai.test.mjs` and
-> `tests/browser/orie_studio.py`. Patient details must never be included. Admin-only. Free tiers only.
-> Secrets: `ORIE_GEMINI_API_KEY`, `ORIE_CLOUDFLARE_AI_TOKEN`, `ORIE_CLOUDFLARE_ACCOUNT_ID`, `ORIE_AI_ENABLED=on`,
-> and `OCUED_AI_PROVIDER=orie` for thesis-ai-draft. Changing this needs a new owner decision.
-> Some sections below still describe earlier rules; this box wins where they differ.
+## Current owner-approved AI policy — 2026-12-18
 
-**Owner decision (2026-12-17).** ORIE is OcuEd's single research brain. AI-assisted thesis production,
-statistical analysis, the conference scheduler and presentations all come under ORIE and share **one AI
-engine**: several **free-tier** AIs working together. This replaces the earlier rule "ORIE uses no AI"
-(`docs/orie/ARCHITECTURE.md`) with:
+OcuEd uses exactly two free AI services, separated by data classification:
 
-> **AI does the work; rules guard the truth.** AI drafts. It never verifies a reference (only ORIE-RVP-001
-> does), never calculates a statistic (code does), never approves, publishes or deploys (people do).
-
-**Budget: ₹0.** Free tiers only. No billing on any AI account, ever.
-
-## Current availability
-
-| Section (ORIE tab) | What you do | What happens |
+| Material | Permitted service | Boundary |
 |---|---|---|
-| **AI Council** | Type a research area | UI remains available, but all external AI requests are currently blocked by server policy. No provider is contacted. |
-| **Presentation Studio** | Create a blank deck or edit slides | Browser-only slide editing, charts from typed data, PowerPoint export and local video recording remain available. External AI drafting, PDF-to-AI, synthesis, review and narration are blocked. |
+| Public: administrator-typed research topics, published records returned by ORIE literature search, and research ideas that contain no private/student/patient information | Google Gemini free tier | Public material only. Assume Google may use or review free-tier submissions. |
+| Private: thesis text and chapters, polishing, statistics, reference lists, similarity checks, final thesis review, Thesis AI stage drafts, uploaded PDFs, thesis-defence presentations, case presentations and narration | Cloudflare Workers AI free allocation | Private material is routed only to Cloudflare Workers AI. No fallback to Gemini. |
 
-Also in the Studio: blank presentations without AI; slide editor (layouts, two columns, notes, move, delete);
-**charts only from numbers you type** (bar, line, pie); images; browser-local drafts (IndexedDB); a `.vtt`
-captions file with each video. External narration is blocked.
+Groq and OpenRouter are prohibited and must be rejected by server code before any network request, even if credentials are configured. No paid services, billing, payment card, subscription or paid upgrade is permitted. If a free allocation is exhausted or unavailable, the operation must stop with a clear error; never fall back across the privacy boundary.
 
-## Current server behaviour
+**Patient details must never be included in any AI prompt.** AI output is advisory. Humans verify, edit, approve and publish. Statistics are calculated by deterministic code, never by AI. References are verified only through ORIE-RVP-001; AI must not invent references, DOI values, findings or numbers. All AI workflows remain admin-only.
 
-The former multi-provider flow is not active. `orie-ai` keeps a read-only `status` action and returns 503
-`data_policy_blocked` for every `run` or `speak` action before usage accounting and provider calls. The UI
-must not interpret an administrator's generic opt-in as permission to send student or manuscript content.
+This owner decision supersedes the earlier blanket external-AI block and option-B/provider-neutral notes in this document and older project checkpoints. The policy authorizes the specified provider/data categories; it does not itself prove that credentials are configured or that a deployment is active.
 
-## Safeguards (implementation committed; exact-head CI pending)
+## Server-enforced routing requirements
 
-- **Blocked by policy.** No environment variable or generic opt-in enables external AI requests.
-- **Order:** origin → login → `is_ocued_admin()` → server-side data-policy block. No `run` or `speak` request reaches usage accounting or a provider.
-- **Zero cost:** no external provider is called. No model keys are required; do not add provider secrets.
-- **Network:** the current handler returns before any external network/provider request. No provider key is read.
-- **Data:** external AI requests are blocked. E-mail/phone redaction is not sufficient protection for thesis or
-  manuscript content. The prior option-B consent text is historical and superseded; no generic opt-in authorizes
-  sending student/manuscript data.
-- **Integrity:** every prompt carries the council rules (cite only supplied sources, no invented numbers,
-  `[citation needed]` otherwise). The server strips citations to sources that do not exist and flags
-  unsourced numbers. AI output is rendered as text only.
+- Public material may use Gemini or Cloudflare Workers AI.
+- Private material may use Cloudflare Workers AI only.
+- Thesis AI provider `orie` must call Cloudflare Workers AI only.
+- Private presentation inputs (including attached PDFs, thesis-defence and case presentations) must be rejected if a caller explicitly selects Gemini. The server must not silently reroute or fall back to Gemini.
+- Groq and OpenRouter must be refused before provider access.
+- Provider readiness and daily usage limits must be checked server-side. Do not expose provider credentials to the browser.
+- An unavailable or exhausted permitted provider must return a clear error and must not trigger a provider outside the permitted category.
+- The UI must describe the actual data routing accurately and must warn users never to include patient details.
 
-## External AI activation is blocked
+## Configuration
 
-Do not create provider keys, add Supabase provider secrets, set `ORIE_AI_ENABLED=on`, or enable
-`OCUED_AI_PROVIDER=orie`. These settings cannot override the server-side block. The current implementation is
-intentionally unavailable until a separately reviewed, server-enforced data-classification boundary can guarantee
-that no student/manuscript content is sent externally and the owner explicitly authorizes the exact permitted data
-categories. No production or staging deployment is authorized by this document.
+The implementation uses these server-side settings when the owner chooses to configure them:
 
-## Limits to know
+- `ORIE_GEMINI_API_KEY`
+- `ORIE_CLOUDFLARE_AI_TOKEN`
+- `ORIE_CLOUDFLARE_ACCOUNT_ID`
+- `ORIE_AI_ENABLED=on`
+- `OCUED_AI_PROVIDER=orie` for the Thesis AI provider
 
-- **Video is recorded in real time** in the browser (a 10-minute talk takes about 10 minutes); keep the tab
-  visible. Chrome on Android/desktop usually records WebM; MP4 depends on the browser.
-- External narration is blocked by data policy. The browser microphone remains blocked by the site's `Permissions-Policy` (`microphone=()`).
-- Element-by-element animations are in the preview and the video; the PPTX has fade transitions between slides.
-- PDF text is read in the browser with PDF.js 6.2.108 (legacy build from jsdelivr, already allowed by the CSP);
-  scanned PDFs without selectable text are refused.
-- Any future external-model integration requires a separately reviewed server-enforced public-data boundary and explicit owner authorization.
+Never paste keys into the website, chat, GitHub or client-side code. Do not add billing. Configuration or deployment status must be verified independently; documentation alone is not evidence that AI is active.
 
-## AI help on the admin pages (2026-12-18)
+## Available browser functionality
 
-Legacy AI help controls remain in the admin pages, but the server now blocks every external `assist` request with 503 `data_policy_blocked`. No thesis, chapter, reference-list, statistics or originality-review text is sent to an external provider.
+The Presentation Studio continues to support blank presentation creation, slide editing, charts from administrator-entered numbers, editable PowerPoint export, browser-local drafts and browser video recording with captions. AI-assisted drafting, synthesis, review, PDF-assisted creation and narration are subject to the routing rules above.
 
-| Page | AI help | Guard |
-|---|---|---|
-| Help in Thesis Selection | Legacy **Suggest a thesis plan** control remains visible | Server returns 503 `data_policy_blocked`; no prompt or provider request is made |
-| Manual Thesis → chapter editor | Legacy draft, polish and similarity controls remain visible | All external assist requests are blocked before usage accounting/provider access |
-| Manual Thesis → References | Manual reference tools remain available | External AI parsing is blocked; use the existing ORIE lookup and human verification workflow |
-| Manual Thesis → FOT | Legacy AI final-review control remains visible | External AI review is blocked; deterministic quality checks remain available |
-| Statistics | Legacy test suggestion and interpretation controls remain visible | External AI requests are blocked; deterministic analysis remains available |
-| Thesis Projects → AI Thesis Writing | Existing control remains visible but the server has no registered external provider | Manual drafting remains available; no thesis content is sent externally |
+PDF text extraction happens in the browser. An uploaded PDF and its extracted text are private material and may be sent only to Cloudflare Workers AI when an administrator explicitly starts the relevant AI action. Scanned PDFs without selectable text may be unsupported.
 
-Legacy similarity controls are currently blocked from external AI. The local/ORIE literature comparison is not a Turnitin/iThenticate plagiarism report and must not be described as one.
+## Integrity and approval safeguards
 
-The admin menu was also tidied: duplicate links that opened the same page were merged (one entry per page). No page
-or tab was removed; the production stage editor keeps its own entry ("Manual Stage Editor").
+- AI drafts; administrators review and edit.
+- No automatic thesis approval, student communication, publication or deployment.
+- No invented references, DOI, statistics, sample sizes, p-values or academic findings.
+- Statistical calculations and outputs must come from deterministic code and traceable source data.
+- Reference verification must use ORIE-RVP-001 and its actual source records.
+- Distinguish source-supported facts, AI suggestions and unverified assumptions in reports.
+- Keep original student submissions and administrator-edited versions intact; AI reports/drafts are separate, versioned records.
+- Never include patient-identifiable information.
 
-## Future work
+## Current implementation references
 
-A future local or separately reviewed non-sensitive assistant may be considered only after a server-enforced data-provenance boundary is implemented. Do not enable external model calls for student/manuscript content.
+Core routing: `supabase/functions/_shared/orie/ai.ts`, `supabase/functions/orie-ai/`, `supabase/functions/_shared/providers/orie.ts`, `supabase/functions/_shared/orie/assist.ts`, `assets/js/orie-assist.js`, and `assets/js/orie-studio.js`.
 
-## Files
+Relevant tests: `tests/orie/orie_ai.test.mjs`, `tests/orie/orie_pptx.test.mjs`, `tests/orie/orie_ai_usage_tests.sql`, `tests/browser/orie_studio.py`, and `tests/browser/orie_assist.py`.
 
-`supabase/functions/_shared/orie/ai.ts` (providers, prompts, normalisation) · `_shared/orie/assist.ts` (AI help) · `_shared/providers/orie.ts` (Thesis AI) · `assets/js/orie-assist.js` · `supabase/functions/orie-ai/` ·
-`supabase/migrations/20261231_039_orie_ai_usage.sql` · `assets/js/orie-studio.js` · `assets/js/orie-pptx.js` ·
-tests: `tests/orie/orie_ai.test.mjs`, `tests/orie/orie_pptx.test.mjs`, `tests/orie/orie_ai_usage_tests.sql`,
-`tests/browser/orie_studio.py`, `tests/browser/orie_assist.py`, `supabase/migrations/20261231_040_orie_ai_assist.sql`.
+## Deployment status
+
+A pull-request preview may be deployed automatically by Cloudflare. That is not the same as deploying the staging environment or production. Before enabling live workflows, verify the exact deployed function versions, server-side secrets presence (without revealing secret values), provider readiness, routing tests and zero-cost limits. Production deployment requires separate explicit owner approval.
