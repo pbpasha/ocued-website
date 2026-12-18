@@ -240,6 +240,30 @@ console.log('AI help on the admin pages (assist)');
     { title: 'A made-up paper on retinal imaging robots', journal: 'Nature' },
     { authors: 'Foster PJ', title: 'The definition of glaucoma', journal: 'Br J Ophthalmol', year: '2002' }] });
   check(rr.result.references.length === 2 && rr.result.references[0].doi === '' && rr.result.references[0].pmid === '', 'references not in the pasted text, and DOIs/PMIDs not written there, are dropped');
+  // citation plan (automatic references): sentences must be quoted exactly; the AI never writes a reference itself
+  const cpText = ['Posterior capsule opacification is the most common late complication of cataract surgery. In our study 56 patients were included.',
+    'Nd:YAG capsulotomy has a success rate above 95%. This is already cited [4].'];
+  const cp = cleanAssistInput('citation_plan', { chapter_title: 'Introduction', thesis_title: 'IOP after YAG', paragraphs: cpText });
+  check(/copy the sentence EXACTLY/.test(assistPrompt(cp).user) && /Never write a reference, author, year, DOI or PMID yourself/.test(assistPrompt(cp).user), 'citation plan: exact quotes asked; AI never writes references');
+  const cpr = normalizeAssist(cp, { items: [
+    { paragraph: 0, sentence: 'Posterior capsule opacification is the most common late complication of cataract surgery.', query: 'posterior capsule opacification incidence "cataract surgery"' },
+    { paragraph: 1, sentence: 'Nd:YAG capsulotomy has a success rate above 95%.', query: 'Nd:YAG capsulotomy outcomes OR success' },
+    { paragraph: 0, sentence: 'PCO happens in everyone eventually.', query: 'pco universal' },
+    { paragraph: 1, sentence: 'Nd:YAG capsulotomy has a success rate above 95%.', query: 'duplicate' }] });
+  check(cpr.result.items.length === 2 && cpr.result.items[0].query === 'posterior capsule opacification incidence cataract surgery' && !/\bOR\b/.test(cpr.result.items[1].query),
+    'citation plan: invented sentences and duplicates dropped; query cleaned of quotes and boolean words', JSON.stringify(cpr.result.items));
+  let cpe = null; try { normalizeAssist(cp, { items: [{ paragraph: 0, sentence: 'Not in the text at all, made up.', query: 'x y' }] }); } catch (e) { cpe = e; }
+  check(cpe && cpe.kind === 'bad_output', 'citation plan: nothing usable -> bad_output');
+  check(typeof cleanAssistInput('citation_plan', { paragraphs: [] }) === 'string', 'citation plan: empty chapter refused');
+  // rules extract: values must be written in the pasted rules
+  const rulesText = 'RGUHS dissertation guidelines. Paper size A4. Margins: left 1.5 inch, right 1 inch, top 1 inch, bottom 1 inch. Font Times New Roman, size 12, line spacing 1.5. References in Vancouver style. Similarity must not exceed 10%. Order: Title page, Declaration by the candidate, Certificate by the guide.';
+  const rx = cleanAssistInput('rules_extract', { text: rulesText });
+  const rxr = normalizeAssist(rx, { university: 'RGUHS', page_size: 'A4', margin_left_in: 1.5, margin_right_in: 1, margin_top_in: 1, margin_bottom_in: 2.5, font: 'Times New Roman', font_size_pt: 12, line_spacing: 2,
+    citation_style: 'Vancouver', similarity_limit_percent: 10, front_pages: ['Title page', 'Declaration by the candidate', 'Certificate by the guide', 'Holographic seal page'], chapters: [], word_limits: [{ part: 'Abstract', words: 300 }] });
+  check(rxr.result.page_size === 'A4' && rxr.result.margin_left_in === 1.5 && rxr.result.font_size_pt === 12 && rxr.result.similarity_limit_percent === 10,
+    'rules: values written in the rules are kept', JSON.stringify(rxr.result));
+  check(rxr.result.margin_bottom_in === null && rxr.result.line_spacing === null && rxr.result.word_limits.length === 0 && !rxr.result.front_pages.some(x => /Holographic/.test(x)),
+    'rules: numbers and pages not in the rules are removed', JSON.stringify(rxr.result));
   // selection plan
   const sp = cleanAssistInput('selection_plan', { topic: 'Dry eye after cataract surgery', requirements: 'Call me on 9876543210', sources: [{ citation: 'A real paper on dry eye after phaco, Cornea 2019' }] });
   check(/\[phone removed\]/.test(assistPrompt(sp).user) && /Do not calculate a sample size/.test(assistPrompt(sp).user), 'selection: personal details removed; no sample-size calculation asked');

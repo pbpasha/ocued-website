@@ -232,3 +232,36 @@ assert.throws(()=>api.auditMasterChart({headers:['study_code'],rows:[['P1']]},'s
 assert.match(pageSource,/id="statsRecordAuditControls"/);
 assert.match(pageSource,/id="statsAuditRecords"/);
 console.log('PASS master chart integrity audit: bilateral 100-patient/200-eye structure, duplicate laterality, missing keys and unknown eye labels are checked locally');
+
+// ---- Thesis Studio additions (migration 043): multi-group and repeated-measures tests, checked against SciPy.
+{
+  const near = (x, y, tol, msg) => assert.ok(Math.abs(x - y) < tol, msg + ' (got ' + x + ', expected ' + y + ')');
+  const g = 'group,iop\n' + [[15.8,17.6,16.4,18.0,17.2].map(v => 'low,' + v), [15.9,18.1,16.6,19.0,18.4,17.7].map(v => 'mid,' + v), [16.2,24.2,20.7,22.5,23.9].map(v => 'high,' + v)].flat().join('\n') + '\n';
+  const groups = api.parseCsv(g);
+  const an = api.analyse(groups, 'one_way_anova', { outcome: 'iop', group: 'group' });
+  near(an.results.F, 7.473962449031196, 1e-9, 'one-way ANOVA F matches scipy.stats.f_oneway');
+  near(an.results.p_value, 0.0069081156723307625, 1e-9, 'one-way ANOVA p matches scipy');
+  assert.equal(an.results.pairwise.length, 3, 'ANOVA gives three Bonferroni-adjusted pairwise comparisons');
+  assert.ok(an.results.pairwise.every(x => x.p_adjusted >= x.p_value), 'Bonferroni p is never smaller than the raw p');
+  const kw = api.analyse(groups, 'kruskal_wallis', { outcome: 'iop', group: 'group' });
+  near(kw.results.H, 5.205882352941181, 1e-9, 'Kruskal–Wallis H matches scipy.stats.kruskal');
+  near(kw.results.p_value, 0.07405544745148226, 1e-9, 'Kruskal–Wallis p matches scipy');
+  assert.throws(() => api.analyse(api.parseCsv('group,iop\nA,1\nA,2\nB,3\n'), 'one_way_anova', { outcome: 'iop', group: 'group' }), /at least two complete/);
+  const t = [[15,16,14,17,15,16,18,15],[19,20,17,21,18,19,22,18],[17,18,15,19,16,17,20,17],[15,16,14,17,15,16,18,16]];
+  const rep = api.parseCsv('iop_before,iop_1h,iop_1d,iop_1w\n' + t[0].map((_, i) => t.map(c => c[i]).join(',')).join('\n') + '\n,20,18,16\n');
+  const fr = api.analyse(rep, 'friedman', { measure_1: 'iop_before', measure_2: 'iop_1h', measure_3: 'iop_1d', measure_4: 'iop_1w', measure_5: '', measure_6: '' });
+  near(fr.results.chi_square, 23.712328767123275, 1e-9, 'Friedman chi-square matches scipy.stats.friedmanchisquare (tie-corrected)');
+  near(fr.results.p_value, 2.868378865687394e-05, 1e-12, 'Friedman p matches scipy');
+  assert.equal(fr.results.n_complete, 8, 'rows missing a time point are excluded');
+  assert.equal(fr.results.rows_excluded, 1, 'excluded rows are counted');
+  near(fr.results.pairwise[0].p_value, 3.318513175117344e-07, 1e-12, 'paired comparison with baseline matches scipy.stats.ttest_rel');
+  near(fr.results.pairwise[0].p_adjusted, Math.min(1, 3.318513175117344e-07 * 3), 1e-12, 'baseline comparisons are Bonferroni-adjusted for 3 comparisons');
+  assert.throws(() => api.analyse(rep, 'friedman', { measure_1: 'iop_before', measure_2: 'iop_before' }), /different variable/);
+  // Methods paragraph with the workings, like the reference thesis.
+  const w = api.sampleMethodsText('sample_size_paired_mean', { sd_difference: '0.5', difference: '0.27', alpha: '0.05', power: '0.80' },
+    { zA: 1.959964, zB: 0.841621, alpha: '0.05', base: 26.92, baseN: 27, adjusted: 30, de: 1, nr: 0.1, perGroup: false, formula: 'n pairs = (Zα + Zβ)² × SDdiff² / Δ²' });
+  assert.match(w.text, /SDdiff = 0\.5/); assert.match(w.text, /Δ = 0\.27/); assert.match(w.text, /80% power/); assert.match(w.text, /10% non-response/); assert.match(w.text, /required sample size is 30/);
+  assert.match(w.reference, /Chow SC/);
+  assert.match(pageSource, /<option value="friedman">/, 'the new tests are offered on the Statistics page');
+  console.log('PASS Thesis Studio statistics: ANOVA, Kruskal–Wallis and Friedman match SciPy; Methods paragraph shows the workings');
+}
