@@ -227,6 +227,66 @@
     add('statistics', 'Statistical values and consistency between chapters', 'warning', stats,
       'Compare every value with the approved Statistical Analysis output.');
 
+    // Consistency between chapters (Thesis Studio): the kind of mistakes examiners find when a Summary or Abstract
+    // is copied from another study, or Results and Methods disagree.
+    // Body text of a chapter, without its heading and with spaces between blocks.
+    const bodyOf = sec => [...sec.children].filter(c => c.tagName !== 'H1').map(textOf).join(' ');
+    const chapterOf = re => titled.filter(x => re.test(x.title));
+    const COUNT_RE = /\b(?:among|total of|a total of|comprising|comprises|comprised|included|includes|consisted of|on|of)\s+(\d{2,5})\s+(patients|subjects|participants|cases|eyes|children|individuals)\b/gi;
+    const counts = new Map();
+    titled.forEach(x => { for (const m of bodyOf(x.section).matchAll(COUNT_RE)) { const key = m[2].toLowerCase(); if (!counts.has(key)) counts.set(key, []); counts.get(key).push({ chapter: x.title, n: Number(m[1]) }); } });
+    const mismatch = [];
+    counts.forEach((list, unit) => {
+      const core = list.filter(c => /materials and methods|methodology|methods|results|observations/.test(c.chapter));
+      if (!core.length) return;
+      const tally = new Map(); core.forEach(c => tally.set(c.n, (tally.get(c.n) || 0) + 1));
+      const main = [...tally.entries()].sort((a, b2) => b2[1] - a[1] || b2[0] - a[0])[0][0];
+      list.filter(c => c.n !== main).forEach(c => mismatch.push(c.chapter.replace(/\b\w/g, ch => ch.toUpperCase()) + ': "' + c.n + ' ' + unit + '", but Methods/Results say ' + main + ' ' + unit));
+    });
+    add('consistency-counts', 'Number of patients / eyes differs between chapters', 'blocking', [...new Set(mismatch)],
+      'Check the Abstract, Summary, Discussion, figure captions and tables against the final Results.');
+    const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+    const PERIOD_RE = new RegExp('\\b(' + MONTHS + ')[a-z]*[\\s,]+((?:19|20)\\d{2})\\s*(?:to|till|until|–|-|—)\\s*(' + MONTHS + ')[a-z]*[\\s,]+((?:19|20)\\d{2})', 'gi');
+    const periods = [];
+    titled.forEach(x => { for (const m of bodyOf(x.section).matchAll(PERIOD_RE)) periods.push({ chapter: x.title, p: (m[1].slice(0, 3) + ' ' + m[2] + ' – ' + m[3].slice(0, 3) + ' ' + m[4]).toLowerCase() }); });
+    const periodSet = [...new Set(periods.map(x => x.p))];
+    add('consistency-period', 'Study period differs between chapters', 'blocking',
+      periodSet.length > 1 ? periods.map(x => x.chapter.replace(/\b\w/g, ch => ch.toUpperCase()) + ': ' + x.p.replace(/\b\w/g, ch => ch.toUpperCase())) : []);
+    const methodsText = chapterOf(/materials and methods|methodology|^methods$/).map(x => bodyOf(x.section)).join(' ');
+    const design = [];
+    if (methodsText) {
+      const claims = [['randomi[sz]ed', 'randomised'], ['double[- ]blind(ed)?', 'double-blind'], ['retrospective', 'retrospective'], ['case[- ]control', 'case–control'], ['cross[- ]sectional', 'cross-sectional']];
+      titled.filter(x => !/materials and methods|methodology|^methods$/.test(x.title) && !/review of literature/.test(x.title)).forEach(x => {
+        const t = bodyOf(x.section);
+        claims.forEach(([re, name]) => { const r = new RegExp('\\b(this|our|present|the present)\\s+(?:\\w+\\s+){0,3}' + re + '|' + re + '\\s+(?:\\w+\\s+){0,2}(study|trial)\\s+(was\\s+)?(conducted|done|carried out)', 'i');
+          if (r.test(t) && !new RegExp(re, 'i').test(methodsText)) design.push(x.title.replace(/\b\w/g, ch => ch.toUpperCase()) + ' calls the study ' + name + ', but Materials and Methods does not'); });
+      });
+    }
+    add('consistency-design', 'Study design described differently', 'blocking', [...new Set(design)]);
+    // "n (x%)" where x is not n / total × 100 (total = the main patient count).
+    const totalN = (() => { const l = (counts.get('patients') || counts.get('subjects') || counts.get('participants') || counts.get('eyes') || []).filter(c => /materials and methods|methodology|methods|results/.test(c.chapter)); return l.length ? l[0].n : 0; })();
+    const pct = [];
+    if (totalN) titled.filter(x => /results|observations|discussion|summary|abstract|conclusion/.test(x.title)).forEach(x => {
+      for (const m of bodyOf(x.section).matchAll(/\b(\d{1,5})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)/g)) {
+        const n = Number(m[1]), shown = Number(m[2]); if (n > totalN) continue;
+        const expect = n / totalN * 100, dp = (m[2].split('.')[1] || '').length, tol = dp ? 0.6 * Math.pow(10, -dp) + 0.05 : 0.6;
+        if (Math.abs(expect - shown) > tol && Math.abs(expect - shown) > 0.06) pct.push(x.title.replace(/\b\w/g, ch => ch.toUpperCase()) + ': "' + m[0] + '" — ' + n + ' of ' + totalN + ' is ' + expect.toFixed(1) + '%');
+      }
+    });
+    add('consistency-percent', 'Percentages that do not match the counts', 'warning', [...new Set(pct)],
+      'Checked against the main sample size (' + (totalN || 'not found') + '). Subgroup percentages with another denominator can be ignored.');
+    // References: duplicates and empty citation brackets.
+    const normTitle = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const dupRefs = [], seenRef = new Map();
+    references.forEach(r => { [['doi', String(r.doi || '').toLowerCase()], ['pmid', String(r.pmid || '')], ['title', normTitle(r.title)]].forEach(([k, v]) => {
+      if (!v || (k === 'title' && v.length < 25)) return; const key = k + ':' + v;
+      if (seenRef.has(key) && seenRef.get(key) !== r.id) dupRefs.push('Same ' + k.toUpperCase() + ' twice: ' + String(r.vancouver_text || r.title).slice(0, 120)); else seenRef.set(key, r.id); }); });
+    add('duplicate-references', 'The same paper appears more than once in the references', 'blocking', [...new Set(dupRefs)],
+      'Vancouver style lists each source once and reuses its number.');
+    const emptyCites = [];
+    titled.forEach(x => { for (const m of bodyOf(x.section).matchAll(/\[\s*\]|\(\s*\)/g)) emptyCites.push(x.title.replace(/\b\w/g, ch => ch.toUpperCase()) + ': empty citation "' + m[0] + '" near "' + bodyOf(x.section).slice(Math.max(0, m.index - 50), m.index).trim() + '"'); });
+    add('empty-citations', 'Empty citation brackets', 'blocking', emptyCites);
+
     // Within-thesis similarity only
     const seen = new Map(), dup = [];
     titled.forEach(x => sentences(textOf(x.section)).forEach(s => {
@@ -255,7 +315,33 @@
       rows.map(r => '<tr>' + cols.map((_, i) => '<td>' + esc(r[i] ?? '') + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
       '<p>' + esc((note ? note + ' ' : '') + '(Approved Statistical Analysis table' + (t.reviewed_at ? ', approved ' + String(t.reviewed_at).slice(0, 10) : '') + '.)') + '</p>';
   }
+  // p-values the way theses report them: p < 0.001 instead of 0.000.
+  function formatP(v) { const n = Number(v); if (!Number.isFinite(n)) return String(v); if (n < 0.001) return '< 0.001'; return n.toFixed(3); }
+  const fmt = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(d) : String(v ?? '—'); };
   function statisticsRunHtml(r, esc) {
+    const res = r.results || {};
+    // Sample size: the Materials and Methods paragraph with the workings (Statistical Analysis, migration 043).
+    if (String(r.run_type || '').startsWith('sample_size_') && res.methods_text) {
+      return '<p>' + esc(res.methods_text) + '</p>' + (res.formula_reference ? '<p>' + esc('(Formula source: ' + res.formula_reference + '. Add it to the references.)') + '</p>' : '');
+    }
+    let tables = '';
+    if (Array.isArray(res.groups) && res.groups.length) {
+      const sd = res.groups.every(g => Number.isFinite(Number(g.mean)) && Number.isFinite(Number(g.sd)));
+      tables += '<table><caption>Table 1 — ' + esc(r.title) + '</caption><thead><tr><th>Group</th><th>n</th>' + (sd ? '<th>Mean ± SD</th>' : '') + '<th>Median</th></tr></thead><tbody>' +
+        res.groups.map(g => '<tr><td>' + esc(g.label) + '</td><td>' + esc(g.n) + '</td>' + (sd ? '<td>' + esc(fmt(g.mean, 2) + ' ± ' + fmt(g.sd, 2)) + '</td>' : '') + '<td>' + esc(fmt(g.median, 2)) + '</td></tr>').join('') + '</tbody></table>';
+      const stat = [['F', res.F], ['t', res.t], ['H', res.H], ['Chi-square', res.chi_square], ['U', res.u ?? res.U], ['df', res.df ?? (res.df_between !== undefined ? res.df_between + ', ' + res.df_within : undefined)]].filter(([, v]) => v !== undefined && v !== null);
+      const line = stat.map(([k, v]) => k + ' = ' + (typeof v === 'number' ? fmt(v, 3) : v)).join('; ') + (res.p_value !== undefined ? (stat.length ? '; ' : '') + 'p ' + (Number(res.p_value) < 0.001 ? '< 0.001' : '= ' + formatP(res.p_value)) : '');
+      if (line) tables += '<p>' + esc(humanKey(r.run_type) + ': ' + line + '.') + '</p>';
+    }
+    if (Array.isArray(res.pairwise) && res.pairwise.length) {
+      tables += '<table><caption>Table 1 — ' + esc(r.title) + ': pairwise comparisons</caption><thead><tr><th>Comparison</th><th>Mean difference</th><th>p</th><th>p (Bonferroni)</th></tr></thead><tbody>' +
+        res.pairwise.map(x => '<tr><td>' + esc(x.comparison) + '</td><td>' + esc(fmt(x.mean_difference, 2)) + '</td><td>' + esc(formatP(x.p_value)) + '</td><td>' + esc(formatP(x.p_adjusted)) + '</td></tr>').join('') + '</tbody></table>';
+    }
+    if (tables) {
+      const interp = res.admin_interpretation;
+      return tables + (interp ? '<p>' + esc(interp) + '</p>' : '') +
+        '<p>' + esc('(Approved Statistical Analysis output' + (r.dataset_sha256 ? '; dataset fingerprint ' + r.dataset_sha256.slice(0, 12) : '') + '.)') + '</p>';
+    }
     const rows = [];
     const walk = (obj, prefix) => Object.entries(obj || {}).forEach(([k, v]) => {
       if (k === 'admin_interpretation') return;
@@ -271,7 +357,7 @@
       '<p>' + esc('(Approved Statistical Analysis output: ' + humanKey(r.run_type) + (r.variables && r.variables.length ? ' of ' + r.variables.join(', ') : '') + (r.dataset_sha256 ? '; dataset fingerprint ' + r.dataset_sha256.slice(0, 12) : '') + '.)') + '</p>';
   }
 
-  const api = { statisticsTableHtml, statisticsRunHtml, vancouverFromMetadata, citationLabel, numberCitations, bibliographyHtml, runQualityChecks, STATUS_LABEL, MISSPELLINGS };
+  const api = { statisticsTableHtml, statisticsRunHtml, formatP, vancouverFromMetadata, citationLabel, numberCitations, bibliographyHtml, runQualityChecks, STATUS_LABEL, MISSPELLINGS };
   if (typeof window !== 'undefined') window.OcuEdManualThesisQuality = api;
   if (typeof document === 'undefined' || typeof client === 'undefined' || window.__OcuEdQualityTest) return;
 
