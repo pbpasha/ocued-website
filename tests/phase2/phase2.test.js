@@ -1190,7 +1190,7 @@ async function load(role, hash = '', opts = {}) {
     check('version history keeps both versions', p.$$('#prodStagePanel [data-mode-panel="history"] .prod-version').length === 2);
     await p.click(p.$('#prodStagePanel [data-prod-submit-review]')); await tick(60);
     check('sent for review', p.db().production_stages[0].status === 'in_review');
-    p.$('#sidebar nav a[data-prod-tab="review"]').click(); await tick(60);
+    p.$('#admin-production .tabbar a[data-prod-tab="review"]').click(); await tick(60);
     check('Review & Approval shows the stage as pending review', /Pending review/.test(p.text('#prodStagePanel [data-mode-panel="review"]')) && p.$('#prodStagePanel').dataset.mode === 'review');
     await p.click(p.$('#prodWorkspace [data-prod-close]'));
     check('pending-review queue lists the stage across projects', p.$$('#prodReviewQueue [data-prod-review-open]').length === 1 && /Thesis setup/.test(p.text('#prodReviewQueue')));
