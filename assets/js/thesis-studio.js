@@ -1,0 +1,527 @@
+/* OcuEd Thesis Studio — additions to Manual Thesis Production (admin only; students never see any of this).
+ * - Chapter tabs above the chapter editor, and "Set up all chapters" from the university's chapter list.
+ * - Thesis details and university rules per project (manual_thesis_projects.thesis_settings, migration 043):
+ *   title page, declaration, certificates, endorsements, copyright, acknowledgement and list of abbreviations
+ *   are generated in FOT, and the rules set the page size, margins, font and line spacing of print/PDF and Word.
+ *   "Read rules with AI" turns pasted university rules into the checklist (Cloudflare AI; values not written in
+ *   the rules are removed on the server).
+ * - Find references for this chapter: Cloudflare AI points out sentences that need a source and suggests a
+ *   PubMed search; ORIE searches PubMed / Europe PMC for REAL papers; the administrator ticks the right paper;
+ *   OcuEd saves it to the project references (Vancouver text) and inserts the citation after the sentence.
+ *   Numbering in order of first citation and the bibliography are made by manual-thesis-quality.js in FOT.
+ *   A paper is saved as verified only when the administrator confirms the check, with a note (migration 027 rule).
+ * - Statistics for this thesis: links the thesis to its own Statistics project (created on first use) and makes a
+ *   master chart template from the Case Sheet Proforma chapter.
+ * Uses only existing OcuEd classes (panel, panel-head, subhead, hint, muted, field, form-grid, full, btn, small, ghost,
+ * row-actions, item, item-list, empty, status-msg, tabbar, tag, check, admin-form). No new styles.
+ */
+(function () {
+  'use strict';
+  const g = typeof window !== 'undefined' ? window : globalThis;
+
+  // ================================================================ pure helpers (tested in Node)
+  const RGUHS_FRONT = ['Title page', 'Declaration by the candidate', 'Certificate by the guide', 'Certificate by the co-guide',
+    'Endorsement by the Head of the Department', 'Endorsement by the Principal', 'Copyright declaration', 'Acknowledgement', 'List of abbreviations'];
+  const RGUHS_CHAPTERS = ['Abstract', 'Introduction', 'Aims and Objectives', 'Review of Literature', 'Materials and Methods', 'Results', 'Discussion',
+    'Conclusion', 'Summary', 'Bibliography', 'Written Informed Consent Form', 'Case Sheet Proforma', 'Annexures'];
+  const PRESETS = {
+    rguhs: { label: 'RGUHS (Karnataka) — from a submitted RGUHS thesis; confirm with current RGUHS rules', page_size: 'A4', margin_top_in: 1, margin_bottom_in: 1, margin_left_in: 1.5, margin_right_in: 1,
+      font: 'Times New Roman', font_size_pt: 12, line_spacing: 1.5, citation_style: 'Vancouver', similarity_limit_percent: 10, front_pages: RGUHS_FRONT, chapters: RGUHS_CHAPTERS, other_rules: [] },
+    generic: { label: 'General Indian MS/MD/DNB layout (OcuEd default)', page_size: 'Letter', margin_top_in: 1, margin_bottom_in: 1, margin_left_in: 1.5, margin_right_in: 1,
+      font: 'Times New Roman', font_size_pt: 12, line_spacing: 2, citation_style: 'Vancouver', similarity_limit_percent: 10, front_pages: RGUHS_FRONT, chapters: RGUHS_CHAPTERS, other_rules: [] },
+  };
+  const DETAIL_FIELDS = [
+    ['candidate', 'Candidate name (as on university records)'], ['degree_full', 'Degree in full (e.g. Master of Surgery in Ophthalmology)'],
+    ['university_full', 'University in full (e.g. Rajiv Gandhi University of Health Sciences, Karnataka)'], ['department', 'Department (e.g. Department of Ophthalmology)'],
+    ['institution', 'College / institution'], ['place', 'City / place'], ['academic_year', 'Academic year (e.g. 2022–2025)'],
+    ['guide_name', 'Guide name'], ['guide_designation', 'Guide designation'], ['co_guide_name', 'Co-guide name (optional)'], ['co_guide_designation', 'Co-guide designation'],
+    ['hod_name', 'Head of the Department'], ['hod_designation', 'HOD designation'], ['principal_name', 'Principal / Dean'], ['principal_designation', 'Principal designation'],
+  ];
+  const num = (v, lo, hi) => { const n = Number(v); return v !== '' && v !== null && Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+  const lines = v => (Array.isArray(v) ? v : String(v || '').split(/\r?\n/)).map(x => String(x).trim()).filter(Boolean).slice(0, 40);
+  function normalizeSettings(raw) {
+    const s = raw && typeof raw === 'object' ? raw : {};
+    const d = s.details && typeof s.details === 'object' ? s.details : {};
+    const details = {};
+    DETAIL_FIELDS.forEach(([k]) => { details[k] = String(d[k] || '').trim().slice(0, 300); });
+    details.acknowledgement = String(d.acknowledgement || '').trim().slice(0, 6000);
+    details.abbreviations = String(d.abbreviations || '').trim().slice(0, 6000);
+    const r = s.rules && typeof s.rules === 'object' ? s.rules : {};
+    const rules = {
+      preset: ['rguhs', 'generic', 'custom'].includes(r.preset) ? r.preset : '',
+      page_size: ['A4', 'Letter'].includes(r.page_size) ? r.page_size : '',
+      margin_top_in: num(r.margin_top_in, 0.3, 3), margin_bottom_in: num(r.margin_bottom_in, 0.3, 3), margin_left_in: num(r.margin_left_in, 0.3, 3), margin_right_in: num(r.margin_right_in, 0.3, 3),
+      font: String(r.font || '').trim().slice(0, 60), font_size_pt: num(r.font_size_pt, 8, 16), line_spacing: num(r.line_spacing, 1, 3),
+      citation_style: String(r.citation_style || '').trim().slice(0, 60), similarity_limit_percent: num(r.similarity_limit_percent, 0, 50),
+      front_pages: lines(r.front_pages), chapters: lines(r.chapters), other_rules: lines(r.other_rules), university: String(r.university || '').trim().slice(0, 200),
+    };
+    return { details, rules, stats_project_id: /^[0-9a-f-]{36}$/i.test(String(s.stats_project_id || '')) ? String(s.stats_project_id) : null };
+  }
+  // Page layout for print/PDF and Word. null = keep the existing OcuEd defaults (nothing changes until rules are saved).
+  function layoutFrom(rules) {
+    if (!rules || !(rules.page_size || rules.margin_left_in || rules.font_size_pt || rules.line_spacing || rules.font)) return null;
+    const A4 = rules.page_size === 'A4';
+    const safeFont = /^[A-Za-z0-9 \-]{2,60}$/.test(rules.font || '') ? rules.font : 'Times New Roman';
+    return { page: A4 ? 'A4' : 'Letter', widthTwips: A4 ? 11906 : 12240, heightTwips: A4 ? 16838 : 15840,
+      top: rules.margin_top_in ?? 1, bottom: rules.margin_bottom_in ?? 1, left: rules.margin_left_in ?? 1.5, right: rules.margin_right_in ?? 1,
+      font: safeFont, sizePt: rules.font_size_pt ?? 12, line: rules.line_spacing ?? 2 };
+  }
+  // Abbreviations written in the text as "Full term (ABBR)".
+  function detectAbbreviations(text) {
+    const found = new Map(), stop = /^(of|and|the|in|for|to|with|on|by|a|an)$/i;
+    for (const m of String(text || '').matchAll(/((?:[A-Za-z][A-Za-z'-]*[\s-]+){0,6}[A-Za-z][A-Za-z'-]*)\s*\(([A-Z][A-Za-z0-9:\-]{1,9})\)/g)) {
+      const abbr = m[2]; if (found.has(abbr) || !/[A-Z].*[A-Z]|^[A-Z]{2}/.test(abbr)) continue;
+      const words = m[1].trim().split(/[\s-]+/);
+      // Take the shortest run of words before the brackets that starts with the abbreviation's first letter.
+      let full = '';
+      for (let i = words.length - 1; i >= 0; i--) {
+        if (stop.test(words[i])) continue;
+        if (words[i][0].toLowerCase() === abbr[0].toLowerCase()) { full = words.slice(i).join(' '); if (words.length - i >= Math.min(abbr.replace(/[^A-Z]/g, '').length, 3) - 1) break; }
+      }
+      if (full && full.length <= 90 && full.split(' ').length <= 8) found.set(abbr, full);
+    }
+    return [...found.entries()].map(([abbr, full]) => ({ abbr, full })).sort((a, b) => a.abbr.localeCompare(b.abbr));
+  }
+  function manualAbbreviations(text) {
+    return lines(text).map(l => { const m = l.match(/^([^\s–:=-]{1,15})\s*[–:=-]+\s*(.+)$/); return m ? { abbr: m[1], full: m[2].trim() } : null; }).filter(Boolean);
+  }
+  // Front pages in the order the rules list them. Signatures, dates and seals are left blank for the people concerned.
+  function frontPages(settings, project, abbreviations, esc) {
+    const d = settings.details, title = String(project && project.title || 'Thesis').trim();
+    const uni = d.university_full || (project && project.university) || '[University]';
+    const degree = d.degree_full || (project && project.degree) || '[Degree]';
+    const who = d.candidate || (project && project.student_name) || '[Candidate name]';
+    const dept = d.department || 'Department of Ophthalmology', inst = d.institution || '[Institution]', place = d.place || '';
+    const guide = d.guide_name || '[Guide name]', gdes = d.guide_designation || '[Designation]';
+    const q = '“' + title.toUpperCase() + '”';
+    const sig = (role, name, des) => '<p>Date:</p><p>Place: ' + esc(place) + '</p><p><strong>' + esc(role) + '</strong></p><p><strong>' + esc(name) + '</strong></p>' + (des ? '<p>' + esc(des) + '</p>' : '') + '<p>' + esc(dept) + '</p><p>' + esc(inst) + (place ? ', ' + esc(place) : '') + '</p>';
+    const page = (key, heading, body) => '<section class="manual-thesis-fot-front" data-ts-front="' + key + '"><h1>' + esc(heading) + '</h1>' + body + '</section>';
+    const ofUni = '<p style="text-align:center"><strong>' + esc(uni.toUpperCase()) + '</strong></p>';
+    const make = {
+      declaration: () => page('declaration', 'DECLARATION BY THE CANDIDATE', ofUni + '<p>I hereby declare that this dissertation entitled <strong>' + esc(q) + '</strong> is a bonafide and genuine research work carried out by me under the guidance of <strong>' + esc(guide) + '</strong>, ' + esc(gdes) + ', ' + esc(dept) + ', ' + esc(inst) + ', in partial fulfilment of the regulations of ' + esc(uni) + ' for the award of the degree of ' + esc(degree) + '.</p>' + sig('Signature of the candidate', who, '')),
+      guide: () => page('guide', 'CERTIFICATE BY THE GUIDE', ofUni + '<p>This is to certify that the dissertation entitled <strong>' + esc(q) + '</strong> is a bonafide research work done by <strong>' + esc(who) + '</strong> under my guidance and supervision at ' + esc(inst) + ', in partial fulfilment of the regulations of ' + esc(uni) + ' for the award of the degree of ' + esc(degree) + '.</p>' + sig('Seal and signature of the guide', guide, gdes)),
+      coguide: () => d.co_guide_name ? page('coguide', 'CERTIFICATE BY THE CO-GUIDE', ofUni + '<p>This is to certify that the dissertation entitled <strong>' + esc(q) + '</strong> is a bonafide research work done by <strong>' + esc(who) + '</strong> under the guidance of ' + esc(guide) + ' and my co-guidance, in partial fulfilment of the regulations of ' + esc(uni) + ' for the award of the degree of ' + esc(degree) + '.</p>' + sig('Seal and signature of the co-guide', d.co_guide_name, d.co_guide_designation)) : '',
+      hod: () => page('hod', 'ENDORSEMENT BY THE HEAD OF THE DEPARTMENT', ofUni + '<p>This is to certify that the dissertation entitled <strong>' + esc(q) + '</strong> is a bonafide research work done by <strong>' + esc(who) + '</strong> under the guidance of ' + esc(guide) + ', ' + esc(gdes) + ', ' + esc(dept) + ', ' + esc(inst) + ', in partial fulfilment of the regulations of ' + esc(uni) + ' for the award of the degree of ' + esc(degree) + '.</p>' + sig('Seal and signature of the Head of the Department', d.hod_name || '[Head of the Department]', d.hod_designation)),
+      principal: () => page('principal', 'ENDORSEMENT BY THE PRINCIPAL OF THE INSTITUTION', ofUni + '<p>This is to certify that the dissertation entitled <strong>' + esc(q) + '</strong> is a bonafide research work done by <strong>' + esc(who) + '</strong> under the guidance of ' + esc(guide) + ', ' + esc(gdes) + ', ' + esc(dept) + ', ' + esc(inst) + ', in partial fulfilment of the regulations of ' + esc(uni) + ' for the award of the degree of ' + esc(degree) + '.</p>' + sig('Seal and signature of the Principal', d.principal_name || '[Principal]', d.principal_designation)),
+      copyright: () => page('copyright', 'COPYRIGHT — DECLARATION BY THE CANDIDATE', '<p>I hereby declare that ' + esc(uni) + ' shall have the perpetual rights to preserve, use and disseminate this dissertation/thesis entitled <strong>' + esc(q) + '</strong> in print or electronic format for academic or research purposes.</p>' + sig('Signature of the candidate', who, '') + '<p>© ' + esc(uni) + '</p>'),
+      acknowledgement: () => page('acknowledgement', 'ACKNOWLEDGEMENT', (d.acknowledgement ? d.acknowledgement.split(/\n{1,}/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p) + '</p>').join('') : '<p>[Write the acknowledgement in Thesis details: guide, head of department, staff, colleagues, family and the patients who took part.]</p>') + sig('Signature of the candidate', who, '')),
+      abbreviations: () => {
+        const all = new Map(); manualAbbreviations(d.abbreviations).concat(abbreviations || []).forEach(a => { if (!all.has(a.abbr)) all.set(a.abbr, a.full); });
+        const list = [...all.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        return page('abbreviations', 'LIST OF ABBREVIATIONS USED', list.length ? '<table><tbody>' + list.map(([a, f]) => '<tr><td>' + esc(a) + '</td><td>' + esc(f) + '</td></tr>').join('') + '</tbody></table>' : '<p>[No abbreviations found. Write them in the text as “Full term (ABBR)”, or list them in Thesis details.]</p>');
+      },
+    };
+    const keyOf = name => { const n = String(name).toLowerCase();
+      if (/title/.test(n)) return 'title'; if (/co-?guide/.test(n)) return 'coguide'; if (/guide|supervisor/.test(n)) return 'guide'; if (/head|hod/.test(n)) return 'hod';
+      if (/principal|dean/.test(n)) return 'principal'; if (/copyright/.test(n)) return 'copyright'; if (/declaration/.test(n)) return 'declaration';
+      if (/acknowledg/.test(n)) return 'acknowledgement'; if (/abbreviation/.test(n)) return 'abbreviations'; return null; };
+    const order = (settings.rules.front_pages.length ? settings.rules.front_pages : RGUHS_FRONT).map(keyOf).filter(Boolean);
+    const seen = new Set(), sections = [];
+    order.forEach(k => { if (k === 'title' || seen.has(k)) return; seen.add(k); const h = make[k](); if (h) sections.push(h); });
+    const titleHtml = '<h1>' + esc(q) + '</h1><p style="text-align:center">By</p><p style="text-align:center"><strong>' + esc(who.toUpperCase()) + '</strong></p>' +
+      '<p style="text-align:center">Dissertation submitted to the</p><p style="text-align:center"><strong>' + esc(uni) + '</strong></p>' +
+      '<p style="text-align:center">in partial fulfilment of the requirements for the degree of</p><p style="text-align:center"><strong>' + esc(degree.toUpperCase()) + '</strong></p>' +
+      '<p style="text-align:center">Under the guidance of</p><p style="text-align:center"><strong>' + esc(guide.toUpperCase()) + '</strong></p><p style="text-align:center">' + esc(gdes) + '</p>' +
+      '<p style="text-align:center">' + esc(dept.toUpperCase()) + '</p><p style="text-align:center">' + esc(inst.toUpperCase()) + (place ? ', ' + esc(place.toUpperCase()) : '') + '</p>' +
+      (d.academic_year ? '<p style="text-align:center">' + esc(d.academic_year) + '</p>' : '');
+    return { titleHtml, sections, hasTitle: order.includes('title') || !settings.rules.front_pages.length };
+  }
+  // Chapters still missing, in the order the rules give (titles compared without case and punctuation).
+  function chapterPlan(rules, existingTitles) {
+    const norm = t => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z]+/g, ' ').trim();
+    const alias = t => { const n = norm(t); if (/^(references|bibliography|references and bibliography)$/.test(n)) return 'bibliography'; if (/consent/.test(n)) return 'consent'; if (/proforma|case sheet|case record/.test(n)) return 'proforma'; if (/^(aims?|objectives?|aims? and objectives?)( of the study)?$/.test(n)) return 'aims'; if (/^(materials? and methods?|methodology|methods)$/.test(n)) return 'methods'; if (/^(results|observations( and results)?|results and observations)$/.test(n)) return 'results'; if (/^(annexures?|appendix|appendices)$/.test(n)) return 'annexures'; return n; };
+    const have = new Set(existingTitles.map(alias));
+    return (rules && rules.chapters && rules.chapters.length ? rules.chapters : RGUHS_CHAPTERS).filter(t => !have.has(alias(t)));
+  }
+  // Where a quoted sentence ends inside an element's text (tolerant of extra spaces). Returns the end index or -1.
+  function sentenceEnd(raw, sentence) {
+    const words = String(sentence || '').trim().split(/\s+/).filter(Boolean).slice(-12);
+    if (!words.length) return -1;
+    const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'g');
+    let m, last = -1; while ((m = re.exec(raw)) !== null) { last = m.index + m[0].length; if (m[0].length === 0) re.lastIndex++; }
+    return last;
+  }
+  // Master chart columns from the Case Sheet Proforma ("Label :" lines). Direct identifiers become one study code.
+  const IDENTIFIER = /^(name|patient name|address|phone|mobile|contact|op ?no|ip ?no|uhid|mrd|mrn|reg(istration)? ?no|hospital no|aadhaar|aadhar|email|date of birth|dob|signature)\b/i;
+  function masterChartColumns(proformaText) {
+    const cols = ['study_code'];
+    String(proformaText || '').split(/\n|(?<=:)\s{2,}/).forEach(line => {
+      const m = line.match(/^\s*([A-Za-z][A-Za-z0-9 ()/%&.,'-]{1,60}?)\s*:\s*$/) || line.match(/^\s*([A-Za-z][A-Za-z0-9 ()/%&.,'-]{1,60}?)\s*:/);
+      if (!m) return; const label = m[1].trim(); if (IDENTIFIER.test(label) || /^(examination|procedure|post-procedure parameters studied)$/i.test(label)) return;
+      const key = label.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50);
+      if (key && !cols.includes(key)) cols.push(key);
+    });
+    return cols;
+  }
+  function csvLine(cells) { return cells.map(c => /[",\n]/.test(c) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(','); }
+
+  const api = { PRESETS, RGUHS_FRONT, RGUHS_CHAPTERS, normalizeSettings, layoutFrom, detectAbbreviations, manualAbbreviations, frontPages, chapterPlan, sentenceEnd, masterChartColumns, csvLine };
+  g.OcuEdThesisStudio = api;
+  if (typeof document === 'undefined' || typeof client === 'undefined' || g.__OcuEdThesisStudioTest) return;
+
+  // ================================================================ browser UI
+  const $ = id => document.getElementById(id);
+  const E = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const say = (el, kind, text) => { if (!el) return; if (typeof setStatus === 'function') setStatus(el, kind, text); else { el.className = 'status-msg' + (kind ? ' is-' + kind : ''); el.textContent = text || ''; } };
+  const errText = e => (typeof friendlyError === 'function' ? friendlyError(e) : (e && e.message) || 'Something went wrong.');
+  const pid = () => (typeof manualThesisState !== 'undefined' && manualThesisState ? manualThesisState.projectId : null);
+  const project = () => (typeof manualThesisState !== 'undefined' && manualThesisState ? manualThesisState.projects.find(p => p.id === manualThesisState.projectId) : null);
+  const edState = () => (typeof manualThesisEditorState !== 'undefined' ? manualThesisEditorState : null);
+  const S = { projectId: null, settings: normalizeSettings({}), loaded: false, available: true, finder: null };
+  g.OcuEdThesisLayout = () => layoutFrom(S.loaded && S.projectId === pid() ? S.settings.rules : null);
+
+  async function invoke(name, body) {
+    const { data, error } = await client.functions.invoke(name, { body });
+    if (error) {
+      let b = null; try { b = await error.context.json(); } catch (_) { /* no body */ }
+      throw new Error(b && b.error ? b.error : /fetch|send a request/i.test(String(error.message)) ? 'The connection dropped before the answer arrived (slow network or the free AI was busy). Please try again.' : (error.message || 'The request failed.'));
+    }
+    return data;
+  }
+  const assist = (kind, input) => invoke('orie-ai', { action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input });
+
+  // ---------------------------------------------------------------- settings (load / save)
+  async function loadSettings(force) {
+    const id = pid(); if (!id) return S.settings;
+    if (!force && S.loaded && S.projectId === id) return S.settings;
+    const { data, error } = await client.from('manual_thesis_projects').select('thesis_settings').eq('id', id).single();
+    if (error) { S.available = !/thesis_settings/.test(error.message || ''); S.settings = normalizeSettings({}); S.loaded = true; S.projectId = id; return S.settings; }
+    S.available = true; S.settings = normalizeSettings(data && data.thesis_settings); S.loaded = true; S.projectId = id; return S.settings;
+  }
+  async function saveSettings(next) {
+    const id = pid(); if (!id) throw new Error('Open a project first.');
+    const clean = normalizeSettings(next);
+    const { error } = await client.from('manual_thesis_projects').update({ thesis_settings: clean }).eq('id', id);
+    if (error) throw new Error(/thesis_settings/.test(error.message || '') ? 'Thesis settings need database migration 043. Ask the administrator to apply it.' : errText(error));
+    S.settings = clean; S.loaded = true; S.projectId = id; return clean;
+  }
+
+  // ---------------------------------------------------------------- 1. thesis details and university rules panel
+  function field(id, label, value, opts) {
+    const o = opts || {};
+    if (o.rows) return '<div class="field' + (o.full ? ' full' : '') + '"><label for="' + id + '">' + E(label) + '</label><textarea id="' + id + '" rows="' + o.rows + '" maxlength="' + (o.max || 6000) + '"' + (o.ph ? ' placeholder="' + E(o.ph) + '"' : '') + '>' + E(value) + '</textarea></div>';
+    if (o.options) return '<div class="field"><label for="' + id + '">' + E(label) + '</label><select id="' + id + '">' + o.options.map(([v, t]) => '<option value="' + E(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + E(t) + '</option>').join('') + '</select></div>';
+    return '<div class="field' + (o.full ? ' full' : '') + '"><label for="' + id + '">' + E(label) + '</label><input id="' + id + '"' + (o.type ? ' type="' + o.type + '" step="any"' : '') + ' maxlength="300" value="' + E(value ?? '') + '"' + (o.ph ? ' placeholder="' + E(o.ph) + '"' : '') + '></div>';
+  }
+  function renderSettingsPanel() {
+    const host = $('tsSettingsBody'); if (!host) return;
+    const s = S.settings, d = s.details, r = s.rules, p = project() || {};
+    if (!S.available) { host.innerHTML = '<p class="hint">Thesis details need database migration 043. Until it is applied, the existing FOT front cover is used.</p>'; return; }
+    host.innerHTML =
+      '<details open><summary><strong>Thesis details</strong> — used for the title page, declaration, certificates and endorsements</summary><div class="form-grid">' +
+      DETAIL_FIELDS.map(([k, label]) => field('tsD_' + k, label, d[k] || (k === 'candidate' ? p.student_name : k === 'university_full' ? p.university : k === 'degree_full' ? p.degree : k === 'department' ? 'Department of Ophthalmology' : ''))).join('') +
+      field('tsD_acknowledgement', 'Acknowledgement (one paragraph per line)', d.acknowledgement, { rows: 4, full: true }) +
+      field('tsD_abbreviations', 'Extra abbreviations (one per line, e.g. "IOP – Intraocular pressure"). Abbreviations written as “Full term (ABBR)” in the chapters are found automatically.', d.abbreviations, { rows: 3, full: true }) +
+      '</div></details>' +
+      '<details' + (r.preset ? '' : ' open') + '><summary><strong>University rules</strong> — page layout, required pages and chapter order</summary>' +
+      '<p class="hint">Students may upload their university\'s rules as a “University guideline” document above. Paste the rules text below and let the AI fill the checklist, or choose a preset. The checklist sets the PDF/Word layout, the generated front pages, “Set up all chapters” and the final check. Signatures, seals and dates stay blank for the people concerned.</p>' +
+      '<div class="form-grid">' +
+      field('tsR_preset', 'Start from', r.preset, { options: [['', 'Choose…'], ['rguhs', PRESETS.rguhs.label], ['generic', PRESETS.generic.label], ['custom', 'Custom (from the university\'s own rules)']] }) +
+      field('tsR_university', 'University (for the rules)', r.university) +
+      field('tsR_page_size', 'Paper size', r.page_size, { options: [['', 'Not set (OcuEd default: Letter)'], ['A4', 'A4'], ['Letter', 'Letter']] }) +
+      field('tsR_font', 'Font', r.font, { ph: 'Times New Roman' }) +
+      field('tsR_font_size_pt', 'Font size (pt)', r.font_size_pt, { type: 'number' }) +
+      field('tsR_line_spacing', 'Line spacing (1, 1.5, 2)', r.line_spacing, { type: 'number' }) +
+      field('tsR_margin_left_in', 'Left margin (inches)', r.margin_left_in, { type: 'number' }) + field('tsR_margin_right_in', 'Right margin (inches)', r.margin_right_in, { type: 'number' }) +
+      field('tsR_margin_top_in', 'Top margin (inches)', r.margin_top_in, { type: 'number' }) + field('tsR_margin_bottom_in', 'Bottom margin (inches)', r.margin_bottom_in, { type: 'number' }) +
+      field('tsR_citation_style', 'Reference style', r.citation_style, { ph: 'Vancouver' }) + field('tsR_similarity_limit_percent', 'Similarity (plagiarism) limit %', r.similarity_limit_percent, { type: 'number' }) +
+      field('tsR_front_pages', 'Front pages, in order (one per line)', r.front_pages.join('\n'), { rows: 5 }) +
+      field('tsR_chapters', 'Chapters, in order (one per line)', r.chapters.join('\n'), { rows: 5 }) +
+      field('tsR_other_rules', 'Other rules to check by hand (one per line)', r.other_rules.join('\n'), { rows: 3, full: true }) +
+      '</div>' +
+      '<div class="field full"><label for="tsRulesText">Paste the university rules (text) to fill the checklist with AI</label><textarea id="tsRulesText" rows="4" maxlength="30000" placeholder="Paste the dissertation / thesis guidelines here (page size, margins, font, order of pages, reference style…)"></textarea></div>' +
+      '<div class="row-actions"><button class="btn small ghost" type="button" id="tsRulesAi">Read rules with AI</button></div>' +
+      '<p class="hint">The rules text goes only to Cloudflare AI (free; it does not train on your text). Values that are not written in the rules are removed automatically; check the result before saving.</p>' +
+      '</details>' +
+      '<div class="row-actions"><button class="btn" type="button" id="tsSaveSettings">Save thesis details and rules</button><span class="muted" id="tsSettingsSaved">' + (S.loaded && (r.preset || d.guide_name) ? 'Saved settings loaded.' : 'Not saved yet.') + '</span></div>';
+    $('tsR_preset').addEventListener('change', e => { const pr = PRESETS[e.target.value]; if (!pr) return; fillRules(Object.assign({}, pr, { university: e.target.value === 'rguhs' ? 'Rajiv Gandhi University of Health Sciences, Karnataka' : $('tsR_university').value })); });
+    $('tsRulesAi').addEventListener('click', readRulesWithAi);
+    $('tsSaveSettings').addEventListener('click', () => onSave());
+  }
+  function fillRules(r) {
+    const set = (k, v) => { const el = $('tsR_' + k); if (el && v !== undefined && v !== null && v !== '') el.value = Array.isArray(v) ? v.join('\n') : v; };
+    ['university', 'page_size', 'font', 'font_size_pt', 'line_spacing', 'margin_left_in', 'margin_right_in', 'margin_top_in', 'margin_bottom_in', 'citation_style', 'similarity_limit_percent', 'front_pages', 'chapters', 'other_rules'].forEach(k => set(k, r[k]));
+  }
+  function readForm() {
+    const v = id => ($(id) ? $(id).value : '');
+    const details = {}; DETAIL_FIELDS.forEach(([k]) => { details[k] = v('tsD_' + k); }); details.acknowledgement = v('tsD_acknowledgement'); details.abbreviations = v('tsD_abbreviations');
+    const rules = { preset: v('tsR_preset') || 'custom' };
+    ['university', 'page_size', 'font', 'font_size_pt', 'line_spacing', 'margin_left_in', 'margin_right_in', 'margin_top_in', 'margin_bottom_in', 'citation_style', 'similarity_limit_percent', 'front_pages', 'chapters', 'other_rules'].forEach(k => { rules[k] = v('tsR_' + k); });
+    return { details, rules, stats_project_id: S.settings.stats_project_id };
+  }
+  async function onSave() {
+    const st = $('tsSettingsStatus'), b = $('tsSaveSettings');
+    b.disabled = true; say(st, 'info', 'Saving…');
+    try { await saveSettings(readForm()); renderSettingsPanel(); say(st, 'success', 'Saved. FOT now uses these details and rules for the front pages and the PDF/Word layout.'); }
+    catch (e) { say(st, 'error', e.message || errText(e)); }
+    finally { if ($('tsSaveSettings')) $('tsSaveSettings').disabled = false; }
+  }
+  async function readRulesWithAi() {
+    const st = $('tsSettingsStatus'), text = ($('tsRulesText').value || '').trim(), b = $('tsRulesAi');
+    if (text.length < 40) return say(st, 'error', 'Paste the university rules text first.');
+    b.disabled = true; say(st, 'info', 'Reading the rules… (free AI, usually 10–40 seconds)');
+    try {
+      const r = await assist('rules_extract', { text });
+      fillRules(r.result || {}); if ($('tsR_preset')) $('tsR_preset').value = 'custom';
+      say(st, 'success', 'Checklist filled from the rules. Check every value, then tap Save. ' + (r.warnings || []).join(' '));
+    } catch (e) { say(st, 'error', e.message); }
+    finally { b.disabled = false; }
+  }
+
+  // ---------------------------------------------------------------- 2. statistics for this thesis
+  async function openStatistics() {
+    const st = $('tsSettingsStatus'), p = project();
+    if (!p) return say(st, 'error', 'Open a project first.');
+    try {
+      await loadSettings();
+      let id = S.settings.stats_project_id;
+      if (id) { const { data } = await client.from('production_projects').select('id').eq('id', id).maybeSingle(); if (!data) id = null; }
+      if (!id) {
+        say(st, 'info', 'Creating the Statistics project for this thesis…');
+        const { data, error } = await client.rpc('prod_create_research_project', { p_title: String(p.title || 'Thesis').slice(0, 300), p_specialty: p.specialty || 'Ophthalmology', p_research_question: null });
+        if (error) throw new Error('Could not create the Statistics project. ' + errText(error));
+        id = data; await saveSettings(Object.assign({}, S.settings, { stats_project_id: id }));
+      }
+      g.__OcuStatsPreselect = id;
+      if (typeof showPage === 'function') showPage('admin-tables-statistics'); else location.hash = '#admin-tables-statistics';
+    } catch (e) { say(st, 'error', e.message || errText(e)); }
+  }
+  async function downloadMasterChart() {
+    const st = $('tsSettingsStatus'), ed = edState();
+    let proforma = (ed && ed.chapters || []).find(c => /proforma|case sheet|case record/i.test(c.title || ''));
+    if (!proforma && pid()) { const { data } = await client.from('manual_thesis_chapters').select('title,content_html').eq('project_id', pid()); proforma = (data || []).find(c => /proforma|case sheet|case record/i.test(c.title || '')); }
+    if (!proforma || !String(proforma.content_html || '').trim()) return say(st, 'error', 'Write the Case Sheet Proforma chapter first (one item per line, like "Age :", "IOP after 1 hour :").');
+    const tmp = document.createElement('div'); tmp.innerHTML = typeof manualThesisSanitizeHtml === 'function' ? manualThesisSanitizeHtml(proforma.content_html) : '';
+    tmp.querySelectorAll('p,li,br,h2,h3,h4,tr').forEach(n => n.insertAdjacentText('afterend', '\n'));
+    const cols = masterChartColumns(tmp.textContent);
+    if (cols.length < 2) return say(st, 'error', 'No items like "Age :" were found in the Case Sheet Proforma.');
+    const blob = new Blob([csvLine(cols) + '\n'], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'master-chart-template.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    say(st, 'success', 'Master chart template downloaded with ' + (cols.length - 1) + ' columns from the Case Sheet Proforma. Names, addresses and hospital numbers are left out: use a study code (P001, P002…) for each patient. Fill it in Excel, then upload it in Statistics for this thesis.');
+  }
+
+  function installSettingsPanel() {
+    const detail = $('manualThesisProjectDetail'); if (!detail || $('tsSettingsPanel')) return;
+    const anchor = $('manualThesisUploadForm'); if (!anchor) return;
+    const panel = document.createElement('section'); panel.className = 'panel'; panel.id = 'tsSettingsPanel';
+    panel.innerHTML = '<div class="panel-head"><div><h3 class="subhead">Thesis Studio</h3><p class="hint">Thesis details, university rules and the Statistics workspace for this thesis.</p></div></div>' +
+      '<div class="row-actions"><button class="btn small" type="button" id="tsOpenStats">Statistics for this thesis</button><button class="btn small ghost" type="button" id="tsMasterChart">Master chart template from the Case Sheet Proforma</button></div>' +
+      '<div id="tsSettingsStatus" class="status-msg" role="status" aria-live="polite"></div><div id="tsSettingsBody"><p class="muted">Open a project to see its thesis details.</p></div>';
+    anchor.parentNode.insertBefore(panel, anchor);
+    $('tsOpenStats').addEventListener('click', openStatistics);
+    $('tsMasterChart').addEventListener('click', () => downloadMasterChart().catch(e => say($('tsSettingsStatus'), 'error', e.message)));
+  }
+  async function onProjectShown() {
+    if (!pid()) return;
+    installSettingsPanel();
+    say($('tsSettingsStatus'), null, '');
+    await loadSettings(S.projectId !== pid());
+    renderSettingsPanel();
+  }
+
+  // ---------------------------------------------------------------- 3. chapter tabs and "Set up all chapters"
+  function renderTabs() {
+    const editor = $('manualThesisChapterEditor'), sel = $('manualThesisChapterSelect'); if (!editor || !sel) return;
+    let nav = $('tsChapterTabs');
+    if (!nav) {
+      nav = document.createElement('nav'); nav.className = 'tabbar'; nav.id = 'tsChapterTabs'; nav.setAttribute('aria-label', 'Thesis chapters');
+      const layout = editor.querySelector('.manual-thesis-editor-layout'); editor.insertBefore(nav, layout);
+      nav.addEventListener('click', e => {
+        const a = e.target.closest('[data-ts-chapter]'); if (!a) return; e.preventDefault();
+        if (sel.value === a.dataset.tsChapter) return;
+        sel.value = a.dataset.tsChapter; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        setTimeout(renderTabs, 0);
+      });
+    }
+    const opts = [...sel.options].filter(o => o.value);
+    nav.innerHTML = opts.length ? opts.map(o => '<a href="#admin-manual-thesis" data-ts-chapter="' + E(o.value) + '"' + (o.value === sel.value ? ' class="active" aria-current="page"' : '') + '>' + E(String(o.textContent || '').replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\(v\d+\)\s*$/i, '').trim()) + '</a>').join('') : '<span class="muted">No chapters yet — tap “Set up all chapters”.</span>';
+  }
+  function installChapterTools() {
+    const sel = $('manualThesisChapterSelect'); if (!sel || $('tsSetupChapters')) return;
+    const label = document.querySelector('label[for="manualThesisNewChapter"]'); if (!label) return;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = '<button class="btn small" type="button" id="tsSetupChapters">Set up all chapters</button><p class="hint">Adds every missing chapter in the university\'s order (Thesis details → University rules; RGUHS order by default). Existing chapters are not changed.</p>';
+    label.parentNode.insertBefore(wrap, label);
+    $('tsSetupChapters').addEventListener('click', setupChapters);
+    sel.addEventListener('change', () => setTimeout(renderTabs, 0));
+    new MutationObserver(() => renderTabs()).observe(sel, { childList: true, subtree: true, attributes: true });
+    renderTabs();
+  }
+  async function setupChapters() {
+    const b = $('tsSetupChapters'); const ed = edState();
+    if (!pid() || !ed) return typeof manualThesisNotice === 'function' && manualThesisNotice('error', 'Open a project first.');
+    if (ed.dirty) return manualThesisNotice('error', 'Save the current chapter first.');
+    b.disabled = true;
+    try {
+      await loadSettings();
+      if (typeof manualThesisLoadChapters === 'function') await manualThesisLoadChapters();
+      const todo = chapterPlan(S.settings.rules, ed.chapters.map(c => c.title));
+      if (!todo.length) { manualThesisNotice('success', 'All chapters are already set up.'); return; }
+      for (let i = 0; i < todo.length; i++) {
+        b.textContent = 'Adding ' + (i + 1) + ' of ' + todo.length + '…';
+        await manualThesisAddChapter(todo[i]);
+      }
+      manualThesisNotice('success', todo.length + ' chapter' + (todo.length > 1 ? 's' : '') + ' added: ' + todo.join(', ') + '. Use the tabs above the editor to move between chapters. If a chapter is out of place, use Move up / Move down.');
+    } catch (e) { manualThesisNotice('error', e.message || errText(e)); }
+    finally { b.disabled = false; b.textContent = 'Set up all chapters'; renderTabs(); }
+  }
+
+  // ---------------------------------------------------------------- 4. find references for this chapter
+  function chapterBlocks() {
+    const body = $('manualThesisChapterBody'); if (!body) return [];
+    return [...body.querySelectorAll('p, li')].filter(el => !el.closest('table, figure, .manual-thesis-bibliography') && el.textContent.replace(/\s+/g, ' ').trim().length > 20);
+  }
+  function installFinder() {
+    const editor = $('manualThesisChapterEditor'); if (!editor || $('tsRefFinder')) return;
+    const panel = document.createElement('section'); panel.className = 'panel'; panel.id = 'tsRefFinder';
+    panel.innerHTML = '<h3 class="subhead">Find references for this chapter</h3>' +
+      '<p class="hint">The AI marks the sentences that need a source and suggests a PubMed search. OcuEd then finds <strong>real papers</strong> on PubMed and Europe PMC. Tick the paper that supports each sentence; OcuEd saves it to the project references in Vancouver style and puts the citation after the sentence. Numbers are given in order of first citation, and the reference list is made automatically in FOT.</p>' +
+      '<div class="row-actions"><button class="btn small" type="button" id="tsFindRefs">Find references</button></div>' +
+      '<div id="tsFindStatus" class="status-msg" role="status" aria-live="polite"></div><div id="tsFindResults" class="item-list"></div>' +
+      '<p class="hint">Chapter text goes only to Cloudflare AI (free; it does not train on your text); only the short search words go to PubMed / Europe PMC. Do not include patient details.</p>';
+    editor.appendChild(panel);
+    $('tsFindRefs').addEventListener('click', findReferences);
+  }
+  const metaKey = m => (m.pmid ? 'pmid:' + m.pmid : m.doi ? 'doi:' + String(m.doi).toLowerCase() : 'title:' + String(m.title || '').toLowerCase().slice(0, 80));
+  async function literature(q) {
+    const data = await invoke('orie-literature', { action: 'search', query: { kind: 'topic', q: String(q).slice(0, 300), limit: 5 }, providers: ['pubmed', 'europepmc'] });
+    const groups = data.groups || (data.search && data.search.groups) || [];
+    return groups.map(gr => {
+      const best = gr.records.find(r => r.provider === 'pubmed') || gr.records[0]; const m = Object.assign({}, best.metadata);
+      gr.records.forEach(r => { for (const k of ['doi', 'pmid', 'journal', 'year', 'volume', 'issue', 'pages', 'authors']) if ((!m[k] || (Array.isArray(m[k]) && !m[k].length)) && r.metadata[k]) m[k] = r.metadata[k]; });
+      return m;
+    }).filter(m => m.title).slice(0, 3);
+  }
+  async function findReferences() {
+    const st = $('tsFindStatus'), out = $('tsFindResults'), b = $('tsFindRefs'), ed = edState(), p = project();
+    if (!pid() || !ed || !ed.chapterId) return say(st, 'error', 'Open a chapter first.');
+    const blocks = chapterBlocks(); if (!blocks.length) return say(st, 'error', 'This chapter has no text yet.');
+    const chapter = ed.chapters.find(c => c.id === ed.chapterId) || {};
+    b.disabled = true; out.innerHTML = ''; say(st, 'info', 'Reading the chapter… (free AI, usually 10–40 seconds)');
+    try {
+      const paragraphs = blocks.map(el => el.textContent.replace(/\s+/g, ' ').trim());
+      const r = await assist('citation_plan', { chapter_title: chapter.title || $('manualThesisChapterTitle').value, thesis_title: p && p.title, paragraphs });
+      const items = (r.result && r.result.items) || [];
+      say(st, 'info', items.length + ' sentence' + (items.length === 1 ? '' : 's') + ' need a source. Searching PubMed for real papers…');
+      const rows = [];
+      for (let i = 0; i < items.length; i++) {
+        say(st, 'info', 'Searching PubMed ' + (i + 1) + ' of ' + items.length + '…');
+        let papers = []; try { papers = await literature(items[i].query); } catch (e) { papers = []; }
+        rows.push(Object.assign({}, items[i], { papers, el: blocks[items[i].paragraph], text: paragraphs[items[i].paragraph] }));
+      }
+      S.finder = { chapterId: ed.chapterId, rows };
+      const Q = g.OcuEdManualThesisQuality;
+      out.innerHTML = rows.map((row, i) => '<div class="item"><div style="flex:1;min-width:0"><div><strong>“' + E(row.sentence.length > 220 ? row.sentence.slice(0, 220) + '…' : row.sentence) + '”</strong></div><div class="muted">Search: ' + E(row.query) + '</div>' +
+        (row.papers.length ? row.papers.map((m, j) => '<label class="check"><input type="checkbox" data-ts-pick="' + i + ':' + j + '"> ' + E(Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : m.title) + ' ' +
+          (m.pmid ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + E(m.pmid) + '/" target="_blank" rel="noopener">PubMed</a>' : m.doi ? '<a href="https://doi.org/' + E(m.doi) + '" target="_blank" rel="noopener">DOI</a>' : '') + '</label>').join('')
+          : '<p class="muted">No paper found for this search. Add one by hand in References, or rewrite the sentence.</p>') + '</div></div>').join('') +
+        (rows.some(r2 => r2.papers.length) ? '<label class="check"><input type="checkbox" id="tsRefChecked"> I opened the ticked papers and they support the sentences (title, authors and year checked against PubMed). Save them as verified.</label>' +
+          '<div class="row-actions"><button class="btn small" type="button" id="tsAddRefs">Add ticked references and citations</button></div>' : '');
+      if ($('tsAddRefs')) $('tsAddRefs').addEventListener('click', addPicked);
+      say(st, 'success', 'Tick the paper that supports each sentence, then tap “Add ticked references and citations”. Search results are not verification until you check them.');
+    } catch (e) { say(st, 'error', e.message); }
+    finally { b.disabled = false; }
+  }
+  function insertCitationAfter(el, sentence, ids) {
+    // Find where the sentence ends in the element's text and put a citation marker there.
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const nodes = []; let raw = '';
+    while (walker.nextNode()) { const n = walker.currentNode; if (n.parentNode && n.parentNode.closest && n.parentNode.closest('sup[data-manual-cite]')) continue; nodes.push({ n, start: raw.length }); raw += n.nodeValue; }
+    let end = sentenceEnd(raw, sentence); if (end < 0) return false;
+    const after = raw.slice(end); const p2 = after.match(/^[.!?;:]/); if (p2) end += 1;
+    const hit = nodes.find(x => end >= x.start && end <= x.start + x.n.nodeValue.length); if (!hit) return false;
+    const node = hit.n, offset = end - hit.start;
+    const next = offset === node.nodeValue.length ? node.nextSibling : null;
+    if (next && next.nodeType === 1 && next.matches && next.matches('sup[data-manual-cite]')) {
+      const merged = [...new Set(next.dataset.manualCite.split(',').concat(ids))]; next.dataset.manualCite = merged.join(','); return true;
+    }
+    const tail = node.splitText(offset);
+    const sup = document.createElement('sup'); sup.dataset.manualCite = ids.join(','); sup.textContent = '?';
+    tail.parentNode.insertBefore(sup, tail); return true;
+  }
+  async function saveReference(m, verified) {
+    const Q = g.OcuEdManualThesisQuality, ini = Q && Q.initials ? Q.initials : (x => String(x || '').split(/\s+/).map(w => w[0] || '').join(''));
+    const authors = (m.authors || []).filter(a => a && a.family).map(a => (a.family + ' ' + ini(a.given)).trim()).join(', ') || null;
+    const row = { project_id: pid(), authors, title: m.title || null, journal: m.journal || null, pub_year: Number(m.year || m.online_year) || null, volume: m.volume || null, issue: m.issue || null, pages: m.pages || null,
+      doi: m.doi || null, pmid: m.pmid ? String(m.pmid) : null, url: m.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/' + m.pmid + '/' : (m.doi ? 'https://doi.org/' + m.doi : null),
+      vancouver_text: Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : String(m.title || ''),
+      verification_status: verified ? 'verified' : 'unverified',
+      verification_note: verified ? 'Checked against ' + (m.pmid ? 'PubMed PMID ' + m.pmid : m.doi ? 'DOI ' + m.doi : 'the publisher record') + ' (title, authors, year) by the administrator when adding it from Find references.' : null };
+    // Reuse the reference if this project already has the paper (same PMID, DOI or title).
+    const existing = (Q && Q.references ? Q.references() : []).find(r => (row.pmid && r.pmid === row.pmid) || (row.doi && String(r.doi || '').toLowerCase() === row.doi.toLowerCase()) || (row.title && String(r.title || '').toLowerCase() === row.title.toLowerCase()));
+    if (existing) return existing.id;
+    const { data, error } = await client.from('manual_thesis_references').insert(row).select('id').single();
+    if (!error) return data.id;
+    if (error.code === '23505') {
+      const q2 = client.from('manual_thesis_references').select('id').eq('project_id', pid());
+      const { data: d2 } = await (row.pmid ? q2.eq('pmid', row.pmid) : q2.ilike('doi', row.doi || '')).limit(1);
+      if (d2 && d2[0]) return d2[0].id;
+    }
+    throw new Error('A reference could not be saved. ' + errText(error));
+  }
+  async function addPicked() {
+    const st = $('tsFindStatus'), b = $('tsAddRefs'), ed = edState(), F = S.finder;
+    if (!F || !ed || ed.chapterId !== F.chapterId) return say(st, 'error', 'The chapter changed; tap Find references again.');
+    const picks = [...document.querySelectorAll('[data-ts-pick]:checked')].map(x => x.dataset.tsPick.split(':').map(Number));
+    if (!picks.length) return say(st, 'error', 'Tick at least one paper.');
+    const verified = !!($('tsRefChecked') && $('tsRefChecked').checked);
+    b.disabled = true; say(st, 'info', 'Saving references…');
+    try {
+      const byRow = new Map(); const saved = new Map();
+      for (const [i, j] of picks) {
+        const m = F.rows[i].papers[j]; const key = metaKey(m);
+        if (!saved.has(key)) saved.set(key, await saveReference(m, verified));
+        if (!byRow.has(i)) byRow.set(i, []); byRow.get(i).push(saved.get(key));
+      }
+      let placed = 0, missed = 0;
+      byRow.forEach((ids, i) => {
+        const row = F.rows[i];
+        const el = row.el && row.el.isConnected && row.el.textContent.replace(/\s+/g, ' ').trim() === row.text ? row.el : chapterBlocks().find(x => x.textContent.replace(/\s+/g, ' ').includes(row.sentence));
+        if (el && insertCitationAfter(el, row.sentence, ids)) placed++; else missed++;
+      });
+      if (placed) { ed.dirty = true; $('manualThesisChapterBody').dispatchEvent(new Event('input', { bubbles: true })); }
+      const Q = g.OcuEdManualThesisQuality; if (Q && Q.reloadReferences) await Q.reloadReferences();
+      say(st, missed ? 'info' : 'success', saved.size + ' reference' + (saved.size === 1 ? '' : 's') + ' saved' + (verified ? ' as verified' : ' as unverified') + '; ' + placed + ' citation' + (placed === 1 ? '' : 's') + ' placed in the text' + (missed ? '; ' + missed + ' sentence(s) changed since the search, so cite them by hand' : '') + '. Tap “Save revision” to keep the chapter. Numbers appear in FOT.');
+      document.querySelectorAll('[data-ts-pick]:checked').forEach(x => { x.checked = false; x.disabled = true; });
+    } catch (e) { say(st, 'error', e.message); }
+    finally { b.disabled = false; }
+  }
+
+  // ---------------------------------------------------------------- 5. front pages in FOT
+  let decorating = false;
+  async function decorateFot() {
+    const host = $('manualThesisFotDocument'); if (!host || decorating) return;
+    const inner = host.querySelector('.manual-thesis-fot-inner'); if (!inner || inner.dataset.tsFront) return;
+    decorating = true;
+    try {
+      await loadSettings();
+      if (!S.available) return;
+      const s = S.settings; inner.dataset.tsFront = '1';
+      if (!s.details.guide_name && !s.details.candidate && !s.rules.preset) return; // nothing entered yet: keep the existing cover
+      const text = [...inner.querySelectorAll('.manual-thesis-fot-chapter')].map(x => x.textContent).join(' ');
+      const fp = frontPages(s, project(), detectAbbreviations(text), E);
+      const cover = inner.querySelector('.manual-thesis-fot-cover');
+      if (cover && fp.hasTitle) cover.innerHTML = fp.titleHtml;
+      const holder = document.createElement('div'); holder.innerHTML = fp.sections.join('');
+      const after = cover ? cover.nextSibling : inner.firstChild;
+      [...holder.children].forEach(sec => inner.insertBefore(sec, after));
+    } finally { decorating = false; }
+  }
+
+  // ---------------------------------------------------------------- install
+  function install() {
+    installChapterTools(); installFinder();
+    const detail = $('manualThesisProjectDetail');
+    if (detail && !detail.dataset.tsObserved) {
+      detail.dataset.tsObserved = '1';
+      const check = () => { if (!detail.hidden && pid()) onProjectShown().catch(e => console.warn('Thesis Studio:', e)); };
+      new MutationObserver(check).observe(detail, { attributes: true, attributeFilter: ['hidden'] });
+      const title = $('manualThesisDetailTitle'); if (title) new MutationObserver(check).observe(title, { childList: true, characterData: true, subtree: true });
+      check();
+    }
+    const fot = $('manualThesisFotDocument');
+    if (fot && !fot.dataset.tsObserved) { fot.dataset.tsObserved = '1'; new MutationObserver(() => decorateFot().catch(e => console.warn('Thesis Studio FOT:', e))).observe(fot, { childList: true }); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+  g.addEventListener && g.addEventListener('ocued:admin-ready', install);
+  setTimeout(install, 1500);
+})();

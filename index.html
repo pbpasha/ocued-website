@@ -3371,7 +3371,10 @@ function manualThesisPrintFot() {
   if(!requireAdmin())return;
   const host=byId('manualThesisFotDocument');
   if(host.hidden||!host.innerHTML)return manualThesisFotStatus('error','Assemble the thesis first.');
-  const style='@page{size:letter;margin:1in 1in 1in 1.5in}body{font:12pt \"Times New Roman\",Times,serif;line-height:2;color:#111}h1{text-align:center;font-size:14pt;page-break-after:avoid}p{text-align:justify}figure{text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:8in}figcaption,caption{font-size:12pt;font-weight:bold;text-align:center}table{width:100%;border-collapse:collapse;break-inside:auto}th,td{border:1px solid #333;padding:5px}tr{break-inside:avoid}.manual-thesis-fot-cover{min-height:8in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.manual-thesis-fot-chapter{break-before:page}.manual-thesis-fot-list{break-after:page}';
+  // University rules from Thesis Studio set the page; without rules the existing defaults stay.
+  const L=(typeof window.OcuEdThesisLayout==='function'&&window.OcuEdThesisLayout())||null;
+  const page=L?'@page{size:'+(L.page==='A4'?'A4':'letter')+';margin:'+L.top+'in '+L.right+'in '+L.bottom+'in '+L.left+'in}body{font:'+L.sizePt+'pt "'+String(L.font).replace(/[^A-Za-z0-9 \-]/g,'')+'","Times New Roman",Times,serif;line-height:'+L.line+';color:#111}':'@page{size:letter;margin:1in 1in 1in 1.5in}body{font:12pt "Times New Roman",Times,serif;line-height:2;color:#111}';
+  const style=page+'.manual-thesis-fot-front,.manual-thesis-fot-toc,.manual-thesis-fot-list,.manual-thesis-fot-chapter{break-before:page}h1{text-align:center;font-size:14pt;page-break-after:avoid}p{text-align:justify}figure{text-align:center;break-inside:avoid}figure img{max-width:100%;max-height:8in}figcaption,caption{font-size:12pt;font-weight:bold;text-align:center}table{width:100%;border-collapse:collapse;break-inside:auto}th,td{border:1px solid #333;padding:5px}tr{break-inside:avoid}.manual-thesis-fot-cover{min-height:8in;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.manual-thesis-fot-chapter{break-before:page}.manual-thesis-fot-list{break-after:page}';
   const w=window.open('','_blank');
   if(!w)return manualThesisFotStatus('error','Allow pop-ups to open the print view.');
   w.document.open();w.document.write('<!doctype html><html><head><title>OcuEd Thesis</title><style>'+style+'</style></head><body>'+host.innerHTML+'</body></html>');w.document.close();w.focus();
@@ -6897,11 +6900,12 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/thesis-selection.js?v=20261217a" defer></script>
 <script src="assets/js/verified-publications.js?v=20261217a" defer></script>
 <script src="assets/js/thesis-illustrations.js?v=20261217a" defer></script>
-<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/backup-export.js?v=20261217a" defer></script><script src="assets/js/thesis-charts.js?v=20261217b" defer></script><script src="assets/js/thesis-statistics.js?v=20261217b" defer></script>
-<script src="assets/js/manual-thesis-docx.js?v=20261217a" defer></script>
-<script src="assets/js/manual-thesis-quality.js?v=20261217a" defer></script>
+<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/backup-export.js?v=20261217a" defer></script><script src="assets/js/thesis-charts.js?v=20261217b" defer></script><script src="assets/js/thesis-statistics.js?v=20261218ts" defer></script>
+<script src="assets/js/manual-thesis-docx.js?v=20261218ts" defer></script>
+<script src="assets/js/manual-thesis-quality.js?v=20261218ts" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-fot-editor.js?v=20261217a" defer></script>
+<script src="assets/js/thesis-studio.js?v=20261218ts" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>

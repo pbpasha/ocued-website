@@ -363,6 +363,8 @@
 
   // ---------------------------------------------------------------- browser UI
   const state = { references: [], lastReport: null, lastVersions: null };
+  // Used by the Thesis Studio reference finder (assets/js/thesis-studio.js).
+  api.initials = initials; api.reloadReferences = () => loadReferences(); api.references = () => state.references.slice();
   const projectId = () => manualThesisState.projectId;
   const html = (s, ...v) => s.reduce((out, part, i) => out + part + (i < v.length ? v[i] : ''), '');
   const statusTag = s => '<span class="tag">' + esc(STATUS_LABEL[s] || s) + '</span>';
