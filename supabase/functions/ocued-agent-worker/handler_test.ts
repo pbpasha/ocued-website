@@ -59,7 +59,7 @@ function setup() {
     SUPABASE_URL: 'https://example.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'server-only-secret',
     OCUED_AGENT_GITHUB_REPOSITORY: 'pbpasha/ocued-website',
-    OCUED_AGENT_GITHUB_WORKFLOW_REF: 'pbpasha/ocued-website/.github/workflows/ocued-task-execution.yml@refs/heads/main',
+    OCUED_AGENT_GITHUB_WORKFLOW_REF: 'pbpasha/ocued-website/.github/workflows/ocued-agent-worker.yml@refs/heads/main',
     OCUED_AGENT_GITHUB_REF: 'refs/heads/main',
     OCUED_AGENT_GITHUB_REPOSITORY_ID: '1492699147',
     OCUED_AGENT_GITHUB_OWNER_ID: '266500118',
@@ -122,4 +122,14 @@ Deno.test('worker gateway validates heartbeat and finish envelopes', async () =>
   if(good.status!==200 || calls[0]?.name!=='ocued_agent_finish') throw new Error('finish not routed');
   const invalid=await handleAgentWorker(request({action:'finish',task_id:UUID,run_id:UUID,claim_token:UUID,outcome:'run-shell'}),deps);
   if(invalid.status!==400) throw new Error('invalid finish outcome accepted');
+});
+
+Deno.test('OIDC fixture is pinned to the checked-in worker workflow path', async () => {
+  const workflow = await Deno.readTextFile('.github/workflows/ocued-agent-worker.yml');
+  if (!workflow.includes('id-token: write')) throw new Error('worker workflow must request GitHub OIDC permission');
+  const { deps, claims } = setup();
+  const expected = 'pbpasha/ocued-website/.github/workflows/ocued-agent-worker.yml@refs/heads/main';
+  if (deps.env.get('OCUED_AGENT_GITHUB_WORKFLOW_REF') !== expected || claims.workflow_ref !== expected) {
+    throw new Error('OIDC test fixture workflow_ref does not match the checked-in worker workflow');
+  }
 });
