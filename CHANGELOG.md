@@ -247,3 +247,14 @@
 - PR #143 exact head is 0043da80a4b3c1a3f08d36b4bf1afe5549d6aaf9. At first lookup, ORIE PostgreSQL #1475 and Student Launch #374 were queued; no passing result is claimed yet.
 - Refreshed exact-head evidence: PR #139 head 99a9316 passed safe #358, Student Launch #372, PostgreSQL #1473 and ORIE #1444. PR #142 head d16cad0 passed safe #359, Student Launch #373, PostgreSQL #1474 and ORIE #1445.
 - Reconfirmed staging lifecycle functions and runtime using read-only catalog queries. No database writes, migrations, provider calls, secret changes, worker activation or paid resources.
+
+
+## 2026-12-18 — scheduled OADE live identity and lifecycle correction (08:10 IST)
+
+- Corrected a project-targeting error in prior scheduled reporting: Supabase project listing identifies wkmzwmhwmbzmztktnuhq as OcuEd-Staging and lnmkirecnigsybzbcqeg as OcuEd-Production. Earlier evidence gathered from lnmk... while describing it as staging is invalid for staging; this run used wkm... for all live staging SQL and Edge Function inspection and did not query production SQL.
+- Correct staging function inventory is ocued-intelligence v8, orie-ai v7, thesis-ai-draft v7, orie-literature v7, orie-conference-scan v7, orie-conference-scheduler v6. Staging migration history includes Master Agent migrations 024–026 and ORIE AI usage/assist migrations 038/040.
+- Correct staging catalog confirms existing claim/heartbeat/finish RPCs, SECURITY DEFINER, auth.uid()+is_ocued_admin() checks, anon EXECUTE denied, authenticated EXECUTE granted, and live search_path public, pg_temp. Five control-plane tables have RLS; 12 admin-scoped policies; unique idempotency indexes; task retry cap 5; lease 60–900s; concurrency 1–2.
+- Runtime is still enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. No live writes or migrations.
+- PR #144 introduces an owner-authored proposal to route private thesis/manuscript data to Cloudflare Workers AI. That conflicts with the current run's explicit prohibition on sending student/manuscript data to any external model. The conflict is recorded as blocked; no provider call or configuration occurred. Cloudflare preview bot reports a PR preview on the existing ocued-staging Worker at c26df289; this is not a Supabase function deployment.
+- PR #143 exact-head PostgreSQL workflow #1475 passed. Other exact-head checks are not inferred from that single result.
+- Current GitHub billing docs confirm standard hosted runners are free for public repositories; larger runners are billed and storage limits are separate. Current OIDC docs confirm immutable owner/repository IDs in default subject claims for repositories created after 2026-07-15. Account billing remains unverified.
