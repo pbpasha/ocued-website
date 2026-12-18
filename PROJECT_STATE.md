@@ -1,5 +1,18 @@
 # OcuEd — durable project state
 
+
+## Latest OADE run — 2026-12-18 14:05 IST
+
+- Current public repository main is `8ab877e10120a2d9afdef74fd6c90ef34b414d0b`; PR #150 is merged. The older checkpoint below is historical and must not be treated as current GitHub state.
+- Open PR inventory was fetched directly from GitHub. Relevant Master Agent chain remains #72 (foundation), #89 (executor), #91 (envelope validation), #94 (bounded execution), #96 (lifecycle parity tests), and #114 (GitHub OIDC worker gateway). PR #38 remains open and overlaps #72; do not create a second control plane or Intelligence panel.
+- PR #146 exact head `bf74e7343ef73901c18841b398abb6c27a409d14` now has four successful pull_request workflows: safe checks #389, Student Launch #402, ORIE PostgreSQL #1500, ORIE regression #1471. Its branch is 31 commits ahead and 4 behind current main; it needs a reviewed refresh against main. A status comment was added to PR #146.
+- Read-only Supabase project listing confirmed staging `wkmzwmhwmbzmztktnuhq` in ap-south-1 ACTIVE_HEALTHY and production `lnmkirecnigsybzbcqeg` in ap-northeast-1 ACTIVE_HEALTHY. All SQL in this run targeted staging only.
+- Staging migration history contains Master Agent migrations 024, 025 and 026, but not proposed migration 027. Staging Edge Function inventory does not contain `ocued-agent-worker`; the OIDC worker and its migration are source-only in PR #114.
+- Live claim/heartbeat/finish RPCs remain SECURITY DEFINER with `search_path=public, pg_temp`; each requires `auth.uid()` and `public.is_ocued_admin()`. anon EXECUTE=false; authenticated EXECUTE=true. Runtime row remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300.
+- PR #114 review found its OIDC test fixture named the wrong workflow path (`ocued-task-execution.yml`) while the checked-in workflow is `ocued-agent-worker.yml`. This could let the fixture pass without matching the actual workflow path. Corrected the fixture and added a regression assertion against the checked-in workflow; exact-head CI is pending.
+- PR #114 keeps the service-role key inside the Supabase Edge Function and does not send it to GitHub Actions. This is not a direct Supabase Auth GitHub OIDC integration: Supabase's current third-party-auth overview lists Clerk, Firebase Auth, Auth0, AWS Cognito and WorkOS; PR #114 instead manually verifies GitHub OIDC in its Edge Function before using the server-side service key. The internal service-role RPC path and migration 027 still require security review and staging-only approval before deployment.
+- No worker function or migration was deployed; runtime remains disabled. No secrets, database rows, schema, grants or policies were changed. No external model was called; student/manuscript data was not accessed.
+
 **Checkpoint:** 2026-12-16  
 **Repository:** https://github.com/pbpasha/ocued-website  
 **Default branch:** `main`  
