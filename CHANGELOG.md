@@ -1,29 +1,4 @@
-## 2026-12-18 — External AI transmission blocked by current data policy
-
-- Disabled every `orie-ai` external `run` and `speak` request at the server boundary; status now reports disabled, no providers and `external_requests_blocked=true`.
-- Emptied the Thesis AI external provider registry and synchronized its generated single-file deployment bundle. Setting `OCUED_AI_PROVIDER=orie` no longer selects an external provider.
-- Added fake-transport negative tests for ORIE presentation, ideas, all eight thesis-assistance categories and narration; updated the Thesis AI Edge Function regression expectation.
-- Updated AI Engine and AI Council documentation. The 2026-12-17/18 free-tier opt-in decisions are superseded for student/manuscript content by the current standing instruction.
-- No live provider calls, secret reads, database writes, migrations or deployments. CI is required on the updated PR head.
-
 # OcuEd development changelog
-
-## 2026-12-18 — AI help on the admin pages; tidier admin menu
-
-- One "AI help" box on each admin page (admin only; free-tier AIs; nothing existing removed): Help in Thesis Selection (suggest a full plan into empty boxes), Manual Thesis chapter editor (draft chapter, polish chapter or selected text, similarity check, undo), References (paste a list → read → PubMed/Crossref lookup → Vancouver, unverified), FOT (AI final review before Word export), Statistics (test suggestion, interpretation of computed results).
-- Guards: numbers and citations can never be changed by the AI (server and page checks); interpretations with numbers not in the results are refused; reference lists cannot gain DOIs/PMIDs; only summary statistics are sent; no student names; one consent prompt per session.
-- Thesis Projects → AI Thesis Writing runs on the same free engine (`OCUED_AI_PROVIDER=orie`).
-- Admin menu: duplicate links to the same page merged (one entry per page); every page and tab kept.
-- Migration 040 (usage log accepts AI help calls); staging applied; `orie-ai` v5 deployed.
-- Tests: engine 88/88; real-Chrome AI help flow 54/54; Studio 55/55; ORIE PostgreSQL 286/286; deploy 36/36.
-
-## 2026-12-17 — ORIE AI Council and Presentation Studio (free tiers only)
-
-- New ORIE tabs (and sidebar entries under "ORIE – Research & Thesis"): **AI Council** and **Presentation Studio**. Existing entries, labels and order unchanged; existing styles reused.
-- AI Council: Gemini, Groq, Cloudflare Workers AI and OpenRouter (`:free` models only) draft independently, one merges, a different one reviews. Off by default (`ORIE_AI_ENABLED=on`), admin-only, opt-in per run, per-AI daily ceiling in the database (migration 039 `orie_ai_usage`, no text stored), 402 refused, tokens capped, keys only as Supabase secrets.
-- Presentation Studio: topic or PDF (read in the browser with PDF.js) → real ORIE literature records → council draft → editor (layouts, notes, images, charts from typed data only) → editable PowerPoint (dependency-free writer `assets/js/orie-pptx.js`) or a recorded video with captions and optional narration; drafts kept in the browser.
-- Staging: migration 039 applied and verified (RLS on, no anon/service_role access); `orie-ai` function deployed, switched off. Production untouched.
-- Tests: AI engine and handler 64/64 (fake providers); PPTX writer 13/13 (python-pptx + LibreOffice); ORIE PostgreSQL 285/285 incl. 10 new usage checks; ORIE deploy module 36/36; real-Chrome Studio flow with the site's CSP 55/55 (topic → PPTX, PDF input, preview, video with and without narration, saved draft, no-AI blank deck).
 
 ## 2026-12-16 — Dashboard counts open their lists
 
@@ -114,3 +89,11 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+## 2026-12-18 — ORIE AI data-policy hardening
+
+- Blocked all ORIE external run/speak actions server-side with 503 data_policy_blocked; status reports disabled and no providers.
+- Emptied the Thesis AI external provider registry and synchronized generated deployment bundles so OCUED_AI_PROVIDER=orie cannot select an external provider.
+- Added fake-transport zero-fetch regression tests for all eight thesis-assist actions, presentation stages, research ideas and narration; updated Thesis AI registry tests.
+- Restored the original sidebar labels/order, added only AI Council and Presentation Studio links inside the existing ORIE group, removed CSS that altered existing checkbox styling, and replaced the misleading external-AI thesis prompt with a policy notice.
+- Browser-only blank deck editing, PPTX export and local video recording remain available. No external provider calls, database writes, migrations, deployments or secret operations were performed.
