@@ -38,7 +38,7 @@ jobs:
       - name: Run Master Agent security contract tests
         run: |
           node --test tests/master-agent/task-executor.test.mjs
-          deno test --no-check supabase/functions/ocued-agent-worker/handler_test.ts
+          deno test --no-check --allow-read=.github/workflows/ocued-agent-worker.yml supabase/functions/ocued-agent-worker/handler_test.ts
 
       - name: Run stable application regression suites
         run: |
