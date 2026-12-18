@@ -1,7 +1,7 @@
 ## 2026-12-18 — PR #146 regression test syntax corrected
 
 - Inspected failed safe-check job #377: the new staging evidence test contained literal `\\n` text between assertions, producing a JavaScript SyntaxError before tests executed.
-- Corrected the test source in commit `26143fe7014efa3cc6becc442ea6bc86e28445d8`.
+- Corrected the first malformed separator in `26143fe7014efa3cc6becc442ea6bc86e28445d8`; a second escaped separator was found during re-fetch and removed in `b4ec431d828852e308d74c1a56706bbac490a741`.
 - Re-ran no claim of success: exact-head GitHub Actions for the corrected commit remain pending.
 - Verified PR #96 exact-head disposable PostgreSQL and safe-check runs #1468 and #353 both passed; these validate synthetic tests, not a live staging race.
 - No database writes, migrations, deployments, secret operations or provider calls.
