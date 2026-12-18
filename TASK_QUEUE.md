@@ -189,3 +189,11 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 - [ ] Integrate truthful task/run/heartbeat status into the existing Intelligence panel only after a worker exists.
 - [ ] Add task-level completed/blocked Telegram notifications only after a worker exists; never include student/manuscript data.
 - [ ] Keep staging runtime enabled=false, kill_switch=true, concurrency 1, lease 300 seconds until review and explicit staging enablement.
+
+## OADE follow-up queue — 2026-12-18
+
+- [ ] Verify all four workflows on PR #139 head 4b350c55e74a3bd0d7d12f920a1a13bd0ff2ac08 (safe #342, PostgreSQL #1453 in progress; Student Launch #359 and ORIE regression #1431 queued).
+- [ ] Run/inspect screenshot-based visual regression for the restored sidebar order and new ORIE links before approving #139.
+- [ ] Keep staging ORIE v6 / Thesis AI v7 unchanged until #139 exact-head CI and owner review; the data-policy guards are source-only.
+- [ ] After the privacy/design work is settled, resume Master Agent conflict-aware consolidation: #72/#38 overlap; #89 → #91 → #94 remain stacked; #96 and #114 depend on #72.
+- [ ] Keep #127 as the only active OADE durable-state checkpoint; #141 was closed as duplicate, no merge performed.
