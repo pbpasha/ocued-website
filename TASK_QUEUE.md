@@ -20,6 +20,26 @@ This is the durable work queue for development sessions. Keep tasks short, order
 4. Prove a least-privilege OIDC worker identity and exact staging destination before any deployment. Keep runtime disabled.
 5. Only after a worker exists, integrate truthful task/run/heartbeat status into the existing Intelligence panel and consider task-level Telegram events.
 
+
+
+## Authoritative OADE update — 2026-12-18 06:09 IST
+
+The following current evidence supersedes older bullets below wherever they conflict:
+
+- [x] Confirmed the existing staging claim/heartbeat/finish RPCs and their live admin authorization/grants. Do not recreate them.
+- [x] Confirmed current live runtime stays disabled with kill switch engaged (concurrency 1; lease 300 seconds).
+- [x] Verified exact-head PR #139 CI at `f49078788df6d089ef63c00393351aec4cf845e5`: safe checks #330, Student Launch #347, ORIE PostgreSQL #1441 and ORIE regression #1419 all passed.
+- [ ] Apply the current explicit owner constraint: never send student/manuscript data to external models. Audit `orie-ai` assist/presentation/narration and `thesis-ai-draft` provider paths; add fail-closed tests before any external fetch. Do not assume prior option-B notes override this current instruction.
+- [ ] Resolve the source/live SECURITY DEFINER search_path drift: source migrations 025/026 use empty search_path; live functions report `public, pg_temp`. Prepare reviewed migration only after proving the safe intended setting and validating schema-qualified references.
+- [ ] Complete disposable PostgreSQL negative authorization tests (anon, authenticated non-admin, admin) and two-session duplicate-claim/lease-recovery tests. Never run mutating tests against live staging.
+- [ ] Reconcile #72 with #89 → #91 → #94 against main without duplicate control-plane schema or Intelligence panel. PR #38 remains overlapping work; do not merge protected work.
+- [ ] Prove an independent staging worker credential path with least privilege and no service-role exposure or long-lived personal JWT. Keep runtime disabled until explicit staging enablement.
+- [ ] Keep provider-neutral execution adapter empty/disabled by default. No model provider is authorized for student/manuscript data.
+- [ ] Integrate truthful task/run/heartbeat status only into the existing Intelligence panel after a worker exists.
+- [ ] Telegram task notifications remain deferred until a worker exists. PR #95 is PR/CI event notification only; owner must configure `OCUED_TELEGRAM_BOT_TOKEN` and `OCUED_TELEGRAM_CHAT_ID` for delivery.
+
+Live staging snapshot: `orie-ai` v6, `orie-literature` v7, `ocued-intelligence` v8, `thesis-ai-draft` v7, conference scan v7, scheduler v6. Migration history includes Master Agent 024–026 and ORIE AI usage/assist 039–040. The Intelligence v8 gateway is read-only caller-JWT/admin-gated, not a worker.
+
 ## Priority 0 — establish reliable continuity and safe execution
 
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
