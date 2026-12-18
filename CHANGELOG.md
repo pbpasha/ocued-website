@@ -1,3 +1,9 @@
+## 2026-12-18 — PR #146 evidence assertion aligned
+
+- Exact final-head safe-check run 50249511893 failed at staging-live-audit.test.mjs:14 because the expected phrase did not match the canonical project-state wording. The failure was an assertion mismatch, after the prior syntax issue was corrected.
+- Changed the test to assert the actual evidence phrase 'migration sources specify an empty path'. Correction commit: 68cb21ab296b03d94b410e2ad9bb8a6cc74bb3f9.
+- No security condition was weakened; the assertion still requires explicit documentation of the empty migration search_path versus live catalog difference.
+- New exact-head CI remains pending.
 ## 2026-12-18 — PR #146 safe-check syntax failure corrected
 
 - Inspected run #381 job logs: tests/oade/staging-live-audit.test.mjs line 14 contained a literal backslash-n between assertions, so Node raised SyntaxError before the suite ran.
