@@ -215,3 +215,8 @@
 
 - Added anon and authenticated non-admin denial tests for claim, heartbeat and finish on PR #96.
 - The exact head db98b18 has safe checks #350 in progress but no PostgreSQL workflow run. The ORIE PostgreSQL pull_request filter targets main while PR #96 is stacked on #72; SQL assertions remain unvalidated.
+
+## 2026-12-18 — PR #96 SQL workflow dispatch blocker
+
+- The latest PR #96 head 161afa71 has six anon/non-admin negative authorization assertions, but no exact-head PostgreSQL workflow run has been returned.
+- The workflow exposes workflow_dispatch. Owner action: run ORIE PostgreSQL regression on branch audit/master-agent-rpc-source-live-parity using the GitHub Actions UI. No live database tests should be run.
