@@ -1,3 +1,13 @@
+## Latest OADE run — 2026-12-18 15:08 IST
+
+- Re-inspected live GitHub main: `8dbb699dbce39af2da40ef4b89c73a1ab9f34522` (PR #151 merged after the previous checkpoint) and the complete open-PR inventory. PR #114 remains the active draft worker gateway; PR #146 remains the staging-evidence checkpoint and its previously recorded exact-head four-workflow pass is tied to `bf74e7343ef73901c18841b398abb6c27a409d14`.
+- Diagnosed PR #114 exact-head failures from job logs: the Deno test correctly reads `.github/workflows/ocued-agent-worker.yml`, but both workflow invocations omitted Deno's explicit read permission. The test failed with `NotCapable: Requires read access`, not an OIDC or application assertion failure.
+- Updated the existing safe-check and ORIE regression workflow commands to grant read access to that one exact workflow file only. No broad `--allow-read` permission was added.
+- The same PR #114 head's ORIE PostgreSQL workflow passed; safe checks and ORIE regression failed only at this permission-denied test. Exact-head validation of the correction is pending.
+- Fresh read-only staging checks targeted only `wkmzwmhwmbzmztktnuhq`: migration history contains Master Agent 024–026, not 027; Edge Function inventory contains no `ocued-agent-worker`; the three lifecycle RPCs require authenticated administrator context; five control-plane tables have RLS and twelve policies; task/run/event/approval counts are all zero. Runtime remains enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300.
+- PR #114 remains blocked from deployment: its gateway retains a server-side service-role credential with broad privilege, so database-level least privilege is not proven. No migration/function deployment, secret configuration or worker activation.
+- No production queries, database writes, provider calls, student/manuscript access or paid resources.
+
 # OcuEd — durable project state
 
 
