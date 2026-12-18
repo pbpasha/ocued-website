@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feature/orie-engine
+      - feature/ocued-master-agent-worker-foundation
       - 'work/**'
   pull_request:
     branches:
       - main
+      - feature/ocued-master-agent-worker-foundation
   workflow_dispatch:
 
 permissions:
