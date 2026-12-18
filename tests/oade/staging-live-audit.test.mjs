@@ -10,7 +10,7 @@ assert.match(state, /Production Supabase project:\*\* `lnmkirecnigsybzbcqeg`/);
 assert.match(state, /Verified live checkpoint — 2026-12-18/);
 assert.match(state, /ocued_agent_claim_next/);
 assert.match(state, /enabled=false.*kill_switch=true.*max_concurrent_runs=1.*lease_seconds=300/s);
-assert.match(state, /source-to-live migration parity is therefore NOT yet proven/);
+assert.match(state, /source-to-live migration parity is therefore NOT yet proven/);\nassert.doesNotMatch(state, /no atomic task-claim\/lease RPC currently exists/);
 assert.match(queue, /Read-only staging catalog\/function audit/);
 assert.match(queue, /two-session simultaneous-claim race test/);
 assert.match(queue, /existing Intelligence.*hardcodes disabled/s);
