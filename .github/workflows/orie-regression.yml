@@ -40,7 +40,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Test GitHub OIDC worker gateway and RPC allowlist
-        run: deno test supabase/functions/ocued-agent-worker/handler_test.ts
+        run: deno test --allow-read=.github/workflows/ocued-agent-worker.yml supabase/functions/ocued-agent-worker/handler_test.ts
       - name: Run HMAC, freshness, replay and RPC orchestration tests
         run: bash tests/orie/run_orie_scheduler_tests.sh
       - name: Run ORIE network, parser and handler unit tests
