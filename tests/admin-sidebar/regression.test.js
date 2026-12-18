@@ -94,7 +94,7 @@ window.__db = {
         } else if (q.ops.some(o => o[0] === 'maybeSingle')) {
           out = {data: window.__db.profiles.find(p => p.id === (user && user.id)) || null, error:null};
         } else {
-          out = {data: window.__db[table].slice(), error:null};
+          out = {data: (window.__db[table] || []).slice(), error:null};   // tables this test does not seed read as empty
         }
         return Promise.resolve(out).then(res, rej);
       }
