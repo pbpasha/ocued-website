@@ -215,27 +215,28 @@ console.log('AI help on the admin pages (assist)');
   check(orr.result.items.length === 1 && orr.result.items[0].rewrite === '', 'similarity: rewrites that change numbers are dropped; bad indexes ignored');
   check(normalizeAssist(cleanAssistInput('thesis_review', { chapters: [{ title: 'Results', text: 'x' }] }), { overall: 'OK', issues: [{ chapter: 'Results', severity: 'high', issue: 'Numbers differ from abstract' }] }).result.issues[0].severity === 'high', 'thesis review issues normalised');
   check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'gemini,groq' && assistOrder(['workers_ai'], 2000).join() === 'workers_ai', 'long texts skip the small Workers AI model');
-  // handler: auto provider with fallback
-  const mkDb = (usage = {}) => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
-    if (fn === 'is_ocued_admin') return { data: true, error: null }; if (fn === 'orie_ai_usage_today') return { data: usage, error: null }; return { data: null, error: null }; } }; };
-  const call = async (body, fetchImpl, envO = KEYS, usage) => { const db = mkDb(usage); const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }), { env: env(envO), fetch: fetchImpl, createUserClient: () => db }); return { status: res.status, body: await res.json(), db }; };
-  const body = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Is IOP lower after SLT?', variables: [{ name: 'iop_pre', type: 'continuous' }] } };
-  let f = fakeFetch(url => url.includes('googleapis') ? jsonRes(429, {}) : openaiOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
-  let r = await call(body, f);
-  check(r.status === 200 && r.body.provider === 'groq' && /Gemini.*Free-tier limit/.test(r.body.tried[0]) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: Gemini at its limit, Groq answers', JSON.stringify(r.body).slice(0, 300));
-  check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'error,ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: every attempt recorded under assist');
-  r = await call(body, fakeFetch(() => jsonRes(500, {})));
-  check(r.status === 502 && r.body.tried.length === 3, 'auto: at most three AIs tried, then a clear error');
-  r = await call(body, fakeFetch(() => openaiOk('{}')), { ...KEYS, ORIE_GEMINI_API_KEY: '', ORIE_GROQ_API_KEY: '', ORIE_OPENROUTER_API_KEY: '', ORIE_CLOUDFLARE_AI_TOKEN: '' });
-  check(r.status === 503 && /No free AI is set up/.test(r.body.error), 'auto: no keys -> clear message');
-  r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });
-  check(r.status === 429 && r.body.kind === 'limit', 'auto: all AIs at the ceiling -> 429, nothing sent');
-  // Thesis AI uses the same free engine
+  // The ORIE assist endpoint is blocked before usage or provider calls.
+  const mkDb = () => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
+    if (fn === 'is_ocued_admin') return { data: true, error: null }; return { data: null, error: null }; } }; };
+  const call = async (body, fetchImpl = fakeFetch(() => openaiOk('{}')), envO = KEYS) => {
+    const db = mkDb();
+    const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }),
+      { env: env(envO), fetch: fetchImpl, createUserClient: () => db });
+    return { status: res.status, body: await res.json(), db };
+  };
+  const assistBody = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Synthetic test question' } };
+  const fetcher = fakeFetch(() => openaiOk('{"recommendations":[]}'));
+  const blockedAssist = await call(assistBody, fetcher);
+  check(blockedAssist.status === 503 && blockedAssist.body.kind === 'data_policy_blocked' && fetcher.calls.length === 0
+    && !blockedAssist.db.calls.some(c => c.fn === 'orie_ai_usage_today' || c.fn === 'orie_ai_record_usage'),
+    'assist cannot transmit thesis/statistics text to any external provider');
+  // The low-level adapter remains unit-testable with a fake transport, but it is not registered for Thesis AI.
   const tp = orieProvider(env(KEYS), { fetch: fakeFetch(url => url.includes('googleapis') ? jsonRes(429, {}) : openaiOk('Draft text')) });
-  const out = await tp.generate({ system: 's', prompt: 'p', maxTokens: 9000 });
-  check(out.text === 'Draft text' && out.provider === 'orie:groq', 'Thesis AI "orie" provider falls back across free AIs');
-  check(getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })).name === 'orie', 'OCUED_AI_PROVIDER=orie selects the free engine for Thesis AI');
-  let pe = null; try { await orieProvider(env({})).generate({ system: 's', prompt: 'p' }); } catch (e) { pe = e; } check(pe && pe.kind === 'config', '"orie" provider without keys -> config error');
+  const out = await tp.generate({ system: 's', prompt: 'synthetic', maxTokens: 100 });
+  check(out.text === 'Draft text' && out.provider === 'orie:groq', 'provider adapter contract remains testable with fake transport');
+  let pe = null; try { getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })); } catch (e) { pe = e; }
+  check(pe && pe.kind === 'config' && /No external AI provider is installed/.test(pe.message),
+    'thesis provider registry has no external provider even if OCUED_AI_PROVIDER=orie');
 }
 
 console.log(`RESULT orie ai council: ${pass} passed, ${fail} failed`);
