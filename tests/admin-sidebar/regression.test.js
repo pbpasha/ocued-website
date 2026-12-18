@@ -56,6 +56,8 @@ window.__db = {
   ],
   thesis_selection_cases: [],
   manual_thesis_projects: [],
+  thesis_brain_items: [],
+  thesis_brain_settings: [],
   manual_thesis_documents: [],
   manual_thesis_chapters: [],
   manual_thesis_chapter_versions: [],
