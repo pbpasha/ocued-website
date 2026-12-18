@@ -1,0 +1,53 @@
+name: OcuEd Telegram development notifications
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_run:
+    workflows: ["OcuEd autonomous safe checks"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocued-telegram-notifications-${{ github.event.pull_request.number || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Send non-sensitive development status
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Send Telegram notification when configured
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.OCUED_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.OCUED_TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${TELEGRAM_BOT_TOKEN}" || -z "${TELEGRAM_CHAT_ID}" ]]; then
+            echo "::notice::Telegram notification skipped. Configure OCUED_TELEGRAM_BOT_TOKEN and OCUED_TELEGRAM_CHAT_ID as repository Actions secrets to enable delivery."
+            exit 0
+          fi
+
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            MESSAGE="OcuEd development update: PR #${PR_NUMBER} opened or made ready. ${PR_TITLE} ${PR_URL}"
+          else
+            MESSAGE="OcuEd CI ${RUN_CONCLUSION}: ${RUN_NAME} run #${RUN_NUMBER}. ${RUN_URL}"
+          fi
+
+          curl --fail --silent --show-error \
+            --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MESSAGE}" \
+            --output /dev/null

@@ -74,8 +74,7 @@ This file is the first stop for every new development session. Update it at the 
 - `ocued_agent_events` grants authenticated users INSERT and SELECT only; no authenticated UPDATE or DELETE grant appeared, consistent with append-only intent.
 - Tasks, runs and approvals grant authenticated INSERT/SELECT/UPDATE, with RLS admin predicates. Approval UPDATE is therefore an admin-controlled database capability and must not be confused with an independent execution permission.
 - Service-role grants are broad, as expected for Supabase's service role; any future worker using privileged credentials must be server-side, narrowly scoped by application logic, and never exposed to the browser.
-- No public-schema function with a name matching `%agent%` or `%task%` was found in the catalog query. In particular, no atomic task-claim/lease RPC currently exists.
-- This was a preliminary catalog inspection only. Constraints, function definitions, migration parity and negative authorization tests still need a full source-to-live audit. No writes were performed.
+- The earlier catalog query did not find worker RPCs. A fresh live read-only inspection on 2026-12-16 supersedes that result: `ocued_agent_claim_next`, `ocued_agent_heartbeat`, and `ocued_agent_finish` are present in staging. Their definitions and grants were inspected; a complete source-to-live and negative authorization audit remains pending.
 
 ## Architecture decision
 
@@ -107,3 +106,31 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+
+## OADE live verification update — 2026-12-16
+
+### Staging control plane
+
+- Staging project `wkmzwmhwmbzmztktnuhq` is `ACTIVE_HEALTHY` (PostgreSQL 17.12).
+- Five Master Agent tables are present with RLS enabled: `ocued_agent_tasks`, `ocued_agent_runs`, `ocued_agent_events`, `ocued_agent_approvals`, and `ocued_agent_runtime_config`. The four task/run/event/approval tables were empty at inspection; the singleton runtime config contains one row.
+- Live RPCs present: `ocued_agent_claim_next(text,text)`, `ocued_agent_heartbeat(uuid,uuid,uuid)`, and `ocued_agent_finish(uuid,uuid,uuid,text,text,text)`. The functions are SECURITY DEFINER with `search_path` set to `public, pg_temp`; each checks `auth.uid()` and `is_ocued_admin()` before work. `anon` EXECUTE is false; `authenticated` and `service_role` EXECUTE are true.
+- Runtime config is safely disabled: `enabled=false`, `kill_switch=true`, `max_concurrent_runs=1`, `lease_seconds=300`.
+- The corresponding migration source files `20261216_025_master_agent_resumable_worker.sql` and `20261216_026_master_agent_worker_claim_hardening.sql` exist on the open PR #38 branch `work/ocued-intelligence-zero-cost`. Full source-to-live parity, constraint/grant/RLS review and negative authorization/replay tests remain required before enabling any worker.
+- `ocued-intelligence` is ACTIVE v4 and remains a read-only, caller-JWT/admin-gated status gateway. It does not poll the task queue or execute code. No independent worker is deployed or active.
+
+### OcuEd Autonomous Development Engine
+
+- The existing hourly ChatGPT automation has been retitled and its instructions updated to prioritize the OADE, inspect the durable queue and open PRs, implement safe development tasks, and report only verified evidence. It remains enabled hourly in Asia/Kolkata.
+- PR #94 contains the provider-free fixed-command adapter, strict claim-envelope validation and 120-second process timeout in a stacked PR chain. Its head commit `250c670d56de431df9217a5fe44a25b4d08e53d1` passed OcuEd autonomous safe checks (run #81, GitHub Actions run `49766225319`). The PR chain still needs consolidation/review; no merge was performed.
+- PR #95 adds an optional GitHub Actions Telegram bridge for PR-opened and safe-CI-completed events. The notification workflow passed (run #1), but its log confirms delivery was skipped because the two repository secrets are not configured. Task-level completed/blocked notifications are not yet connected.
+- On PR #95 head `bca3f368dc2d5cdfced11ae593e512764d18b144`, OcuEd autonomous safe checks passed (run #89). The Student Launch UI/browser job passed, but its PostgreSQL RLS job failed because the isolated local PostgreSQL fixture lacks Supabase `storage.foldername(text)`. The ORIE PostgreSQL job failed during `apt-get update` because the runner's Microsoft package source returned HTTP 403. These failures are recorded, not treated as passing.
+- No external model provider or API key is configured for an independent worker. The hourly ChatGPT automation is the current AI coding path; the ChatGPT subscription does not provide a general website API credential. No new paid service, VPS, licence, Supabase project or production resource was created.
+
+### Remaining activation blockers
+
+1. Finish the source-to-live security and migration parity audit for the staging RPCs.
+2. Implement a secure worker runtime and least-privilege credential path that can authenticate to staging without exposing a service-role key or depending on a long-lived personal JWT.
+3. Decide and verify a genuinely zero-additional-cost execution/model path. No free model endpoint or independent runtime is currently configured.
+4. Configure the two Telegram Actions secrets to enable PR/CI notifications; task-level worker events require the worker integration.
+5. Keep the runtime disabled until the above checks and an explicit staging enablement decision are complete. Production remains protected.
