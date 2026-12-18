@@ -19,6 +19,8 @@ run node tests/production/manual_thesis_fot.test.mjs
 run node tests/production/manual_thesis_docx_export.test.mjs
 run node tests/production/manual_thesis_quality.test.mjs
 run node tests/production/manual_thesis_fot_editor.test.mjs
+run node tests/production/thesis_studio.test.mjs
+run node tests/production/thesis_statistics_ui.test.mjs
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_visual.py "${TMPDIR:-/tmp}/ocued-visual" || echo 'SKIP manual thesis visual check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_fot_editor.py "${TMPDIR:-/tmp}/ocued-fot-editor" || echo 'SKIP FOT editor browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/manual_thesis_subsection_images.py "${TMPDIR:-/tmp}/ocued-subsection-images" || echo 'SKIP subsection image browser check (needs Python Playwright and Chrome)'
@@ -28,6 +30,7 @@ python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && r
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/clinical_pearls.py || echo 'SKIP clinical pearls browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/statistics_excel.py || echo 'SKIP statistics Excel browser check (needs Python Playwright and Chrome)'
 python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/statistics_charts.py || echo 'SKIP statistics graph browser check (needs Python Playwright and Chrome)'
+python3 -c 'import playwright' 2>/dev/null && [ -x /usr/bin/google-chrome ] && run python3 tests/browser/thesis_studio.py "${TMPDIR:-/tmp}/ocued-thesis-studio" || echo 'SKIP Thesis Studio browser check (needs Python Playwright and Chrome)'
 run node --test tests/manual-thesis-docx-footer.test.mjs
 run node tests/production/edge_function_e2e.mjs
 [ -z "${DENO:-}" ] || run env E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs

@@ -44,6 +44,7 @@ jobs:
           node tests/production/manual_thesis_docx_export.test.mjs
           node tests/production/manual_thesis_quality.test.mjs
           node tests/production/manual_thesis_fot_editor.test.mjs
+          node tests/production/thesis_studio.test.mjs
           node --test tests/manual-thesis-docx-footer.test.mjs
           node tests/production/edge_function_e2e.mjs
           E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
