@@ -4,6 +4,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 
 ## Priority 0 — establish reliable continuity and safe execution
 
+- [ ] Verify exact-head CI for the 2026-12-18 external-AI data-policy block; keep all external ORIE run/speak and Thesis AI provider calls blocked until a server-enforced public-data boundary is reviewed. No student/manuscript content may be sent externally.
+
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [ ] Review the staging `ocued_agent_*` RLS policies, grants, constraints and RPC surface against the migration source and live catalog. Confirm admin-only access and append-only event behavior.
 - [ ] Add durable, resumable task lifecycle semantics: queued → claimed/in_progress → completed/blocked/failed/cancelled, with idempotent claims, bounded retries, stale-run recovery and event history.
@@ -50,21 +52,15 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - Design directive: whether to keep the second "Manual Thesis Production" sidebar link under Thesis Production Studio (opens the older editor).
 - Zero cost: external plagiarism comparison (no free licensed database); Supabase leaked-password protection (paid plan).
 
-## ORIE AI Council and Presentation Studio (owner decision 2026-12-17)
+## ORIE AI Council and Presentation Studio — data-policy status (2026-12-18)
 
-Docs: `docs/orie/AI_COUNCIL.md`. Branch: `feature/orie-ai-council-presentations`.
+- [x] Server-side block for all external `orie-ai` run/speak actions; status reports disabled and no providers.
+- [x] Thesis AI provider registry emptied; generated bundle synchronized so `OCUED_AI_PROVIDER=orie` cannot select an external provider.
+- [x] Fake-provider negative tests added for all eight thesis-assist kinds, presentation stages, ideas and narration.
+- [ ] Verify all four exact-head CI workflows on the updated PR before considering the source change validated.
+- [ ] Design a server-enforced public-data provenance boundary before any future external model integration; do not rely on generic opt-in or email/phone redaction.
+- [ ] Preserve browser-only blank deck editing, PPTX export and local video recording; no external model call is required for these functions.
 
-- [x] Shared multi-AI engine (Gemini, Groq, Workers AI, OpenRouter :free), admin-only, off by default, daily ceiling (migration 039).
-- [x] Presentation Studio: topic/PDF → council → editor → PPTX; video with captions/narration; drafts in browser.
-- [x] AI Council research ideas.
-- [x] Staging: migration 039 applied; `orie-ai` deployed (disabled).
-- [ ] Owner: create free keys (no billing) and add them as staging secrets; set `ORIE_AI_ENABLED=on`; try one deck.
-- [ ] Live check on staging with real keys: model names, JSON quality per provider, Workers AI voice.
-- [ ] Owner approval: production (migration 039 via `deploy/orie/02_orie_deploy.sql`, function, secrets, website merge).
-- [x] AI help (2026-12-18): thesis selection, chapter draft/polish/similarity, reference list → Vancouver, final review, statistics; Thesis AI on the free engine.
-- [ ] Owner: set `OCUED_AI_PROVIDER=orie` (staging) to switch on AI Thesis Writing; redeploy thesis-ai-draft with the `orie` provider on staging.
-- [ ] Next on the same engine: conference page reading.
-- [ ] Owner decision: allow `microphone=(self)` in `_headers` for recording narration on the page (security header change).
 
 ## Approval gates — never automate around these
 
