@@ -50,8 +50,8 @@ console.log("OADE durable-state consistency: passed");
 
 // Guard the staging/production project mapping so a future audit cannot silently
 // query production while describing the result as staging.
-assert.ok(state.includes("wkmzwmhwmbzmztktnuhq is **OcuEd-Staging**"));
-assert.ok(state.includes("lnmkirecnigsybzbcqeg is **OcuEd-Production**"));
+assert.ok(state.includes("**Staging Supabase project:** `wkmzwmhwmbzmztktnuhq`"));
+assert.ok(state.includes("**Production Supabase project:** `lnmkirecnigsybzbcqeg`"));
 assert.ok(state.includes("A prior scheduled inspection in this sequence queried the production project"));
 assert.ok(queue.includes("Cloudflare Workers AI is still an external model endpoint"));
 assert.ok(queue.includes("Treat as blocked"));
