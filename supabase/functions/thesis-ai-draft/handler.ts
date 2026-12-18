@@ -11,12 +11,9 @@
 //   * The draft is stored as a NEW, UNAPPROVED version. Approval happens only in
 //     prod_review_version(), by a human, with attestation.
 //   * The prompt contains no student name, email, phone or institution.
-//   * AI is DISABLED BY DEFAULT and optional (OcuEd works fully without it: versions are written by hand).
-//     A provider is called only when BOTH (1) an administrator explicitly enabled one for this function
-//     (OCUED_AI_PROVIDER secret; unset / "disabled" / "none" / "off" = disabled, no default provider) and
-//     (2) the request carries the administrator's explicit opt-in (ai_opt_in: true), which the page sends
-//     only after the administrator confirms that an external, possibly paid, service will be called.
-//     When disabled, nothing beyond the admin check is read and no API key is needed.
+//   * External AI drafting is DISABLED BY OcuEd DATA POLICY (OcuEd works fully without it: versions are written by hand).
+//     The external provider registry is intentionally empty. No environment variable or per-request opt-in can
+//     enable external transmission of thesis, chapter, statistical-result or manuscript content.
 import { buildDraftPrompt, ProviderError, type AIProvider, validateDraft } from '../_shared/thesis_production.ts';
 
 // Minimal shape of the supabase-js client used here.
@@ -101,7 +98,7 @@ export async function handleDraftRequest(req: Request, deps: Deps): Promise<Resp
   // Disabled by default: stop before reading any project data or constructing a provider.
   if (!aiEnabled(deps.env)) {
     return json(503, {
-      error: 'AI drafting is disabled (the default). Write this version manually; OcuEd and ORIE work fully without AI. An administrator can enable an AI provider for this function explicitly (see docs/AI_ENGINE.md).',
+      error: 'External thesis AI is disabled by OcuEd data policy. Write this version manually; OcuEd and ORIE work fully without AI. No provider can be enabled by setting a secret.',
       kind: 'disabled',
     });
   }
