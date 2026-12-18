@@ -22,30 +22,22 @@ engine**: several **free-tier** AIs working together. This replaces the earlier 
 
 | Section (ORIE tab) | What you do | What happens |
 |---|---|---|
-| **AI Council** | Type a research area | Every available free AI suggests ideas from its own angle; one merges them and notes where they agreed. Real PubMed / Europe PMC records from ORIE literature search are supplied so references are not invented. |
+| **AI Council** | Type a research area | UI remains available, but all external AI requests are currently blocked by server policy. No provider is contacted. |
 | **Presentation Studio** | Type a topic **or** choose a PDF; pick audience and length | ORIE literature search finds real records → each free AI drafts the deck → one AI merges the drafts → a different AI checks the facts → you edit, preview full screen, download an **editable PowerPoint (.pptx)** or **record a video** (WebM, or MP4 where the browser can) with captions and optional narration. |
 
-Also in the Studio: blank presentations without any AI; slide editor (layouts, two columns, notes, move,
-delete); **charts only from numbers you type** (bar, line, pie); images; narration per slide (upload, or the
-free Workers AI voice); drafts saved in this browser (IndexedDB); a `.vtt` captions file with each video.
+Also in the Studio: blank presentations without AI; slide editor (layouts, two columns, notes, move, delete);
+**charts only from numbers you type** (bar, line, pie); images; browser-local drafts (IndexedDB); a `.vtt`
+captions file with each video. External narration is blocked.
 
-## How the council runs
+## Current server behaviour
 
-```
-page (assets/js/orie-studio.js)
-  1. orie-literature search  ──► real records [S1..Sn] (not verified; ORIE-RVP-001 still applies)
-  2. orie-ai run draft  ×N   ──► Gemini · Groq · OpenRouter (:free) · Workers AI, in parallel, each its own angle
-  3. orie-ai run synthesize  ──► the first available of Gemini → Groq → OpenRouter → Workers AI merges
-  4. orie-ai run review      ──► a DIFFERENT AI lists factual problems per slide
-  5. admin edits → PPTX (assets/js/orie-pptx.js) / video (canvas + MediaRecorder), all in the browser
-```
-
-An AI that is not set up, out of its free quota or failing is skipped; the rest carry on. The page keeps a
-log of who did what with each draft.
+The former multi-provider flow is not active. `orie-ai` keeps a read-only `status` action and returns 503
+`data_policy_blocked` for every `run` or `speak` action before usage accounting and provider calls. The UI
+must not interpret an administrator's generic opt-in as permission to send student or manuscript content.
 
 ## Safeguards (all tested)
 
-- **Off by default.** `ORIE_AI_ENABLED=on` must be set on the `orie-ai` function; otherwise nothing is sent.
+- **Blocked by policy.** No environment variable or generic opt-in enables external AI requests.
 - **Order:** origin → login → `is_ocued_admin()` → enabled → opt-in flag (sent by the page) → input checks → daily ceiling
   → provider. Nothing leaves OcuEd before all pass. The page shows a short privacy note instead of tick boxes (owner decision 2026-12-18).
 - **Zero cost:** OpenRouter models must end in `:free` (refused otherwise); HTTP 402 is refused, never
@@ -93,7 +85,7 @@ at its limit the next one is tried. No tick boxes or pop-ups (owner decision 202
 | Manual Thesis → References | **Paste a reference list** → AI splits it → each is looked up on PubMed/Crossref through ORIE → added in Vancouver style, unverified | AI may not add a DOI/PMID that is not in the pasted text; titles not in the text are dropped |
 | Manual Thesis → FOT | **AI final review** before the Word export | Adds to the existing quality check; changes nothing |
 | Statistics | **Which test should I use?** and **Write the interpretation** | Only summary results sent; an explanation containing any number not in the results is refused |
-| Thesis Projects → AI Thesis Writing | Existing **Generate AI draft** now runs on the free engine when `OCUED_AI_PROVIDER=orie` | Existing rules: ORIE-verified references only, human approval |
+| Thesis Projects → AI Thesis Writing | Existing control remains visible but the server has no registered external provider | Manual drafting remains available; no thesis content is sent externally |
 
 **Similarity check** compares each sentence with the abstracts of related papers found through ORIE (5-word
 sequences; 30 % overlap or more is shown) and the AI suggests how to fix each one. It is free and honest about its
