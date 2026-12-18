@@ -35,3 +35,8 @@ Quick test run (developer machine):
 (cd tests/admin-sidebar && npm ci)
 DENO=/path/to/deno tests/run_all.sh
 ```
+
+
+### Master Agent OIDC worker (source-only)
+
+See [docs/MASTER_AGENT_OIDC_WORKER.md](docs/MASTER_AGENT_OIDC_WORKER.md) for the GitHub OIDC worker trust boundary, deployment prerequisites and approval gates. The worker is not deployed or enabled; its GitHub Actions workflow is manual/dispatch-only and the Supabase runtime remains default-off.

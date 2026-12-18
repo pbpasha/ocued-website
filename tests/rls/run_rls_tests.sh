@@ -70,6 +70,20 @@ elif [ "$MODE" = "--deploy-file" ]; then
   fp data_fingerprint.sql > "$WORK/data_deployed.txt"
   diff "$WORK/data_before.txt" "$WORK/data_deployed.txt" || { echo "existing data changed by the deploy"; exit 1; }
   if "${PSQL[@]}" -f "$WORK/sql/deploy/00_backup_snapshot.sql" >/dev/null 2>&1; then echo "snapshot ran after deploy (must refuse)"; exit 1; fi
+  # The Master Agent migration seeds one disabled singleton runtime-config row.
+  # Preserve the rollback guard: first prove it refuses while that row exists,
+  # then remove only the exact safe default from this disposable PostgreSQL cluster
+  # so the schema round-trip can test an empty control-plane rollback.
+  if [ "$("${PSQL[@]}" -A -t -c "select to_regclass('public.ocued_agent_runtime_config') is not null")" = "t" ]; then
+    DEFAULT_CONFIG=$("${PSQL[@]}" -A -t -c "select count(*) from public.ocued_agent_runtime_config where singleton = true and enabled = false and kill_switch = true and max_concurrent_runs = 1 and lease_seconds = 300")
+    [ "$DEFAULT_CONFIG" = "1" ] || { echo "unexpected runtime config in disposable rollback fixture; refusing cleanup"; exit 1; }
+    if "${PSQL[@]}" -f "$WORK/sql/deploy/99_rollback.sql" >/dev/null 2>&1; then
+      echo "rollback ran while the Master Agent runtime config row existed (must refuse)"; exit 1
+    fi
+    echo "  PASS rollback refuses while the disabled Master Agent runtime-config row exists"
+    REMOVED=$("${PSQL[@]}" -A -t -c "with deleted as (delete from public.ocued_agent_runtime_config where singleton = true and enabled = false and kill_switch = true and max_concurrent_runs = 1 and lease_seconds = 300 returning 1) select count(*) from deleted")
+    [ "$REMOVED" = "1" ] || { echo "could not remove exactly the default runtime-config row from disposable test database"; exit 1; }
+  fi
   "${PSQL[@]}" -A -t -f "$WORK/sql/deploy/99_rollback.sql" | sed 's/^/  rollback: /'
   fp fingerprint.sql > "$WORK/fp_after.txt"
   diff "$WORK/fp_before.txt" "$WORK/fp_after.txt" || { echo "rollback did not restore the baseline exactly (diff above)"; exit 1; }

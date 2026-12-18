@@ -1,0 +1,159 @@
+name: OcuEd Master Agent — trusted queue worker
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [ocued_safe_task]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ocued-master-agent-queue-worker
+  cancel-in-progress: false
+
+jobs:
+  claim-and-execute:
+    if: github.ref == 'refs/heads/main' && vars.OCUED_AGENT_WORKER_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted main revision
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate OcuEd staging worker destination before requesting OIDC
+        env:
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          EXPECTED_WORKER_URL="https://wkmzwmhwmbzmztktnuhq.supabase.co/functions/v1/ocued-agent-worker"
+          if [ "${WORKER_URL:-}" != "$EXPECTED_WORKER_URL" ]; then
+            echo "Worker URL must exactly match the reviewed OcuEd-Staging function endpoint; refusing to request an OIDC token." >&2
+            exit 1
+          fi
+
+      - name: Validate fixed executor contract
+        run: node --test tests/master-agent/task-executor.test.mjs scripts/master-agent/lease-heartbeat.test.mjs
+
+      - name: Obtain GitHub OIDC token and claim one queued task
+        id: claim
+        env:
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          TOKEN_RESPONSE="$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=ocued-agent-worker")"
+          OIDC_TOKEN="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.value) process.exit(2); process.stdout.write(x.value)' "$TOKEN_RESPONSE")"
+          echo "::add-mask::$OIDC_TOKEN"
+          RESPONSE="$(curl --fail --silent --show-error --max-time 15 \
+            -X POST "$WORKER_URL" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"action":"claim"}')"
+          CLAIMED="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.data?.claimed === true ? "true" : "false")' "$RESPONSE")"
+          echo "claimed=$CLAIMED" >> "$GITHUB_OUTPUT"
+          if [ "$CLAIMED" != "true" ]; then
+            REASON="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(String(x.data?.reason || "no_task_available"))' "$RESPONSE")"
+            echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TASK_ID="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.data.task_id)' "$RESPONSE")"
+          DB_RUN_ID="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.data.run_id)' "$RESPONSE")"
+          CLAIM_TOKEN="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.data.claim_token)' "$RESPONSE")"
+          TASK_TYPE="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.data.task_type)' "$RESPONSE")"
+          case "$TASK_TYPE" in
+            repository_health|student_regression|orie_regression|documentation) ;;
+            *) echo "Claim returned a task type outside the fixed allowlist." >&2; exit 1 ;;
+          esac
+          echo "::add-mask::$CLAIM_TOKEN"
+          {
+            echo "task_id=$TASK_ID"
+            echo "db_run_id=$DB_RUN_ID"
+            echo "claim_token=$CLAIM_TOKEN"
+            echo "task_type=$TASK_TYPE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Renew task lease before execution
+        if: steps.claim.outputs.claimed == 'true'
+        env:
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+          TASK_ID: ${{ steps.claim.outputs.task_id }}
+          DB_RUN_ID: ${{ steps.claim.outputs.db_run_id }}
+          CLAIM_TOKEN: ${{ steps.claim.outputs.claim_token }}
+        run: |
+          set -euo pipefail
+          TOKEN_RESPONSE="$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=ocued-agent-worker")"
+          OIDC_TOKEN="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.value)' "$TOKEN_RESPONSE")"
+          echo "::add-mask::$OIDC_TOKEN"
+          BODY="$(jq -n --arg task "$TASK_ID" --arg run "$DB_RUN_ID" --arg claim "$CLAIM_TOKEN" \
+            '{action:"heartbeat",task_id:$task,run_id:$run,claim_token:$claim}')"
+          curl --fail --silent --show-error --max-time 15 -X POST "$WORKER_URL" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY" >/dev/null
+
+      - name: Execute source-controlled allowlisted task
+        id: execute
+        if: steps.claim.outputs.claimed == 'true'
+        env:
+          OCUED_TASK_TYPE: ${{ steps.claim.outputs.task_type }}
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+          TASK_ID: ${{ steps.claim.outputs.task_id }}
+          DB_RUN_ID: ${{ steps.claim.outputs.db_run_id }}
+          CLAIM_TOKEN: ${{ steps.claim.outputs.claim_token }}
+        run: node scripts/master-agent/run-task-with-heartbeat.mjs
+
+      - name: Finish task lease
+        if: always() && steps.claim.outputs.claimed == 'true'
+        env:
+          WORKER_URL: ${{ vars.OCUED_AGENT_WORKER_URL }}
+          TASK_ID: ${{ steps.claim.outputs.task_id }}
+          DB_RUN_ID: ${{ steps.claim.outputs.db_run_id }}
+          CLAIM_TOKEN: ${{ steps.claim.outputs.claim_token }}
+          EXECUTION_OUTCOME: ${{ steps.execute.outcome }}
+        run: |
+          set -euo pipefail
+          TOKEN_RESPONSE="$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=ocued-agent-worker")"
+          OIDC_TOKEN="$(node -e 'const x=JSON.parse(process.argv[1]); process.stdout.write(x.value)' "$TOKEN_RESPONSE")"
+          echo "::add-mask::$OIDC_TOKEN"
+          if [ "$EXECUTION_OUTCOME" = "success" ]; then
+            OUTCOME="succeeded"
+            SUMMARY="Allowlisted GitHub Actions task completed."
+            ERROR_CODE=""
+          else
+            OUTCOME="failed"
+            SUMMARY="Allowlisted GitHub Actions task failed."
+            ERROR_CODE="github_action_failed"
+          fi
+          BODY="$(jq -n --arg task "$TASK_ID" --arg run "$DB_RUN_ID" --arg claim "$CLAIM_TOKEN" \
+            --arg outcome "$OUTCOME" --arg summary "$SUMMARY" --arg error "$ERROR_CODE" \
+            '{action:"finish",task_id:$task,run_id:$run,claim_token:$claim,outcome:$outcome,summary:$summary,error_code:(if $error == "" then null else $error end)}')"
+          curl --fail --silent --show-error --max-time 15 -X POST "$WORKER_URL" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY" >/dev/null
+
+      - name: Publish safe worker summary
+        if: always()
+        run: |
+          {
+            echo "## OcuEd Master Agent worker"
+            echo
+            echo "- Trigger: ${{ github.event_name }}"
+            echo "- Repository revision: ${{ github.sha }}"
+            echo "- Queue claim: ${{ steps.claim.outputs.claimed || 'not_attempted' }}"
+            echo "- Task type: ${{ steps.claim.outputs.task_type || 'none' }}"
+            echo "- Supabase service-role key: never exposed to this runner"
+            echo "- GitHub authentication: short-lived OIDC token"
+            echo "- Task execution: fixed source-controlled allowlist only"
+          } >> "$GITHUB_STEP_SUMMARY"

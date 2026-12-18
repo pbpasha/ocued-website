@@ -29,7 +29,8 @@ declare
   v_stamp text := to_char(clock_timestamp(), 'YYYYMMDD_HH24MISS');
   -- Manual Thesis child tables must be dropped before their parent tables so their
   -- shared ocued_touch_updated_at() triggers are removed before the function cleanup.
-  v_new_tables text[] := array['manual_thesis_chapter_versions','manual_thesis_chapters','manual_thesis_documents','manual_thesis_projects',
+  v_new_tables text[] := array['ocued_agent_approvals','ocued_agent_events','ocued_agent_runs','ocued_agent_runtime_config','ocued_agent_tasks',
+    'manual_thesis_chapter_versions','manual_thesis_chapters','manual_thesis_documents','manual_thesis_projects',
     'production_statistics_runs','production_dataset_variables','production_datasets','production_research_tables','production_illustration_versions','production_illustrations','thesis_selection_cases','production_publications','production_knowledge','production_references','production_reviews','production_versions',
     'production_stages', 'production_projects', 'payments', 'thesis_messages', 'thesis_updates',
     'conferences', 'quiz_questions', 'digest_posts', 'university_guidelines'];

@@ -18,6 +18,22 @@ select tests.check(
   tests.try($q$select public.ocued_agent_claim_next('student-probe','student-probe-key')$q$) = '42501'
 );
 
+-- A trusted service-role request can reach the internal worker RPC, but the default-off
+-- runtime kill switch must still prevent any task claim.
+select tests.superuser();
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select set_config('role', 'service_role', false);
+select set_config(
+  'test.ma_service_role_claim',
+  public.ocued_agent_claim_next('github-actions-ocued-worker','service-role-disabled-0001')::text,
+  false
+);
+reset role;
+select tests.check(
+  'service-role worker gateway is accepted but default-off gate blocks claim',
+  current_setting('test.ma_service_role_claim')::jsonb->>'reason' = 'runtime_disabled'
+);
+
 -- Even an administrator cannot claim while the runtime gate is closed.
 select tests.login(tests.id('a1'));
 select tests.check(

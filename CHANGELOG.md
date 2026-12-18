@@ -1,4 +1,38 @@
+## 2026-12-18 — Scope Deno read permission for OIDC workflow identity test
+
+- Inspected PR #114 workflow job logs. The new test reads the checked-in worker workflow to prevent OIDC fixture drift, but Deno's default test permissions denied that read.
+- Granted `--allow-read=.github/workflows/ocued-agent-worker.yml` to the two existing Deno test invocations (safe checks and ORIE regression). This is a single-file read grant, not broad filesystem access.
+- Prior results: PR #114 PostgreSQL passed; safe checks and ORIE regression failed at the same permission boundary after six OIDC tests passed. Exact-head CI for this correction is pending.
+- No worker deployment, migration, secrets, runtime enablement or provider calls.
+
+## 2026-12-17 — Pin OIDC worker token destination to staging
+
+- Added a fail-closed workflow step that compares the configured worker URL to the exact OcuEd-Staging Edge Function endpoint before requesting a GitHub OIDC token.
+- Added a provider-free regression assertion that destination validation precedes token acquisition and matches the reviewed staging URL.
+- Wired the worker OIDC handler tests and task executor contract tests into the existing safe-check workflow. No new runner, schedule, secret, database change or deployment was added.
+
+## 2026-12-17 — Require immutable GitHub OIDC subject in worker gateway
+
+- The staging worker gateway now checks the exact default immutable `sub` claim (owner ID + repository ID + configured branch) in addition to the separate signed repository identity and workflow claims.
+- Added negative Deno tests for mismatched repository ID, owner ID, immutable subject and legacy name-only subject; all must be rejected before an RPC call.
+- Provider-free source change only. No OIDC settings, secrets, database schema, deployment or runtime configuration changed. CI validation is pending.
+
+## 2026-12-16 — Master Agent periodic lease renewal
+
+- Added a non-overlapping 60-second heartbeat loop around the allowlisted task runner. Each renewal obtains a fresh GitHub Actions OIDC token and calls only the existing worker heartbeat endpoint.
+- A failed renewal terminates the child process so work cannot continue after lease loss. Added deterministic Node tests for repeated renewals, failure propagation and invalid intervals.
+- Source-only on the existing OIDC worker PR branch. CI has not yet validated this change; no staging migration/function deployment or runtime activation occurred.
+
 # OcuEd development changelog
+
+## 2026-12-18 — OIDC worker test fixture aligned with real workflow
+
+- Found that PR #114's OIDC handler test fixture referred to `.github/workflows/ocued-task-execution.yml`, but the actual workflow is `.github/workflows/ocued-agent-worker.yml`. This mismatch meant the test could validate a synthetic path instead of the checked-in worker workflow.
+- Corrected the fixture and added a Deno regression test that reads the checked-in workflow, verifies `id-token: write`, and checks the exact `workflow_ref` used by the fixture.
+- Live staging recheck: migrations 024–026 are present; proposed migration 027 and `ocued-agent-worker` are not deployed. Existing three lifecycle RPCs retain admin checks and the runtime remains disabled.
+- PR #146 exact-head four-workflow CI is now green; its branch remains four commits behind main and requires a reviewed refresh.
+- Source-only change on the existing PR #114 branch. No deployment, migration, secret change, provider call or worker activation. Exact-head CI pending.
+
 
 ## 2026-12-16 — Master Agent recovery foundation
 
@@ -56,3 +90,24 @@
 - Added the Supabase Storage `storage.foldername(text)` helper to the disposable PostgreSQL test stub after CI showed the thesis-intake storage migration depended on it.
 - Test-only change; no production migration, storage policy, database or student data was changed.
 - Awaiting a fresh full PostgreSQL CI run; no pass is claimed.
+
+
+## 2026-12-16 — GitHub OIDC worker gateway (source only)
+
+- Added the OcuEd GitHub Actions OIDC trust gateway and narrowly scoped service-role RPC authorization for the existing Master Agent control plane.
+- Added a manual-only, single-concurrency GitHub Actions worker with fixed task-type allowlists; no arbitrary task commands, model calls, student/manuscript content or service-role credentials enter GitHub Actions.
+- Added OIDC verification and handler tests, function-specific JWT configuration, and the migration 027 deployment-bundle entry. Reconciled the deployment bundle with the SQL delimiter fix.
+- No staging/production migration, Edge Function deployment, secret setup, repository variable setup, schedule activation or runtime enablement was performed. CI remains the validation gate.
+
+## 2026-12-16 — Fixed Master Agent worker executor entrypoint
+
+- Added the missing `scripts/master-agent/run-task.mjs` entrypoint referenced by the OIDC worker workflow, with four fixed task-type command maps and shell-free child execution.
+- Added `tests/master-agent/task-executor.test.mjs` for allowlist boundaries, unknown task rejection, command-copy isolation and failure propagation.
+- Combined with the periodic lease supervisor, this resolves two source-level gaps found during PR #114 review. GitHub Actions validation for the latest head is still pending; no pass is claimed.
+
+
+## 2026-12-17 — Preserve rollback safety in Master Agent disposable-database tests
+
+- The core rollback regression now explicitly verifies that rollback refuses while the disabled Master Agent runtime-config singleton exists.
+- The test then removes only the exact default (`enabled=false`, `kill_switch=true`, concurrency 1, lease 300s) from its isolated throwaway PostgreSQL cluster before checking the empty-schema rollback round-trip.
+- No live database, staging data or production resource is touched.

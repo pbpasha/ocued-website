@@ -2,9 +2,9 @@ name: ORIE regression tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/ocued-master-agent-worker-foundation]
   push:
-    branches: [feature/orie-engine, 'work/**']
+    branches: [feature/orie-engine, 'work/**', automation/oidc-worker-identity-phase1]
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test GitHub OIDC worker gateway and RPC allowlist
+        run: deno test --allow-read=.github/workflows/ocued-agent-worker.yml supabase/functions/ocued-agent-worker/handler_test.ts
       - name: Run HMAC, freshness, replay and RPC orchestration tests
         run: bash tests/orie/run_orie_scheduler_tests.sh
       - name: Run ORIE network, parser and handler unit tests
