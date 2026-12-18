@@ -310,3 +310,9 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - PR #96 now contains six disposable PostgreSQL negative authorization assertions: anon cannot execute claim/heartbeat/finish, and authenticated non-admin cannot invoke each of the three RPCs. The test commit is db98b18ea746a459c0c68ccc8051ea48a478b6d9.
 - These assertions are committed but not yet validated by PostgreSQL CI. The ORIE PostgreSQL workflow pull_request filter targets main only, while PR #96 is stacked on PR #72's feature branch; no SQL workflow run is associated with the current PR #96 head. Safe checks #350 is in progress and does not validate SQL behavior.
 - PR #96's existing suite also covers duplicate/active idempotency, cross-worker key rejection, concurrency, stale-lease recovery, retry/backoff, heartbeat token validation and finish semantics. Genuine two-session PostgreSQL execution still needs a completed workflow run.
+
+## PR #96 SQL validation blocker — 2026-12-18
+
+- Latest PR #96 head is 161afa71c4901d4525ab7cb113eecef9560893e1. Safe checks #350 is from prior head db98b18; no exact-head PostgreSQL workflow run has been returned.
+- The ORIE PostgreSQL workflow has workflow_dispatch, but the connected GitHub actions interface in this run exposes no dispatch action. Updating the PR #72 base branch filter did not schedule a run.
+- Exact owner action to validate: GitHub Actions → ORIE PostgreSQL regression → Run workflow → branch audit/master-agent-rpc-source-live-parity. This uses disposable local PostgreSQL; do not use live staging or production.
