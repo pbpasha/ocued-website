@@ -5,9 +5,9 @@ on:
     branches:
       - feature/orie-engine
       - 'work/**'
+  # Stacked security PRs may target a feature foundation instead of main.
+  # Run the same disposable-local-PostgreSQL suite for every PR target branch.
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
