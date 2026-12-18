@@ -64,6 +64,15 @@
     },
     from: builder,
     rpc: async (name, args) => {
+      if (name === 'ocued_admin_delete_request' || name === 'ocued_admin_restore_request') {
+        const db = window.__fakeDb; const r = (db.thesis_requests || []).find(x => x.id === args.p_request_id);
+        if (!r) return { data: null, error: { code: 'P0002', message: 'This request no longer exists' } };
+        if (name === 'ocued_admin_restore_request') { r.admin_archived_at = null; return { data: null, error: null }; }
+        const linked = (db.payments || []).some(x => x.request_id === r.id) || (db.production_projects || []).some(x => x.request_id === r.id);
+        if (linked) { r.admin_archived_at = new Date().toISOString(); return { data: 'removed', error: null }; }
+        db.thesis_requests = db.thesis_requests.filter(x => x !== r); db.thesis_messages = (db.thesis_messages || []).filter(x => x.request_id !== r.id);
+        return { data: 'deleted', error: null };
+      }
       if (name === 'ocued_quiz_archive_days') { const m = new Map(); for (const q of (window.__fakeDb.quiz_questions || []).filter(q => q.published && q.archived)) m.set(q.publish_date, (m.get(q.publish_date) || 0) + 1); return { data: [...m].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([quiz_date, questions]) => ({ quiz_date, questions })), error: null }; }
       if (name === 'ocued_archived_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published && q.archived && q.publish_date === args.p_date).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
       if (name === 'ocued_released_quiz') return { data: (window.__fakeDb.quiz_questions || []).filter(q => q.published && !q.archived).map(({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date }) => ({ id, question, option_a, option_b, option_c, option_d, subspecialty, publish_date })), error: null };
@@ -95,7 +104,7 @@
       }
       return { data: null, error: null };
     },
-    storage: { from: () => ({ createSignedUrl: async (path) => { const u = (window.__fakeUploads || []).find(x => x.path === path); return { data: { signedUrl: u ? URL.createObjectURL(u.file) : PNG }, error: null }; }, upload: async (path, file) => { (window.__fakeUploads = window.__fakeUploads || []).push({ path, file }); return { data: {}, error: null }; }, remove: async () => ({ error: null }), download: async () => ({ data: null, error: null }) }) },
+    storage: { from: () => ({ createSignedUrl: async (path) => { const u = (window.__fakeUploads || []).find(x => x.path === path); return { data: { signedUrl: u ? URL.createObjectURL(u.file) : PNG }, error: null }; }, upload: async (path, file) => { (window.__fakeUploads = window.__fakeUploads || []).push({ path, file }); return { data: {}, error: null }; }, remove: async (paths) => { (window.__fakeRemoved = window.__fakeRemoved || []).push(...paths); return { error: null }; }, download: async () => ({ data: null, error: null }) }) },
     functions: { invoke: async () => ({ data: { status: 'complete', groups: [{ records: [{ provider: 'crossref', metadata: { title: 'Central corneal thickness and glaucoma risk', authors: [{ family: 'Brandt', given: 'James D' }], journal: 'Am J Ophthalmol', year: '2004', volume: '138', issue: '5', pages: '717-22', doi: '10.1016/j.ajo.2004.07.036' } }], conflicts: {} }], protocol_note: 'A search result is not verification (ORIE-RVP-001).' }, error: null }) },
     channel() { const c = { on() { return c; }, subscribe() { return c; }, unsubscribe() {} }; return c; }, removeChannel() {}
   }) };

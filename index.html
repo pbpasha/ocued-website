@@ -880,7 +880,7 @@ input,select,textarea{
   <div class="tab-panel" data-tab="requests">
     <div class="toolbar">
       <div class="field"><label for="adminRequestSearch">Search</label><input id="adminRequestSearch" type="search" placeholder="Student, topic, service or email"></div>
-      <div class="field"><label for="adminStatusFilter">Status</label><select id="adminStatusFilter"><option value="">All statuses</option><option value="open">Open (submitted / reviewing)</option><option value="submitted">submitted</option><option value="reviewing">reviewing</option><option value="quoted">quoted</option><option value="accepted">accepted</option><option value="in_progress">in progress</option><option value="completed">completed</option><option value="rejected">rejected</option></select></div>
+      <div class="field"><label for="adminStatusFilter">Status</label><select id="adminStatusFilter"><option value="">All statuses</option><option value="open">Open (submitted / reviewing)</option><option value="submitted">submitted</option><option value="reviewing">reviewing</option><option value="quoted">quoted</option><option value="accepted">accepted</option><option value="in_progress">in progress</option><option value="completed">completed</option><option value="rejected">rejected</option><option value="removed">Removed from list (thesis work kept)</option></select></div>
     </div>
     <div id="adminSaveStatus" class="status-msg" role="status"></div>
     <div id="adminMessage" class="empty">Administrator dashboard ready.</div>
@@ -2681,7 +2681,7 @@ async function loadAdminDashboard() {
 
   try {
     await fetchAdminCore();
-    const { profiles, requests } = adminData;
+    const { profiles } = adminData, requests = shownRequests();
 
     document.getElementById('adminStudentCount').textContent = profiles.length;
     document.getElementById('adminRequestCount').textContent = requests.length;
@@ -3740,6 +3740,39 @@ function requestDecisionButtons(r) {
     .map(([k, d]) => `<button type="button" class="btn ${d.danger ? 'ghost danger' : 'ghost'} small" data-req-action="${k}" data-req-id="${esc(r.id)}">${esc(d.label)}</button>`).join('');
 }
 
+// Delete a request (migration 041): requests with no thesis work are deleted for good (with their messages and
+// uploaded document); requests with thesis work or payments are only removed from these lists and can be restored.
+document.getElementById('adminRequestsList').addEventListener('click', async e => {
+  const del = e.target.closest('[data-req-delete]'), res = e.target.closest('[data-req-restore]');
+  if (!(del || res) || !requireAdmin()) return;
+  const id = (del || res).dataset.reqDelete || (del || res).dataset.reqRestore;
+  const r = adminData.requests.find(x => String(x.id) === id);
+  const st = byId('adminSaveStatus');
+  if (!r) return;
+  const who = (studentOf(r).full_name || 'Student') + ' — ' + trunc(r.thesis_topic || r.service_type || 'Request', 60);
+  if (res) {
+    await withBusy(res, 'Restoring…', async () => {
+      const { error } = await client.rpc('ocued_admin_restore_request', { p_request_id: id });
+      if (error) return setStatus(st, 'error', 'Restore failed: ' + friendlyError(error));
+      await loadAdminDashboard();
+      setStatus(st, 'success', 'Restored to the request list: ' + who);
+    });
+    return;
+  }
+  if (!confirm('Delete this request?\n\n' + who + '\n\nIf no thesis work or payment is attached, it is deleted permanently with its messages and uploaded document. If thesis work or payments are attached, that work is kept and the request is only removed from this list (you can restore it from the status filter "Removed from list").')) return;
+  await withBusy(del, 'Deleting…', async () => {
+    const doc = adminData.docs?.get(r.id);
+    const { data, error } = await client.rpc('ocued_admin_delete_request', { p_request_id: id });
+    if (error) return setStatus(st, 'error', 'Delete failed: ' + friendlyError(error));
+    if (data === 'deleted' && doc) {
+      const rm = await client.storage.from(INTAKE_BUCKET).remove([doc]);
+      if (rm.error) console.error('Document removal error:', rm.error);
+    }
+    await loadAdminDashboard();
+    setStatus(st, 'success', data === 'deleted' ? 'Deleted permanently: ' + who : 'Removed from the list (thesis work and payments kept): ' + who);
+  });
+});
+
 document.getElementById('adminRequestsList').addEventListener('click', async e => {
   const b = e.target.closest('[data-req-action]');
   if (!b || !requireAdmin()) return;
@@ -3815,7 +3848,7 @@ async function fetchAdminCore() {
   const [pr, rr] = await Promise.all([
     client.from('profiles').select('id,full_name,email,mobile,college,course,university'),
     client.from('thesis_requests')
-      .select('id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at')
+      .select('id,student_id,service_type,thesis_topic,requirements,deadline,status,quotation,created_at,admin_archived_at')
       .order('created_at', {ascending:false})
   ]);
   if (pr.error) throw pr.error;
@@ -3852,12 +3885,14 @@ async function loadAdminExtras() {
 }
 
 function studentOf(r) { return adminData.profileMap.get(r.student_id) || {}; }
+// Requests removed from the admin lists (migration 041) stay in adminData.requests so linked thesis work still finds them.
+function shownRequests() { return adminData.requests.filter(r => !r.admin_archived_at); }
 function requestLabel(r) {
   return `${studentOf(r).full_name || 'Student'} — ${trunc(r.thesis_topic || r.service_type || 'Request', 60)} (${statusLabel(r.status)})`;
 }
 function fillRequestSelect(select, want) {
   const cur = want ?? select.value;
-  select.innerHTML = '<option value="">Select a request</option>' + adminData.requests.map(r => {
+  select.innerHTML = '<option value="">Select a request</option>' + shownRequests().map(r => {
     const n = adminData.unread.get(r.id);
     return `<option value="${esc(r.id)}">${esc(requestLabel(r))}${n ? ` • ${n} new message(s)` : ''}</option>`;
   }).join('');
@@ -3870,12 +3905,13 @@ const REQUEST_STATUSES = ['submitted','reviewing','quoted','accepted','in_progre
 
 function renderAdminRequests() {
   const message = byId('adminMessage'), list = byId('adminRequestsList');
-  const all = adminData.requests;
-  const q = byId('adminRequestSearch').value.trim().toLowerCase();
   const f = byId('adminStatusFilter').value;
-  if (!all.length) { message.textContent = 'No thesis requests found.'; list.innerHTML = ''; return; }
+  const removedView = f === 'removed';
+  const all = removedView ? adminData.requests.filter(r => r.admin_archived_at) : shownRequests();
+  const q = byId('adminRequestSearch').value.trim().toLowerCase();
+  if (!all.length) { message.textContent = removedView ? 'No removed requests.' : 'No thesis requests found.'; list.innerHTML = ''; return; }
   const rows = all.filter(r => {
-    if (f === 'open' ? !['submitted','reviewing'].includes(r.status) : (f && r.status !== f)) return false;
+    if (removedView) { /* all removed requests */ } else if (f === 'open' ? !['submitted','reviewing'].includes(r.status) : (f && r.status !== f)) return false;
     if (!q) return true;
     const s = studentOf(r);
     return [s.full_name, s.email, s.mobile, r.thesis_topic, r.service_type, r.requirements].join(' ').toLowerCase().includes(q);
@@ -3911,7 +3947,8 @@ function renderAdminRequests() {
           <button class="btn" type="submit" ${['reviewing','quoted'].includes(r.status) ? '' : 'disabled'}>Save quotation</button>
         </form>
         <div class="row-actions req-decisions" aria-label="Request decisions">${requestDecisionButtons(r)}</div>
-        <div><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open progress &amp; messages →</button></div>
+        <div class="row-actions"><button type="button" class="btn ghost small" data-open-request="${esc(r.id)}">Open progress &amp; messages →</button>
+          ${r.admin_archived_at ? `<button type="button" class="btn ghost small" data-req-restore="${esc(r.id)}">↩ Restore to list</button>` : `<button type="button" class="btn ghost small danger" data-req-delete="${esc(r.id)}">🗑 Delete</button>`}</div>
       </article>`;
   }).join('') || '<div class="empty">No requests match the current search or filter.</div>';
 }
@@ -3920,7 +3957,7 @@ function renderAdminRequests() {
 function renderAdminRecent() {
   const body = byId('adminRecentRequests');
   if (!body) return;
-  const rows = adminData.requests.slice(0, 5);
+  const rows = shownRequests().slice(0, 5);
   body.innerHTML = rows.length ? rows.map(r => `<tr><td>${esc(studentOf(r).full_name || 'Student')}</td>
     <td>${esc(trunc(r.thesis_topic || r.service_type || 'Request', 70))}</td>
     <td><span class="rs rs-${esc(r.status)}">${esc(statusLabel(r.status))}</span></td></tr>`).join('')
@@ -5502,7 +5539,7 @@ async function loadThesisWorkspace(id) {
 function renderAtInbox() {
   const box = byId('atInbox');
   if (!box) return;
-  const rows = adminData.requests.filter(r => adminData.unread.get(r.id));
+  const rows = shownRequests().filter(r => adminData.unread.get(r.id));
   box.innerHTML = rows.length ? `<h3 class="subhead">Unread messages</h3>` + rows.map(r =>
     `<button type="button" class="inbox-row" data-at-open="${esc(r.id)}"><span>${esc(studentOf(r).full_name || 'Student')} <span class="muted">— ${esc(trunc(r.thesis_topic || r.service_type || 'Request', 50))}</span></span><span class="unread-badge">${adminData.unread.get(r.id)} new</span></button>`).join('')
     : '<p class="muted">No unread student messages.</p>';
