@@ -174,3 +174,15 @@
 - Confirmed RLS on five control-plane tables and FORCE RLS false. Authenticated grants: tasks/runs/approvals INSERT/SELECT/UPDATE; events INSERT/SELECT; runtime config SELECT. service_role remains broadly privileged.
 - Runtime remains disabled with kill switch engaged, concurrency 1 and 300-second lease. No worker deployed. No staging writes or migrations.
 - Rechecked official GitHub billing and OIDC documentation: standard public-repository hosted runners are free; larger runners are billed; post-2026-07-15 repositories use immutable owner/repository IDs in default OIDC subjects. Account-level billing remains unverified.
+
+## 2026-12-18 — OADE live repository, worker and external-AI policy audit
+
+- Re-read main, durable state, queue, open PRs #38/#72/#89/#91/#94/#95/#96/#114/#127/#139/#141 and live OcuEd-Staging catalog/function metadata.
+- Confirmed the executor chain remains #89 → #91 → #94; #72 is merge-conflicted and #38 overlaps its Intelligence/control-plane implementation. No merge or retarget performed.
+- Re-read live claim/heartbeat/finish definitions, grants, RLS, runtime configuration and migration history. Task retry cap is five; run.attempt has a separate cap of 100. Source 025/026 use empty search_path while live functions use public, pg_temp; correction remains review-gated.
+- Confirmed staging runtime disabled with kill switch engaged (concurrency 1, 300-second lease); no independent worker exists. Live Intelligence v8 remains caller-JWT/admin-gated and read-only.
+- Implemented on PR #139 source: block every ORIE external run/speak action before usage/provider calls; empty the Thesis AI external provider registry; synchronize generated bundles; add fake-transport zero-fetch tests; update AI policy docs. Latest head 059c88e has safe #339, Student Launch #356 and PostgreSQL #1450 in progress, ORIE regression #1428 pending. No exact-head pass claimed yet.
+- Live staging orie-ai v6 and thesis-ai-draft v7 have not received these guards. Provider environment values were not inspected; no provider calls or student/manuscript data access occurred.
+- PR #141's previous head 2909bfaa passed all four workflows (#331/#348/#1442/#1420); this new checkpoint will trigger fresh validation.
+- Checked GitHub Actions billing/OIDC docs: public standard runners are free; larger runners/storage can incur charges; OcuEd's post-2026-07-15 repo subject includes immutable owner/repository IDs. Account billing remains unverified.
+- No database writes/migrations, deployments, secrets, production changes, worker activation, student/manuscript access or paid resources.
