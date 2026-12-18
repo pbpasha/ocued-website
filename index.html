@@ -6130,10 +6130,20 @@ byId('confRefresh').addEventListener('click', () => loadPublicConferences());
 
 let quizRows = [], quizAttempts = new Map();
 // One attempt per question (migration 033): the first answer is recorded on the server and is final.
+function quizSummary() {
+  const n = quizRows.length;
+  if (!n) return '';
+  const done = quizRows.map(q => quizAttempts.get(String(q.id))).filter(Boolean);
+  const right = done.filter(a => a.correct).length;
+  const msg = !currentUser ? 'Sign in to answer.' : done.length === n ? `All done: you scored ${right} out of ${n}. New questions go live tomorrow at 9:00 am.` : `You have answered ${done.length} of ${n}` + (done.length ? ` (${right} correct so far).` : '.');
+  return `<div class="panel quiz-summary" id="quizSummary"><strong>Today's quiz: ${n} question${n === 1 ? '' : 's'}</strong><div class="hint" style="margin-top:4px">${esc(msg)}</div></div>`;
+}
 function quizCard(q, today) {
   const att = quizAttempts.get(String(q.id));
+  const idx = quizRows.findIndex(x => String(x.id) === String(q.id));
+  const num = quizRows.length > 1 && idx >= 0 ? `Question ${idx + 1} of ${quizRows.length}` : '';
   const closes = q.live_until ? 'Live until ' + istWhen(Date.parse(q.live_until) - 60000) : (String(q.publish_date) === today ? "Today's question" : fmtDate(q.publish_date));
-  const head = `<div class="eyebrow" style="color:var(--teal)">${esc([q.subspecialty, closes].filter(Boolean).join(' · '))}</div>
+  const head = `<div class="eyebrow" style="color:var(--teal)">${esc([num, q.subspecialty, closes].filter(Boolean).join(' · '))}</div>
       <h3 class="pre" style="color:var(--navy);margin:8px 0">${esc(q.question)}</h3>`;
   const opt = k => {
     const text = esc(q['option_' + k.toLowerCase()]);
@@ -6172,7 +6182,7 @@ async function loadPublicQuiz() {
   quizRows = qs.error ? [] : (qs.data || []);
   quizAttempts = new Map((mine.error ? [] : (mine.data || [])).map(a => [String(a.question_id), a]));
   demo.style.display = quizRows.length ? 'none' : '';
-  box.innerHTML = quizRows.map(q => quizCard(q, today)).join('');
+  box.innerHTML = quizSummary() + quizRows.map(q => quizCard(q, today)).join('');
   if (!quizRows.length && !qs.error) {
     const next = await client.rpc('ocued_next_quiz_at');
     demo.innerHTML = '<strong>No quiz is live right now.</strong><br>' + (next.data
@@ -6201,6 +6211,8 @@ byId('quizLive').addEventListener('submit', async e => {
     quizAttempts.set(String(q.id), att || { answer: v, correct: res.correct, correct_option: res.correct_option, explanation: res.explanation, answered_at: new Date().toISOString() });
     const card = form.closest('[data-qcard]');
     card.outerHTML = quizCard(q, localISODate());
+    const sum = byId('quizSummary');
+    if (sum) sum.outerHTML = quizSummary();
   });
 });
 
