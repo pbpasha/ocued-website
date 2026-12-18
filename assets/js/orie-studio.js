@@ -248,7 +248,8 @@
     const st = await councilStatus(kit);
     if (!st.enabled) throw new Error('The AI Council is switched off. See "How to switch it on" in the AI Council section.');
     const priv = isPrivate(task, input);
-    const ready = readyProviders(st).filter(p => !priv || p === 'workers_ai');
+    const permitted = priv ? 'workers_ai' : 'gemini';
+    const ready = readyProviders(st).filter(p => p === permitted);
     if (!ready.length) throw new Error(priv ? 'This uses private material (an attached PDF, or a thesis-defence or case presentation), so only Cloudflare AI may be used, and it is not available right now (not set up, or today\'s free limit is used). Nothing was sent.' : 'No free AI is available right now (no keys added, or today\'s free limits are used). Try again tomorrow.');
     const call = (provider, stage, extra) => kit.fn('orie-ai', { action: 'run', ai_opt_in: true, task, stage, provider, input: Object.assign({}, input, extra || {}) });
     const drafts = [];
@@ -341,7 +342,7 @@
         h('p', { class: 'muted' }, 'Every available free AI suggests ideas on its own, from a different angle; then one AI merges them and notes where they agreed. ORIE gives them real literature records so they do not invent references.'),
         h('div', { class: 'form-grid' }, field('Research area', topic)),
         h('label', { class: 'check' }, useLit, ' Use ORIE literature search for real references'),
-        h('p', { class: 'hint' }, 'The topic is sent to Gemini and Cloudflare AI (free). Do not type student names or personal details.'),
+        h('p', { class: 'hint' }, 'The topic and published literature records go only to Gemini. Do not type student names, unpublished work or patient details.'),
         h('div', { class: 'row-actions' }, go), msg, steps, out),
       panel('How to switch it on (zero cost)',
         h('ol', null,
