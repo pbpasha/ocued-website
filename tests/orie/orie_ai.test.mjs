@@ -5,7 +5,7 @@ import {
   cleanPresentationInput, cleanSources, redactPersonal, presentationDraftPrompt, presentationSynthesisPrompt, presentationReviewPrompt,
   pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST, isPrivatePresentation,
 } from '../../supabase/functions/_shared/orie/ai.ts';
-import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder } from '../../supabase/functions/_shared/orie/assist.ts';
+import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder, brainScope, brainQuery, cleanBrain, withBrain } from '../../supabase/functions/_shared/orie/assist.ts';
 import { orieProvider } from '../../supabase/functions/_shared/providers/orie.ts';
 import { getProvider } from '../../supabase/functions/_shared/providers/index.ts';
 import { handleOrieAi, dailyLimit } from '../../supabase/functions/orie-ai/handler.ts';
@@ -295,7 +295,9 @@ console.log('AI help on the admin pages (assist)');
   check(normalizeAssist(cleanAssistInput('thesis_review', { chapters: [{ title: 'Results', text: 'x' }] }), { overall: 'OK', issues: [{ chapter: 'Results', severity: 'high', issue: 'Numbers differ from abstract' }] }).result.issues[0].severity === 'high', 'thesis review issues normalised');
   check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'workers_ai' && assistOrder(['gemini'], 2000).join() === '' && assistOrder(['workers_ai'], 70000).join() === '', 'AI help (thesis text) goes only to Cloudflare Workers AI; Gemini never');
   // handler: auto provider with fallback
+  let BRAIN = null;
   const mkDb = (usage = {}) => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
+    if (fn === 'thesis_brain_context') return BRAIN ? { data: BRAIN, error: null } : { data: null, error: { message: 'function public.thesis_brain_context does not exist' } };
     if (fn === 'is_ocued_admin') return { data: true, error: null }; if (fn === 'orie_ai_usage_today') return { data: usage, error: null }; return { data: null, error: null }; } }; };
   const call = async (body, fetchImpl, envO = KEYS, usage) => { const db = mkDb(usage); const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }), { env: env(envO), fetch: fetchImpl, createUserClient: () => db }); return { status: res.status, body: await res.json(), db }; };
   const body = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Is IOP lower after SLT?', variables: [{ name: 'iop_pre', type: 'continuous' }] } };
@@ -313,6 +315,24 @@ console.log('AI help on the admin pages (assist)');
   check(r.status === 400 && /one chapter|one section/.test(r.body.error), 'auto: very long text -> asks for one chapter or section');
   r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });
   check(r.status === 429 && r.body.kind === 'limit', 'auto: all AIs at the ceiling -> 429, nothing sent');
+  // Thesis Brain: the team's instructions and best-matching notes are added to every AI help call
+  check(brainScope('chapter_draft') === 'writing' && brainScope('citation_plan') === 'references' && brainScope('sample_size_help') === 'statistics' && brainScope('thesis_review') === 'review' && brainScope('selection_plan') === 'topics', 'thesis brain: each AI help kind has its scope');
+  check(brainQuery(cleanAssistInput('chapter_draft', { chapter_title: 'Review of Literature', thesis_title: 'IOP after Nd:YAG capsulotomy', existing: 'x'.repeat(5000) })) === 'Review of Literature IOP after Nd:YAG capsulotomy', 'thesis brain: search words come from titles, never the chapter text');
+  const bctx = cleanBrain({ instructions: [{ title: 'Language', content: 'British English' }, { title: '', content: 'no title' }], knowledge: [{ kind: 'example', title: 'Approved Methods', content: 'We studied 50 eyes.' }], verified: [{ title: 'YAG', content: 'IOP rises', citation: 'Real J. 2016.' }] });
+  const breq = withBrain({ system: 'RULES', user: 'TASK', maxTokens: 10 }, bctx);
+  check(bctx.instructions.length === 1 && breq.system.startsWith('RULES') && /integrity rules above always win[\s\S]*British English/.test(breq.system) && breq.user.endsWith('TASK') && /NOT citable sources/.test(breq.user) && /Approved example\] Approved Methods/.test(breq.user) && /Source: Real J/.test(breq.user),
+    'thesis brain: instructions after the integrity rules; notes marked as non-citable reference material', breq);
+  check(withBrain({ system: 'S', user: 'U' }, cleanBrain({})).user === 'U' && withBrain({ system: 'S', user: 'U' }, bctx, 30).user.length < 400, 'thesis brain: nothing added when empty; size budget respected');
+  BRAIN = { instructions: [{ title: 'Tests', content: 'Always mention normality testing first.' }], knowledge: [{ kind: 'knowledge', title: 'SLT note', content: 'SLT lowers IOP.' }], verified: [] };
+  f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  r = await call(body, f);
+  const sent = JSON.stringify(f.calls[0].body);
+  check(r.status === 200 && /normality testing first/.test(sent) && /SLT note/.test(sent) && r.body.brain.instructions === 1 && r.body.brain.notes.join() === 'SLT note'
+    && r.db.calls.find(c => c.fn === 'thesis_brain_context').args.p_scope === 'statistics', 'thesis brain: handler adds it and says what was used', r.body);
+  f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"x"}]}'));
+  r = await call({ ...body, use_brain: false }, f);
+  check(r.status === 200 && !/normality testing/.test(JSON.stringify(f.calls[0].body)) && !r.db.calls.some(c => c.fn === 'thesis_brain_context'), 'thesis brain: can be switched off for one request');
+  BRAIN = null;
   // Thesis AI uses the same free engine
   const tf = fakeFetch(url => url.includes('googleapis') ? geminiOk('Gemini text') : cfOk('Draft text'));
   const tp = orieProvider(env(KEYS), { fetch: tf });

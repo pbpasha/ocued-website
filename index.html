@@ -700,6 +700,7 @@ input,select,textarea{
         <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Statistics &amp; Master Chart</span></a>
         <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images &amp; Illustrations</span></a>
         <a href="#admin-guidelines" data-page="admin-guidelines"><span class="nav-text">University Guidelines</span></a>
+        <a href="#admin-thesis-brain" data-page="admin-thesis-brain"><span class="nav-text">Thesis Brain</span></a>
       </div>
     </div>
 
@@ -1276,6 +1277,53 @@ input,select,textarea{
       <div class="row-actions"><button class="btn" type="submit" id="kbSave">Save entry (unverified)</button><button class="btn ghost" type="button" id="kbCancelEdit" style="display:none">Cancel editing</button></div>
     </form>
     <div id="kbEntryStatus" class="status-msg" role="status"></div>
+  </div>
+</section>
+
+<section class="page" id="admin-thesis-brain" data-brain-tab="instruction">
+  <div class="page-head">
+    <div><h2>Thesis Brain</h2><p>Teach the AI how OcuEd writes theses. Every AI button in Thesis Studio reads your instructions and the best-matching notes before it writes. Stored only in your database; students never see it.</p></div>
+    <button class="btn ghost small" id="brainRefresh" type="button">Refresh</button>
+  </div>
+  <nav class="tabbar" aria-label="Thesis Brain sections">
+    <a href="#admin-thesis-brain" data-brain-tab="instruction">Instructions <span class="seg-count" id="brainCount_instruction"></span></a>
+    <a href="#admin-thesis-brain" data-brain-tab="knowledge">Knowledge <span class="seg-count" id="brainCount_knowledge"></span></a>
+    <a href="#admin-thesis-brain" data-brain-tab="sources">Where to get things from</a>
+    <a href="#admin-thesis-brain" data-brain-tab="example">Memory (approved work) <span class="seg-count" id="brainCount_example"></span></a>
+  </nav>
+  <div id="brainStatus" class="status-msg" role="status" aria-live="polite"></div>
+  <div class="panel" id="brainItemsPanel">
+    <p class="hint" id="brainHelp"></p>
+    <div class="row-actions"><button class="btn small" type="button" id="brainAdd">Add</button><button class="btn ghost small" type="button" id="brainStarter">Add suggested starter instructions</button></div>
+    <form id="brainForm" class="stack" style="display:none" novalidate>
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <div class="field full"><label for="brainTitle">Title *</label><input id="brainTitle" name="title" maxlength="200" required placeholder="e.g. Language and tense"></div>
+        <div class="field"><label for="brainKind">Type</label><select id="brainKind" name="kind"><option value="instruction">Instruction (what the AI must always do)</option><option value="knowledge">Knowledge note (facts, how we like things)</option><option value="example">Approved example (text to copy the style of)</option></select></div>
+        <div class="field"><label for="brainScope">Used for</label><select id="brainScope" name="scope"><option value="all">All AI help</option><option value="writing">Writing chapters</option><option value="references">Finding references</option><option value="statistics">Statistics and sample size</option><option value="review">Final check and university rules</option><option value="topics">Topic selection</option></select></div>
+        <div class="field full"><label for="brainContent">Text *</label><textarea id="brainContent" name="content" maxlength="20000" required rows="8" placeholder="Write it the way you would tell a junior: what to do, what never to do."></textarea></div>
+        <div class="field full"><label for="brainTags">Search words</label><input id="brainTags" name="tags" maxlength="400" placeholder="comma separated, e.g. glaucoma, IOP, review of literature"></div>
+      </div>
+      <p class="hint">No patient names, hospital numbers or student details. Instructions cannot switch off the integrity rules (the AI still never invents references, results or numbers).</p>
+      <div class="row-actions"><button class="btn" type="submit" id="brainSave">Save</button><button class="btn ghost" type="button" id="brainCancel">Cancel</button></div>
+    </form>
+    <div class="field"><label for="brainSearch">Search</label><input id="brainSearch" type="search" placeholder="Search this list" autocomplete="off"></div>
+    <div id="brainList" class="item-list"></div>
+  </div>
+  <div class="panel" id="brainSourcesPanel" style="display:none">
+    <form id="brainSourcesForm" class="stack" novalidate>
+      <div class="field"><span>Databases to search</span>
+        <label class="check"><input type="checkbox" name="db_pubmed" checked> PubMed</label>
+        <label class="check"><input type="checkbox" name="db_europepmc" checked> Europe PMC</label></div>
+      <div class="form-grid">
+        <div class="field"><label for="brainFromYear">Papers published from (year)</label><input id="brainFromYear" name="from_year" type="number" min="1950" max="2100" placeholder="e.g. 2015"></div>
+        <div class="field"><label class="check"><input type="checkbox" name="indian_first"> Show Indian journals and studies first</label></div>
+        <div class="field full"><label for="brainJournals">Preferred journals (one per line; shown first)</label><textarea id="brainJournals" name="journals" rows="5" placeholder="Indian J Ophthalmol&#10;Ophthalmology&#10;Br J Ophthalmol&#10;Am J Ophthalmol"></textarea></div>
+        <div class="field full"><label for="brainAvoid">Never use (journals or words, one per line)</label><textarea id="brainAvoid" name="avoid" rows="3" placeholder="e.g. a predatory journal name, or 'retracted'"></textarea></div>
+        <div class="field full"><label for="brainTopicSources">Where topics should come from (for thesis selection)</label><textarea id="brainTopicSources" name="topic_sources" rows="4" placeholder="e.g. Recent PubMed reviews of the last 3 years; AIOS guidelines; problems we see in our OPD; feasible in 18 months with 60–100 patients"></textarea></div>
+      </div>
+      <div class="row-actions"><button class="btn" type="submit" id="brainSaveSources">Save</button></div>
+    </form>
   </div>
 </section>
 
@@ -1982,6 +2030,7 @@ const labels = {
   'admin-production':'Administration / Old production pages (archive)',
   'admin-manual-thesis':'Administration / Thesis Studio',
   'admin-knowledge':'Administration / Knowledge Base',
+  'admin-thesis-brain':'Administration / Thesis Studio / Thesis Brain',
   'admin-publication':'Administration / Publication Studio',
   'admin-orie':'Administration / Research Intelligence (ORIE)',
   'admin-payments':'Administration / Payments & Finance',
@@ -1990,7 +2039,7 @@ const labels = {
 };
 
 const ADMIN_PAGES = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-thesis',
-  'admin-production', 'admin-manual-thesis', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences'];
+  'admin-production', 'admin-manual-thesis', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-knowledge', 'admin-publication', 'admin-orie', 'admin-payments', 'admin-guidelines', 'admin-conferences', 'admin-thesis-brain'];
 // Every dashboard page (student and admin) needs a signed-in user.
 const PAGE_IDS = pages.map(p => p.id);
 
@@ -6895,7 +6944,8 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/manual-thesis-quality.js?v=20261218ts" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-fot-editor.js?v=20261217a" defer></script>
-<script src="assets/js/thesis-studio.js?v=20261218ts4" defer></script>
+<script src="assets/js/thesis-studio.js?v=20261218ts5" defer></script>
+<script src="assets/js/thesis-brain.js?v=20261218tb1" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>

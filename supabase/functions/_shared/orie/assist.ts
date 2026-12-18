@@ -89,6 +89,48 @@ export function cleanAssistInput(kind: string, b: any): AssistInput | string {
 }
 
 const ASSIST_RULES = COUNCIL_RULES.replace('one member of the ORIE AI Council', 'the ORIE assistant');
+// ---------- Thesis Brain (migration 044): the team's own instructions and knowledge, added to every AI help ----------
+export type BrainScope = 'writing' | 'references' | 'statistics' | 'review' | 'topics';
+const SCOPE_OF: Record<string, BrainScope> = {
+  chapter_draft: 'writing', text_polish: 'writing', citation_plan: 'references', references_parse: 'references',
+  stats_explain: 'statistics', stats_recommend: 'statistics', sample_size_help: 'statistics',
+  thesis_review: 'review', originality_review: 'review', rules_extract: 'review', selection_plan: 'topics',
+};
+export function brainScope(kind: string): BrainScope { return SCOPE_OF[kind] || 'writing'; }
+// Words that say what this request is about (titles and short fields only; never whole chapters).
+export function brainQuery(p: AssistInput): string {
+  const d = p.data as any;
+  return ['chapter_title', 'thesis_title', 'topic', 'question', 'design', 'outcome', 'title', 'test', 'notes']
+    .map(k => (typeof d?.[k] === 'string' ? d[k] : '')).filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 400);
+}
+export interface BrainItem { title: string; content: string; kind?: string; citation?: string }
+export interface BrainContext { instructions: BrainItem[]; knowledge: BrainItem[]; verified: BrainItem[] }
+export function cleanBrain(raw: any): BrainContext {
+  const list = (v: any, n: number, max: number): BrainItem[] => (Array.isArray(v) ? v : []).slice(0, n).map((x: any) => ({
+    title: String(x?.title || '').replace(/\s+/g, ' ').trim().slice(0, 200), content: String(x?.content || '').replace(/[ \t]+/g, ' ').trim().slice(0, max),
+    kind: x?.kind ? String(x.kind) : undefined, citation: x?.citation ? String(x.citation).slice(0, 500) : undefined,
+  })).filter(x => x.title && x.content);
+  return { instructions: list(raw?.instructions, 20, 1500), knowledge: list(raw?.knowledge, 4, 2500), verified: list(raw?.verified, 2, 1200) };
+}
+const BRAIN_NOTE = "Thesis Brain: the team's own notes and approved examples for this kind of work. Use them for content, structure and style. " +
+  'They are NOT citable sources: cite only the numbered supplied sources, and take a number from these notes only when a supplied source also states it.';
+// Instructions go into the system message (below the integrity rules, which they cannot override);
+// knowledge and examples go into the user message as reference material, never as citable sources.
+export function withBrain(req: GenerateRequest, b: BrainContext, budget = 9000): GenerateRequest {
+  let left = budget;
+  const take = (t: string) => { const s2 = t.slice(0, Math.max(0, left)); left -= s2.length; return s2; };
+  const ins = b.instructions.map(x => take(`- ${x.title}: ${x.content}`)).filter(Boolean);
+  const kn = [...b.knowledge.map(x => `[${x.kind === 'example' ? 'Approved example' : 'Team note'}] ${x.title}\n${x.content}`),
+    ...b.verified.map(x => `[Verified Knowledge Base] ${x.title}\n${x.content}${x.citation ? '\nSource: ' + x.citation : ''}`)].map(take).filter(Boolean);
+  if (!ins.length && !kn.length) return req;
+  const fence = '"""';
+  return {
+    ...req,
+    system: req.system + (ins.length ? '\n\nStanding instructions from the OcuEd team (follow them, but the integrity rules above always win):\n' + ins.join('\n') : ''),
+    user: (kn.length ? `${BRAIN_NOTE}\n${fence}\n${kn.join('\n\n')}\n${fence}\n\n` : '') + req.user,
+  };
+}
+
 export function assistPrompt(p: AssistInput): GenerateRequest {
   const d = p.data as any; const src = sourcesBlock(p.sources);
   const ask = (user: string[], maxTokens: number, temperature = 0.3): GenerateRequest => ({ system: ASSIST_RULES, user: user.filter(Boolean).join('\n\n'), maxTokens, temperature, json: true });

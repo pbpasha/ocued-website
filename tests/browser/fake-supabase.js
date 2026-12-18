@@ -37,6 +37,7 @@
       let data;
       if (st.op === 'insert') { const items = (Array.isArray(st.payload) ? st.payload : [st.payload]).map(r => ({ id: uid(), created_at: new Date().toISOString(), ...r })); rows.push(...items); data = items; }
       else if (st.op === 'update') { data = rows.filter(r => matches(r, st.filters)); data.forEach(r => Object.assign(r, st.payload)); }
+      else if (st.op === 'delete') { data = rows.filter(r => matches(r, st.filters)); for (const r of data) rows.splice(rows.indexOf(r), 1); }
       else data = rows.filter(r => matches(r, st.filters));
       for (const [col, asc] of st.order.slice().reverse()) data = [...data].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1));
       if (st.limit) data = data.slice(0, st.limit);

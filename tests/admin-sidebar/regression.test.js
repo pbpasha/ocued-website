@@ -24,6 +24,7 @@ const ADMIN_NAV = [
   ['admin-tables-statistics', '', 'Statistics & Master Chart'],
   ['admin-illustrations', '', 'Images & Illustrations'],
   ['admin-guidelines', '', 'University Guidelines'],
+  ['admin-thesis-brain', '', 'Thesis Brain'],
   ['admin-orie', 'workspace', 'Research Workspace'],
   ['admin-orie', 'literature', 'Literature Search'],
   ['admin-orie', 'queue', 'Reference Verification'],

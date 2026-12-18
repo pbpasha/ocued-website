@@ -72,8 +72,13 @@ with sync_playwright() as p:
 
         # ---- 0. Opening a project goes straight to the chapter tabs with AI buttons ----
         check(page.is_visible('#manualThesisChapterEditor') and page.is_visible('#tsChapterTabs') and page.is_visible('#tsAiRow'), f'[{dev}] opening a thesis shows the chapter tabs and AI buttons at once')
-        check([x.strip() for x in page.locator('#tsAiRow button').all_inner_texts()] == ['AI: write this chapter', 'AI: improve the language', 'AI: add references', 'Save chapter'], f'[{dev}] AI buttons under the tabs', page.locator('#tsAiRow button').all_inner_texts())
+        check([x.strip() for x in page.locator('#tsAiRow button').all_inner_texts()] == ['AI: write this chapter', 'AI: improve the language', 'AI: add references', 'Save chapter', 'Save to Thesis Brain'], f'[{dev}] AI buttons under the tabs', page.locator('#tsAiRow button').all_inner_texts())
         check(not page.is_visible('#tsR_preset'), f'[{dev}] thesis details and rules are folded away until needed')
+        # Save to Thesis Brain (Memory): the open chapter becomes an approved example
+        page.click('#tsAiRow [data-ts-ai="remember"]'); page.wait_for_timeout(500)
+        mem = page.evaluate("(window.__fakeDb.thesis_brain_items || []).filter(i => i.kind === 'example')")
+        check(len(mem) == 1 and mem[0]['scope'] == 'writing' and mem[0]['title'].startswith('Introduction') and 'Glaucoma affects 3.5% of adults' in mem[0]['content'] and '<' not in mem[0]['content'],
+              f'[{dev}] Save to Thesis Brain stores the chapter as plain text', mem)
         page.wait_for_timeout(800); page.screenshot(path=str(OUT / f'open-{dev}.png'), full_page=False)
         page.evaluate("document.querySelectorAll('#tsSettingsPanel details').forEach(d => d.open = true)")
         # ---- 1. Thesis details and university rules ----

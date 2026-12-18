@@ -19,7 +19,7 @@ import {
   isPrivatePresentation, normalizeDeck, NOT_USED_PROBLEM, normalizeIdeas, normalizeReview, parseJsonLoose, PRIVATE_PROVIDERS, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
   presentationReviewPrompt, presentationSynthesisPrompt, redactPersonal, speak, type GenerateRequest, type ProviderId,
 } from '../_shared/orie/ai.ts';
-import { ASSIST_MAX_CHARS, assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL } from '../_shared/orie/assist.ts';
+import { ASSIST_MAX_CHARS, assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL, brainScope, brainQuery, cleanBrain, withBrain } from '../_shared/orie/assist.ts';
 
 const STAGES: Record<string, string[]> = { presentation: ['draft', 'synthesize', 'review'], ideas: ['draft', 'synthesize'] };
 
@@ -86,7 +86,18 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
   if (task === 'assist') {
     const p = cleanAssistInput(stage, body.input && typeof body.input === 'object' ? body.input : {});
     if (typeof p === 'string') return json(400, { error: p });
-    const prompt = assistPrompt(p);
+    let prompt = assistPrompt(p);
+    // Thesis Brain (migration 044): the team's instructions and best-matching notes. Skipped if not installed or opted out.
+    let brainUsed: { instructions: number; notes: string[] } = { instructions: 0, notes: [] };
+    if (body.use_brain !== false) {
+      const br = await db.rpc('thesis_brain_context', { p_scope: brainScope(p.kind), p_query: brainQuery(p) });
+      if (!br.error && br.data) {
+        const ctx = cleanBrain(br.data);
+        const room = Math.max(0, Math.min(9000, ASSIST_MAX_CHARS - prompt.system.length - prompt.user.length - 500));
+        prompt = withBrain(prompt, ctx, room);
+        brainUsed = { instructions: ctx.instructions.length, notes: [...ctx.knowledge, ...ctx.verified].map(x => x.title) };
+      } else if (br.error) log('thesis brain', br.error.message);
+    }
     const inChars = prompt.system.length + prompt.user.length;
     const cfgs = providerConfigs(deps.env);
     const ready = cfgs.filter(c => c.configured && (used[c.id] || 0) < limit).map(c => c.id);
@@ -104,8 +115,8 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
         try {
           const n = normalizeAssist(p, parseJsonLoose(out.text));
           await record(provider, out.model, 'assist', p.kind, 'ok', inChars, out.text.length, null);
-          return json(200, { provider, model: out.model, kind: p.kind, result: n.result, warnings: n.warnings, tried,
-            note: `AI suggestion (${ASSIST_LABEL[p.kind]}) by ${label}. Check it before you save or use it.` });
+          return json(200, { provider, model: out.model, kind: p.kind, result: n.result, warnings: n.warnings, tried, brain: brainUsed,
+            note: `AI suggestion (${ASSIST_LABEL[p.kind]}) by ${label}.${brainUsed.instructions || brainUsed.notes.length ? ` Thesis Brain used: ${brainUsed.instructions} instruction(s)${brainUsed.notes.length ? '; notes: ' + brainUsed.notes.join(', ') : ''}.` : ''} Check it before you save or use it.` });
         } catch (e) {
           await record(provider, out.model, 'assist', p.kind, 'error', inChars, out.text.length, 'bad_output');
           tried.push(`${label}: ${e instanceof AiError ? e.message : 'unusable answer'}`);

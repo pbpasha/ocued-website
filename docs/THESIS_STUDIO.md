@@ -38,3 +38,21 @@ The ORIE AI migrations from this work are now **041** and **042**, because main 
 - `tests/production/thesis_statistics_ui.test.mjs`: new tests compared with SciPy.
 - `tests/production/manual_thesis_quality.test.mjs`: new final checks.
 - `tests/orie/orie_ai.test.mjs`: new AI help kinds.
+
+## Thesis Brain (migration 044)
+
+Thesis Studio → **Thesis Brain** teaches the AI how OcuEd writes theses, at zero cost (no fine-tuning, no new AI):
+
+- **Instructions** — standing orders (language, tense, references per sentence…), each for all AI help or one area
+  (writing, references, statistics, final check, topic selection). "Add suggested starter instructions" gives six to edit.
+- **Knowledge** — the team's own notes (teaching notes, guideline summaries in our words, how we like each chapter).
+- **Where to get things from** — databases, papers from a year, preferred and avoided journals, Indian studies first,
+  where topics should come from. The reference finder and sample-size helper follow these.
+- **Memory** — approved examples; "Save to Thesis Brain" on a chapter stores it as plain text (e-mails and phone numbers removed).
+
+How it works: before every AI help call, `orie-ai` calls `thesis_brain_context(scope, words)` as the admin (RLS).
+Instructions go into the system message *below* the integrity rules (they cannot switch them off); the best-matching
+notes (PostgreSQL full-text search, up to 4) and up to 2 verified Knowledge Base entries go into the request as
+non-citable reference material (about 9,000 characters at most). The answer's note says what was used. Still
+Cloudflare only for private text. `use_brain: false` skips it for one request. Admin-only tables; students see nothing.
+Tests: `tests/rls/rls_tests_thesis_brain.sql`, `tests/production/thesis_brain.test.mjs`, `tests/browser/thesis_brain.py`, orie_ai.

@@ -366,12 +366,13 @@
     }
     if (!$('tsAiRow')) {
       const row = document.createElement('div'); row.className = 'row-actions'; row.id = 'tsAiRow';
-      row.innerHTML = '<button class="btn small" type="button" data-ts-ai="draft">AI: write this chapter</button><button class="btn small ghost" type="button" data-ts-ai="polish">AI: improve the language</button><button class="btn small ghost" type="button" data-ts-ai="refs">AI: add references</button><button class="btn small ghost" type="button" data-ts-ai="save">Save chapter</button>';
+      row.innerHTML = '<button class="btn small" type="button" data-ts-ai="draft">AI: write this chapter</button><button class="btn small ghost" type="button" data-ts-ai="polish">AI: improve the language</button><button class="btn small ghost" type="button" data-ts-ai="refs">AI: add references</button><button class="btn small ghost" type="button" data-ts-ai="save">Save chapter</button><button class="btn small ghost" type="button" data-ts-ai="remember">Save to Thesis Brain</button>';
       nav.after(row);
       row.addEventListener('click', e => {
         const b = e.target.closest('[data-ts-ai]'); if (!b) return;
         const kind = b.dataset.tsAi;
         if (kind === 'save') { const sv = $('manualThesisSaveChapter'); if (sv) sv.click(); return; }
+        if (kind === 'remember') { rememberChapter(); return; }
         if (kind === 'refs') { const f = $('tsRefFinder'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); findReferences(); return; }
         const box = editor.querySelector('[data-ai-help]');
         const label = kind === 'draft' ? 'Draft this chapter' : 'Polish whole chapter';
@@ -439,14 +440,31 @@
     $('tsFindRefs').addEventListener('click', findReferences);
   }
   const metaKey = m => (m.pmid ? 'pmid:' + m.pmid : m.doi ? 'doi:' + String(m.doi).toLowerCase() : 'title:' + String(m.title || '').toLowerCase().slice(0, 80));
+  // Thesis Brain: the team's source preferences (databases, years, preferred / avoided journals, Indian first).
+  const brainSources = () => (g.OcuEdThesisBrain ? g.OcuEdThesisBrain.sources().catch(() => null) : Promise.resolve(null));
+  async function rememberChapter() {
+    const ed = edState(), p = project(), body = $('manualThesisChapterBody');
+    if (!g.OcuEdThesisBrain) return typeof manualThesisNotice === 'function' && manualThesisNotice('error', 'Reload the page to use the Thesis Brain.');
+    if (!ed || !ed.chapterId || !body) return typeof manualThesisNotice === 'function' && manualThesisNotice('error', 'Open a chapter first.');
+    const ch = ed.chapters.find(c => c.id === ed.chapterId) || {}, name = String(ch.title || 'Chapter').replace(/\s*·\s*v\d+\s*$/i, '');
+    if (!confirm('Save "' + name + '" to the Thesis Brain as an approved example? The AI will copy its style in future theses. Check that it has no patient names or hospital numbers.')) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = typeof manualThesisSanitizeHtml === 'function' ? manualThesisSanitizeHtml(body.innerHTML) : '';
+    tmp.querySelectorAll('p,li,h2,h3,h4,tr,br').forEach(n => n.insertAdjacentText('afterend', '\n'));
+    try {
+      await g.OcuEdThesisBrain.remember(name + ' — ' + ((p && p.title) || 'thesis'), tmp.textContent, pid(), name);
+      if (typeof manualThesisNotice === 'function') manualThesisNotice('success', '"' + name + '" saved to the Thesis Brain (Memory). Manage it in Thesis Studio → Thesis Brain.');
+    } catch (e) { if (typeof manualThesisNotice === 'function') manualThesisNotice('error', e.message || errText(e)); }
+  }
   async function literature(q, limit) {
-    const data = await invoke('orie-literature', { action: 'search', query: { kind: 'topic', q: String(q).slice(0, 300), limit: limit || 5 }, providers: ['pubmed', 'europepmc'] });
+    const pref = await brainSources();
+    const data = await invoke('orie-literature', { action: 'search', query: { kind: 'topic', q: String(q).slice(0, 300), limit: Math.min(10, (limit || 5) + (pref && (pref.from_year || pref.avoid.length) ? 3 : 0)) }, providers: pref ? pref.databases : ['pubmed', 'europepmc'] });
     const groups = data.groups || (data.search && data.search.groups) || [];
-    return groups.map(gr => {
+    const list = groups.map(gr => {
       const best = gr.records.find(r => r.provider === 'pubmed') || gr.records[0]; const m = Object.assign({}, best.metadata);
       gr.records.forEach(r => { for (const k of ['doi', 'pmid', 'journal', 'year', 'volume', 'issue', 'pages', 'authors', 'abstract']) if ((!m[k] || (Array.isArray(m[k]) && !m[k].length)) && r.metadata[k]) m[k] = r.metadata[k]; });
       return m;
-    }).filter(m => m.title).slice(0, limit ? limit : 3);
+    }).filter(m => m.title);
+    return (pref && g.OcuEdThesisBrain ? g.OcuEdThesisBrain.applySources(list, pref) : list).slice(0, limit ? limit : 3);
   }
   async function findReferences() {
     const st = $('tsFindStatus'), out = $('tsFindResults'), b = $('tsFindRefs'), ed = edState(), p = project();
