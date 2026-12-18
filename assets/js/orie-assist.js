@@ -56,7 +56,9 @@
     return data;
   }
   async function assist(kind, input) {
-    const r = await invoke('orie-ai', { action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input });
+    // The open thesis's university rules (Thesis Studio), so the AI follows them over the OcuEd standard.
+    const context = typeof window.OcuEdThesisContext === 'function' ? window.OcuEdThesisContext() : null;
+    const r = await invoke('orie-ai', Object.assign({ action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input }, context ? { context } : {}));
     return r;
   }
   const note = r => [r.note, ...(r.warnings || [])].filter(Boolean).join(' ');

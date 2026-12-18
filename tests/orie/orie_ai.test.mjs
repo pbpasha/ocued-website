@@ -5,7 +5,7 @@ import {
   cleanPresentationInput, cleanSources, redactPersonal, presentationDraftPrompt, presentationSynthesisPrompt, presentationReviewPrompt,
   pickRoles, AiError, COUNCIL_RULES, PROVIDER_HOST, isPrivatePresentation,
 } from '../../supabase/functions/_shared/orie/ai.ts';
-import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder, brainScope, brainQuery, cleanBrain, withBrain } from '../../supabase/functions/_shared/orie/assist.ts';
+import { cleanAssistInput, assistPrompt, normalizeAssist, numbersIn, assistOrder, brainScope, brainQuery, cleanBrain, withBrain, cleanThesisContext } from '../../supabase/functions/_shared/orie/assist.ts';
 import { orieProvider } from '../../supabase/functions/_shared/providers/orie.ts';
 import { getProvider } from '../../supabase/functions/_shared/providers/index.ts';
 import { handleOrieAi, dailyLimit } from '../../supabase/functions/orie-ai/handler.ts';
@@ -323,11 +323,17 @@ console.log('AI help on the admin pages (assist)');
   check(bctx.instructions.length === 1 && breq.system.startsWith('RULES') && /integrity rules above always win[\s\S]*British English/.test(breq.system) && breq.user.endsWith('TASK') && /NOT citable sources/.test(breq.user) && /Approved example\] Approved Methods/.test(breq.user) && /Source: Real J/.test(breq.user),
     'thesis brain: instructions after the integrity rules; notes marked as non-citable reference material', breq);
   check(withBrain({ system: 'S', user: 'U' }, cleanBrain({})).user === 'U' && withBrain({ system: 'S', user: 'U' }, bctx, 30).user.length < 400, 'thesis brain: nothing added when empty; size budget respected');
+  const std = cleanBrain({ instructions: [{ title: 'Order of authority', content: 'University first.', standard: true }], knowledge: [{ kind: 'protocol', title: 'Protocol: Materials and Methods', content: 'Sub-headings…', standard: true }] });
+  const tctx = cleanThesisContext({ university: 'RGUHS', degree: 'MS Ophthalmology', rules: 'Chapters: Introduction, Aims… Reference style: Vancouver. Contact a@b.com', evil: 'x' });
+  const sreq = withBrain({ system: 'RULES', user: 'TASK' }, std, 9000, tctx);
+  check(/\(OcuEd standard\) Order of authority/.test(sreq.system) && /University: RGUHS\. Degree: MS Ophthalmology\./.test(sreq.system) && /these win over the OcuEd standard/.test(sreq.system)
+    && !/a@b\.com/.test(sreq.system) && /\[OcuEd standard protocol\] Protocol: Materials and Methods/.test(sreq.user), 'thesis brain: standard labelled; university rules added and win; contact details removed', sreq);
+  check(cleanThesisContext(null) === null && cleanThesisContext({}) === null && withBrain({ system: 'S', user: 'U' }, cleanBrain({}), 9000, tctx).system.includes('RGUHS'), 'thesis brain: university layer alone still added');
   BRAIN = { instructions: [{ title: 'Tests', content: 'Always mention normality testing first.' }], knowledge: [{ kind: 'knowledge', title: 'SLT note', content: 'SLT lowers IOP.' }], verified: [] };
   f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
-  r = await call(body, f);
+  r = await call({ ...body, context: { university: 'Demo University', rules: 'Vancouver' } }, f);
   const sent = JSON.stringify(f.calls[0].body);
-  check(r.status === 200 && /normality testing first/.test(sent) && /SLT note/.test(sent) && r.body.brain.instructions === 1 && r.body.brain.notes.join() === 'SLT note'
+  check(r.status === 200 && /normality testing first/.test(sent) && /SLT note/.test(sent) && /Demo University/.test(sent) && r.body.brain.instructions === 1 && r.body.brain.notes.join() === 'SLT note'
     && r.db.calls.find(c => c.fn === 'thesis_brain_context').args.p_scope === 'statistics', 'thesis brain: handler adds it and says what was used', r.body);
   f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"x"}]}'));
   r = await call({ ...body, use_brain: false }, f);

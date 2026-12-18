@@ -103,30 +103,41 @@ export function brainQuery(p: AssistInput): string {
   return ['chapter_title', 'thesis_title', 'topic', 'question', 'design', 'outcome', 'title', 'test', 'notes']
     .map(k => (typeof d?.[k] === 'string' ? d[k] : '')).filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 400);
 }
-export interface BrainItem { title: string; content: string; kind?: string; citation?: string }
+export interface BrainItem { title: string; content: string; kind?: string; citation?: string; standard?: boolean }
 export interface BrainContext { instructions: BrainItem[]; knowledge: BrainItem[]; verified: BrainItem[] }
 export function cleanBrain(raw: any): BrainContext {
   const list = (v: any, n: number, max: number): BrainItem[] => (Array.isArray(v) ? v : []).slice(0, n).map((x: any) => ({
     title: String(x?.title || '').replace(/\s+/g, ' ').trim().slice(0, 200), content: String(x?.content || '').replace(/[ \t]+/g, ' ').trim().slice(0, max),
-    kind: x?.kind ? String(x.kind) : undefined, citation: x?.citation ? String(x.citation).slice(0, 500) : undefined,
+    kind: x?.kind ? String(x.kind) : undefined, citation: x?.citation ? String(x.citation).slice(0, 500) : undefined, standard: x?.standard === true,
   })).filter(x => x.title && x.content);
-  return { instructions: list(raw?.instructions, 20, 1500), knowledge: list(raw?.knowledge, 4, 2500), verified: list(raw?.verified, 2, 1200) };
+  return { instructions: list(raw?.instructions, 20, 1500), knowledge: list(raw?.knowledge, 6, 2500), verified: list(raw?.verified, 2, 1200) };
 }
 const BRAIN_NOTE = "Thesis Brain: the team's own notes and approved examples for this kind of work. Use them for content, structure and style. " +
   'They are NOT citable sources: cite only the numbered supplied sources, and take a number from these notes only when a supplied source also states it.';
 // Instructions go into the system message (below the integrity rules, which they cannot override);
 // knowledge and examples go into the user message as reference material, never as citable sources.
-export function withBrain(req: GenerateRequest, b: BrainContext, budget = 9000): GenerateRequest {
+// The thesis's own university rules (sent by the page for the open thesis). They win over the OcuEd standard.
+export interface ThesisContext { university: string; degree: string; design: string; rules: string }
+export function cleanThesisContext(raw: any): ThesisContext | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const t = (v: unknown, n: number) => redactPersonal(typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  const c = { university: t(raw.university, 200), degree: t(raw.degree, 200), design: t(raw.design, 200), rules: t(raw.rules, 2000) };
+  return c.university || c.degree || c.design || c.rules ? c : null;
+}
+const LABEL = (x: BrainItem) => x.kind === 'example' ? 'Approved example' : x.kind === 'protocol' ? (x.standard ? 'OcuEd standard protocol' : 'Team protocol') : x.standard ? 'OcuEd standard' : 'Team note';
+export function withBrain(req: GenerateRequest, b: BrainContext, budget = 9000, thesis: ThesisContext | null = null): GenerateRequest {
   let left = budget;
   const take = (t: string) => { const s2 = t.slice(0, Math.max(0, left)); left -= s2.length; return s2; };
-  const ins = b.instructions.map(x => take(`- ${x.title}: ${x.content}`)).filter(Boolean);
-  const kn = [...b.knowledge.map(x => `[${x.kind === 'example' ? 'Approved example' : 'Team note'}] ${x.title}\n${x.content}`),
+  const uni = thesis ? take(['This thesis:', thesis.university && `University: ${thesis.university}.`, thesis.degree && `Degree: ${thesis.degree}.`, thesis.design && `Design: ${thesis.design}.`,
+    thesis.rules && `University rules (these win over the OcuEd standard where they differ): ${thesis.rules}`].filter(Boolean).join(' ')) : '';
+  const ins = b.instructions.map(x => take(`- ${x.standard ? '(OcuEd standard) ' : ''}${x.title}: ${x.content}`)).filter(Boolean);
+  const kn = [...b.knowledge.map(x => `[${LABEL(x)}] ${x.title}\n${x.content}`),
     ...b.verified.map(x => `[Verified Knowledge Base] ${x.title}\n${x.content}${x.citation ? '\nSource: ' + x.citation : ''}`)].map(take).filter(Boolean);
-  if (!ins.length && !kn.length) return req;
+  if (!ins.length && !kn.length && !uni) return req;
   const fence = '"""';
   return {
     ...req,
-    system: req.system + (ins.length ? '\n\nStanding instructions from the OcuEd team (follow them, but the integrity rules above always win):\n' + ins.join('\n') : ''),
+    system: req.system + (ins.length ? '\n\nStanding instructions from the OcuEd team (follow them, but the integrity rules above always win):\n' + ins.join('\n') : '') + (uni ? '\n\n' + uni : ''),
     user: (kn.length ? `${BRAIN_NOTE}\n${fence}\n${kn.join('\n\n')}\n${fence}\n\n` : '') + req.user,
   };
 }

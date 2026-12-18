@@ -56,3 +56,16 @@ notes (PostgreSQL full-text search, up to 4) and up to 2 verified Knowledge Base
 non-citable reference material (about 9,000 characters at most). The answer's note says what was used. Still
 Cloudflare only for private text. `use_brain: false` skips it for one request. Admin-only tables; students see nothing.
 Tests: `tests/rls/rls_tests_thesis_brain.sql`, `tests/production/thesis_brain.test.mjs`, `tests/browser/thesis_brain.py`, orie_ai.
+
+### OcuEd standard library (migration 045)
+
+A fixed, locked library shipped by OcuEd (only a new migration can change it; admins can read it, students cannot):
+8 standing instructions (order of authority, integrity and privacy, language and units, patients vs eyes, Vancouver,
+statistics reporting, final-check consistency, feasible topics), 9 chapter protocols (Title/Abstract to Annexures),
+and standard knowledge with original references: ICMR 2017 and Declaration of Helsinki 2024, CTRI, reporting
+guidelines (CONSORT, STROBE, STARD, PRISMA, CARE), UGC 2018 plagiarism levels, Vancouver examples, sample size,
+two-eye statistics, visual acuity/logMAR, WHO/NPCB&VI visual impairment, LOCS III, ISGEO glaucoma, ICDR diabetic
+retinopathy, Beckman AMD, ICROP3, SUN uveitis, TFOS DEWS II, keratoconus consensus.
+Layers for every AI call: OcuEd standard → the team's own additions → this thesis's university rules (sent by the page
+as `context`; they win where they differ) → the topic (best-matching notes and the literature search).
+The reference thesis was used only to learn the usual structure and common errors; none of its text is stored.

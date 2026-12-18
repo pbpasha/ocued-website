@@ -40,14 +40,26 @@ with sync_playwright() as p:
         serve(page)
         page.goto('https://ocued.test/#admin'); page.wait_for_timeout(2000)
         check(page.locator('#thesisStudioChildren a[data-page="admin-thesis-brain"]').count() == 1, f'[{dev}] Thesis Brain is in the Thesis Studio menu')
+        page.evaluate("""() => { window.__fakeDb.thesis_brain_items = [
+          { id: 'std1', code: 'std.ins.integrity', standard: true, active: true, kind: 'instruction', scope: 'all', title: 'Integrity and patient privacy', tags: '', content: 'Never invent patients, numbers, results. ' + 'x'.repeat(300), created_at: '2026-01-01' },
+          { id: 'std2', code: 'std.pro.methods', standard: true, active: true, kind: 'protocol', scope: 'writing', title: 'Protocol: Materials and Methods', tags: '', content: 'Sub-headings: Source of data; Study design.', created_at: '2026-01-01' }]; }""")
         page.evaluate("() => showPage('admin-thesis-brain')"); page.wait_for_timeout(800)
-        check(page.is_visible('#admin-thesis-brain h2') and page.inner_text('#admin-thesis-brain h2') == 'Thesis Brain' and 'Nothing here yet' in page.inner_text('#brainList'), f'[{dev}] page opens on Instructions, empty')
+        lst = page.inner_text('#brainList')
+        check(page.inner_text('#admin-thesis-brain h2') == 'Thesis Brain' and 'Integrity and patient privacy' in lst and 'Protocol: Materials and Methods' in lst and 'OcuEd standard (fixed)' in lst
+              and page.locator('#brainList [data-brain-edit], #brainList [data-brain-del], #brainList [data-brain-toggle]').count() == 0 and not page.is_visible('#brainAdd'),
+              f'[{dev}] opens on the OcuEd standard: listed, fixed (no edit, switch off or delete)', lst[:300])
+        page.click('#brainList [data-brain-more]'); page.wait_for_timeout(100)
+        check('x' * 300 in page.inner_text('#brainList'), f'[{dev}] Show all opens the full standard text')
+        if dev == 'mobile': page.screenshot(path=str(OUT / 'brain-standard-mobile.png'), full_page=False)
+        page.click('#admin-thesis-brain .tabbar [data-brain-tab="instruction"]'); page.wait_for_timeout(200)
+        check('Nothing here yet' in page.inner_text('#brainList'), f'[{dev}] the team\'s own Instructions start empty (standard items are not mixed in)')
         # starter instructions
         page.click('#brainStarter'); page.wait_for_timeout(500)
         items = db(page, 'thesis_brain_items')
+        items = [i for i in items if not i.get('standard')]
         check(len(items) >= 5 and all(i['kind'] == 'instruction' for i in items) and 'Language and tense' in page.inner_text('#brainList'), f'[{dev}] starter instructions added', len(items))
         page.click('#brainStarter'); page.wait_for_timeout(400)
-        check(len(db(page, 'thesis_brain_items')) == len(items) and 'already here' in page.inner_text('#brainStatus'), f'[{dev}] starter instructions are not added twice')
+        check(len([i for i in db(page, 'thesis_brain_items') if not i.get('standard')]) == len(items) and 'already here' in page.inner_text('#brainStatus'), f'[{dev}] starter instructions are not added twice')
         # knowledge note: add, with e-mail and phone removed
         page.click('#admin-thesis-brain .tabbar [data-brain-tab="knowledge"]'); page.wait_for_timeout(200)
         check(not page.is_visible('#brainStarter') and 'teaching notes' in page.inner_text('#brainHelp'), f'[{dev}] Knowledge tab explains itself')

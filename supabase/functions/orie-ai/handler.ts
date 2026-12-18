@@ -19,7 +19,7 @@ import {
   isPrivatePresentation, normalizeDeck, NOT_USED_PROBLEM, normalizeIdeas, normalizeReview, parseJsonLoose, PRIVATE_PROVIDERS, PROVIDER_IDS, providerConfigs, presentationDraftPrompt,
   presentationReviewPrompt, presentationSynthesisPrompt, redactPersonal, speak, type GenerateRequest, type ProviderId,
 } from '../_shared/orie/ai.ts';
-import { ASSIST_MAX_CHARS, assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL, brainScope, brainQuery, cleanBrain, withBrain } from '../_shared/orie/assist.ts';
+import { ASSIST_MAX_CHARS, assistOrder, assistPrompt, cleanAssistInput, normalizeAssist, ASSIST_LABEL, brainScope, brainQuery, cleanBrain, withBrain, cleanThesisContext } from '../_shared/orie/assist.ts';
 
 const STAGES: Record<string, string[]> = { presentation: ['draft', 'synthesize', 'review'], ideas: ['draft', 'synthesize'] };
 
@@ -94,7 +94,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
       if (!br.error && br.data) {
         const ctx = cleanBrain(br.data);
         const room = Math.max(0, Math.min(9000, ASSIST_MAX_CHARS - prompt.system.length - prompt.user.length - 500));
-        prompt = withBrain(prompt, ctx, room);
+        prompt = withBrain(prompt, ctx, room, cleanThesisContext(body.context));
         brainUsed = { instructions: ctx.instructions.length, notes: [...ctx.knowledge, ...ctx.verified].map(x => x.title) };
       } else if (br.error) log('thesis brain', br.error.message);
     }

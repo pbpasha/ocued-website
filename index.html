@@ -1280,12 +1280,13 @@ input,select,textarea{
   </div>
 </section>
 
-<section class="page" id="admin-thesis-brain" data-brain-tab="instruction">
+<section class="page" id="admin-thesis-brain" data-brain-tab="standard">
   <div class="page-head">
-    <div><h2>Thesis Brain</h2><p>Teach the AI how OcuEd writes theses. Every AI button in Thesis Studio reads your instructions and the best-matching notes before it writes. Stored only in your database; students never see it.</p></div>
+    <div><h2>Thesis Brain</h2><p>What the AI knows before it writes: the fixed OcuEd standard for ophthalmology theses, your own additions, and, for each thesis, its university rules and topic (university rules win). Stored only in your database; students never see it.</p></div>
     <button class="btn ghost small" id="brainRefresh" type="button">Refresh</button>
   </div>
   <nav class="tabbar" aria-label="Thesis Brain sections">
+    <a href="#admin-thesis-brain" data-brain-tab="standard">OcuEd standard <span class="seg-count" id="brainCount_standard"></span></a>
     <a href="#admin-thesis-brain" data-brain-tab="instruction">Instructions <span class="seg-count" id="brainCount_instruction"></span></a>
     <a href="#admin-thesis-brain" data-brain-tab="knowledge">Knowledge <span class="seg-count" id="brainCount_knowledge"></span></a>
     <a href="#admin-thesis-brain" data-brain-tab="sources">Where to get things from</a>
@@ -1299,7 +1300,7 @@ input,select,textarea{
       <input type="hidden" name="id">
       <div class="form-grid">
         <div class="field full"><label for="brainTitle">Title *</label><input id="brainTitle" name="title" maxlength="200" required placeholder="e.g. Language and tense"></div>
-        <div class="field"><label for="brainKind">Type</label><select id="brainKind" name="kind"><option value="instruction">Instruction (what the AI must always do)</option><option value="knowledge">Knowledge note (facts, how we like things)</option><option value="example">Approved example (text to copy the style of)</option></select></div>
+        <div class="field"><label for="brainKind">Type</label><select id="brainKind" name="kind"><option value="instruction">Instruction (what the AI must always do)</option><option value="knowledge">Knowledge note (facts, how we like things)</option><option value="example">Approved example (text to copy the style of)</option><option value="protocol">Protocol (how a chapter or step is done)</option></select></div>
         <div class="field"><label for="brainScope">Used for</label><select id="brainScope" name="scope"><option value="all">All AI help</option><option value="writing">Writing chapters</option><option value="references">Finding references</option><option value="statistics">Statistics and sample size</option><option value="review">Final check and university rules</option><option value="topics">Topic selection</option></select></div>
         <div class="field full"><label for="brainContent">Text *</label><textarea id="brainContent" name="content" maxlength="20000" required rows="8" placeholder="Write it the way you would tell a junior: what to do, what never to do."></textarea></div>
         <div class="field full"><label for="brainTags">Search words</label><input id="brainTags" name="tags" maxlength="400" placeholder="comma separated, e.g. glaucoma, IOP, review of literature"></div>
@@ -1727,7 +1728,7 @@ input,select,textarea{
 <script src="assets/js/orie.js?v=20261217c"></script>
 <script src="assets/js/orie-pptx.js?v=20261217b"></script>
 <script src="assets/js/orie-studio.js?v=20261218e"></script>
-<script src="assets/js/orie-assist.js?v=20261218d"></script>
+<script src="assets/js/orie-assist.js?v=20261218tb2"></script>
 
 <script>
 // Cloudflare staging previews must use the isolated staging project, never production.
@@ -6944,8 +6945,8 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/manual-thesis-quality.js?v=20261218ts" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-fot-editor.js?v=20261217a" defer></script>
-<script src="assets/js/thesis-studio.js?v=20261218ts5" defer></script>
-<script src="assets/js/thesis-brain.js?v=20261218tb1" defer></script>
+<script src="assets/js/thesis-studio.js?v=20261218ts6" defer></script>
+<script src="assets/js/thesis-brain.js?v=20261218tb2" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>

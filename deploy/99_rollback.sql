@@ -56,7 +56,12 @@ begin
   -- 1. Refuse if a new OcuEd table holds data.
   foreach t in array v_new_tables loop
     if to_regclass('public.' || t) is not null then
-      execute format('select count(*) from public.%I', t) into v_rows;
+      -- The OcuEd standard library (migration 045) is shipped data, not user data: it does not block a rollback.
+      if t = 'thesis_brain_items' and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'thesis_brain_items' and column_name = 'standard') then
+        execute 'select count(*) from public.thesis_brain_items where not standard' into v_rows;
+      else
+        execute format('select count(*) from public.%I', t) into v_rows;
+      end if;
       if v_rows > 0 then
         raise exception 'OcuEd rollback: public.% holds % row(s). Export and empty it first. Nothing was changed.', t, v_rows;
       end if;

@@ -169,6 +169,16 @@
   const edState = () => (typeof manualThesisEditorState !== 'undefined' ? manualThesisEditorState : null);
   const S = { projectId: null, settings: normalizeSettings({}), loaded: false, available: true, finder: null };
   g.OcuEdThesisLayout = () => layoutFrom(S.loaded && S.projectId === pid() ? S.settings.rules : null);
+  // Summary of the open thesis's university and rules for the AI (no student names; the server also removes contact details).
+  g.OcuEdThesisContext = () => {
+    const pr = project(); if (!pr || !S.loaded || S.projectId !== pid()) return null;
+    const r = S.settings.rules, d = S.settings.details;
+    const rules = [r.chapters.length && 'Chapters in order: ' + r.chapters.join(', ') + '.', r.front_pages.length && 'Front pages: ' + r.front_pages.join(', ') + '.',
+      r.citation_style && 'Reference style: ' + r.citation_style + '.', r.similarity_limit_percent != null && 'Similarity limit: ' + r.similarity_limit_percent + '%.',
+      r.other_rules.length && 'Other rules: ' + r.other_rules.join('; ') + '.'].filter(Boolean).join(' ');
+    const c = { university: r.university || pr.university || '', degree: d.degree_full || pr.degree || '', design: pr.study_design || '', rules: rules.slice(0, 2000) };
+    return c.university || c.degree || c.design || c.rules ? c : null;
+  };
   g.OcuEdThesisRules = () => (S.loaded && S.projectId === pid() && S.settings.rules.chapters.length ? Object.assign({}, S.settings.rules) : null);
 
   async function invoke(name, body) {
@@ -179,7 +189,7 @@
     }
     return data;
   }
-  const assist = (kind, input) => invoke('orie-ai', { action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input });
+  const assist = (kind, input) => { const context = g.OcuEdThesisContext(); return invoke('orie-ai', Object.assign({ action: 'run', ai_opt_in: true, task: 'assist', stage: kind, provider: 'auto', input }, context ? { context } : {})); };
 
   // ---------------------------------------------------------------- settings (load / save)
   async function loadSettings(force) {

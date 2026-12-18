@@ -15,17 +15,18 @@
     { scope: 'topics', title: 'Feasible topics', content: 'Suggest topics that a postgraduate can finish in 18 months in an Indian teaching hospital with 60–150 patients, using equipment usually available (slit lamp, applanation tonometer, OCT, perimeter). Avoid topics that need costly investigations or long follow-up.' },
   ];
   const HELP = {
+    standard: 'The fixed OcuEd standard for ophthalmology theses: standing instructions, chapter-by-chapter protocols, ethics and reporting rules, and the standard classifications with their original references. Every AI button uses it. It cannot be changed here; the university rules of each thesis (Thesis Studio → Thesis details and university rules) and the topic are added on top, and the university rules win where they differ.',
     instruction: 'Standing orders the AI must always follow (for example language, tense, how many references per sentence). Choose "Used for" to apply one only to writing, references, statistics, the final check or topic selection.',
     knowledge: 'Facts and preferences the AI should know: your teaching notes, guideline summaries in your own words, how you like each chapter written. The AI picks the notes that best match each request.',
     example: 'Approved work the AI should copy the style of. Use "Save to Thesis Brain" on a finished chapter in Thesis Studio, or paste an approved paragraph here. No patient names.',
   };
-  const S = { items: [], tab: 'instruction', sources: null, loaded: false };
+  const S = { items: [], tab: 'standard', sources: null, loaded: false, open: new Set() };
   const $ = id => document.getElementById(id);
   const E = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
   const say = (kind, text) => { const el = $('brainStatus'); if (!el) return; if (typeof setStatus === 'function') setStatus(el, kind, text); else { el.className = 'status-msg' + (kind ? ' is-' + kind : ''); el.textContent = text || ''; } };
   const errText = e => (typeof friendlyError === 'function' ? friendlyError(e) : (e && e.message) || 'Something went wrong.');
   const SCOPE = { all: 'All AI help', writing: 'Writing', references: 'References', statistics: 'Statistics', review: 'Final check', topics: 'Topics' };
-  const KIND = { instruction: 'Instruction', knowledge: 'Knowledge note', example: 'Approved example' };
+  const KIND = { instruction: 'Instruction', knowledge: 'Knowledge note', example: 'Approved example', protocol: 'Protocol' };
   // E-mail addresses and phone numbers are removed before anything is saved.
   const redact = t => String(t || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email removed]').replace(/(?:\+?\d[\d\s-]{8,}\d)/g, m => (m.replace(/\D/g, '').length >= 10 ? '[phone removed]' : m));
 
@@ -76,7 +77,7 @@
   async function load() {
     say('info', 'Loading…');
     const [it, st] = await Promise.all([
-      client.from('thesis_brain_items').select('id,kind,scope,title,content,tags,active,created_at,updated_at').order('created_at', { ascending: true }),
+      client.from('thesis_brain_items').select('id,kind,scope,title,content,tags,active,standard,code,created_at,updated_at').order('created_at', { ascending: true }),
       client.from('thesis_brain_settings').select('sources').eq('id', 1).maybeSingle(),
     ]);
     if (it.error) { say('error', /thesis_brain|does not exist|schema cache/i.test(it.error.message || '') ? 'Thesis Brain is not installed yet (database migration 044).' : errText(it.error)); return; }
@@ -84,22 +85,31 @@
     say('', ''); render(); fillSources();
   }
   function setTab(tab) {
-    S.tab = ['instruction', 'knowledge', 'sources', 'example'].includes(tab) ? tab : 'instruction';
+    S.tab = ['standard', 'instruction', 'knowledge', 'sources', 'example'].includes(tab) ? tab : 'standard';
     const root = $('admin-thesis-brain'); root.dataset.brainTab = S.tab;
     root.querySelectorAll('.tabbar [data-brain-tab]').forEach(a => { const on = a.dataset.brainTab === S.tab; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('brainItemsPanel').style.display = S.tab === 'sources' ? 'none' : '';
     $('brainSourcesPanel').style.display = S.tab === 'sources' ? '' : 'none';
     $('brainStarter').style.display = S.tab === 'instruction' ? '' : 'none';
+    $('brainAdd').style.display = S.tab === 'standard' ? 'none' : '';
     if (S.tab !== 'sources') { $('brainHelp').textContent = HELP[S.tab]; closeForm(); render(); }
   }
   function render() {
-    ['instruction', 'knowledge', 'example'].forEach(k => { const c = $('brainCount_' + k); if (c) c.textContent = String(S.items.filter(i => i.kind === k).length || ''); });
+    const mine = k => S.items.filter(i => !i.standard && (i.kind === k || (k === 'knowledge' && i.kind === 'protocol')));
+    ['instruction', 'knowledge', 'example'].forEach(k => { const c = $('brainCount_' + k); if (c) c.textContent = String(mine(k).length || ''); });
+    const cs = $('brainCount_standard'); if (cs) cs.textContent = String(S.items.filter(i => i.standard).length || '');
     const box = $('brainList'); if (!box || S.tab === 'sources') return;
     const q = ($('brainSearch').value || '').trim().toLowerCase();
-    const list = S.items.filter(i => i.kind === S.tab && (!q || (i.title + ' ' + i.content + ' ' + i.tags).toLowerCase().includes(q)));
-    box.innerHTML = list.length ? list.map(i => '<div class="item"><div style="flex:1;min-width:0"><strong>' + E(i.title) + '</strong>' +
-      '<div class="muted">' + E(SCOPE[i.scope] || i.scope) + (i.active ? '' : ' · switched off') + (i.tags ? ' · ' + E(i.tags) : '') + '</div>' +
-      '<div class="muted">' + E(i.content.length > 260 ? i.content.slice(0, 260) + '…' : i.content) + '</div></div>' +
+    const ORDER = { instruction: 0, protocol: 1, knowledge: 2, example: 3 };
+    const list = (S.tab === 'standard' ? S.items.filter(i => i.standard).sort((a, b) => ORDER[a.kind] - ORDER[b.kind]) : mine(S.tab))
+      .filter(i => !q || (i.title + ' ' + i.content + ' ' + i.tags).toLowerCase().includes(q));
+    const body = i => { const full = S.open.has(i.id) || i.content.length <= 260; return '<div class="muted" style="white-space:pre-wrap">' + E(full ? i.content : i.content.slice(0, 260) + '…') + '</div>'; };
+    box.innerHTML = list.length ? list.map(i => i.standard
+      ? '<div class="item"><div style="flex:1;min-width:0"><strong>' + E(i.title) + '</strong><div class="muted">OcuEd standard (fixed) · ' + E(KIND[i.kind] || i.kind) + ' · ' + E(SCOPE[i.scope] || i.scope) + '</div>' + body(i) + '</div>' +
+        (i.content.length > 260 ? '<div class="row-actions"><button class="btn ghost small" type="button" data-brain-more="' + E(i.id) + '" aria-expanded="' + (S.open.has(i.id) ? 'true' : 'false') + '">' + (S.open.has(i.id) ? 'Show less' : 'Show all') + '</button></div>' : '') + '</div>'
+      : '<div class="item"><div style="flex:1;min-width:0"><strong>' + E(i.title) + '</strong>' +
+      '<div class="muted">' + E(KIND[i.kind] || i.kind) + ' · ' + E(SCOPE[i.scope] || i.scope) + (i.active ? '' : ' · switched off') + (i.tags ? ' · ' + E(i.tags) : '') + '</div>' +
+      body(i) + '</div>' +
       '<div class="row-actions"><button class="btn ghost small" type="button" data-brain-edit="' + E(i.id) + '">Edit</button>' +
       '<button class="btn ghost small" type="button" data-brain-toggle="' + E(i.id) + '" aria-pressed="' + (i.active ? 'true' : 'false') + '">' + (i.active ? 'Switch off' : 'Switch on') + '</button>' +
       '<button class="btn ghost small" type="button" data-brain-del="' + E(i.id) + '">Delete</button></div></div>').join('')
@@ -108,7 +118,7 @@
   function openForm(item) {
     const f = $('brainForm'); f.style.display = '';
     f.elements.id.value = item ? item.id : ''; f.elements.title.value = item ? item.title : ''; f.elements.content.value = item ? item.content : '';
-    f.elements.kind.value = item ? item.kind : S.tab; f.elements.scope.value = item ? item.scope : 'all'; f.elements.tags.value = item ? item.tags : '';
+    f.elements.kind.value = item ? item.kind : (S.tab === 'standard' ? 'knowledge' : S.tab); f.elements.scope.value = item ? item.scope : 'all'; f.elements.tags.value = item ? item.tags : '';
     $('brainSave').textContent = item ? 'Save changes' : 'Save';
     f.elements.title.focus();
   }
@@ -154,6 +164,7 @@
     const root = $('admin-thesis-brain'); if (!root || root.dataset.tbReady) return; root.dataset.tbReady = '1';
     root.addEventListener('click', e => {
       const t = e.target.closest('.tabbar [data-brain-tab]'); if (t) { e.preventDefault(); setTab(t.dataset.brainTab); return; }
+      const mo = e.target.closest('[data-brain-more]'); if (mo) { const id = mo.dataset.brainMore; if (S.open.has(id)) S.open.delete(id); else S.open.add(id); render(); return; }
       const ed = e.target.closest('[data-brain-edit]'); if (ed) { openForm(S.items.find(i => i.id === ed.dataset.brainEdit)); return; }
       const tg = e.target.closest('[data-brain-toggle]');
       if (tg) { const it = S.items.find(i => i.id === tg.dataset.brainToggle); client.from('thesis_brain_items').update({ active: !it.active }).eq('id', it.id).then(r => { if (r.error) say('error', errText(r.error)); else load(); }); return; }

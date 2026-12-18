@@ -750,30 +750,45 @@ function cleanBrain(raw) {
     title: String(x?.title || "").replace(/\s+/g, " ").trim().slice(0, 200),
     content: String(x?.content || "").replace(/[ \t]+/g, " ").trim().slice(0, max),
     kind: x?.kind ? String(x.kind) : void 0,
-    citation: x?.citation ? String(x.citation).slice(0, 500) : void 0
+    citation: x?.citation ? String(x.citation).slice(0, 500) : void 0,
+    standard: x?.standard === true
   })).filter((x) => x.title && x.content);
-  return { instructions: list(raw?.instructions, 20, 1500), knowledge: list(raw?.knowledge, 4, 2500), verified: list(raw?.verified, 2, 1200) };
+  return { instructions: list(raw?.instructions, 20, 1500), knowledge: list(raw?.knowledge, 6, 2500), verified: list(raw?.verified, 2, 1200) };
 }
 var BRAIN_NOTE = "Thesis Brain: the team's own notes and approved examples for this kind of work. Use them for content, structure and style. They are NOT citable sources: cite only the numbered supplied sources, and take a number from these notes only when a supplied source also states it.";
-function withBrain(req, b, budget = 9e3) {
+function cleanThesisContext(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const t = (v, n) => redactPersonal(typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+  const c = { university: t(raw.university, 200), degree: t(raw.degree, 200), design: t(raw.design, 200), rules: t(raw.rules, 2e3) };
+  return c.university || c.degree || c.design || c.rules ? c : null;
+}
+var LABEL = (x) => x.kind === "example" ? "Approved example" : x.kind === "protocol" ? x.standard ? "OcuEd standard protocol" : "Team protocol" : x.standard ? "OcuEd standard" : "Team note";
+function withBrain(req, b, budget = 9e3, thesis = null) {
   let left = budget;
   const take = (t) => {
     const s2 = t.slice(0, Math.max(0, left));
     left -= s2.length;
     return s2;
   };
-  const ins = b.instructions.map((x) => take(`- ${x.title}: ${x.content}`)).filter(Boolean);
+  const uni = thesis ? take([
+    "This thesis:",
+    thesis.university && `University: ${thesis.university}.`,
+    thesis.degree && `Degree: ${thesis.degree}.`,
+    thesis.design && `Design: ${thesis.design}.`,
+    thesis.rules && `University rules (these win over the OcuEd standard where they differ): ${thesis.rules}`
+  ].filter(Boolean).join(" ")) : "";
+  const ins = b.instructions.map((x) => take(`- ${x.standard ? "(OcuEd standard) " : ""}${x.title}: ${x.content}`)).filter(Boolean);
   const kn = [
-    ...b.knowledge.map((x) => `[${x.kind === "example" ? "Approved example" : "Team note"}] ${x.title}
+    ...b.knowledge.map((x) => `[${LABEL(x)}] ${x.title}
 ${x.content}`),
     ...b.verified.map((x) => `[Verified Knowledge Base] ${x.title}
 ${x.content}${x.citation ? "\nSource: " + x.citation : ""}`)
   ].map(take).filter(Boolean);
-  if (!ins.length && !kn.length) return req;
+  if (!ins.length && !kn.length && !uni) return req;
   const fence = '"""';
   return {
     ...req,
-    system: req.system + (ins.length ? "\n\nStanding instructions from the OcuEd team (follow them, but the integrity rules above always win):\n" + ins.join("\n") : ""),
+    system: req.system + (ins.length ? "\n\nStanding instructions from the OcuEd team (follow them, but the integrity rules above always win):\n" + ins.join("\n") : "") + (uni ? "\n\n" + uni : ""),
     user: (kn.length ? `${BRAIN_NOTE}
 ${fence}
 ${kn.join("\n\n")}
@@ -1163,7 +1178,7 @@ async function handleOrieAi(req, deps) {
       if (!br.error && br.data) {
         const ctx = cleanBrain(br.data);
         const room = Math.max(0, Math.min(9e3, ASSIST_MAX_CHARS - prompt2.system.length - prompt2.user.length - 500));
-        prompt2 = withBrain(prompt2, ctx, room);
+        prompt2 = withBrain(prompt2, ctx, room, cleanThesisContext(body.context));
         brainUsed = { instructions: ctx.instructions.length, notes: [...ctx.knowledge, ...ctx.verified].map((x) => x.title) };
       } else if (br.error) log("thesis brain", br.error.message);
     }
