@@ -1076,7 +1076,7 @@ input,select,textarea{
 
 <section class="page" id="admin-manual-thesis">
   <div class="page-head">
-    <div><h2>Manual Thesis Production</h2><p>Independent, administrator-only workspace for human-led thesis planning, source documents and chapter-wise production. AI drafting is not used here.</p></div>
+    <div><h2>Manual Thesis Production</h2><p>Administrator-only workspace to produce a thesis from topic to Word/PDF: chapters, images, references, statistics and the final check. Optional AI help (private, Cloudflare) suggests drafts and references; you decide what goes in.</p></div>
     <span class="tag">Manual workflow</span>
   </div>
   <nav class="tabbar" aria-label="Manual Thesis Production sections">
@@ -1231,7 +1231,7 @@ input,select,textarea{
       <div class="panel-head"><div><h3 class="subhead">FOT — Final Organising &amp; Thesis Review</h3><p class="hint">Assemble saved chapters into one continuous review document, or choose “Edit thesis” to edit the complete thesis directly. Every edit is saved as a new chapter revision; nothing is overwritten.</p></div><div class="row-actions"><button class="btn" id="manualThesisAssembleFot" type="button">Assemble thesis</button><button class="btn ghost" id="manualThesisPrintFot" type="button" disabled>Print / Save PDF</button><button class="btn ghost" id="manualThesisDocxExport" type="button">Export editable DOCX</button></div></div>
       <p>The supplied <strong>THESIS AC -1.docx</strong> is the working visual reference. Official university guidelines take precedence when provided and verified.</p>
       <ul class="manual-thesis-steps"><li>Letter page · 1.5″ left and 1″ other margins</li><li>12 pt serif appearance · justified · double-spaced</li><li>Centred uppercase chapter headings</li><li>Sequential figure and table captions</li><li>Contents, List of Figures and List of Tables</li></ul>
-      <p class="hint">The browser print dialog can save a PDF, and the DOCX action creates an editable Word draft. Review page breaks and insert image files before submission. This reference is not represented as an official RGUHS specification.</p>
+      <p class="hint">The browser print dialog can save a PDF, and the DOCX action creates an editable Word draft. When university rules are saved in Thesis Studio (Thesis Projects → open a project), the PDF and Word file use that paper size, margins, font and line spacing, and the title page, declaration, certificates and list of abbreviations are added automatically. Review page breaks before submission.</p>
       <div id="manualThesisFotStatus" class="status-msg" role="status">Open a project, then assemble its saved chapters.</div>
       <div id="manualThesisFotChecks" class="item-list"></div>
       <article id="manualThesisFotDocument" class="manual-thesis-fot-document" aria-label="Complete assembled thesis" hidden></article>

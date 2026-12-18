@@ -288,8 +288,11 @@
   }
   async function downloadMasterChart() {
     const st = $('tsSettingsStatus'), ed = edState();
-    let proforma = (ed && ed.chapters || []).find(c => /proforma|case sheet|case record/i.test(c.title || ''));
-    if (!proforma && pid()) { const { data } = await client.from('manual_thesis_chapters').select('title,content_html').eq('project_id', pid()); proforma = (data || []).find(c => /proforma|case sheet|case record/i.test(c.title || '')); }
+    // The saved chapter (the editor copy may be older); the open editor's unsaved text is used only for the open chapter.
+    let proforma = null;
+    if (pid()) { const { data } = await client.from('manual_thesis_chapters').select('id,title,content_html').eq('project_id', pid()); proforma = (data || []).find(c => /proforma|case sheet|case record/i.test(c.title || '')); }
+    if (proforma && ed && ed.chapterId === proforma.id && ed.dirty && $('manualThesisChapterBody')) proforma = Object.assign({}, proforma, { content_html: $('manualThesisChapterBody').innerHTML });
+    if (!proforma) proforma = (ed && ed.chapters || []).find(c => /proforma|case sheet|case record/i.test(c.title || ''));
     if (!proforma || !String(proforma.content_html || '').trim()) return say(st, 'error', 'Write the Case Sheet Proforma chapter first (one item per line, like "Age :", "IOP after 1 hour :").');
     const tmp = document.createElement('div'); tmp.innerHTML = typeof manualThesisSanitizeHtml === 'function' ? manualThesisSanitizeHtml(proforma.content_html) : '';
     tmp.querySelectorAll('p,li,br,h2,h3,h4,tr').forEach(n => n.insertAdjacentText('afterend', '\n'));
@@ -334,7 +337,7 @@
       });
     }
     const opts = [...sel.options].filter(o => o.value);
-    nav.innerHTML = opts.length ? opts.map(o => '<a href="#admin-manual-thesis" data-ts-chapter="' + E(o.value) + '"' + (o.value === sel.value ? ' class="active" aria-current="page"' : '') + '>' + E(String(o.textContent || '').replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\(v\d+\)\s*$/i, '').trim()) + '</a>').join('') : '<span class="muted">No chapters yet — tap “Set up all chapters”.</span>';
+    nav.innerHTML = opts.length ? opts.map(o => '<a href="#admin-manual-thesis" data-ts-chapter="' + E(o.value) + '"' + (o.value === sel.value ? ' class="active" aria-current="page"' : '') + '>' + E(String(o.textContent || '').replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\(v\d+\)\s*$/i, '').replace(/\s*·\s*v\d+\s*$/i, '').replace(/\s*·\s*archived\s*$/i, '').trim()) + '</a>').join('') : '<span class="muted">No chapters yet — tap “Set up all chapters”.</span>';
   }
   function installChapterTools() {
     const sel = $('manualThesisChapterSelect'); if (!sel || $('tsSetupChapters')) return;
@@ -375,7 +378,7 @@
     const editor = $('manualThesisChapterEditor'); if (!editor || $('tsRefFinder')) return;
     const panel = document.createElement('section'); panel.className = 'panel'; panel.id = 'tsRefFinder';
     panel.innerHTML = '<h3 class="subhead">Find references for this chapter</h3>' +
-      '<p class="hint">The AI marks the sentences that need a source and suggests a PubMed search. OcuEd then finds <strong>real papers</strong> on PubMed and Europe PMC. Tick the paper that supports each sentence; OcuEd saves it to the project references in Vancouver style and puts the citation after the sentence. Numbers are given in order of first citation, and the reference list is made automatically in FOT.</p>' +
+      '<p class="hint">The AI marks the sentences that need a source and suggests a PubMed search. OcuEd then finds <strong>real papers</strong> on PubMed and Europe PMC. Choose the paper that supports each sentence; OcuEd saves it to the project references in Vancouver style and puts the citation after the sentence. Numbers are given in order of first citation, and the reference list is made automatically in FOT.</p>' +
       '<div class="row-actions"><button class="btn small" type="button" id="tsFindRefs">Find references</button></div>' +
       '<div id="tsFindStatus" class="status-msg" role="status" aria-live="polite"></div><div id="tsFindResults" class="item-list"></div>' +
       '<p class="hint">Chapter text goes only to Cloudflare AI (free; it does not train on your text); only the short search words go to PubMed / Europe PMC. Do not include patient details.</p>';
@@ -412,13 +415,18 @@
       S.finder = { chapterId: ed.chapterId, rows };
       const Q = g.OcuEdManualThesisQuality;
       out.innerHTML = rows.map((row, i) => '<div class="item"><div style="flex:1;min-width:0"><div><strong>“' + E(row.sentence.length > 220 ? row.sentence.slice(0, 220) + '…' : row.sentence) + '”</strong></div><div class="muted">Search: ' + E(row.query) + '</div>' +
-        (row.papers.length ? row.papers.map((m, j) => '<label class="check"><input type="checkbox" data-ts-pick="' + i + ':' + j + '"> ' + E(Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : m.title) + ' ' +
-          (m.pmid ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + E(m.pmid) + '/" target="_blank" rel="noopener">PubMed</a>' : m.doi ? '<a href="https://doi.org/' + E(m.doi) + '" target="_blank" rel="noopener">DOI</a>' : '') + '</label>').join('')
+        (row.papers.length ? row.papers.map((m, j) => '<div class="item"><div style="flex:1;min-width:0"><div>' + E(Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : m.title) + '</div>' +
+          (m.pmid ? '<a href="https://pubmed.ncbi.nlm.nih.gov/' + E(m.pmid) + '/" target="_blank" rel="noopener">Open in PubMed</a>' : m.doi ? '<a href="https://doi.org/' + E(m.doi) + '" target="_blank" rel="noopener">Open DOI</a>' : '') + '</div>' +
+          '<button class="btn small ghost" type="button" data-ts-pick="' + i + ':' + j + '" aria-pressed="false">Use this paper</button></div>').join('')
           : '<p class="muted">No paper found for this search. Add one by hand in References, or rewrite the sentence.</p>') + '</div></div>').join('') +
-        (rows.some(r2 => r2.papers.length) ? '<label class="check"><input type="checkbox" id="tsRefChecked"> I opened the ticked papers and they support the sentences (title, authors and year checked against PubMed). Save them as verified.</label>' +
-          '<div class="row-actions"><button class="btn small" type="button" id="tsAddRefs">Add ticked references and citations</button></div>' : '');
+        (rows.some(r2 => r2.papers.length) ? '<label class="check"><input type="checkbox" id="tsRefChecked" style="flex:none"> I opened the chosen papers and they support the sentences (title, authors and year checked against PubMed). Save them as verified.</label>' +
+          '<div class="row-actions"><button class="btn small" type="button" id="tsAddRefs">Add chosen references and citations</button></div>' : '');
       if ($('tsAddRefs')) $('tsAddRefs').addEventListener('click', addPicked);
-      say(st, 'success', 'Tick the paper that supports each sentence, then tap “Add ticked references and citations”. Search results are not verification until you check them.');
+      out.querySelectorAll('[data-ts-pick]').forEach(btn => btn.addEventListener('click', () => {
+        const on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.className = 'btn small' + (on ? '' : ' ghost'); btn.textContent = on ? 'Selected ✓' : 'Use this paper';
+      }));
+      say(st, 'success', 'Choose “Use this paper” for the paper that supports each sentence, then tap “Add chosen references and citations”. Search results are not verification until you check them.');
     } catch (e) { say(st, 'error', e.message); }
     finally { b.disabled = false; }
   }
@@ -461,8 +469,8 @@
   async function addPicked() {
     const st = $('tsFindStatus'), b = $('tsAddRefs'), ed = edState(), F = S.finder;
     if (!F || !ed || ed.chapterId !== F.chapterId) return say(st, 'error', 'The chapter changed; tap Find references again.');
-    const picks = [...document.querySelectorAll('[data-ts-pick]:checked')].map(x => x.dataset.tsPick.split(':').map(Number));
-    if (!picks.length) return say(st, 'error', 'Tick at least one paper.');
+    const picks = [...document.querySelectorAll('[data-ts-pick][aria-pressed="true"]:not([disabled])')].map(x => x.dataset.tsPick.split(':').map(Number));
+    if (!picks.length) return say(st, 'error', 'Choose “Use this paper” for at least one paper.');
     const verified = !!($('tsRefChecked') && $('tsRefChecked').checked);
     b.disabled = true; say(st, 'info', 'Saving references…');
     try {
@@ -481,7 +489,7 @@
       if (placed) { ed.dirty = true; $('manualThesisChapterBody').dispatchEvent(new Event('input', { bubbles: true })); }
       const Q = g.OcuEdManualThesisQuality; if (Q && Q.reloadReferences) await Q.reloadReferences();
       say(st, missed ? 'info' : 'success', saved.size + ' reference' + (saved.size === 1 ? '' : 's') + ' saved' + (verified ? ' as verified' : ' as unverified') + '; ' + placed + ' citation' + (placed === 1 ? '' : 's') + ' placed in the text' + (missed ? '; ' + missed + ' sentence(s) changed since the search, so cite them by hand' : '') + '. Tap “Save revision” to keep the chapter. Numbers appear in FOT.');
-      document.querySelectorAll('[data-ts-pick]:checked').forEach(x => { x.checked = false; x.disabled = true; });
+      document.querySelectorAll('[data-ts-pick][aria-pressed="true"]').forEach(x => { x.disabled = true; x.textContent = 'Added ✓'; });
     } catch (e) { say(st, 'error', e.message); }
     finally { b.disabled = false; }
   }
@@ -490,12 +498,12 @@
   let decorating = false;
   async function decorateFot() {
     const host = $('manualThesisFotDocument'); if (!host || decorating) return;
-    const inner = host.querySelector('.manual-thesis-fot-inner'); if (!inner || inner.dataset.tsFront) return;
+    const inner = host.querySelector('.manual-thesis-fot-inner'); if (!inner || inner.dataset.tsDecorated) return;
     decorating = true;
     try {
       await loadSettings();
       if (!S.available) return;
-      const s = S.settings; inner.dataset.tsFront = '1';
+      const s = S.settings; inner.dataset.tsDecorated = '1';
       if (!s.details.guide_name && !s.details.candidate && !s.rules.preset) return; // nothing entered yet: keep the existing cover
       const text = [...inner.querySelectorAll('.manual-thesis-fot-chapter')].map(x => x.textContent).join(' ');
       const fp = frontPages(s, project(), detectAbbreviations(text), E);
