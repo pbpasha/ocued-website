@@ -217,3 +217,8 @@ The PR #72 base workflow trigger was updated to include the foundation branch. P
 - Current live versions are orie-ai v7 and thesis-ai-draft v7 (not v6/v7 as previously recorded). The live sources still contain the external provider routes/registry; PR #139's fail-closed changes remain source-only.
 - Keep external AI blocked in source and do not add provider secrets or set enablement flags. Owner review and a staging-only deployment plan are required before relying on the guard.
 - Runtime remains enabled=false, kill_switch=true, concurrency 1, lease 300 seconds. No worker is deployed.
+
+## PR #139 final scope validation
+
+- [x] Removed OADE PROJECT_STATE/TASK_QUEUE changes from the ORIE feature PR; PR #142 is the sole active OADE state checkpoint.
+- [ ] Verify all four workflows on PR #139 cleanup head 99a931656969e04fb4334499a46ce5af53442860 before considering the feature PR validated at its current head.
