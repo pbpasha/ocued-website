@@ -186,3 +186,11 @@
 - PR #141's previous head 2909bfaa passed all four workflows (#331/#348/#1442/#1420); this new checkpoint will trigger fresh validation.
 - Checked GitHub Actions billing/OIDC docs: public standard runners are free; larger runners/storage can incur charges; OcuEd's post-2026-07-15 repo subject includes immutable owner/repository IDs. Account billing remains unverified.
 - No database writes/migrations, deployments, secrets, production changes, worker activation, student/manuscript access or paid resources.
+
+## 2026-12-18 — PR #139 design-preservation follow-up
+
+- Restored the existing sidebar labels, entries and ORIE/Thesis Production group order from main; appended only AI Council and Presentation Studio links to the existing ORIE group.
+- Removed the CSS adjustment that affected existing ORIE checkbox alignment. Kept new preview and AI-help styling only.
+- Replaced the misleading external-free-AI thesis prompt with a policy notice and early return.
+- Latest PR #139 head 4b350c5 triggered safe #342 and PostgreSQL #1453 (in progress), Student Launch #359 and ORIE regression #1431 (queued). No exact-head pass claimed.
+- Closed duplicate documentation-only PR #141; PR #127 remains the active evidence checkpoint.
