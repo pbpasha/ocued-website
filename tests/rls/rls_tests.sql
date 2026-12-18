@@ -19,6 +19,12 @@ do $$ begin
       (tests.id('e4'), 'Ended question', 'a', 'b', 'c', 'd', 'D', 'ended key', public.ocued_today() - 2, '00:00', true),
       (tests.id('e5'), 'Later question', 'a', 'b', 'c', 'd', 'D', 'later key', public.ocued_today() + 1, '00:00', true);
   end if;
+  -- Previous quizzes (migration 040): e4 ended before the archive started; e6 closed yesterday and is in the archive.
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quiz_questions' and column_name = 'in_archive') then
+    update public.quiz_questions set in_archive = false where id = tests.id('e4');
+    insert into public.quiz_questions(id, question, option_a, option_b, option_c, option_d, correct_option, explanation, publish_date, live_time, published, in_archive) values
+      (tests.id('e6'), 'Archived question', 'a', 'b', 'c', 'd', 'C', 'archived key', public.ocued_today() - 1, '00:00', true, true);
+  end if;
 end $$;
 select tests.anon();
 select tests.check('quiz: anon cannot read correct_option from quiz_questions',
@@ -43,6 +49,17 @@ select tests.check('quiz window: the next scheduled go-live time is available (t
   tests.val($q$select (public.ocued_next_quiz_at() = public.ocued_quiz_live_from(public.ocued_today() + 1, '00:00'))::text$q$) = 'true');
 select tests.check('quiz window: 9:00 am India is 03:30 UTC',
   tests.val($q$select to_char(public.ocued_quiz_live_from(date '2027-01-05', '09:00') at time zone 'UTC', 'YYYY-MM-DD HH24:MI')$q$) = '2027-01-05 03:30');
+select tests.check('previous quizzes: yesterday''s closed quiz is listed by date; the pre-archive day is not',
+  tests.count($q$select 1 from public.ocued_quiz_archive_days() where quiz_date = public.ocued_today() - 1$q$) = 1
+  and tests.count($q$select 1 from public.ocued_quiz_archive_days() where quiz_date = public.ocued_today() - 2$q$) = 0
+  and tests.count($q$select 1 from public.ocued_quiz_archive_days() where quiz_date >= public.ocued_today()$q$) = 0);
+select tests.check('previous quizzes: a day''s questions come without the answer key or explanation',
+  tests.count($q$select 1 from public.ocued_archived_quiz(public.ocued_today() - 1) where id = tests.id('e6')$q$) = 1
+  and tests.try($q$select correct_option from public.ocued_archived_quiz(public.ocued_today() - 1)$q$) <> 'OK'
+  and tests.try($q$select explanation from public.ocued_archived_quiz(public.ocued_today() - 1)$q$) <> 'OK');
+select tests.check('previous quizzes: live and scheduled questions are not in the archive',
+  tests.count($q$select 1 from public.ocued_archived_quiz(public.ocued_today())$q$) = 0
+  and tests.count($q$select 1 from public.ocued_archived_quiz(public.ocued_today() + 1)$q$) = 0);
 select tests.check('quiz: visitors (not signed in) cannot answer — attempts belong to a person',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'B')$q$) <> 'OK');
 select tests.login(tests.id('b1'));
@@ -52,7 +69,7 @@ select tests.check('quiz: unpublished question cannot be checked',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e3'), 'A')$q$) = 'P0002');
 select tests.check('quiz: invalid option rejected',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e1'), 'Z')$q$) = '22023');
-select tests.check('quiz window: a closed question cannot be answered',
+select tests.check('quiz window: a closed question that is not in the archive cannot be answered',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e4'), 'D')$q$) = 'P0002');
 select tests.check('quiz window: a scheduled question cannot be answered before it opens',
   tests.try($q$select * from public.ocued_check_quiz_answer(tests.id('e5'), 'D')$q$) = 'P0002');
@@ -72,6 +89,10 @@ select tests.check('quiz: students cannot write attempts directly',
   and tests.try($q$delete from public.quiz_attempts$q$) <> 'OK');
 select tests.check('quiz: attempt unchanged after the refused writes',
   tests.val($q$select answer from public.quiz_attempts$q$) = 'A');
+select tests.check('previous quizzes: a closed question in the archive can be answered once, then shows the key',
+  tests.val($q$select correct::text || correct_option from public.ocued_check_quiz_answer(tests.id('e6'), 'C')$q$) = 'trueC'
+  and tests.val($q$select correct::text from public.ocued_check_quiz_answer(tests.id('e6'), 'A')$q$) = 'true'
+  and tests.count($q$select 1 from public.quiz_attempts where question_id = tests.id('e6')$q$) = 1);
 select tests.login(tests.id('b2'));
 select tests.check('quiz: another student does not see the first student''s attempt',
   tests.count($q$select 1 from public.quiz_attempts$q$) = 0 and tests.count($q$select 1 from public.ocued_my_quiz_attempts()$q$) = 0);
