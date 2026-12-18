@@ -296,3 +296,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Updated Phase 2 regression to assert the Thesis AI action displays a data-policy notice and makes zero thesis-ai-draft calls or AI-version writes. This replaces the obsolete expectation that an external model should receive a thesis stage brief.
 - Latest head f9ae23d has exact-head workflows #1435 ORIE regression, #1457 ORIE PostgreSQL and #363 Student Launch queued; safe checks has not yet appeared. No new-head result is claimed.
 - No screenshot-based visual regression has run. The main sidebar labels/order, logo, brand colours and typography tokens remain unchanged; CSS changes are limited to the new preview and AI-help controls.
+
+
+## OADE validation update — 2026-12-18
+
+- PR #139 exact head f9ae23d92cf58bcc4c607266aec1d7faf95e91ed passed all four workflows: OcuEd safe checks #346, Student Launch #363, ORIE PostgreSQL #1457 and ORIE regression #1435. This validates the source/test branch only; staging remains on orie-ai v6 and thesis-ai-draft v7 without the new guards.
+- PR #114 review comment 7827353902 records that GitHub OIDC is short-lived and claim-pinned, but the gateway still holds broad Supabase service_role privileges. A dedicated least-privilege worker identity is not proven. Keep migration 027 and the worker undeployed.
+- PR #127 and duplicate PR #141 are closed without merge. PR #142 is the replacement branch created directly from current main and contains the five-file reconciliation plus current evidence.
