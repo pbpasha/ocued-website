@@ -154,41 +154,25 @@ console.log('Edge Function handler');
   const run = { action: 'run', ai_opt_in: true, task: 'presentation', stage: 'draft', provider: 'gemini', input: { topic: 'Diabetic retinopathy screening', sources: [{ citation: 'Screening for diabetic retinopathy, Lancet 2010' }] } };
   let r = await call(run, { admin: false });
   check(r.status === 403 && r.fetch.calls.length === 0, 'non-admin refused before any AI call');
-  r = await call(run, { env: { ...KEYS, ORIE_AI_ENABLED: '' } });
-  check(r.status === 503 && r.body.kind === 'disabled' && r.fetch.calls.length === 0, 'disabled by default: nothing sent');
-  r = await call({ ...run, ai_opt_in: false });
-  check(r.status === 400 && r.body.kind === 'opt_in' && r.fetch.calls.length === 0, 'explicit opt-in required');
-  r = await call(run, { noUsage: true });
-  check(r.status === 503 && r.fetch.calls.length === 0, 'no usage tracking (migration 039 missing) -> no AI call');
-  r = await call(run, { usage: { gemini: 40 } });
-  check(r.status === 429 && r.body.kind === 'limit' && r.fetch.calls.length === 0, 'daily ceiling enforced before calling');
-  check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');
-  r = await call({ ...run, provider: 'openrouter' }, { env: { ...KEYS, ORIE_OPENROUTER_MODEL: 'anthropic/claude-x' } });
-  check(r.status === 503 && /:free/.test(r.body.error) && r.fetch.calls.length === 0, 'paid OpenRouter model refused by the function');
-  r = await call({ ...run, provider: 'chatgpt' });
-  check(r.status === 400, 'unknown provider refused');
-  r = await call({ ...run, task: 'anything' });
-  check(r.status === 400, 'unknown task refused');
-  r = await call(run);
-  const rec = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
-  check(r.status === 200 && r.body.deck.slides.length === 3 && r.body.warnings.length >= 1 && /AI-assisted draft/.test(r.body.note), 'draft returns a normalised deck with warnings', JSON.stringify(r.body).slice(0, 300));
-  check(rec && rec.args.p_status === 'ok' && rec.args.p_provider === 'gemini' && !JSON.stringify(rec.args).includes('retinopathy'), 'usage recorded without any topic text');
-  r = await call({ ...run, stage: 'synthesize', input: { ...run.input, drafts: [{ provider: 'groq', deck: DECK }, { provider: 'workers_ai', deck: DECK }] } });
-  check(r.status === 200 && r.body.stage === 'synthesize' && /Draft 2 \(from workers_ai\)/.test(r.fetch.calls[0].body.contents[0].parts[0].text), 'synthesis merges the drafts');
-  r = await call({ ...run, stage: 'review', provider: 'groq', input: { ...run.input, deck: DECK } }, { fetch: fakeFetch(() => openaiOk('{"overall":"Mostly fine","issues":[{"slide":3,"severity":"high","issue":"Unsourced prevalence","suggestion":"Cite or remove"}]}')) });
-  check(r.status === 200 && r.body.review.issues[0].severity === 'high', 'review by a different AI returns issues');
-  r = await call(run, { fetch: fakeFetch(() => jsonRes(429, {})) });
-  const rec2 = r.db.calls.find(c => c.fn === 'orie_ai_record_usage');
-  check(r.status === 429 && r.body.kind === 'quota' && rec2.args.p_status === 'error' && rec2.args.p_error_kind === 'quota', 'free quota reached -> 429, recorded as an error');
-  r = await call(run, { fetch: fakeFetch(() => geminiOk('I cannot make slides')) });
-  check(r.status === 422 && r.body.kind === 'bad_output', 'unusable answer -> 422');
   r = await call({ action: 'status' });
-  check(r.status === 200 && r.body.enabled === true && r.body.providers.length === 4 && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
-  r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Myopia progression in Indian children' } },
-    { fetch: fakeFetch(() => openaiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
-  check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
-  r = await call({ action: 'speak', ai_opt_in: true, text: 'Welcome to this session. Contact me at a@b.co' }, { fetch: fakeFetch(() => jsonRes(200, { success: true, result: { audio: 'B'.repeat(300) } })) });
-  check(r.status === 200 && r.body.audio_base64.length === 300 && r.fetch.calls[0].body.prompt.includes('[email removed]'), 'narration works and personal details are removed');
+  check(r.status === 200 && r.body.enabled === false && r.body.external_requests_blocked === true && r.body.providers.length === 0 && r.fetch.calls.length === 0,
+    'status truthfully reports the external data-policy block without provider details');
+  const blocked = [
+    ...['selection_plan','chapter_draft','text_polish','stats_explain','stats_recommend','references_parse','originality_review','thesis_review']
+      .map(stage => ({ action: 'run', ai_opt_in: true, task: 'assist', stage, provider: 'auto', input: { text: 'synthetic test marker' } })),
+    ...['draft','synthesize','review'].map(stage => ({ action: 'run', ai_opt_in: true, task: 'presentation', stage, provider: 'gemini', input: { topic: 'Synthetic public topic', source_text: 'synthetic test marker', drafts: [{ deck: DECK }], deck: DECK } })),
+    { action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'groq', input: { topic: 'Synthetic public topic' } },
+    { action: 'speak', ai_opt_in: true, text: 'Synthetic narration marker' },
+  ];
+  for (const request of blocked) {
+    r = await call(request);
+    check(r.status === 503 && r.body.kind === 'data_policy_blocked' && r.fetch.calls.length === 0
+      && !r.db.calls.some(x => x.fn === 'orie_ai_usage_today' || x.fn === 'orie_ai_record_usage'),
+      `external request ${request.task || request.action}/${request.stage || ''} is blocked before usage/provider calls`);
+  }
+  r = await call({ action: 'unknown' });
+  check(r.status === 400, 'unknown action remains a client error');
+  check(dailyLimit(env({ ORIE_AI_DAILY_LIMIT: '9999' })) === 500 && dailyLimit(env({})) === 40, 'daily ceiling defaults to 40, max 500');
 }
 
 
