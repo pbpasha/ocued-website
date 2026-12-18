@@ -11,7 +11,7 @@ assert.match(state, /Verified live checkpoint — 2026-12-18/);
 assert.match(state, /ocued_agent_claim_next/);
 assert.match(state, /enabled=false.*kill_switch=true.*max_concurrent_runs=1.*lease_seconds=300/s);
 assert.match(state, /20261216_026_master_agent_worker_claim_hardening\.sql/);
-assert.match(state, /migrations 025\/026 declare empty `search_path`/);
+assert.match(state, /migration sources specify an empty path/);
 assert.doesNotMatch(state, /no atomic task-claim\/lease RPC currently exists/);
 assert.match(queue, /Read-only staging catalog\/function audit/);
 assert.match(queue, /PR #96's existing deterministic disposable-PostgreSQL two-session claim-race harness/);
