@@ -238,3 +238,12 @@
 
 - Reset PROJECT_STATE.md and TASK_QUEUE.md to main on the ORIE feature branch so it no longer competes with the dedicated OADE reconciliation PR #142.
 - The new PR #139 head 99a9316 triggered safe #358 (in progress), Student Launch #372 (queued), ORIE PostgreSQL #1473 (queued), ORIE regression #1444 (queued). Prior code head f9ae23d had all four workflows green.
+
+
+## 2026-12-18 — stacked PostgreSQL CI coverage
+
+- Opened PR #143 to remove the main-only pull_request filter from ORIE PostgreSQL regression so stacked security PRs targeting feature branches receive the disposable local PostgreSQL suite.
+- Added tests/oade/postgres-pr-trigger.test.mjs and invoked it from provider-free safe checks to prevent the branch filter from silently returning.
+- PR #143 exact head is 0043da80a4b3c1a3f08d36b4bf1afe5549d6aaf9. At first lookup, ORIE PostgreSQL #1475 and Student Launch #374 were queued; no passing result is claimed yet.
+- Refreshed exact-head evidence: PR #139 head 99a9316 passed safe #358, Student Launch #372, PostgreSQL #1473 and ORIE #1444. PR #142 head d16cad0 passed safe #359, Student Launch #373, PostgreSQL #1474 and ORIE #1445.
+- Reconfirmed staging lifecycle functions and runtime using read-only catalog queries. No database writes, migrations, provider calls, secret changes, worker activation or paid resources.
