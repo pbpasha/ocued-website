@@ -6,6 +6,7 @@ on:
       - feature/orie-engine
       - feature/ocued-master-agent-worker-foundation
       - 'work/**'
+      - 'audit/**'
   pull_request:
     branches:
       - main
