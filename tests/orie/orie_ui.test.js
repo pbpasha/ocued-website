@@ -154,7 +154,7 @@ function fakeClient(opts = {}) {
 
 function setup(clientOpts) {
   const dom = new JSDOM(`<!doctype html><body><section id="admin-orie" data-orie-tab="overview"><nav class="tabbar">${
-    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
+    ['overview', 'literature', 'queue', 'evidence', 'workspace', 'conferences', 'journals', 'compass', 'council', 'studio', 'sources', 'audit'].map(t => `<a href="#admin-orie" data-orie-tab="${t}">${t}</a>`).join('')
   }</nav><div id="orieNotice"></div><div id="orieBody"></div></section></body>`, { runScripts: 'outside-only', url: 'https://ocued.example/' });
   const w = dom.window;
   w.eval(SRC);
@@ -177,8 +177,8 @@ function setup(clientOpts) {
   check(!/anthropic|openai|gemini|claude/i.test(SRC), 'orie.js has no AI provider');
   check(/<script src="assets\/js\/orie\.js(\?v=[0-9a-z]+)?"><\/script>/.test(HTML) && /<link rel="stylesheet" href="assets\/css\/orie\.css">/.test(HTML), 'index.html loads orie.js and orie.css from the site itself (CSP self)');
   const tabs = [...HTML.matchAll(/<a href="#admin-orie" data-orie-tab="([a-z]+)">([^<]+)</g)].map(m => m[1] + ':' + m[2]);
-  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|compass:Thesis Compass|sources:Source / API Status|audit:Verification Audit History',
-    'the ORIE page has the ten sections in order', tabs.join('|'));
+  check(tabs.join('|') === 'overview:Overview|literature:Literature Search|queue:Reference Verification Queue|evidence:Evidence Library|workspace:Research Workspace|conferences:Conference Intelligence|journals:Journal Updates|compass:Thesis Compass|council:AI Council|studio:Presentation Studio|sources:Source / API Status|audit:Verification Audit History',
+    'the ORIE page has the twelve sections in order', tabs.join('|'));
   check(/'admin-orie', 'admin-payments'/.test(HTML) && /if \(id === 'admin-orie'\) return run\(loadOrie\);/.test(HTML), 'admin-orie is an admin page (guarded) with its own loader');
   check((HTML.match(/href="#admin-orie" data-page="admin-orie"/g) || []).length >= 4, 'reachable from the sidebar, Command Centre (quick action and card) and Production tools');
 

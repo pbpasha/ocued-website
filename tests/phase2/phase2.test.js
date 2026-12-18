@@ -1123,9 +1123,9 @@ async function load(role, hash = '', opts = {}) {
     check('one stage editor at a time (projects tab opens Manual edit)', p.$('#prodStagePanel').dataset.mode === 'manual');
     await p.click(p.$('#prodStagePanel [data-prod-mode="ai"]'));
     check('AI draft mode: sidebar and tabs follow (AI Production Studio highlighted)', p.$('#prodStagePanel').dataset.mode === 'ai' && p.$('#admin-production').dataset.prodTab === 'ai'
-      && p.$('#sidebar a.active')?.textContent.trim() === 'Thesis Writing' && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
-    p.$('#sidebar nav a[data-prod-tab="manual"]').click(); await tick(60);
-    check('sidebar Manual Production switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual' && p.$('#sidebar a.active')?.textContent.trim() === 'Manual Thesis Production');
+      && p.$('#admin-production .tabbar a.active')?.textContent.trim() === 'AI Production');
+    p.$('#admin-production .tabbar a[data-prod-tab="manual"]').click(); await tick(60);
+    check('Manual Production tab switches the open stage to Manual edit', p.$('#prodStagePanel')?.dataset.mode === 'manual');
     check('first stage opened', p.$('#prodStagePanel h3') && /Thesis setup and research protocol/.test(p.text('#prodStagePanel h3')));
 
     // project rename (title only; stages, versions and the student's request untouched)
@@ -1190,7 +1190,7 @@ async function load(role, hash = '', opts = {}) {
     check('version history keeps both versions', p.$$('#prodStagePanel [data-mode-panel="history"] .prod-version').length === 2);
     await p.click(p.$('#prodStagePanel [data-prod-submit-review]')); await tick(60);
     check('sent for review', p.db().production_stages[0].status === 'in_review');
-    p.$('#sidebar nav a[data-prod-tab="review"]').click(); await tick(60);
+    p.$('#admin-production .tabbar a[data-prod-tab="review"]').click(); await tick(60);
     check('Review & Approval shows the stage as pending review', /Pending review/.test(p.text('#prodStagePanel [data-mode-panel="review"]')) && p.$('#prodStagePanel').dataset.mode === 'review');
     await p.click(p.$('#prodWorkspace [data-prod-close]'));
     check('pending-review queue lists the stage across projects', p.$$('#prodReviewQueue [data-prod-review-open]').length === 1 && /Thesis setup/.test(p.text('#prodReviewQueue')));

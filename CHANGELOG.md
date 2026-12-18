@@ -89,3 +89,11 @@
 - A first broad legacy `tests/run_all.sh` attempt exposed pre-existing stale test expectations and was not green. The scheduled workflow was narrowed to independently validated suites; dedicated PostgreSQL workflows remain responsible for database/security regression.
 - The active runner uses read-only repository permissions and has no Supabase credentials, production access, external AI provider or deployment job.
 - This is the first independent deterministic runner, not yet the Supabase task processor or an autonomous coding agent.
+
+## 2026-12-18 — ORIE AI data-policy hardening
+
+- Blocked all ORIE external run/speak actions server-side with 503 data_policy_blocked; status reports disabled and no providers.
+- Emptied the Thesis AI external provider registry and synchronized generated deployment bundles so OCUED_AI_PROVIDER=orie cannot select an external provider.
+- Added fake-transport zero-fetch regression tests for all eight thesis-assist actions, presentation stages, research ideas and narration; updated Thesis AI registry tests.
+- Restored the original sidebar labels/order, added only AI Council and Presentation Studio links inside the existing ORIE group, removed CSS that altered existing checkbox styling, and replaced the misleading external-AI thesis prompt with a policy notice.
+- Browser-only blank deck editing, PPTX export and local video recording remain available. No external provider calls, database writes, migrations, deployments or secret operations were performed.

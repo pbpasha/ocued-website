@@ -29,6 +29,8 @@ select set_config('ocued.orie_rollback_archive', 'NO', true) as archive_data;   
 do $$
 declare
   v_tables text[] := array[
+    -- 038 (AI Council usage log)
+    'orie_ai_usage',
     -- 030 (conference automation) / 029 (journal updates)
     'orie_conference_settings',
     'orie_journal_items', 'orie_journal_scans', 'orie_journal_settings',

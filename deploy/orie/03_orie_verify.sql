@@ -3,7 +3,7 @@ with
 f as (select p.oid, p.proname, p.prosecdef, p.proconfig from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'orie\_%'),
 t as (select c.oid, c.relname, c.relrowsecurity, c.relforcerowsecurity from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname like 'orie\_%'),
 checks(ord, ok, check_name) as (
-  select 1, (select count(*) from t) = 28, 'all 28 ORIE tables exist (007: 18, 008: 5, 009: 1, 029: 3, 030: 1)'
+  select 1, (select count(*) from t) = 29, 'all 29 ORIE tables exist (007: 18, 008: 5, 009: 1, 029: 3, 030: 1, 046: 1)'
   union all select 2, (select relrowsecurity from pg_class where oid = 'public.orie_scheduler_ticks'::regclass)
              and not has_table_privilege('anon', 'public.orie_scheduler_ticks', 'select')
              and not has_table_privilege('authenticated', 'public.orie_scheduler_ticks', 'select')

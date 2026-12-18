@@ -14,7 +14,7 @@ This file is the first stop for every new development session. Update it at the 
 - Owner's standing instruction: proceed with routine implementation without repeatedly asking for permission or sending progress chatter.
 - Use a development branch and staging for changes. Do not commit routine work directly to `main`.
 - Never deploy to production, apply production migrations, alter production security policies, rotate/change secrets, delete data, publish sensitive student/manuscript material, or incur paid costs without explicit owner approval.
-- No paid AI API, subscription, third-party licence or new Supabase project by default. Keep AI optional and provider-independent.
+- No paid AI API, subscription, third-party licence or new Supabase project. Current owner-approved AI routing (2026-12-18): Gemini free tier for public material only; Cloudflare Workers AI free allocation for private thesis material only; Groq/OpenRouter prohibited. This supersedes the earlier provider-neutral/empty-registry default for ORIE AI. AI remains optional when providers are unavailable.
 - Never claim tests, live access, deployments, references or data verification that did not actually happen.
 - Do not expose student identifiers, contact information, manuscript text, credentials or secret values in logs, tasks, Git or chat.
 - Preserve the existing OcuEd Intelligence panel and `ocued_agent_*` control plane. Do not build a duplicate Command Centre or duplicate tables.
@@ -89,7 +89,7 @@ Separate the system into three responsibilities:
 
 This is a real scheduled CI runner, not yet the Supabase task-queue worker or an autonomous coding agent. It validates the repository but does not claim/complete `ocued_agent_tasks`, edit source code by itself, or generate code. A true task worker still needs a secure staging-only credential path and atomic claim/lease RPC; model-driven coding additionally needs an authorised model endpoint. Do not imply that a ChatGPT subscription is a website API credential.
 
-A provider-neutral AI adapter may be added later, but the default registry must remain empty and disabled. Do not add a paid provider or require an API key.
+ORIE AI provider policy is now owner-approved as recorded below: Gemini for public material; Cloudflare Workers AI for private material; Groq/OpenRouter refused. This policy does not itself mean provider secrets are configured or that staging/production has been deployed. Do not add paid providers or billing.
 
 ## Known limitations / truthfulness
 
@@ -107,3 +107,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 4. Work in a development branch, batch related changes, run the narrowest meaningful tests, then the broader relevant suite.
 5. Update `PROJECT_STATE.md`, `TASK_QUEUE.md` and `CHANGELOG.md` in the same development batch.
 6. Open/update a PR; do not merge or deploy to production without approval.
+
+## Owner decision 2026-12-18 07:35 IST — ORIE AI: Gemini for public material, Cloudflare for private
+
+Two free AIs only. Gemini (free tier) receives public material only (typed topics, published records, research ideas).
+Cloudflare Workers AI receives everything private (thesis text, statistics, reference lists, similarity checks, final review,
+Thesis AI drafts, uploaded PDFs, thesis-defence and case presentations). Groq and OpenRouter are not used. Supersedes the
+earlier 2026-12-18 block and option-B entries. Details: docs/orie/AI_COUNCIL.md. Changing this needs a new owner decision.

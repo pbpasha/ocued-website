@@ -44,10 +44,15 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check assets/js/orie.js
+          node --check assets/js/orie-studio.js
+          node --check assets/js/orie-pptx.js
+          node --check assets/js/orie-assist.js
           node --check assets/js/thesis-selection.js
           node --check assets/js/verified-publications.js
           node --check assets/js/thesis-illustrations.js
           node --check assets/js/thesis-statistics.js
+          node --check assets/js/thesis-studio.js
+          node --check assets/js/thesis-brain.js
       - name: Run admin navigation and thesis workflow regression tests
         run: |
           npm ci --prefix tests/admin-sidebar

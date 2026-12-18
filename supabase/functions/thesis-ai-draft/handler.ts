@@ -15,7 +15,8 @@
 //     A provider is called only when BOTH (1) an administrator explicitly enabled one for this function
 //     (OCUED_AI_PROVIDER secret; unset / "disabled" / "none" / "off" = disabled, no default provider) and
 //     (2) the request carries the administrator's explicit opt-in (ai_opt_in: true), which the page sends
-//     only after the administrator confirms that an external, possibly paid, service will be called.
+//     only after the administrator confirms the AI request. With OCUED_AI_PROVIDER=orie the text goes only to
+//     Cloudflare Workers AI (free; owner decision 2026-12-18), never to Gemini's free tier.
 //     When disabled, nothing beyond the admin check is read and no API key is needed.
 import { buildDraftPrompt, ProviderError, type AIProvider, validateDraft } from '../_shared/thesis_production.ts';
 

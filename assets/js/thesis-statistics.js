@@ -23,6 +23,9 @@
     fisher_exact:'Fisher exact (2×2)',
     mann_whitney_u:'Mann–Whitney U (independent groups)',
     wilcoxon_signed_rank:'Wilcoxon signed-rank (paired data)',
+    one_way_anova:'One-way ANOVA (3 or more independent groups)',
+    kruskal_wallis:'Kruskal–Wallis (3 or more independent groups, non-parametric)',
+    friedman:'Repeated measures over time (Friedman test with paired comparisons to baseline)',
     sample_size_proportion:'Single proportion',
     sample_size_mean:'Single mean',
     sample_size_two_proportions:'Two independent proportions',
@@ -205,12 +208,14 @@
     status('info','Loading production projects…');sampleFields();
     try{
       await fetchAdminCore();
-      const {data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false});
+      let {data,error}=await client.from('production_projects').select('id,request_id,title,status,project_origin').order('created_at',{ascending:false});
+      if(error&&/project_origin/.test(error.message||''))({data,error}=await client.from('production_projects').select('id,request_id,title,status').order('created_at',{ascending:false}));
       if(error)throw error;
       const eligible=new Set((adminData.requests||[]).filter(r=>PROD_ELIGIBLE.includes(r.status)).map(r=>r.id));
-      projects=(data||[]).filter(p=>eligible.has(p.request_id));
-      const sel=$('statsProject'),prev=sel.value;
-      sel.innerHTML='<option value="">Select a production project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title||'Untitled project')+'</option>').join('');
+      // Student-request projects, plus admin-created projects (a thesis opened from Manual Thesis Production uses one).
+      projects=(data||[]).filter(p=>eligible.has(p.request_id)||p.project_origin==='admin_research');
+      const sel=$('statsProject'),prev=window.__OcuStatsPreselect||sel.value;window.__OcuStatsPreselect=null;
+      sel.innerHTML='<option value="">Select a project</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.project_origin==='admin_research'?'Thesis: ':'')+(p.title||'Untitled project'))+'</option>').join('');
       sel.value=projects.some(p=>p.id===prev)?prev:(projects[0]?.id||'');
       if(sel.value){await loadDatasets();await loadResearchTables();}else{$('statsDatasetList').innerHTML='<div class="empty">No active production projects yet.</div>';$('tsTablesList').innerHTML='<div class="empty">No active production projects yet.</div>';status('success','No active production projects found.');}
     }catch(e){console.error(e);status('error','Could not load statistics workspace: '+(e.message||'Check migration 013 and administrator access.'));}
@@ -572,6 +577,12 @@
       const clusterSelect='<div class="field"><label>Patient / cluster key (recommended for two-eye studies)</label><select name="cluster_id">'+clusterOptions+'</select><p class="hint">'+clusterSuggestionHint+' When repeated pairs are present, the engine estimates within- and between-participant variance components using a one-way random-intercept method-of-moments model. The key is used locally and is not saved.</p></div>';
       root.innerHTML=select('variable_a','Measurement method A',nums)+select('variable_b','Measurement method B',nums)+clusterSelect+'<p class="hint">With a cluster key and repeated rows per participant, limits of agreement account for within- and between-participant variation. Review the model warnings and obtain statistical review for confirmatory use.</p>';
     }
+    else if((method==='one_way_anova'||method==='kruskal_wallis')&&nums.length&&cats.length)root.innerHTML=select('outcome','Numeric outcome',nums)+select('group','Grouping variable (2 or more groups, e.g. energy category)',cats);
+    else if(method==='friedman'&&nums.length>=2){
+      const opt='<option value="">— not used —</option>'+options(nums);
+      root.innerHTML=[1,2,3,4,5,6].map(i=>'<div class="field"><label>'+(i===1?'Baseline measurement (time 1)':'Measurement at time '+i+(i>2?' (optional)':''))+'</label><select name="measure_'+i+'">'+(i>2?opt:options(nums))+'</select></div>').join('')+'<p class="hint">Choose the same measurement in time order, e.g. IOP before, 1 hour, 1 day, 1 week, 1 month. Only rows with every chosen time point are used. Each time point is also compared with the baseline (paired t-test, Bonferroni-adjusted).</p>';
+      const sels=root.querySelectorAll('select');if(sels[1]&&sels[1].options.length>1)sels[1].selectedIndex=1;
+    }
     else if(method==='pearson_correlation'&&nums.length>=2)root.innerHTML=select('variable_a','Numeric variable X',nums)+select('variable_b','Numeric variable Y',nums);
     else if((method==='chi_square'||method==='fisher_exact')&&cats.length>=2)root.innerHTML=select('variable_a','Categorical variable A',cats)+select('variable_b','Categorical variable B',cats);
     else root.innerHTML='<p class="hint">No eligible reviewed variables are available for this method. Check the data dictionary or choose another test. Test selection is manual; the system will not choose a test automatically.</p>';
@@ -642,6 +653,54 @@
       let entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]),warnings=[];if(entries.length>100){const rest=entries.slice(99).reduce((n,x)=>n+x[1],0);entries=entries.slice(0,99);entries.push(['Other categories',rest]);warnings.push('Only the 99 most frequent categories are shown; remaining categories are grouped as Other.');}
       const table=entries.map(([category,n])=>({category,n,percent:100*n/vals.length}));
       return {results:{n:vals.length,missing:raw.length-vals.length,table},warnings,assumptions:['Percentages use non-missing observations only.'],variables:[vars.variable]};
+    }
+    if(method==='one_way_anova'||method==='kruskal_wallis'){
+      const y=col(vars.outcome),g=col(vars.group),byGroup=new Map();
+      for(let i=0;i<y.length;i++){const n=safeNumber(y[i]);if(n===null||missing(g[i]))continue;const k=String(g[i]).trim();if(!byGroup.has(k))byGroup.set(k,[]);byGroup.get(k).push(n);}
+      const levels=[...byGroup.keys()];
+      if(levels.length<2)throw new Error('At least two observed groups are needed; found '+levels.length+'.');
+      if(levels.some(k=>byGroup.get(k).length<2))throw new Error('Each group needs at least two complete observations ('+levels.filter(k=>byGroup.get(k).length<2).join(', ')+' has fewer).');
+      const all=[].concat(...levels.map(k=>byGroup.get(k))),N=all.length,K=levels.length;
+      const groups=levels.map(k=>{const a=byGroup.get(k);return {label:k,n:a.length,mean:mean(a),sd:Math.sqrt(variance(a)),median:quantile(a,.5)};});
+      const warn=K===2?['Only two groups: a t-test or Mann–Whitney U answers the same question.']:[];
+      if(method==='one_way_anova'){
+        const gm=mean(all);let ssb=0,ssw=0;
+        levels.forEach(k=>{const a=byGroup.get(k),m=mean(a);ssb+=a.length*(m-gm)**2;a.forEach(x=>{ssw+=(x-m)**2;});});
+        const df1=K-1,df2=N-K;if(df2<1||ssw===0)throw new Error('ANOVA is undefined: no variation within the groups.');
+        const F=(ssb/df1)/(ssw/df2),p=regBeta(df2/(df2+df1*F),df2/2,df1/2);
+        // Pairwise comparisons: Welch t-tests with Bonferroni adjustment.
+        const pairs=[],m=K*(K-1)/2;
+        for(let i=0;i<K;i++)for(let j=i+1;j<K;j++){const a=byGroup.get(levels[i]),b=byGroup.get(levels[j]);const va=variance(a),vb=variance(b),se=Math.sqrt(va/a.length+vb/b.length);if(!se)continue;const t=(mean(a)-mean(b))/se;const df=(va/a.length+vb/b.length)**2/((va/a.length)**2/(a.length-1)+(vb/b.length)**2/(b.length-1));pairs.push({comparison:levels[i]+' vs '+levels[j],mean_difference:mean(a)-mean(b),p_value:tP(t,df),p_adjusted:Math.min(1,tP(t,df)*m)});}
+        return {results:{groups,F,df_between:df1,df_within:df2,p_value:p,eta_squared:ssb/(ssb+ssw),pairwise:pairs},
+          warnings:warn.concat(['Normality and equal variances are not tested automatically; with unequal groups or skewed data use Kruskal–Wallis.']),assumptions:['One-way ANOVA (independent groups).','Pairwise comparisons: Welch t-tests, Bonferroni-adjusted.','Independent observations; complete-case analysis.'],variables:[vars.outcome,vars.group]};
+      }
+      const ranked=rankValues(all);let pos=0,H=0;
+      levels.forEach(k=>{const n=byGroup.get(k).length;let r=0;for(let i=0;i<n;i++)r+=ranked.ranks[pos+i];pos+=n;H+=r*r/n;});
+      H=12/(N*(N+1))*H-3*(N+1);
+      const tie=1-ranked.ties.reduce((a,t)=>a+t*t*t-t,0)/(N*N*N-N);if(tie<=0)throw new Error('Kruskal–Wallis is undefined: every value is tied.');
+      H=H/tie;
+      return {results:{groups,H,df:K-1,p_value:chiP(H,K-1)},warnings:warn.concat(N<K*5?['Small groups: the chi-square approximation may be inaccurate.']:[]),assumptions:['Kruskal–Wallis H test with tie correction (chi-square approximation).','Independent observations; complete-case analysis.'],variables:[vars.outcome,vars.group]};
+    }
+    if(method==='friedman'){
+      const names=[1,2,3,4,5,6].map(i=>vars['measure_'+i]).filter(Boolean);
+      if(names.length<2)throw new Error('Choose at least two time points.');
+      if(new Set(names).size!==names.length)throw new Error('Each time point must be a different variable.');
+      const cols=names.map(col),rows=[];
+      for(let i=0;i<cols[0].length;i++){const r=cols.map(c=>safeNumber(c[i]));if(r.every(x=>x!==null))rows.push(r);}
+      const n=rows.length,k=names.length;if(n<3)throw new Error('At least three rows with every chosen time point are needed.');
+      const groups=names.map((nm,j)=>{const a=rows.map(r=>r[j]);return {label:labelFor(nm),n,mean:mean(a),sd:Math.sqrt(variance(a)),median:quantile(a,.5)};});
+      let Q=null,p=null,tieSum=0;
+      if(k>=3){
+        const R=new Array(k).fill(0);
+        rows.forEach(r=>{const rk=rankValues(r);rk.ranks.forEach((v,j)=>{R[j]+=v;});tieSum+=rk.ties.reduce((a,t)=>a+t*t*t-t,0);});
+        Q=12/(n*k*(k+1))*R.reduce((a,x)=>a+x*x,0)-3*n*(k+1);
+        const c=1-tieSum/(n*(k*k*k-k));Q=c>0?Q/c:Q;p=chiP(Q,k-1);
+      }
+      const pairwise=[];
+      for(let j=1;j<k;j++){const d=rows.map(r=>r[j]-r[0]),sd=Math.sqrt(variance(d));if(!sd){pairwise.push({comparison:groups[j].label+' vs '+groups[0].label,mean_difference:mean(d),p_value:mean(d)===0?1:0,p_adjusted:mean(d)===0?1:0});continue;}const t=mean(d)/(sd/Math.sqrt(n)),pv=tP(t,n-1);pairwise.push({comparison:groups[j].label+' vs '+groups[0].label,mean_difference:mean(d),p_value:pv,p_adjusted:Math.min(1,pv*(k-1))});}
+      const res={groups,n_complete:n,rows_excluded:cols[0].length-n,pairwise};if(Q!==null){res.chi_square=Q;res.df=k-1;res.p_value=p;}
+      return {results:res,warnings:k<3?['With two time points this equals a paired comparison: use the paired t-test or Wilcoxon signed-rank for the main result.']:[],
+        assumptions:['Friedman test for repeated measurements on the same subjects (chi-square approximation, tie-corrected).','Each later time point compared with the baseline: paired t-test, Bonferroni-adjusted.','Complete cases only; rows must belong to different subjects (two eyes of one patient are not independent).'],variables:names};
     }
     if(method==='welch_t'){
       const y=col(vars.outcome),g=col(vars.group),levels=[...new Set(g.filter(x=>!missing(x)).map(x=>String(x).trim()))];
@@ -825,11 +884,15 @@
       detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Category</th><th>Count</th><th>Percent</th></tr></thead><tbody>'+result.results.table.map(x=>'<tr><td>'+esc(x.category)+'</td><td>'+esc(x.n)+'</td><td>'+esc(Number(x.percent.toFixed(2)))+'%</td></tr>').join('')+'</tbody></table></div>';
     }else if(Array.isArray(result.results.table)&&result.results.table.every(Array.isArray)&&result.results.rows&&result.results.columns){
       detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Category</th>'+result.results.columns.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+result.results.table.map((row,i)=>'<tr><th>'+esc(result.results.rows[i])+'</th>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-    }else if(Array.isArray(result.results.groups)){
+    }
+    if(!detailed&&Array.isArray(result.results.groups)){
       const hasMeanSd=result.results.groups.every(x=>Number.isFinite(x.mean)&&Number.isFinite(x.sd));
       const measureHead=hasMeanSd?'<th>Mean</th><th>SD</th>':'<th>Median</th>';
       const measureCells=x=>hasMeanSd?'<td>'+esc(x.mean.toFixed(4))+'</td><td>'+esc(x.sd.toFixed(4))+'</td>':'<td>'+esc(Number.isFinite(x.median)?x.median.toFixed(4):'—')+'</td>';
       detailed='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Group</th><th>n</th>'+measureHead+'</tr></thead><tbody>'+result.results.groups.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.n)+'</td>'+measureCells(x)+'</tr>').join('')+'</tbody></table></div>';
+    }
+    if(Array.isArray(result.results.pairwise)&&result.results.pairwise.length){
+      detailed+='<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Comparison</th><th>Mean difference</th><th>p</th><th>p (Bonferroni)</th></tr></thead><tbody>'+result.results.pairwise.map(x=>'<tr><td>'+esc(x.comparison)+'</td><td>'+esc(Number(x.mean_difference).toFixed(3))+'</td><td>'+esc(Number(x.p_value)<0.001?'<0.001':Number(x.p_value).toFixed(3))+'</td><td>'+esc(Number(x.p_adjusted)<0.001?'<0.001':Number(x.p_adjusted).toFixed(3))+'</td></tr>').join('')+'</tbody></table></div>';
     }
     const resultRows=Object.entries(result.results).filter(([k,v])=>!Array.isArray(v)&&!(v&&typeof v==='object')).map(([k,v])=>'<tr><th>'+esc(k.replaceAll('_',' '))+'</th><td>'+esc(typeof v==='number'?Number(v.toPrecision(6)):v)+'</td></tr>').join('');
     root.innerHTML='<div class="stats-result-head"><strong>'+esc(methods[result.run_type]||result.run_type)+'</strong><span>'+esc(result.title)+'</span></div>'+
@@ -882,6 +945,35 @@
     };
     $('statsSampleFields').innerHTML=(fields[method]||'')+common;
   }
+  // Standard textbook sources for each formula (real, widely cited books and one Indian review article).
+  const SAMPLE_REFERENCES={
+    sample_size_proportion:'Lwanga SK, Lemeshow S. Sample size determination in health studies: a practical manual. Geneva: World Health Organization; 1991',
+    sample_size_mean:'Lwanga SK, Lemeshow S. Sample size determination in health studies: a practical manual. Geneva: World Health Organization; 1991',
+    sample_size_two_proportions:'Fleiss JL, Levin B, Paik MC. Statistical methods for rates and proportions. 3rd ed. Hoboken (NJ): Wiley; 2003',
+    sample_size_two_means:'Kirkwood BR, Sterne JAC. Essential medical statistics. 2nd ed. Oxford: Blackwell Science; 2003',
+    sample_size_paired_mean:'Chow SC, Shao J, Wang H. Sample size calculations in clinical research. 2nd ed. Boca Raton (FL): Chapman & Hall/CRC; 2008',
+    sample_size_correlation:'Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing clinical research. 4th ed. Philadelphia: Lippincott Williams & Wilkins; 2013'
+  };
+  // A Materials and Methods paragraph with the formula, every input and the arithmetic, like an Indian MS/MD thesis.
+  function sampleMethodsText(method,v,c){
+    const r=x=>Number(Number(x).toFixed(4)).toString(),pct=x=>Number((Number(x)*100).toFixed(2)).toString();
+    const conf=pct(1-Number(c.alpha)),zA=r(c.zA),zB=c.zB?r(c.zB):'',pow=v.power?pct(v.power):'';
+    const zText='Zα = '+zA+' for a two-sided '+pct(c.alpha)+'% level of significance ('+conf+'% confidence)'+(zB?' and Zβ = '+zB+' for '+pow+'% power':'');
+    let what='',inputs='';
+    if(method==='sample_size_proportion'){what='estimating a single proportion';inputs='p = '+r(v.p)+' (expected proportion) and d = '+r(v.precision)+' (absolute precision)';}
+    else if(method==='sample_size_mean'){what='estimating a single mean';inputs='SD = '+r(v.sd)+' (expected standard deviation) and d = '+r(v.precision)+' (absolute precision)';}
+    else if(method==='sample_size_two_proportions'){what='comparing two independent proportions';inputs='p₁ = '+r(v.p1)+', p₂ = '+r(v.p2)+' and p̄ = '+r((Number(v.p1)+Number(v.p2))/2);}
+    else if(method==='sample_size_two_means'){what='comparing two independent means';inputs='SD = '+r(v.sd)+' (common standard deviation) and Δ = '+r(v.difference)+' (minimum difference to detect)';}
+    else if(method==='sample_size_paired_mean'){what='a paired (before–after) mean difference';inputs='SDdiff = '+r(v.sd_difference)+' (standard deviation of the paired differences) and Δ = '+r(v.difference)+' (minimum mean difference to detect)';}
+    else {what='detecting a correlation';inputs='r = '+r(v.r)+' (expected correlation coefficient)';}
+    const unit=c.perGroup?' per group':'';
+    let text='The sample size was calculated using the formula for '+what+': '+c.formula+', where '+zText+', '+inputs+'. Substituting these values gives n = '+r(c.base)+', rounded up to '+c.baseN+unit+'.';
+    if(c.de>1)text+=' Multiplying by a design effect of '+r(c.de)+' gives '+Math.ceil(c.base*c.de)+unit+'.';
+    if(c.nr>0)text+=' Allowing for '+pct(c.nr)+'% non-response or loss to follow-up, the required sample size is '+c.adjusted+unit+'.';
+    else text+=' The required sample size is therefore '+c.adjusted+unit+'.';
+    if(c.perGroup)text+=' The total sample size is '+(c.adjusted*2)+'.';
+    return {text,reference:SAMPLE_REFERENCES[method]||''};
+  }
   function calculateSample(e){
     e.preventDefault();const method=$('statsSampleMethod').value,f=(e.target.closest&&e.target.closest('form'))||$('statsSampleForm'),fd=new FormData(f),v={};for(const [k,x] of fd.entries())v[k]=x;
     const num=k=>{const n=Number(v[k]);if(v[k]===''||!Number.isFinite(n))throw new Error('Enter a valid '+k.replaceAll('_',' ')+'.');return n;};
@@ -911,10 +1003,15 @@
     }
     const de=num('design_effect'),nr=num('nonresponse');if(de<1||nr<0||nr>=0.9)throw new Error('Design effect must be ≥1 and non-response must be between 0 and 0.9.');
     const adjusted=Math.ceil(base*de/(1-nr)),baseN=Math.ceil(base);
-    const result={base_n:baseN,adjusted_n:adjusted,design_effect:de,nonresponse:nr,per_group:perGroup,formula,confidence_level:1-Number(alpha),power:v.power?Number(v.power):null};
+    const written=sampleMethodsText(method,v,{zA,zB:v.power?zPower(v.power):null,alpha,base,baseN,adjusted,de,nr,perGroup,formula});
+    const result={base_n:baseN,adjusted_n:adjusted,design_effect:de,nonresponse:nr,per_group:perGroup,formula,confidence_level:1-Number(alpha),power:v.power?Number(v.power):null,methods_text:written.text,formula_reference:written.reference};
     currentResult={run_type:method,title:methods[method],variables:[],parameters:v,results:result,warnings:[],assumptions};
     $('statsSaveSample').disabled=false;$('statsSaveRun').disabled=true;
-    $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>';
+    $('statsSampleOutput').innerHTML='<div class="stats-sample-result"><strong>'+(perGroup?'Required per group: ':'Required sample size: ')+adjusted+'</strong><span>Unadjusted: '+baseN+' · Design effect: '+de+' · Non-response: '+(nr*100)+'%</span><code>'+esc(formula)+'</code></div>'+
+      '<div class="field"><label for="statsSampleMethodsText">Ready for Materials and Methods (with the workings)</label><textarea id="statsSampleMethodsText" rows="6" readonly>'+esc(written.text)+'</textarea></div>'+
+      '<p class="hint">Formula source: '+esc(written.reference)+'. Saving the calculation keeps this paragraph, so it can be inserted into the thesis from the chapter editor (Insert statistics). Add the formula source to the project references.</p>'+
+      '<div class="row-actions"><button class="btn small ghost" type="button" id="statsSampleCopy">Copy paragraph</button></div>';
+    const copy=$('statsSampleCopy');if(copy)copy.addEventListener('click',()=>{const t=$('statsSampleMethodsText');t.select();Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText(t.value)).then(()=>status('success','Paragraph copied.'),()=>{document.execCommand('copy');status('success','Paragraph copied.');});});
     $('statsSaveSample').disabled=false;
   }
   async function saveSample(){
@@ -998,7 +1095,10 @@
       if(section==='tables')loadResearchTables().catch(err=>tableStatus('error',err.message));
     }
   });
-  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
+  // Read-only view for the optional AI help (assets/js/orie-assist.js): aggregated results and variable names only.
+  window.OcuStatsAi={current:()=>currentResult?{title:currentResult.title,test:methods[currentResult.run_type]||currentResult.run_type,results:currentResult.results,warnings:currentResult.warnings||[]}:null,
+    variables:()=>dictionary.filter(v=>v.data_type!=='identifier'&&v.role!=='identifier').map(v=>({name:v.display_label||v.variable_name,type:v.data_type,role:v.role||''}))};
+  if(window.__OcuEdStatsTest===true)window.__OcuEdStatsTestApi={parseCsv,analyse,renderResult,sampleMethodsText,directIdentifierHeaders,previewSlice,parsePastedMasterChart,csvFromRows,validateDictionaryForAnalysis,dictionaryFrom,suggestedClusterKey,auditMasterChart};
 
   // ---------- 4. Graphs for the thesis (drawn in the browser from the validated private CSV) ----------
   const FIG_BUCKET='ocued-thesis-figures';

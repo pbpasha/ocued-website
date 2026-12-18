@@ -9,8 +9,8 @@ Legend: ✅ built on main · 🟡 partly built / built only in an open PR · ❌
 ## Phase 1 — Planning & architecture
 - ✅ Sample thesis reviewed and recorded as the reference standard (`docs/MANUAL_THESIS_REFERENCE_PROFILE.md`; projects store `reference_profile = THESIS AC -1.docx`).
 - ✅ Manual workflow defined (`docs/MANUAL_THESIS_PRODUCTION_PHASE1.md`, `PHASE2.md`).
-- 🟡 Separate **Manual Thesis Production** sidebar tab exists (`#admin-manual-thesis`), but a second "Manual Thesis Production" link under Thesis Production Studio opens a different, older editor (`admin-production`, `manual` tab). Two entries with the same name.
-- 🟡 Separate **Statistical Analysis** page exists (`#admin-tables-statistics`), but three sidebar links (Data Management, Statistical Analysis, Tables and Statistics) open the same page.
+- ✅ (2026-12-18: sidebar de-duplicated) Separate **Manual Thesis Production** sidebar tab exists (`#admin-manual-thesis`), but a second "Manual Thesis Production" link under Thesis Production Studio opens a different, older editor (`admin-production`, `manual` tab). Two entries with the same name.
+- ✅ (2026-12-18: one "Statistics" entry) Separate **Statistical Analysis** page exists (`#admin-tables-statistics`), but three sidebar links (Data Management, Statistical Analysis, Tables and Statistics) open the same page.
 - 🟡 Statistics independent of Manual Thesis: it is a separate module, but it only works with AI **Thesis Production** projects (`production_projects`), not Manual Thesis projects.
 - ✅ Admin-only in the app (`requireAdmin`, `isOcuEdAdmin`) and in migrations 021/022 (RLS). Live policies not verified.
 - ✅ Zero-cost: no paid APIs; DOCX writer has no dependencies.

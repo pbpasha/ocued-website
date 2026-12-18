@@ -174,4 +174,51 @@ check('sanitizer removes scripts, event handlers and malformed markers', () => {
   assert.match(out, /<sup>1<\/sup>/);
 });
 
+check('Thesis Studio: group results become a thesis table (mean ± SD, pairwise, p < 0.001); sample size gives the Methods paragraph', () => {
+  const html = Q.statisticsRunHtml({ title: 'IOP by total energy', run_type: 'one_way_anova', variables: ['iop_1h', 'energy_group'], dataset_sha256: 'cd'.repeat(32),
+    results: { groups: [{ label: '<40 mJ', n: 23, mean: 17.913, sd: 1.2, median: 18 }, { label: '80+ mJ', n: 7, mean: 25.7143, sd: 2.1, median: 26 }], F: 41.2, df_between: 1, df_within: 28, p_value: 0.00000012,
+      pairwise: [{ comparison: '<40 mJ vs 80+ mJ', mean_difference: -7.8, p_value: 0.0000001, p_adjusted: 0.0000001 }] } }, esc);
+  assert.ok(html.includes('<td>&lt;40 mJ</td><td>23</td><td>17.91 ± 1.20</td>'), html);
+  assert.ok(html.includes('F = 41.200; df = 1, 28; p &lt; 0.001'), html);
+  assert.ok(html.includes('<td>&lt; 0.001</td>'), 'pairwise p formatted as < 0.001');
+  assert.equal(Q.formatP(0), '< 0.001'); assert.equal(Q.formatP(0.0456), '0.046');
+  const ss = Q.statisticsRunHtml({ title: 'Sample size', run_type: 'sample_size_paired_mean', results: { adjusted_n: 30, methods_text: 'The sample size was calculated using ...', formula_reference: 'Chow SC, Shao J, Wang H. Sample size calculations in clinical research.' } }, esc);
+  assert.ok(ss.startsWith('<p>The sample size was calculated using ...</p>') && ss.includes('Formula source: Chow SC'));
+});
+check('Thesis Studio: chapters that disagree are caught (patient count, study period, design, percentages, duplicate references, empty citation)', () => {
+  const sec = (t, body) => `<section class="manual-thesis-fot-chapter"><h1>${t}</h1>${body}</section>`;
+  const d = createDocument('<div>' +
+    sec('ABSTRACT', '<p>A prospective randomized study was conducted on 48 patients.</p>') +
+    sec('MATERIALS AND METHODS', '<p>Type of study: prospective observational. Study period: March 2023 to February 2024. A total of 48 patients were included.</p>') +
+    sec('RESULTS', '<p>The study comprised 48 patients. Of these, 26 (54.2%) were men and 1 (0.21%) was under 30.</p>') +
+    sec('SUMMARY', '<p>Among 30 patients studied from January 2021 to December 2021, most improved.</p>') +
+    sec('DISCUSSION', '<p>Similar findings were reported earlier [].</p>') + '</div>').body;
+  const refs2 = [{ id: R1, title: 'A long enough title of a paper about capsulotomy outcomes', pmid: '111', vancouver_text: 'Ref one.' },
+                 { id: R2, title: 'A long enough title of a paper about capsulotomy outcomes', pmid: '111', vancouver_text: 'Ref one again.' }];
+  const r = Q.runQualityChecks({ doc: d, chapters: [], references: refs2, citations: Q.numberCitations(d, refs2), figures: [], tables: [] });
+  const get = id => r.checks.find(c => c.id === id);
+  assert.ok(get('consistency-counts').items.some(x => /Summary: "30 patients", but Methods\/Results say 48/.test(x)), JSON.stringify(get('consistency-counts')));
+  assert.equal(get('consistency-period').severity, 'blocking'); assert.equal(get('consistency-period').count, 2);
+  assert.ok(get('consistency-design').items.some(x => /Abstract calls the study randomised/.test(x)), JSON.stringify(get('consistency-design')));
+  assert.ok(get('consistency-percent').items.some(x => /1 \(0\.21%\)/.test(x)) && !get('consistency-percent').items.some(x => /26 \(54\.2%\)/.test(x)), JSON.stringify(get('consistency-percent')));
+  assert.equal(get('duplicate-references').severity, 'blocking');
+  assert.equal(get('empty-citations').count, 1);
+  // A consistent thesis passes these checks.
+  const ok = createDocument('<div>' + sec('MATERIALS AND METHODS', '<p>A total of 48 patients were included from March 2023 to February 2024.</p>') + sec('SUMMARY', '<p>Among 48 patients studied from March 2023 to February 2024.</p>') + '</div>').body;
+  const r2 = Q.runQualityChecks({ doc: ok, chapters: [], references: [], citations: Q.numberCitations(ok, []), figures: [], tables: [] });
+  ['consistency-counts', 'consistency-period', 'consistency-design', 'duplicate-references', 'empty-citations'].forEach(id => assert.equal(r2.checks.find(c => c.id === id).severity, 'pass', id));
+});
+check('Thesis Studio: university rules check required chapters, order and lists the rules to confirm by hand', () => {
+  const sec = (t, body) => `<section class="manual-thesis-fot-chapter"><h1>${t}</h1>${body}</section>`;
+  const d = createDocument('<div>' + sec('INTRODUCTION', '<p>x</p>') + sec('RESULTS', '<p>y</p>') + sec('MATERIALS AND METHODS', '<p>z</p>') + '</div>').body;
+  const chapters = [{ title: 'Introduction', version_no: 1 }, { title: 'Results', version_no: 1 }, { title: 'Methodology', version_no: 1 }];
+  ctx.window.OcuEdThesisRules = () => ({ university: 'Demo University', chapters: ['Introduction', 'Materials and Methods', 'Results', 'Discussion'], similarity_limit_percent: 10, other_rules: ['Hard bound in black'] });
+  const r = Q.runQualityChecks({ doc: d, chapters, references: [], citations: Q.numberCitations(d, []), figures: [], tables: [] });
+  const u = r.checks.find(c => c.id === 'university-rules'), m = r.checks.find(c => c.id === 'university-manual');
+  assert.ok(u.items.includes('Missing chapter required by the rules: Discussion') && u.items.some(x => /order differs/.test(x)) && !u.items.some(x => /Materials and Methods$/.test(x)), JSON.stringify(u));
+  assert.ok(m.items[0].includes('below 10%') && m.items[1] === 'Check by hand: Hard bound in black');
+  delete ctx.window.OcuEdThesisRules;
+  const r2 = Q.runQualityChecks({ doc: d, chapters, references: [], citations: Q.numberCitations(d, []), figures: [], tables: [] });
+  assert.ok(!r2.checks.some(c => c.id === 'university-rules'), 'without saved rules nothing extra is checked');
+});
 console.log(`RESULT manual_thesis_quality: ${passed} passed, 0 failed`);

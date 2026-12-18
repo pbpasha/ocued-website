@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUTDIR="${1:-$ROOT/deploy/orie/edge-functions}"
 ESBUILD="${ESBUILD:-npx --yes esbuild@0.25.12}"
-for fn in orie-literature orie-conference-scan orie-conference-scheduler; do
+for fn in ${ORIE_FUNCTIONS:-orie-literature orie-conference-scan orie-conference-scheduler orie-ai}; do
   mkdir -p "$OUTDIR/$fn"
   $ESBUILD "$ROOT/supabase/functions/$fn/index.ts" --bundle --format=esm --platform=neutral --target=es2022 \
     --alias:@supabase/supabase-js=npm:@supabase/supabase-js@2.120.0 \
