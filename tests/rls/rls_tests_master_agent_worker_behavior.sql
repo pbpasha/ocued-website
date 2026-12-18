@@ -11,11 +11,52 @@ select tests.check(
             from public.ocued_agent_runtime_config where singleton = true$q$) = 'true'
 );
 
--- A non-admin authenticated user cannot invoke worker RPCs.
+-- Anonymous execution is denied by function ACLs for all lifecycle RPCs.
+select tests.anon();
+select tests.check(
+  'anon cannot execute worker claim RPC',
+  tests.try($q$select public.ocued_agent_claim_next('anon-probe','anon-key')$q$) = '42501'
+);
+select tests.check(
+  'anon cannot execute worker heartbeat RPC',
+  tests.try($q$select public.ocued_agent_heartbeat(
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003'
+  )$q$) = '42501'
+);
+select tests.check(
+  'anon cannot execute worker finish RPC',
+  tests.try($q$select public.ocued_agent_finish(
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003',
+    'completed', 'anon probe', null
+  )$q$) = '42501'
+);
+
+-- Authenticated non-admin users have EXECUTE by design, but the RPC bodies reject them.
 select tests.login(tests.id('b1'));
 select tests.check(
-  'worker claim rejects an ordinary student',
+  'ordinary student cannot claim a worker task',
   tests.try($q$select public.ocued_agent_claim_next('student-probe','student-probe-key')$q$) = '42501'
+);
+select tests.check(
+  'ordinary student cannot heartbeat a worker run',
+  tests.try($q$select public.ocued_agent_heartbeat(
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003'
+  )$q$) = '42501'
+);
+select tests.check(
+  'ordinary student cannot finish a worker run',
+  tests.try($q$select public.ocued_agent_finish(
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003',
+    'completed', 'student probe', null
+  )$q$) = '42501'
 );
 
 -- Even an administrator cannot claim while the runtime gate is closed.
