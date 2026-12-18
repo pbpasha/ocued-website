@@ -208,3 +208,7 @@ The older Priority 0 statements claiming that atomic task-claim RPCs are absent 
 ## OADE SQL CI trigger blocker — 2026-12-18
 
 - PR #96 negative authorization assertions are committed, but the ORIE PostgreSQL workflow did not trigger for its stacked base. Its pull_request filter targets main only; safe checks #350 is not SQL validation. Do not mark the lifecycle audit complete until exact-head disposable PostgreSQL tests pass.
+
+## Owner action required for lifecycle SQL validation
+
+Run the existing GitHub Actions workflow manually: open https://github.com/pbpasha/ocued-website/actions/workflows/orie-postgres-regression.yml, choose “Run workflow”, select branch audit/master-agent-rpc-source-live-parity, and run it. This is required because the current PR96 base is stacked on PR72 and no exact-head PostgreSQL run has been returned. The workflow uses a disposable local PostgreSQL cluster. Do not execute the tests against live staging or production.
