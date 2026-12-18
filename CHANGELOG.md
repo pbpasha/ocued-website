@@ -265,3 +265,9 @@
 - Added deterministic assertions to the existing durable-state test for the correct Supabase project mapping (wkm... staging, lnmk... production) and for the currently blocked private-data external-model proposal.
 - This guards against repeating the prior scheduled-run project-target mix-up and against treating the PR #144 Cloudflare Workers AI route as approved under the current no-external-model data gate.
 - Test is committed on PR #142; exact-head GitHub Actions validation is pending.
+
+
+## 2026-12-18 — PR #143 full exact-head validation and OADE guard
+
+- PR #143 head 0043da80 passed safe checks #360, Student Launch #374, ORIE regression #1446 and ORIE PostgreSQL regression #1475.
+- PR #142 adds assertions for correct Supabase staging/production project identity and the current prohibition on private-data external-model routing. Final-head workflow runs were not returned at this inspection.
