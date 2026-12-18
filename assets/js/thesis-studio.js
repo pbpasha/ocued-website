@@ -169,6 +169,7 @@
   const edState = () => (typeof manualThesisEditorState !== 'undefined' ? manualThesisEditorState : null);
   const S = { projectId: null, settings: normalizeSettings({}), loaded: false, available: true, finder: null };
   g.OcuEdThesisLayout = () => layoutFrom(S.loaded && S.projectId === pid() ? S.settings.rules : null);
+  g.OcuEdThesisRules = () => (S.loaded && S.projectId === pid() && S.settings.rules.chapters.length ? Object.assign({}, S.settings.rules) : null);
 
   async function invoke(name, body) {
     const { data, error } = await client.functions.invoke(name, { body });

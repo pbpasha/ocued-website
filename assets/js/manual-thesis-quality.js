@@ -287,6 +287,24 @@
     titled.forEach(x => { for (const m of bodyOf(x.section).matchAll(/\[\s*\]|\(\s*\)/g)) emptyCites.push(x.title.replace(/\b\w/g, ch => ch.toUpperCase()) + ': empty citation "' + m[0] + '" near "' + bodyOf(x.section).slice(Math.max(0, m.index - 50), m.index).trim() + '"'); });
     add('empty-citations', 'Empty citation brackets', 'blocking', emptyCites);
 
+    // The university's own rules (saved in Thesis Studio): required chapters, their order, and rules to check by hand.
+    const uni = (typeof window !== 'undefined' && typeof window.OcuEdThesisRules === 'function' && window.OcuEdThesisRules()) || null;
+    if (uni && Array.isArray(uni.chapters) && uni.chapters.length) {
+      const norm = t => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z]+/g, ' ').trim();
+      const key = t => { const n = norm(t); if (/^(references|bibliography|references and bibliography)$/.test(n)) return 'bibliography'; if (/consent/.test(n)) return 'consent'; if (/proforma|case sheet|case record/.test(n)) return 'proforma'; if (/^(aims?|objectives?|aims? and objectives?)( of the study)?$/.test(n)) return 'aims'; if (/^(materials? and methods?|methodology|methods)$/.test(n)) return 'methods'; if (/^(results|observations( and results)?|results and observations)$/.test(n)) return 'results'; if (/^(annexures?|appendix|appendices)$/.test(n)) return 'annexures'; return n; };
+      const have = titles.map(key), want = uni.chapters.map(key);
+      const missing = uni.chapters.filter((t, i) => !have.includes(want[i]));
+      const seq = have.filter(k => want.includes(k)), expected = want.filter(k => seq.includes(k));
+      const firstWrong = seq.findIndex((k, i) => k !== expected[i]);
+      add('university-rules', 'University rules: required chapters and order', 'blocking', [
+        ...missing.map(t => 'Missing chapter required by the rules: ' + t),
+        ...(firstWrong >= 0 ? ['Chapter order differs from the rules from "' + titles[have.indexOf(seq[firstWrong])] + '" (expected "' + uni.chapters[want.indexOf(expected[firstWrong])] + '" there)'] : [])
+      ], 'From the rules saved in Thesis Studio' + (uni.university ? ' for ' + uni.university : '') + '.');
+      const manual = (uni.other_rules || []).slice(0, 25).map(r => 'Check by hand: ' + r);
+      if (uni.similarity_limit_percent !== null && uni.similarity_limit_percent !== undefined) manual.unshift('Similarity (plagiarism) report from the university\'s software must be below ' + uni.similarity_limit_percent + '%.');
+      add('university-manual', 'University rules to confirm by hand', 'info', manual);
+    }
+
     // Within-thesis similarity only
     const seen = new Map(), dup = [];
     titled.forEach(x => sentences(textOf(x.section)).forEach(s => {

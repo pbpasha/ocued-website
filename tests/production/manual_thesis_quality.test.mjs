@@ -208,4 +208,17 @@ check('Thesis Studio: chapters that disagree are caught (patient count, study pe
   const r2 = Q.runQualityChecks({ doc: ok, chapters: [], references: [], citations: Q.numberCitations(ok, []), figures: [], tables: [] });
   ['consistency-counts', 'consistency-period', 'consistency-design', 'duplicate-references', 'empty-citations'].forEach(id => assert.equal(r2.checks.find(c => c.id === id).severity, 'pass', id));
 });
+check('Thesis Studio: university rules check required chapters, order and lists the rules to confirm by hand', () => {
+  const sec = (t, body) => `<section class="manual-thesis-fot-chapter"><h1>${t}</h1>${body}</section>`;
+  const d = createDocument('<div>' + sec('INTRODUCTION', '<p>x</p>') + sec('RESULTS', '<p>y</p>') + sec('MATERIALS AND METHODS', '<p>z</p>') + '</div>').body;
+  const chapters = [{ title: 'Introduction', version_no: 1 }, { title: 'Results', version_no: 1 }, { title: 'Methodology', version_no: 1 }];
+  ctx.window.OcuEdThesisRules = () => ({ university: 'Demo University', chapters: ['Introduction', 'Materials and Methods', 'Results', 'Discussion'], similarity_limit_percent: 10, other_rules: ['Hard bound in black'] });
+  const r = Q.runQualityChecks({ doc: d, chapters, references: [], citations: Q.numberCitations(d, []), figures: [], tables: [] });
+  const u = r.checks.find(c => c.id === 'university-rules'), m = r.checks.find(c => c.id === 'university-manual');
+  assert.ok(u.items.includes('Missing chapter required by the rules: Discussion') && u.items.some(x => /order differs/.test(x)) && !u.items.some(x => /Materials and Methods$/.test(x)), JSON.stringify(u));
+  assert.ok(m.items[0].includes('below 10%') && m.items[1] === 'Check by hand: Hard bound in black');
+  delete ctx.window.OcuEdThesisRules;
+  const r2 = Q.runQualityChecks({ doc: d, chapters, references: [], citations: Q.numberCitations(d, []), figures: [], tables: [] });
+  assert.ok(!r2.checks.some(c => c.id === 'university-rules'), 'without saved rules nothing extra is checked');
+});
 console.log(`RESULT manual_thesis_quality: ${passed} passed, 0 failed`);
