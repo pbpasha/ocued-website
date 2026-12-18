@@ -323,3 +323,10 @@ A provider-neutral AI adapter may be added later, but the default registry must 
 - Read-only source inspection of live orie-ai v7 confirms the old status response and external run/speak/provider path are still present; the new PR #139 data-policy block is NOT deployed.
 - Read-only source inspection of live thesis-ai-draft v7 confirms its shared provider registry still registers the external orie provider. No provider environment values or secrets were inspected; no request was sent.
 - Runtime SQL recheck: enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. No ocued-agent-worker exists.
+
+
+## PR #96 lifecycle regression result — 2026-12-18
+
+- Exact PR #96 head 161afa71c4901d4525ab7cb113eecef9560893e1 passed OcuEd safe checks #353 and ORIE PostgreSQL regression #1468. The disposable PostgreSQL suite executed the six new negative authorization assertions: anon denied on claim/heartbeat/finish and authenticated non-admin rejected by all three function bodies.
+- The same suite validates active-claim idempotent replay, different-worker idempotency-key rejection, concurrency ceiling, stale-lease recovery, retry/backoff cap, heartbeat validation, mismatched finish rejection and successful finish.
+- The concurrency ceiling test is sequential in one database session; a genuine simultaneous two-session race remains untested. Source/live search_path drift (source 025/026 empty, live public/pg_temp) remains unresolved and review-gated.
