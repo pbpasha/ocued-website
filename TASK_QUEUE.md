@@ -222,3 +222,16 @@ The PR #72 base workflow trigger was updated to include the foundation branch. P
 
 - [x] Removed OADE PROJECT_STATE/TASK_QUEUE changes from the ORIE feature PR; PR #142 is the sole active OADE state checkpoint.
 - [ ] Verify all four workflows on PR #139 cleanup head 99a931656969e04fb4334499a46ce5af53442860 before considering the feature PR validated at its current head.
+
+
+## Current OADE queue — 2026-12-18 02:02 UTC
+
+1. **Validate PR #143 exact-head workflows** for the new all-target-branch PostgreSQL trigger and guard test. Do not treat queued runs as passed.
+2. **Keep PR #96 lifecycle assurance evidence current:** six negative authorization assertions passed disposable PostgreSQL CI #1468; genuine simultaneous two-session claim race remains untested.
+3. **Resolve lifecycle source/live search_path drift** only with a reviewed migration proposal and regression test. Source migrations 025/026 set an empty search_path; live three RPCs use public, pg_temp. No live change.
+4. **Consolidate #72 and #89 → #91 → #94** against current main; #72 is still conflicting. Avoid duplicate control-plane tables and Intelligence panels.
+5. **Worker identity remains blocked:** PR #114's gateway uses broad service_role privileges. Require a narrowly scoped, short-lived identity and prove its auth path before any worker implementation/deployment.
+6. **External model boundary:** no student/manuscript data may be sent to external models. Keep providers disabled; live orie-ai v7 and thesis-ai-draft v7 still contain provider pathways, while PR #139 source guards are not deployed.
+7. **Status UI and Telegram:** integrate into the existing Intelligence panel only after a worker exists. Task-level Telegram remains deferred; PR #95 is PR/CI only.
+
+PR #143 changes only CI trigger scope and a deterministic guard test. It runs disposable local PostgreSQL on standard GitHub-hosted jobs; no Supabase credentials or deployment permissions are introduced.
