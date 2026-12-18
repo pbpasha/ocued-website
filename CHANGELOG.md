@@ -28,6 +28,18 @@
 
 # OcuEd development changelog
 
+
+## 2026-12-18 — OADE current live reconciliation (06:09 IST)
+
+- Rechecked GitHub main, all open PRs, current PR #139 exact-head workflows, Supabase staging migration history, Edge Function inventory and live Master Agent RPC definitions.
+- PR #139 head `f49078788df6d089ef63c00393351aec4cf845e5` passed all four exact-head workflows: safe checks #330, Student Launch #347, ORIE PostgreSQL #1441 and ORIE regression #1419.
+- Staging now reports `orie-ai` v6, `orie-literature` v7, `ocued-intelligence` v8, `thesis-ai-draft` v7, conference scan v7 and scheduler v6. Migration history includes Master Agent 024–026 and ORIE AI usage/assist 039–040.
+- Re-read all three live lifecycle RPC definitions and confirmed admin checks, anon EXECUTE denial, authenticated EXECUTE, SECURITY DEFINER, live `search_path=public, pg_temp`, task retry cap and lease recovery behavior. Source migrations 025/026 on the PR #72 branch set empty search_path; live catalog differs. No migration applied.
+- Current user instruction for this run prohibits sending student/manuscript data to external models; this supersedes the older option-B note for those payloads. No provider calls or student/manuscript data access occurred.
+- Confirmed `ocued-intelligence` v8 remains a read-only caller-JWT/admin-gated gateway, not a worker. Runtime remains disabled with kill switch true, concurrency 1 and lease 300 seconds.
+- Remaining work: disposable negative authorization and two-session race tests; review external-provider paths including `orie-ai` and `thesis-ai-draft`; prove least-privilege worker identity; consolidate #72 and #89 → #91 → #94. No live writes, migrations, deployments, secret operations or paid resources.
+
+
 ## 2026-12-16 — Dashboard counts open their lists
 
 - Admin Command Centre: Total Requests, In Progress, Completed and Pending review open the Requests list with the matching status filter; Payments opens Payments; Students opens the student list; Unread messages opens the message inbox (Update Thesis).
