@@ -7,8 +7,8 @@ This is the durable work queue for development sessions. Keep tasks short, order
 - [ ] Review and consolidate existing Master Agent PR #38 with the current main branch; avoid duplicating the control-plane tables or Intelligence panel.
 - [x] Read-only staging catalog/function audit (2026-12-18): three lifecycle RPCs exist; admin checks and EXECUTE grants verified; five control-plane tables have RLS; task retry cap is five; claim uses singleton config lock and SKIP LOCKED; stale leases and idempotency are handled. Migration-source parity and two-session concurrency race remain open.
 - [x] Existing staging lifecycle semantics verified in live RPC bodies: queued/in_progress/completed/blocked/failed/cancelled, idempotent claim replay, bounded retries, stale-lease recovery and event history. Do not recreate these functions.
-- [ ] Add disposable PostgreSQL two-session simultaneous-claim race test and negative authorization tests for anon and authenticated non-admin roles; do not mutate live staging to test races.
-- [ ] Retrieve the exact 024–026 migration source paths from the active Master Agent PR branches and complete source-to-live parity, including search_path drift (`public, pg_temp` live).
+- [ ] Verify PR #96's existing deterministic disposable-PostgreSQL two-session claim-race harness passes exact-head CI; do not duplicate the harness or mutate live staging.
+- [ ] Reconcile verified SECURITY DEFINER search_path drift: migrations 025/026 specify an empty path; live claim/heartbeat/finish report `public, pg_temp`. Establish deployment history and prepare a reviewed staging-only correction proposal; do not apply automatically.
 - [ ] Define a strict task allowlist. Initial worker may run repository tests, static checks, documentation updates and non-production health checks only.
 - [x] Existing staging runtime kill switch and concurrency limit verified: enabled=false, kill_switch=true, max_concurrent_runs=1, lease_seconds=300. Keep disabled.
 - [ ] Build an execution adapter that can run without any AI provider. Keep model provider registry empty by default.
