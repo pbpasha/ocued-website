@@ -1,3 +1,12 @@
+## 2026-12-18 — OADE exact-head failure diagnosis and live staging refresh
+
+- Inspected current main at `676485576e272e1ef3f583c28b1a74d21ab37cd9` and the current open PR inventory; PR #145 is now merged, while #142/#143/#144/#139 remain open.
+- PR #143 exact head passed all four workflows. PR #142 exact head had three successful workflows and one safe-check failure at the provider-policy assertion in `tests/oade/durable-state-consistency.test.mjs`; the test expected wording not present in TASK_QUEUE.md. Updated the assertion to match the actual blocked-PR policy statement, not weaken the policy.
+- Reverified OcuEd-Staging project identity and the three lifecycle RPC definitions/runtime row read-only. Existing admin-JWT checks, live search path and disabled/kill-switch settings remain unchanged.
+- Reconfirmed PR #144 proposes private thesis/manuscript routing to Cloudflare Workers AI; current OADE instruction forbids that external transmission. No provider call or configuration change.
+- Public GitHub docs checked 2026-12-18: standard hosted runners are free for public repositories; larger runners and some storage are billed. New repositories after 2026-07-15 use immutable OIDC subject claims with owner/repository IDs. Account billing settings unverified.
+- No database writes/migrations, deployments, secret operations, provider calls, production changes, student/manuscript access or paid resources.
+
 ## 2026-12-17 — OADE exact-head validation refresh
 
 - Verified all four workflows passed on PR #127 head `76f6a549d28cda20012fcc3f19c82b267ccf39ce`: safe #294, Student Launch #311, ORIE PostgreSQL #1409 and ORIE regression #1387.
