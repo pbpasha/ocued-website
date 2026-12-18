@@ -908,7 +908,7 @@ async function handleOrieAi(req, deps) {
     error: "External AI requests are disabled until OcuEd can enforce a verified public-data-only boundary. No content was sent."
   });
   if (!aiEnabled(deps.env)) {
-    return json(503, { kind: "disabled", error: "The ORIE AI Council is switched off (the default). An administrator turns it on by setting ORIE_AI_ENABLED=on for the orie-ai function and adding at least one free-tier key (docs/orie/AI_COUNCIL.md). ORIE works fully without it." });
+    return json(503, { kind: "disabled", error: "External AI requests are blocked by OcuEd data policy. No provider can be enabled through an environment variable; no content was sent." });
   }
   if (body.ai_opt_in !== true) {
     return json(400, { kind: "opt_in", error: "Confirm that this request may be sent to external free-tier AI services (ai_opt_in: true). Nothing was sent." });
