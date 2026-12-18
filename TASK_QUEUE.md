@@ -259,3 +259,15 @@ PR #143 changes only CI trigger scope and a deterministic guard test. It runs di
 - [x] Added project-target and provider-policy assertions to the existing durable-state test on PR #142.
 - [ ] Validate the latest PR #142 head with exact-head CI; GitHub returned zero runs for the final head at this inspection.
 - [ ] Resolve GitHub mergeability status for PR #142. Compare shows 34 ahead / 0 behind from current main, but PR metadata reports mergeable=false. Do not merge until reconciled.
+
+
+## OADE run 11 queue adjustment — 2026-12-18 09:10 IST
+
+1. [ ] Verify corrected PR #142 safe-check run after test assertion format fix (`7313c47c`). Previous failure #366 was a test-fixture expectation mismatch, not a project-identity defect; PostgreSQL #1480, Student Launch #379 and ORIE #1451 passed on the previous exact head.
+2. [ ] Keep PR #144 private-data Cloudflare Workers AI route blocked under the current no-student/manuscript-to-external-model instruction. Policy comment 7829379155 posted. Public-only Gemini is a separate scope and still requires server-side provenance enforcement.
+3. [ ] Resolve PR #142 integration/mergeability only after exact-head CI and GitHub comparison state are consistent; do not merge automatically.
+4. [ ] Complete genuine simultaneous two-session claim-race regression in disposable PostgreSQL.
+5. [ ] Prepare reviewed migration proposal for source/live SECURITY DEFINER search_path drift; no live DDL.
+6. [ ] Continue conflict-aware consolidation of #72 and #89 → #91 → #94; avoid duplicate control plane/Intelligence panel.
+7. [ ] Worker identity remains blocked until a least-privilege path avoids service_role and long-lived personal JWT; runtime stays disabled.
+8. [ ] Keep Telegram task notifications deferred until worker exists. Existing PR/CI secrets remain owner-configured only.
