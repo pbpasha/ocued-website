@@ -235,3 +235,19 @@ The PR #72 base workflow trigger was updated to include the foundation branch. P
 7. **Status UI and Telegram:** integrate into the existing Intelligence panel only after a worker exists. Task-level Telegram remains deferred; PR #95 is PR/CI only.
 
 PR #143 changes only CI trigger scope and a deterministic guard test. It runs disposable local PostgreSQL on standard GitHub-hosted jobs; no Supabase credentials or deployment permissions are introduced.
+
+
+## OADE queue refresh — 2026-12-18 08:10 IST
+
+1. [x] Correct the live project identity before further staging claims: staging is `wkmzwmhwmbzmztktnuhq`; production is `lnmkirecnigsybzbcqeg`. Prior scheduled evidence that queried lnmk... while calling it staging is superseded and must not be reused.
+2. [x] Re-read correct staging lifecycle RPC definitions, grants, RLS, constraints, indexes, migration history and runtime gate. Runtime remains disabled/kill-switch-on.
+3. [x] Confirm PR #96 disposable PostgreSQL negative authorization assertions passed on exact head via #1468 (recorded in PR #96); keep genuine simultaneous two-session race test open.
+4. [ ] Prepare a reviewed source/live search_path reconciliation proposal; no live DDL. Migration source 025/026 empty search_path versus live public, pg_temp.
+5. [ ] Complete a genuine two-session duplicate-claim race test in disposable PostgreSQL.
+6. [ ] Continue conflict-aware consolidation of #72 and #89 → #91 → #94; #38 must not create a duplicate control plane/Intelligence panel.
+7. [ ] Worker identity remains blocked until a truly least-privilege credential path is proven. PR #114's service_role credential is broad. Do not deploy or enable a worker.
+8. [ ] **External model policy conflict:** PR #144 proposes Cloudflare Workers AI for private thesis/manuscript material, while the current run's hard safety gate forbids sending student/manuscript data to any external model. Treat as blocked; do not merge/deploy/configure/enable private-data provider routes without an explicit resolution that supersedes the current hard gate.
+9. [ ] Preserve existing Intelligence v8 as the single read-only status gateway. Do not create a duplicate panel.
+10. [ ] PR #143 exact-head PostgreSQL regression #1475 passed. Safe and ORIE unit workflow results must be verified separately before calling the whole PR green.
+11. [ ] PR #95 remains PR/CI Telegram only. Do not configure secrets. Task-level notifications remain deferred until an independent worker exists.
+12. [ ] Keep runtime disabled=true? No: exact state is enabled=false, kill_switch=true, concurrency=1, lease=300 seconds; never auto-enable.
