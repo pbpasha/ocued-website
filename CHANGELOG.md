@@ -1,3 +1,11 @@
+## 2026-12-18 — staging Master Agent live evidence reconciled
+
+- Verified the staging project identity before SQL inspection; all database reads in this checkpoint targeted `wkmzwmhwmbzmztktnuhq` only.
+- Confirmed the existing claim/heartbeat/finish RPCs, SECURITY DEFINER status, admin checks, anon/authenticated EXECUTE grants, live search path, retry constraints, RLS policies, idempotency and stale-lease recovery.
+- Corrected the queue's obsolete assumption that lifecycle semantics/RPCs still need to be created; explicitly retained migration-source parity and genuine two-session race tests as open work.
+- Found that the existing Intelligence v8 status handler hardcodes runtime disabled and does not query the runtime row or report heartbeat timestamps; queued a targeted truthful-status correction in the existing gateway.
+- Runtime remains disabled with kill switch on (concurrency 1, lease 300s). No writes, migrations, deployments, secret operations, provider calls or worker activation.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Dashboard counts open their lists
