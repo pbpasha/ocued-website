@@ -1,12 +1,9 @@
 # OcuEd — Thesis Production AI engine
 
-> **AI is optional and OFF by default.** Unless an administrator deliberately sets `OCUED_AI_PROVIDER` to a
-> configured provider, the function refuses with 503 `disabled` before reading any data or contacting any provider,
-> and no API key is needed. Each request must also carry an explicit `ai_opt_in: true` from an admin action. The rest
-> of OcuEd — including ORIE literature search, reference verification and conference intelligence — does not use AI
-> and works fully with Thesis AI disabled. The engine is provider-independent (`AIProvider` interface) and **no
-> provider is installed**: no AI SDK, adapter or API key is part of OcuEd (zero-cost policy). A future provider must
-> be approved first (see "Adding a provider").
+> **External thesis AI is disabled by OcuEd data policy.** The provider registry is intentionally empty. Setting
+> `OCUED_AI_PROVIDER` cannot enable a provider; the request fails closed. Thesis stages, approved chapters,
+> request requirements, statistics and manuscript content must not be sent to external models. The provider-neutral
+> `AIProvider` interface remains for future local or separately reviewed non-sensitive integrations.
 
 The AI engine helps **OcuEd administrators** draft thesis stages. It never talks to students, never
 approves anything and never publishes anything. Every output is an unapproved version that a qualified
@@ -17,31 +14,24 @@ person must check and approve in the admin workspace.
 | Path | Role |
 |---|---|
 | `supabase/functions/_shared/thesis_production.ts` | Provider-neutral core: the 8-stage catalogue, `AIProvider` interface, system prompt (integrity rules), prompt builder, automated draft checks. |
-| `supabase/functions/_shared/providers/index.ts` | Provider registry, selected by `OCUED_AI_PROVIDER`; no default provider (unset, `disabled`, `none`, `off` = disabled). |
+| `supabase/functions/_shared/providers/index.ts` | Intentionally empty external-provider registry under the current data policy. |
 | `supabase/functions/thesis-ai-draft/handler.ts` | Request handler: auth, admin check, context loading, provider call, saving the version. |
 | `supabase/functions/thesis-ai-draft/index.ts` | Deno entry point (`Deno.serve`). |
 | `supabase/functions/thesis-ai-draft/deno.json` | Import map pinning the Supabase SDK version (no AI SDK). |
 
-## Request flow
+## Current request policy (2026-12-18)
 
-1. Admin clicks **Generate AI draft** (after a confirmation that AI is optional and may cost money). The browser calls
-   `client.functions.invoke('thesis-ai-draft', { body: { stage_id, instructions, reopen, ai_opt_in: true } })` with the
-   admin's session.
-2. The function rejects anything that is not `POST`, not from an allowed origin, or has no Bearer token.
-3. It creates a Supabase client **with the caller's JWT** (anon key + user token, no service-role key) and calls
-   `is_ocued_admin()`. Non-admins get 403 **before any AI call** (no cost).
-   If AI is not enabled (`OCUED_AI_PROVIDER` unset or `disabled`/`none`/`off`), it returns 503 `kind: 'disabled'`
-   here, before reading any data. A body without `ai_opt_in: true` gets 400 `kind: 'opt_in'`.
-4. It loads, under RLS: the stage (409 if approved, unless `reopen: true`), the project, the request's service type and
-   requirements, approved earlier stages, and **only the references that are ORIE-eligible now**
-   (`orie_eligible_project_references`: linked to an ORIE reference VERIFIED under ORIE-RVP-001, current, no
-   retraction or correction; see `docs/orie/ORIE-RVP-001.md`). If ORIE is unavailable the function returns 503
-   (`kind: 'orie'`) and generates nothing; the legacy note-based `verification_status` is not used.
-5. It builds the prompt. **No student name, email, phone or institution is sent.** The request's free-text
-   requirements are sent, so admins should keep personal details out of that field and out of stage briefs.
-6. It calls the provider; then runs `validateDraft()` and inserts a new `production_versions` row with `source = 'ai'`.
-   The database trigger assigns the version number and recounts placeholders on the server.
-7. The admin reviews the draft and approves it, or requests changes, through `prod_review_version()`.
+1. The Edge Function verifies the caller and administrator permission.
+2. `orie-ai` status reports `enabled: false`, no providers and `external_requests_blocked: true`. Every
+   `run` or `speak` action returns 503 `data_policy_blocked` before usage accounting or provider access.
+3. `thesis-ai-draft` retains the provider-neutral drafting core, but the external provider registry is empty.
+   Even if `OCUED_AI_PROVIDER=orie` is present, no provider is selected and no request is sent.
+4. No student, thesis, chapter, statistical-result or manuscript content may be transmitted to an external model.
+   Do not add an environment-variable bypass. Any future non-sensitive integration requires a separately reviewed
+   server-enforced data boundary and an explicit owner decision.
+
+The UI may still expose legacy AI controls, but the server is authoritative and refuses external requests. Manual
+thesis production, ORIE literature search, reference verification and deterministic statistics remain available.
 
 ## Integrity rules (system prompt)
 
@@ -61,27 +51,14 @@ person must check and approve in the admin workspace.
 
 `validated` is always `false`: the checks are automated only. They do not establish that a draft is correct.
 
-## Configuration (Edge Function secrets)
+## Configuration
 
-| Variable | Required | Default | Notes |
-|---|---|---|---|
-| `OCUED_AI_PROVIDER` | No | *(unset = AI disabled)* | Leave unset. No provider is installed, so any other value is refused (503 `config`, after the admin check, nothing sent). `disabled`, `none`, `off` or empty keep AI off. |
-| `OCUED_ALLOWED_ORIGINS` | Yes for browsers | — | Comma-separated, e.g. `https://ocued.example`. Requests from other origins are refused. |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEYS` | Provided by Supabase | — | Injected automatically. If neither key is present, set `OCUED_SUPABASE_PUBLISHABLE_KEY` to the project's `sb_publishable_…` key (the same public key as in `index.html`). The service-role / secret key is never used. |
+No provider secret or `OCUED_AI_PROVIDER` value can activate external thesis AI while the registry is empty.
+Do not add provider keys or change this policy as a routine setup step. Supabase-injected URL and publishable-key
+configuration continues to be used only for caller-JWT database access.
 
-Deployment: paste the single-file build `deploy/edge-function/thesis-ai-draft/index.ts` into the dashboard editor
-(generated by `deploy/build_edge_function.sh`), or `supabase functions deploy thesis-ai-draft` from a computer.
-Keep **Verify JWT** on (Supabase's default): it validates both the legacy and the new asymmetric signing keys.
-It is not the only check: the function also verifies the caller's login and admin rights itself. A 401 in the page
-means the login expired: log out and in again.
-
-## Cost
-
-None. The only provider is **`orie`** (owner decision 2026-12-17): the free-tier ORIE AI engine
-(`_shared/providers/orie.ts` → `_shared/orie/ai.ts`). It uses Gemini, Groq, OpenRouter `:free` models or
-Cloudflare Workers AI, whichever has a free key, and falls back to the next one. To switch Thesis AI on, set
-`OCUED_AI_PROVIDER=orie` for the thesis-ai-draft function and add the free keys described in
-`docs/orie/AI_COUNCIL.md`. Never add billing to any of those accounts.
+Deployment bundles must be regenerated from source and checked for parity before any reviewed staging deployment.
+Production must never receive a worker or provider change through this documentation.
 
 ## Adding a provider (future, needs approval)
 
@@ -93,7 +70,4 @@ receives. Provider-specific settings (model, timeouts, keys) belong in its own f
 
 ## Known limitations
 
-- Until `OCUED_AI_PROVIDER=orie` is set, **Generate AI draft** answers that AI drafting is disabled. The prompt
-  builder, draft checks and saving path are tested with a fake provider (`tests/production/production_core.test.mjs`);
-  the real Deno entry point is tested up to the provider step (`tests/production/edge_function_e2e.mjs`).
-- Manual versions get the server's placeholder count but not the DOI/PMID checks (those run in the Edge Function).
+- External provider calls are currently blocked by policy. Fake-provider unit tests validate the provider-neutral core only; they do not authorize or exercise live model access.\n
