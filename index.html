@@ -621,8 +621,8 @@ input,select,textarea{
   <div class="lp-hero"><div class="lp-wrap">
     <h1 class="lp-title"><img class="lp-logo" src="assets/brand/ocued-logo-stacked-web.png" alt="OcuEd — Ocular Education &amp; Research" width="504" height="345"></h1>
     <div class="lp-cta">
-      <button type="button" class="lp-btn dark" data-auth-open="login"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg>Student Login</button>
-      <button type="button" class="lp-btn primary" data-auth-open="register"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Student Registration</button>
+      <button type="button" class="lp-btn dark" data-auth-open="login"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg>Student &amp; Consultant Login</button>
+      <button type="button" class="lp-btn primary" data-auth-open="register"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Free Registration</button>
       <button type="button" class="lp-btn outline" data-auth-open="admin"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Admin Login</button>
     </div>
     <div class="lp-session" id="lpSession">
@@ -643,12 +643,12 @@ input,select,textarea{
     <div class="auth-card" id="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <button type="button" class="auth-close" id="authClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="auth-tabs" role="tablist" aria-label="Sign in options">
-        <button type="button" id="authLoginTab" class="auth-tab active" role="tab">Student login</button>
+        <button type="button" id="authLoginTab" class="auth-tab active" role="tab">Login</button>
         <button type="button" id="authRegisterTab" class="auth-tab" role="tab">Register</button>
         <button type="button" id="authAdminTab" class="auth-tab admin" role="tab">Admin login</button>
       </div>
-      <h2 id="authTitle">Student login</h2>
-      <p class="auth-sub" id="authSub">Access your profile, thesis requests and learning resources.</p>
+      <h2 id="authTitle">Student &amp; consultant login</h2>
+      <p class="auth-sub" id="authSub">For ophthalmology postgraduates and consultants: your profile, thesis requests, conferences and learning resources.</p>
       <form id="authForm" novalidate>
         <div class="field" id="authNameWrap" style="display:none">
           <label for="authName">Full name</label>
@@ -1922,8 +1922,8 @@ byId('authClose').addEventListener('click', closeAuthModal);
 byId('authOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
 
 const AUTH_MODES = {
-  login: { title: 'Student login', sub: 'Access your profile, thesis requests and learning resources.', submit: 'Login', tab: 'authLoginTab' },
-  register: { title: 'Create your student account', sub: 'Free. You will confirm your email address before your first login.', submit: 'Create student account', tab: 'authRegisterTab' },
+  login: { title: 'Student & consultant login', sub: 'For ophthalmology postgraduates and consultants: your profile, thesis requests, conferences and learning resources.', submit: 'Login', tab: 'authLoginTab' },
+  register: { title: 'Create your free account', sub: 'For ophthalmology postgraduates and consultants. Free. You will confirm your email address before your first login.', submit: 'Create account', tab: 'authRegisterTab' },
   admin: { title: 'Administrator login', sub: 'For the OcuEd team only. Access is verified on the server.', submit: 'Login as administrator', tab: 'authAdminTab' },
   forgot: { title: 'Reset your password', sub: 'Enter your account email. We will send you a link to choose a new password.', submit: 'Send reset link', tab: null },
   recovery: { title: 'Choose a new password', sub: 'Enter a new password for your account.', submit: 'Save new password', tab: null }
