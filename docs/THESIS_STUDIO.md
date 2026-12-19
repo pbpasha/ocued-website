@@ -69,3 +69,7 @@ retinopathy, Beckman AMD, ICROP3, SUN uveitis, TFOS DEWS II, keratoconus consens
 Layers for every AI call: OcuEd standard → the team's own additions → this thesis's university rules (sent by the page
 as `context`; they win where they differ) → the topic (best-matching notes and the literature search).
 The reference thesis was used only to learn the usual structure and common errors; none of its text is stored.
+
+Migration 051 (relevance): a note or protocol reaches the AI only when one of the request's words is in its title or
+search words, or at least two different request words are in its text, so one shared common word no longer brings in
+an unrelated note (seen live on 19 Dec: an AMD note for an IOP thesis).
