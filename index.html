@@ -621,8 +621,8 @@ input,select,textarea{
   <div class="lp-hero"><div class="lp-wrap">
     <h1 class="lp-title"><img class="lp-logo" src="assets/brand/ocued-logo-stacked-web.png" alt="OcuEd — Ocular Education &amp; Research" width="504" height="345"></h1>
     <div class="lp-cta">
-      <button type="button" class="lp-btn dark" data-auth-open="login"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg>Student Login</button>
-      <button type="button" class="lp-btn primary" data-auth-open="register"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Student Registration</button>
+      <button type="button" class="lp-btn dark" data-auth-open="login"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg>Student &amp; Consultant Login</button>
+      <button type="button" class="lp-btn primary" data-auth-open="register"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Free Registration</button>
       <button type="button" class="lp-btn outline" data-auth-open="admin"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Admin Login</button>
     </div>
     <div class="lp-session" id="lpSession">
@@ -643,12 +643,12 @@ input,select,textarea{
     <div class="auth-card" id="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <button type="button" class="auth-close" id="authClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="auth-tabs" role="tablist" aria-label="Sign in options">
-        <button type="button" id="authLoginTab" class="auth-tab active" role="tab">Student login</button>
+        <button type="button" id="authLoginTab" class="auth-tab active" role="tab">Login</button>
         <button type="button" id="authRegisterTab" class="auth-tab" role="tab">Register</button>
         <button type="button" id="authAdminTab" class="auth-tab admin" role="tab">Admin login</button>
       </div>
-      <h2 id="authTitle">Student login</h2>
-      <p class="auth-sub" id="authSub">Access your profile, thesis requests and learning resources.</p>
+      <h2 id="authTitle">Student &amp; consultant login</h2>
+      <p class="auth-sub" id="authSub">For ophthalmology postgraduates and consultants: your profile, thesis requests, conferences and learning resources.</p>
       <form id="authForm" novalidate>
         <div class="field" id="authNameWrap" style="display:none">
           <label for="authName">Full name</label>
@@ -1922,8 +1922,8 @@ byId('authClose').addEventListener('click', closeAuthModal);
 byId('authOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
 
 const AUTH_MODES = {
-  login: { title: 'Student login', sub: 'Access your profile, thesis requests and learning resources.', submit: 'Login', tab: 'authLoginTab' },
-  register: { title: 'Create your student account', sub: 'Free. You will confirm your email address before your first login.', submit: 'Create student account', tab: 'authRegisterTab' },
+  login: { title: 'Student & consultant login', sub: 'For ophthalmology postgraduates and consultants: your profile, thesis requests, conferences and learning resources.', submit: 'Login', tab: 'authLoginTab' },
+  register: { title: 'Create your free account', sub: 'For ophthalmology postgraduates and consultants. Free. You will confirm your email address before your first login.', submit: 'Create account', tab: 'authRegisterTab' },
   admin: { title: 'Administrator login', sub: 'For the OcuEd team only. Access is verified on the server.', submit: 'Login as administrator', tab: 'authAdminTab' },
   forgot: { title: 'Reset your password', sub: 'Enter your account email. We will send you a link to choose a new password.', submit: 'Send reset link', tab: null },
   recovery: { title: 'Choose a new password', sub: 'Enter a new password for your account.', submit: 'Save new password', tab: null }
@@ -6402,13 +6402,31 @@ function renderCompass() {
     return;
   }
   const list = topics.filter(t => (!compass.sub || t.subspecialty === compass.sub) && match(t));
-  crumb.innerHTML = '<a href="#compass" data-compass-sub="">Thesis Compass</a>' + (compass.sub ? ' → ' + esc(compass.sub) : '') + (q ? ' → “' + esc(q) + '”' : '') + ` <span class="muted" style="font-weight:400">(${list.length} topic${list.length === 1 ? '' : 's'})</span>`;
-  body.innerHTML = list.length ? '<div class="compass-list">' + list.map(compassCard).join('') + '</div>'
-    : `<div class="empty">No topics match${q ? ' “' + esc(q) + '”' : ''}${compass.sub ? ' in ' + esc(compass.sub) : ''}. Try another word${compass.sub ? ' or search all subspecialties' : ''}.</div>`;
+  // A clear way back to the subspecialty list (top and bottom of the list; the phone's Back button works too).
+  const back = `<button type="button" class="btn ghost small" data-compass-sub="">← ${compass.sub ? 'All subspecialties' : 'Clear search'}</button>`;
+  crumb.innerHTML = `<div class="row-actions" style="margin:0 0 8px">${back}</div>` + '<a href="#compass" data-compass-sub="">Thesis Compass</a>' + (compass.sub ? ' → ' + esc(compass.sub) : '') + (q ? ' → “' + esc(q) + '”' : '') + ` <span class="muted" style="font-weight:400">(${list.length} topic${list.length === 1 ? '' : 's'})</span>`;
+  body.innerHTML = (list.length ? '<div class="compass-list">' + list.map(compassCard).join('') + '</div>'
+    : `<div class="empty">No topics match${q ? ' “' + esc(q) + '”' : ''}${compass.sub ? ' in ' + esc(compass.sub) : ''}. Try another word${compass.sub ? ' or search all subspecialties' : ''}.</div>`)
+    + (list.length > 2 ? `<div class="row-actions" style="margin-top:14px">${back}</div>` : '');
 }
 byId('compass').addEventListener('click', e => {
   const sub = e.target.closest('[data-compass-sub]');
-  if (sub) { e.preventDefault(); compass.sub = sub.dataset.compassSub || null; if (!compass.sub) byId('compassSearch').value = ''; renderCompass(); byId('compassCrumb').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (sub) {
+    e.preventDefault();
+    const next = sub.dataset.compassSub || null;
+    // Going back to the list: use the browser history entry made when the subspecialty was opened, so the phone's
+    // Back button and this button behave the same.
+    if (!next && compass.sub && history.state && history.state.ocuedCompass) { history.back(); return; }
+    if (next && next !== compass.sub) { try { history.pushState({ ocuedCompass: next }, '', '#compass'); } catch (_) { /* history not available */ } }
+    compass.sub = next; if (!compass.sub) byId('compassSearch').value = ''; renderCompass(); byId('compassCrumb').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+// Phone / browser Back inside Thesis Compass: from a subspecialty back to the subspecialty list.
+window.addEventListener('popstate', e => {
+  if (!byId('compass').classList.contains('active')) return;
+  compass.sub = (e.state && e.state.ocuedCompass) || null;
+  if (!compass.sub) byId('compassSearch').value = '';
+  renderCompass(); byId('compassCrumb').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 byId('compassSearch').addEventListener('input', () => renderCompass());
 // "Request support for this topic": open Submit Thesis with the topic filled in.

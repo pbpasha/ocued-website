@@ -2,9 +2,9 @@
 -- published automatically when every check passes; anything doubtful waits for an administrator.
 select tests.superuser();
 update tests.state set v = 'orie conference automation' where k = 'suite';
-insert into public.orie_conference_sources(id, short_code, name, organisation, scope, base_url, allowed_hosts, access_method)
+insert into public.orie_conference_sources(id, short_code, name, organisation, scope, country, base_url, allowed_hosts, access_method)
 values ('00000000-0000-4000-8000-0000000000c1', 'AUTOSOC', 'Auto Society calendar', 'Auto Ophthalmological Society',
-        'state', 'https://calendar.example.org/events', array['calendar.example.org'], 'html');
+        'state', 'India', 'https://calendar.example.org/events', array['calendar.example.org'], 'html');
 update public.orie_conference_sources
    set is_official = true, official_evidence = 'Official society calendar (test fixture)', official_verified_by = tests.id('a1'),
        official_verified_at = now(), robots_allows = true, terms_allow = true, policy_reviewed_by = tests.id('a1'),
@@ -79,3 +79,10 @@ select tests.check('auto: with automation off a complete conference waits for re
   )) ->> 'auto_published', 'no')$q$, (select scan_id from auto_scan))) = 'no');
 select tests.superuser();
 update public.orie_conference_settings set auto_publish = true, updated_by = null where id;
+
+-- Migration 052: India only. The same calendar marked as outside India is never published automatically.
+select tests.superuser();
+update public.orie_conference_sources set country = 'Spain' where id = '00000000-0000-4000-8000-0000000000c1';
+select tests.check('auto: a calendar outside India is never published automatically (India only)',
+  public.orie__conference_autopublish((select id from public.orie_conferences limit 1), '00000000-0000-4000-8000-0000000000c1') = false);
+update public.orie_conference_sources set country = 'India' where id = '00000000-0000-4000-8000-0000000000c1';
