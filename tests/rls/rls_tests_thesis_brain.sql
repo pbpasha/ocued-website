@@ -62,3 +62,13 @@ select tests.check('thesis brain standard: the team can still add and edit its o
 select tests.login(tests.id('b1'));
 select tests.check('thesis brain standard: students cannot read the library', tests.count($q$select 1 from public.thesis_brain_items where standard$q$) = 0);
 select tests.superuser();
+
+-- Migration 051: only clearly relevant notes (title / search words, or two different request words in the text).
+select tests.login(tests.id('a1'));
+select tests.check('thesis brain relevance: an IOP thesis gets the Methods protocol and glaucoma, not the AMD note',
+  tests.val($q$select string_agg(e->>'title', '|') from jsonb_array_elements(public.thesis_brain_context('writing', 'Materials and Methods IOP changes after Nd:YAG capsulotomy prospective study')->'knowledge') e$q$) like 'Protocol: Materials and Methods%'
+  and tests.val($q$select string_agg(e->>'title', '|') from jsonb_array_elements(public.thesis_brain_context('writing', 'Materials and Methods IOP changes after Nd:YAG capsulotomy prospective study')->'knowledge') e$q$) like '%Glaucoma%'
+  and tests.val($q$select coalesce(string_agg(e->>'title', '|'), '') from jsonb_array_elements(public.thesis_brain_context('writing', 'Materials and Methods IOP changes after Nd:YAG capsulotomy prospective study')->'knowledge') e$q$) not like '%macular degeneration%');
+select tests.check('thesis brain relevance: one shared common word alone brings nothing',
+  tests.val($q$select jsonb_array_length(public.thesis_brain_context('writing', 'changes')->'knowledge')::text$q$) = '0');
+select tests.superuser();
