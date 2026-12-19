@@ -624,6 +624,15 @@ async function layoutChecks(studentEmail) {
     const manualProject = sql(`select id from public.manual_thesis_projects where title = 'Manual editor integration test'`);
     check(!!manualProject, 'manual thesis: project created and persisted in the dedicated project table');
     await page.click('#manualThesisOpenEditor');
+    // Thesis Studio (owner request, 18 Dec): opening a new thesis sets up its chapter tabs by itself (RGUHS pattern).
+    await page.waitForFunction(() => typeof manualThesisEditorState !== 'undefined' && manualThesisEditorState.chapters.length >= 13, null, { timeout: 15000 });
+    check(sql(`select count(*) from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '13'
+      && sql(`select count(*) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '0',
+      'thesis studio: a new thesis opens with its 13 chapter tabs set up, and no false revisions');
+    // The checks below test adding chapters one by one, so start them from an empty outline.
+    sql(`delete from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`);
+    await page.evaluate(() => manualThesisLoadChapters());
+    await page.waitForFunction(() => manualThesisEditorState.chapters.length === 0, null, { timeout: 10000 });
     await page.selectOption('#manualThesisNewChapter', 'Introduction');
     await page.click('#manualThesisAddChapter');
     await waitStatus(page, 'manualThesisNotice', /Chapter created/);
