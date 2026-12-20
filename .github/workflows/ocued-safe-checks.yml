@@ -51,6 +51,8 @@ jobs:
           E2E_TARGET=bundle node tests/production/edge_function_e2e.mjs
           node --no-warnings tests/orie/orie_lib.test.mjs
           node tests/orie/orie_ui.test.js
+          node --check assets/js/intelligence.js
+          node tests/production/intelligence_ui.test.mjs
       - name: Publish safe run summary
         if: always()
         run: |

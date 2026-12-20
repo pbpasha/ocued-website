@@ -97,3 +97,21 @@
 - Added fake-transport zero-fetch regression tests for all eight thesis-assist actions, presentation stages, research ideas and narration; updated Thesis AI registry tests.
 - Restored the original sidebar labels/order, added only AI Council and Presentation Studio links inside the existing ORIE group, removed CSS that altered existing checkbox styling, and replaced the misleading external-AI thesis prompt with a policy notice.
 - Browser-only blank deck editing, PPTX export and local video recording remain available. No external provider calls, database writes, migrations, deployments or secret operations were performed.
+
+## 2026-12-20
+
+- Started `feature/guardian-intelligence-integration` from current `main`.
+- Added a read-only, admin-only Intelligence overview panel with aggregate counts and a provider-free safety regression test.
+- Added JavaScript syntax and UI safety checks to `ocued-safe-checks.yml`.
+- Guardian status feed remains explicitly unconnected pending a verified secure interface; no production or database changes.
+
+- Connected the existing Cloudflare Guardian D1 status records to the admin Intelligence panel through a sanitized read-only status endpoint. Corrected Supabase 401/403 interpretation to mean reachable; website HTTP 404 remains unresolved.
+
+
+## 2026-12-20 — Guardian and AutoPublisher reliability
+
+- AutoPublisher AI draft generation now uses a tested non-reasoning Workers AI model with a second free-tier model as fallback; it rejects empty/incomplete outputs and never creates a post when generation fails. Admin approval remains mandatory and Instagram publishing remains OFF.
+- Guardian website probe now requests HTML and checks `/index.html` as a transparent fallback after a root 404.
+- Preserved existing D1/AI/Telegram bindings and 15-minute plus daily cron schedules in Worker deployment 27.
+- Added the Guardian Worker origin to the site's narrowly scoped CSP and corrected the UI safety assertion for the read-only status request.
+- CI passed: provider-free safe checks, Student Launch browser regression, ORIE regression and ORIE PostgreSQL regression. Staging-specific Intelligence admin smoke test and next scheduled Guardian result remain outstanding.
