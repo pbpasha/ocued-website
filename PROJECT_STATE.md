@@ -114,3 +114,12 @@ Two free AIs only. Gemini (free tier) receives public material only (typed topic
 Cloudflare Workers AI receives everything private (thesis text, statistics, reference lists, similarity checks, final review,
 Thesis AI drafts, uploaded PDFs, thesis-defence and case presentations). Groq and OpenRouter are not used. Supersedes the
 earlier 2026-12-18 block and option-B entries. Details: docs/orie/AI_COUNCIL.md. Changing this needs a new owner decision.
+
+## 2026-12-20 — Guardian / Intelligence integration work in progress
+
+- Created development branch `feature/guardian-intelligence-integration` from current `main`; production was not touched.
+- Added an admin-only Intelligence overview panel to the existing Admin Command Centre. It uses the current signed-in Supabase client and aggregate exact-count queries under existing RLS for thesis requests, profiles, manual thesis projects and payment records. It does not fetch student-level fields or perform writes.
+- Added `assets/js/intelligence.js` and `tests/production/intelligence_ui.test.mjs`; wired syntax and safety checks into the existing provider-free CI workflow.
+- Guardian uptime/Telegram delivery is deliberately labelled as not yet connected in the UI. No authenticated status-feed endpoint has been verified, so the panel does not claim live Guardian health.
+- Not yet validated: local asset regression suite, CI run, staging browser session, or end-to-end administrator access. Do not mark the feature complete or merge/deploy until those checks pass.
+- No database migrations, Edge Function deployments, Worker changes, secret changes, production actions or paid services were performed in this batch.
