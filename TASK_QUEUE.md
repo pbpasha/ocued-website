@@ -67,3 +67,7 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - Do not activate any scheduler or worker that can mutate production.
 
 - [ ] Finish Guardian/Intelligence integration on `feature/guardian-intelligence-integration`: validate UI under staging admin auth, run existing asset and regression suites, and connect Guardian status only after a secure authenticated status-feed design is verified. Current panel is aggregate-only and does not yet expose Guardian uptime.
+
+- [x] Connect existing Cloudflare Guardian D1 status to the existing admin Intelligence panel through a sanitized read-only `GET /guardian/status` endpoint; no secrets or student/manuscript data exposed. Deployment API accepted the Worker update; live endpoint/cron smoke verification remains pending.
+- [ ] Investigate and correct the website Guardian probe target: latest stored check returned HTTP 404. Do not suppress or reinterpret this as UP until the actual production site URL/path is verified.
+- [ ] Complete CI and staging admin-browser smoke tests for PR #158 before merge.
