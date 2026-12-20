@@ -841,6 +841,20 @@ input,select,textarea{
       <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="completed" role="link" tabindex="0" title="Show completed requests"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg><h3>Completed</h3><p id="adminCompletedCount" class="admin-stat-value">—</p></article>
       <article class="card stat" data-page="admin-payments" role="link" tabindex="0" title="Open Payments"><svg class="i gold" aria-hidden="true"><use href="#i-card"/></svg><h3>Payments</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
     </div>
+    <section class="panel" id="ocuedIntelligencePanel" aria-labelledby="intelligenceHeading" style="margin-top:16px">
+      <div class="panel-head">
+        <div><h3 id="intelligenceHeading">OcuEd Intelligence</h3><p class="muted">Admin-only operational overview · Read-only · No AI provider required</p></div>
+        <button class="btn ghost small" id="intelligenceRefresh" type="button">Refresh Intelligence</button>
+      </div>
+      <div class="admin-stats stat-row" aria-live="polite">
+        <article class="card stat"><h3>Thesis Requests</h3><p id="intelligenceRequests" class="admin-stat-value">—</p></article>
+        <article class="card stat"><h3>Student Profiles</h3><p id="intelligenceStudents" class="admin-stat-value">—</p></article>
+        <article class="card stat"><h3>Manual Thesis Projects</h3><p id="intelligenceProjects" class="admin-stat-value">—</p></article>
+        <article class="card stat"><h3>Payment Records</h3><p id="intelligencePayments" class="admin-stat-value">—</p></article>
+      </div>
+      <p id="intelligenceStatus" class="hint" role="status" aria-live="polite">Waiting for administrator session…</p>
+      <div class="notice" style="margin-bottom:0">Guardian uptime and Telegram alert delivery are monitored separately by Cloudflare. A secure authenticated status feed has not yet been connected here, so this panel does not claim live Guardian health.</div>
+    </section>
     <p class="stat-mini"><span data-page="admin" data-admin-tab="students" role="link" tabindex="0" title="Show students">Students <strong id="adminStudentCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="open" role="link" tabindex="0" title="Show requests waiting for review">Pending review <strong id="adminPendingCount">—</strong></span><span data-page="admin-thesis" role="link" tabindex="0" title="Open the message inbox">Unread messages <strong id="adminUnreadCount">—</strong></span></p>
     <div class="overview-grid">
       <section class="panel">
@@ -1729,6 +1743,7 @@ input,select,textarea{
 <script src="assets/js/orie-pptx.js?v=20261217b"></script>
 <script src="assets/js/orie-studio.js?v=20261218e"></script>
 <script src="assets/js/orie-assist.js?v=20261218tb2"></script>
+<script src="assets/js/intelligence.js?v=20261220a"></script>
 
 <script>
 // Cloudflare staging previews must use the isolated staging project, never production.
@@ -3664,6 +3679,7 @@ function whenModule(name) {
 const runModule = (name) => whenModule(name).then(fn => { if (typeof fn === 'function') return fn(); console.error('Module not loaded:', name); });
 function onPageShown(id) {
   const run = fn => Promise.resolve().then(fn).catch(err => console.error('Page load error:', err));
+  if (id === 'admin' && adminTab === 'overview' && window.OcuEdIntelligence) return run(() => window.OcuEdIntelligence.init(client, () => isOcuEdAdmin));
   if (id === 'home' && currentUser && !isOcuEdAdmin) return run(loadStudentOverview);
   if (id === 'updates') return run(loadMyRequests);
   if (id === 'journals') return run(loadJournalUpdates);
