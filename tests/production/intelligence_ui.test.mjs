@@ -13,7 +13,7 @@ assert.match(js, /if \(!client \|\| !isAdmin\)/, 'admin guard must run before qu
 assert.match(js, /select\('id', \{ count: 'exact', head: true \}\)/, 'only aggregate head counts should be queried');
 assert.doesNotMatch(js, /\.insert\(|\.update\(|\.upsert\(|\.delete\(/, 'dashboard must not mutate data');
 assert.doesNotMatch(js, /service_role|SUPABASE_SERVICE_ROLE/i, 'dashboard must not use privileged credentials');
-assert.match(js, /fetch\('https:\/\/ocued-autopublisher\\.eeyeboizz\\.workers\\.dev\\/guardian\\/status'/, 'the only external request must be the public read-only Guardian status feed');
+assert.match(js, /fetch\('https:\/\/ocued-autopublisher\.eeyeboizz\.workers\.dev\/guardian\/status'/, 'the only external request must be the public read-only Guardian status feed');
 for (const id of ['guardianHealth','guardianWebsite','guardianSupabase','guardianWebsiteTime','guardianSupabaseTime','guardianStatus']) {
   assert.match(html, new RegExp('id="' + id + '"'), 'missing Guardian UI element: ' + id);
 }
