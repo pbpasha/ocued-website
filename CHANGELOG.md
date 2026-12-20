@@ -104,3 +104,5 @@
 - Added a read-only, admin-only Intelligence overview panel with aggregate counts and a provider-free safety regression test.
 - Added JavaScript syntax and UI safety checks to `ocued-safe-checks.yml`.
 - Guardian status feed remains explicitly unconnected pending a verified secure interface; no production or database changes.
+
+- Connected the existing Cloudflare Guardian D1 status records to the admin Intelligence panel through a sanitized read-only status endpoint. Corrected Supabase 401/403 interpretation to mean reachable; website HTTP 404 remains unresolved.
