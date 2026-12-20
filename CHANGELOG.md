@@ -97,3 +97,10 @@
 - Added fake-transport zero-fetch regression tests for all eight thesis-assist actions, presentation stages, research ideas and narration; updated Thesis AI registry tests.
 - Restored the original sidebar labels/order, added only AI Council and Presentation Studio links inside the existing ORIE group, removed CSS that altered existing checkbox styling, and replaced the misleading external-AI thesis prompt with a policy notice.
 - Browser-only blank deck editing, PPTX export and local video recording remain available. No external provider calls, database writes, migrations, deployments or secret operations were performed.
+
+## 2026-12-20
+
+- Started `feature/guardian-intelligence-integration` from current `main`.
+- Added a read-only, admin-only Intelligence overview panel with aggregate counts and a provider-free safety regression test.
+- Added JavaScript syntax and UI safety checks to `ocued-safe-checks.yml`.
+- Guardian status feed remains explicitly unconnected pending a verified secure interface; no production or database changes.
