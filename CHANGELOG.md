@@ -1,3 +1,32 @@
+## 2026-12-18 — PR #146 evidence assertion aligned
+
+- Exact final-head safe-check run 50249511893 failed at staging-live-audit.test.mjs:14 because the expected phrase did not match the canonical project-state wording. The failure was an assertion mismatch, after the prior syntax issue was corrected.
+- Changed the test to assert the actual evidence phrase 'migration sources specify an empty path'. Correction commit: 68cb21ab296b03d94b410e2ad9bb8a6cc74bb3f9.
+- No security condition was weakened; the assertion still requires explicit documentation of the empty migration search_path versus live catalog difference.
+- New exact-head CI remains pending.
+## 2026-12-18 — PR #146 safe-check syntax failure corrected
+
+- Inspected run #381 job logs: tests/oade/staging-live-audit.test.mjs line 14 contained a literal backslash-n between assertions, so Node raised SyntaxError before the suite ran.
+- Replaced the literal separator with an actual source line break; re-fetched the branch file and verified separate assertions.
+- Correction commit: 8dd8dac25c71deffc2f9d6c6da9a897fb6d1a2bc. Exact-head GitHub Actions result is pending; do not mark validation complete.
+- Rechecked the verified staging project and the live claim/heartbeat/finish function definitions read-only. No DDL or data changes.
+- Reconfirmed that private thesis/manuscript content remains blocked from external models under the current hard gate, notwithstanding the conflicting proposal in PR #144.
+## 2026-12-18 — PR #146 regression test syntax corrected
+
+- Inspected failed safe-check job #377: the new staging evidence test contained literal `\\n` text between assertions, producing a JavaScript SyntaxError before tests executed.
+- Corrected the first malformed separator in `26143fe7014efa3cc6becc442ea6bc86e28445d8`; a second escaped separator was found during re-fetch and removed in `b4ec431d828852e308d74c1a56706bbac490a741`.
+- Re-ran no claim of success: exact-head GitHub Actions for the corrected commit remain pending.
+- Verified PR #96 exact-head disposable PostgreSQL and safe-check runs #1468 and #353 both passed; these validate synthetic tests, not a live staging race.
+- No database writes, migrations, deployments, secret operations or provider calls.
+
+## 2026-12-18 — staging Master Agent live evidence reconciled
+
+- Verified the staging project identity before SQL inspection; all database reads in this checkpoint targeted `wkmzwmhwmbzmztktnuhq` only.
+- Confirmed the existing claim/heartbeat/finish RPCs, SECURITY DEFINER status, admin checks, anon/authenticated EXECUTE grants, live search path, retry constraints, RLS policies, idempotency and stale-lease recovery.
+- Corrected the queue's obsolete assumption that lifecycle semantics/RPCs still need to be created; explicitly retained migration-source parity and genuine two-session race tests as open work.
+- Found that the existing Intelligence v8 status handler hardcodes runtime disabled and does not query the runtime row or report heartbeat timestamps; queued a targeted truthful-status correction in the existing gateway.
+- Runtime remains disabled with kill switch on (concurrency 1, lease 300s). No writes, migrations, deployments, secret operations, provider calls or worker activation.
+
 # OcuEd development changelog
 
 ## 2026-12-16 — Dashboard counts open their lists
