@@ -65,3 +65,5 @@ Status per item: `docs/BLUEPRINT_STATUS.md`; full report: `IMPLEMENTATION_REPORT
 - The active GitHub Actions runner executes tests only; it is not yet a Supabase task processor or AI coding agent. A task processor needs a secure staging credential path and atomic task-claim RPC. AI code generation needs an authorised model endpoint or a human/ChatGPT-assisted workflow.
 - Cloudflare Sandbox/Containers/Workflows suitability and cost are not verified yet.
 - Do not activate any scheduler or worker that can mutate production.
+
+- [ ] Finish Guardian/Intelligence integration on `feature/guardian-intelligence-integration`: validate UI under staging admin auth, run existing asset and regression suites, and connect Guardian status only after a secure authenticated status-feed design is verified. Current panel is aggregate-only and does not yet expose Guardian uptime.
