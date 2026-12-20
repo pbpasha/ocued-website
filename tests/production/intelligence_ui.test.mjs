@@ -13,5 +13,11 @@ assert.match(js, /if \(!client \|\| !isAdmin\)/, 'admin guard must run before qu
 assert.match(js, /select\('id', \{ count: 'exact', head: true \}\)/, 'only aggregate head counts should be queried');
 assert.doesNotMatch(js, /\.insert\(|\.update\(|\.upsert\(|\.delete\(/, 'dashboard must not mutate data');
 assert.doesNotMatch(js, /service_role|SUPABASE_SERVICE_ROLE|fetch\(/i, 'dashboard must not use privileged credentials or external fetch');
-assert.match(html, /secure authenticated status feed has not yet been connected here/, 'Guardian health must not be represented as live until a secure feed exists');
+for (const id of ['guardianHealth','guardianWebsite','guardianSupabase','guardianWebsiteTime','guardianSupabaseTime','guardianStatus']) {
+  assert.match(html, new RegExp('id="' + id + '"'), 'missing Guardian UI element: ' + id);
+}
+assert.match(js, /https:\/\/ocued-autopublisher\.eeyeboizz\.workers\.dev\/guardian\/status/);
+assert.match(js, /credentials: 'omit'/, 'Guardian status request must not send user credentials');
+assert.match(js, /cache: 'no-store'/, 'Guardian status must not be cached');
+assert.match(js, /Checks run every 15 minutes/);
 console.log('OcuEd Intelligence UI safety checks passed.');
