@@ -128,3 +128,14 @@ earlier 2026-12-18 block and option-B entries. Details: docs/orie/AI_COUNCIL.md.
 - The existing Intelligence panel fetches that endpoint with `credentials: 'omit'` and renders Website and Supabase Auth status. Supabase HTTP 401/403 responses count as reachable/UP (service is responding but requires authentication); other non-2xx responses remain DOWN.
 - Cloudflare deployment API confirmed Worker versions were uploaded successfully at 2026-12-20 13:47:33Z and 13:48:26Z. This verifies deployment acceptance, not a successful live HTTP read of the new endpoint or a verified cron execution.
 - Latest recorded Guardian check before the endpoint was connected: website returned HTTP 404 and Supabase Auth returned HTTP 401. The 401 mapping has been corrected; the website 404 remains a real unresolved availability/path issue and must not be shown as UP.
+
+
+## 2026-12-20 — Guardian AI and health-probe reliability update
+
+- Updated production Cloudflare Worker `ocued-autopublisher` (deployment/version 27, accepted 2026-12-20 16:06:35 UTC). Existing AI and D1 bindings and both Telegram secret bindings remain present; both cron schedules remain configured (`*/15 * * * *` and `30 2 * * *`).
+- Confirmed the prior AI failure cause with a direct Workers AI inference test: `@cf/zai-org/glm-4.7-flash` returned `choices[0].message.content = null`, only reasoning text, and `finish_reason=length`. This is why the old extractor returned an empty draft.
+- Replaced that model call with tested, non-reasoning Workers AI models: primary `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, fallback `@cf/meta/llama-3.2-3b-instruct`. Both returned non-empty chat-completion content in direct inference tests (0.91 and 0.55 neurons respectively). The Worker now tries the fallback and refuses to save a post if no usable content (at least 80 characters) is returned. Admin approval remains required; Instagram publishing remains OFF.
+- Improved Guardian website probe to send an HTML Accept header and try `/index.html` only when root returns 404; status detail identifies the fallback path. This avoids marking a reachable static site DOWN solely because the root probe differs from browser navigation.
+- Verified after deployment that AI and D1 bindings, both Telegram secret bindings, and both existing cron schedules remain configured. Deployment acceptance is confirmed; next scheduled Guardian run and Telegram AI-draft end-to-end interaction still require live verification.
+- PR #158 branch checks passed on commit `40ccca49f4c6d34e5953e8152478f8478bfb0669`: provider-free safe checks, Student Launch browser regression, ORIE regression tests, and ORIE PostgreSQL regression. The new Intelligence UI still needs a staging-specific administrator smoke test.
+- No Supabase database/schema/RLS changes, no production OcuEd website deployment, no Instagram publishing, and no paid services.
