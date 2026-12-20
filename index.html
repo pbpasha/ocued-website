@@ -853,7 +853,14 @@ input,select,textarea{
         <article class="card stat"><h3>Payment Records</h3><p id="intelligencePayments" class="admin-stat-value">—</p></article>
       </div>
       <p id="intelligenceStatus" class="hint" role="status" aria-live="polite">Waiting for administrator session…</p>
-      <div class="notice" style="margin-bottom:0">Guardian uptime and Telegram alert delivery are monitored separately by Cloudflare. A secure authenticated status feed has not yet been connected here, so this panel does not claim live Guardian health.</div>
+      <section class="panel" id="guardianHealth" aria-labelledby="guardianHeading" style="margin-top:14px">
+        <div class="panel-head"><div><h3 id="guardianHeading">OcuEd Guardian Health</h3><p class="muted">Latest scheduled website and Supabase Auth checks</p></div><span class="hint" id="guardianUpdated">Not checked yet</span></div>
+        <div class="admin-stats stat-row">
+          <article class="card stat"><h3>OcuEd Website</h3><p id="guardianWebsite" class="admin-stat-value">—</p><p id="guardianWebsiteTime" class="hint">No check recorded</p></article>
+          <article class="card stat"><h3>Supabase Auth</h3><p id="guardianSupabase" class="admin-stat-value">—</p><p id="guardianSupabaseTime" class="hint">No check recorded</p></article>
+        </div>
+        <p class="hint" id="guardianStatus" role="status" aria-live="polite">Loading Guardian status…</p>
+      </section>
     </section>
     <p class="stat-mini"><span data-page="admin" data-admin-tab="students" role="link" tabindex="0" title="Show students">Students <strong id="adminStudentCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="open" role="link" tabindex="0" title="Show requests waiting for review">Pending review <strong id="adminPendingCount">—</strong></span><span data-page="admin-thesis" role="link" tabindex="0" title="Open the message inbox">Unread messages <strong id="adminUnreadCount">—</strong></span></p>
     <div class="overview-grid">
