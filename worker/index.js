@@ -10,6 +10,8 @@
 // refuses anyone who is not an administrator and enforces the shared daily question limit, so the free
 // allocation is never exceeded. Questions and answers are not stored anywhere.
 
+import { OCUED_BRIEFING } from './ocued-briefing.js';
+
 export const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';     // backup
 export const GEMINI_DEFAULT_MODEL = 'gemini-flash-latest';            // override with the GEMINI_MODEL variable
 export const GEMINI_MAX_OUTPUT_TOKENS = 8192;
@@ -33,7 +35,7 @@ export const SYSTEM_PROMPT = [
   'References: never invent references, DOIs, PMIDs, page numbers or quotations. If you mention a study or book, say it must be checked on PubMed or in the source before it is used. If you do not know, say so.',
   'Do not produce text meant to be submitted as a student\'s own work without saying it needs the student\'s own review and rewriting.',
   'Never ask for or repeat patient-identifiable details.',
-].join(' ');
+].join(' ') + '\n\nBackground you know about OcuEd, its website and the ophthalmology scope (use it when relevant; do not recite it unprompted):\n\n' + OCUED_BRIEFING;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
