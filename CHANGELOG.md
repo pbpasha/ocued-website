@@ -1,5 +1,12 @@
 # OcuEd development changelog
 
+## 2026-12-22 — New journal articles for students every day
+
+- Fixed: Journal Updates had shown the same 8 articles since 16 December. The PubMed search covered 14 days and mostly needed study-type labels, which PubMed often adds weeks later.
+- The search now covers 60 days for labelled studies and 14 days for new research papers (with an abstract) in the nine watched journals.
+- Migration 053: up to 5 eye-journal articles are published each day (trials, reviews and guidelines first); the rest wait for the following days. Articles from other journals still need an administrator. Applied to staging and production on 22 December, with the matching `orie-conference-scheduler`.
+- Tests: ORIE library 138/138, ORIE PostgreSQL 297/297, ORIE deploy 36/36.
+
 ## 2026-12-16 — Dashboard counts open their lists
 
 - Admin Command Centre: Total Requests, In Progress, Completed and Pending review open the Requests list with the matching status filter; Payments opens Payments; Students opens the student list; Unread messages opens the message inbox (Update Thesis).

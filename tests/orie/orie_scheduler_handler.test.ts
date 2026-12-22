@@ -116,7 +116,7 @@ Deno.test('scheduler looks up PubMed journal candidates when due and stores meta
   }), f.deps);
   const body = await response.json();
   const ingest = f.calls.find(c => c.name === 'orie_ingest_journal_items');
-  if (response.status !== 200 || urls.length !== 2 || !urls.every(u => new URL(u).hostname === 'eutils.ncbi.nlm.nih.gov')
+  if (response.status !== 200 || urls.length !== 3 || !urls.every(u => new URL(u).hostname === 'eutils.ncbi.nlm.nih.gov')
       || !ingest || ingest.args.p_tick_id !== TICK || (ingest.args.p_items as unknown[]).length !== 1 || body.journals.new !== 1) {
     throw new Error('journal lookup did not run through PubMed and the tick-bound RPC: ' + JSON.stringify(body.journals));
   }

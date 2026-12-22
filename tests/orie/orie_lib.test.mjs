@@ -13,7 +13,7 @@ import { extractJsonLd, extractMicrodata, extractIcs, extractFeed, extractAny, e
 import { handleLiterature } from '../../supabase/functions/orie-literature/handler.ts';
 import { handleConferenceScan } from '../../supabase/functions/orie-conference-scan/handler.ts';
 import { readFileSync } from 'node:fs';
-import { pubmedTerm, searchUrl, summaryUrl, parseSearch, parseSummary, pubmedDate, findJournalItems, PUBMED_HOST } from '../../supabase/functions/_shared/orie/journals.ts';
+import { pubmedTerm, newResearchTerm, searchUrl, summaryUrl, parseSearch, parseSummary, pubmedDate, findJournalItems, PUBMED_HOST } from '../../supabase/functions/_shared/orie/journals.ts';
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { if (ok) { pass++; console.log('PASS', name); } else { fail++; console.log('FAIL', name, detail); } };
@@ -618,6 +618,9 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   const su = new URL(searchUrl(14, 40));
   check('journals: search URL is https on the NCBI host with JSON, date window and tool name',
     su.protocol === 'https:' && su.hostname === PUBMED_HOST && su.searchParams.get('retmode') === 'json' && su.searchParams.get('reldate') === '14' && su.searchParams.get('tool') === 'ocued-orie');
+  check('journals: new research from the watched journals is found without a study-type label, only with an abstract',
+    ['"Indian J Ophthalmol"[ta]', 'hasabstract', 'NOT (erratum[pt]', 'NOT case reports[pt]'].every(x => newResearchTerm().includes(x)) && !newResearchTerm().includes('randomized') && !newResearchTerm().includes('[mh]'));
+  check('journals: results are not sorted by issue date (future issues would hide new articles)', !su.searchParams.has('sort'));
   check('journals: search ids are validated and capped', JSON.stringify(parseSearch({ esearchresult: { idlist: ['39976940', 'x1', '36786791'] } })) === '["39976940","36786791"]' && parseSearch({}).length === 0);
   check('journals: PubMed dates parsed from sortpubdate, then pubdate', pubmedDate('2025/04/01 00:00', '2025 Apr') === '2025-04-01' && pubmedDate(null, '2023 Feb 14') === '2023-02-14' && pubmedDate(null, '2024') === '2024-01-01' && pubmedDate(null, 'Spring') === null);
   check('journals: a future issue date gives way to the online or PubMed date', pubmedDate('2027/01/01 00:00', '2027 Jan', '2026 Dec 10', [{ pubstatus: 'entrez', date: '2026/12/16 06:00' }]) === '2026-12-10'
@@ -637,10 +640,16 @@ const EVENT_HTML = '<script type="application/ld+json">{"@type":"Event","name":"
   const calls = [];
   const net = { fetch: async (u) => { calls.push(u); const body = u.includes('esearch') ? JSON.stringify({ esearchresult: { idlist: ['39976940'] } }) : JSON.stringify(summary);
     return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=UTF-8' } }); } };
-  const found = await findJournalItems(net, 14);
-  check('journals: lookup makes exactly two requests (search, summary) to NCBI only', calls.length === 2 && calls.every(u => new URL(u).hostname === PUBMED_HOST) && found.length === 2);
-  const empty = await findJournalItems({ fetch: async () => new Response(JSON.stringify({ esearchresult: { idlist: [] } }), { headers: { 'content-type': 'application/json' } }) }, 14);
+  const noWait = async () => {};
+  const found = await findJournalItems(net, noWait);
+  check('journals: lookup makes two searches (60 days labelled, 14 days new research) and one summary to NCBI only', calls.length === 3
+    && new URL(calls[0]).searchParams.get('reldate') === '60' && new URL(calls[1]).searchParams.get('reldate') === '14' && calls.every(u => new URL(u).hostname === PUBMED_HOST) && found.length === 2);
+  const empty = await findJournalItems({ fetch: async () => new Response(JSON.stringify({ esearchresult: { idlist: [] } }), { headers: { 'content-type': 'application/json' } }) }, noWait);
   check('journals: no new articles means no summary request', empty.length === 0);
+  const many = Array.from({ length: 80 }, (_, i) => String(1000 + i)), asked = [];
+  await findJournalItems({ fetch: async (u) => { if (u.includes('esummary')) asked.push(new URL(u).searchParams.get('id').split(','));
+    return new Response(JSON.stringify(u.includes('esearch') ? { esearchresult: { idlist: many } } : { result: { uids: [] } }), { headers: { 'content-type': 'application/json' } }); } }, noWait);
+  check('journals: an article in both searches is read once, 50 summaries at a time', asked.length === 2 && asked[0].length === 50 && asked[1].length === 30);
 }
 
 console.log(`RESULT orie_lib: ${pass} passed, ${fail} failed`);

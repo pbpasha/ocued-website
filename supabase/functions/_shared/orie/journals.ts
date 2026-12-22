@@ -1,6 +1,7 @@
 // ORIE journal updates: finds new ophthalmology articles on PubMed (NCBI E-utilities) for admin review.
 // Metadata only (title, journal, date, authors, article type, DOI, PMID). Abstracts are never copied.
-// Nothing here publishes anything: candidates go to orie_journal_items and an administrator publishes them.
+// Nothing here publishes anything: candidates go to orie_journal_items. The database releases a few eye-journal
+// articles a day to students (migration 053) and leaves the rest for an administrator.
 import { safeFetch, type NetDeps } from './net.ts';
 
 export const PUBMED_HOST = 'eutils.ncbi.nlm.nih.gov';
@@ -18,9 +19,23 @@ export function pubmedTerm(): string {
   return `(((${journals}) AND (${STRONG_TYPES} OR review[pt])) OR ((eye diseases[mh] OR ophthalmology[mh]) AND (randomized controlled trial[pt] OR meta-analysis[pt]))) ${EXCLUDE}`;
 }
 
-export function searchUrl(days = 14, max = 40): string {
-  const q = new URLSearchParams({ db: 'pubmed', retmode: 'json', retmax: String(max), sort: 'pub_date', datetype: 'edat',
-    reldate: String(days), term: pubmedTerm(), tool: 'ocued-orie' });
+// New research papers from the watched journals, with or without a study-type label. PubMed often adds the labels
+// (trial, meta-analysis, MeSH) weeks after an article appears, so pubmedTerm() alone finds very little that is new.
+export function newResearchTerm(): string {
+  const journals = JOURNALS.map(j => `"${j}"[ta]`).join(' OR ');
+  return `((${journals}) AND hasabstract) ${EXCLUDE} NOT case reports[pt]`;
+}
+
+// Labelled studies: 60 days, so late labels are still caught. New research: 14 days. Most recently added first
+// (no sort parameter): sorting by issue date would keep returning the same articles filed under a future issue.
+export const STRONG_DAYS = 60;
+export const NEW_DAYS = 14;
+export const MAX_STRONG = 120;   // together at most 200 articles per lookup, the most the database accepts
+export const MAX_NEW = 80;       // (December 2026: 94 labelled studies in 60 days, 72 new papers in 14 days)
+
+export function searchUrl(days = STRONG_DAYS, max = MAX_STRONG, term = pubmedTerm()): string {
+  const q = new URLSearchParams({ db: 'pubmed', retmode: 'json', retmax: String(max), datetype: 'edat',
+    reldate: String(days), term, tool: 'ocued-orie' });
   return `https://${PUBMED_HOST}/entrez/eutils/esearch.fcgi?${q}`;
 }
 export function summaryUrl(ids: string[]): string {
@@ -30,7 +45,7 @@ export function summaryUrl(ids: string[]): string {
 
 export function parseSearch(json: unknown): string[] {
   const ids = (json as any)?.esearchresult?.idlist;
-  return Array.isArray(ids) ? ids.map(String).filter(id => /^\d{1,9}$/.test(id)).slice(0, 60) : [];
+  return Array.isArray(ids) ? ids.map(String).filter(id => /^\d{1,9}$/.test(id)).slice(0, MAX_STRONG) : [];
 }
 
 const MON: Record<string, string> = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
@@ -80,14 +95,24 @@ export function parseSummary(json: unknown): JournalItem[] {
   return out;
 }
 
-// Look up the last `days` of PubMed; returns candidate articles (no database access here).
-export async function findJournalItems(net: NetDeps, days = 14): Promise<JournalItem[]> {
+// Looks up both searches and returns candidate articles without repeats, labelled studies first (no database access
+// here). Summaries are read 50 at a time; requests are spaced for PubMed's limit of three a second.
+const SUMMARY_BATCH = 50;
+export async function findJournalItems(net: NetDeps, sleep: (ms: number) => Promise<unknown> = ms => new Promise(r => setTimeout(r, ms))): Promise<JournalItem[]> {
   const policy = { allowedHosts: [PUBMED_HOST], accept: ['application/json'], maxBytes: 1_500_000, timeoutMs: 20_000, maxRedirects: 1 };
-  const search = await safeFetch(searchUrl(days), policy, net);
-  const ids = parseSearch(JSON.parse(search.text));
-  if (!ids.length) return [];
-  const summary = await safeFetch(summaryUrl(ids), policy, net);
-  return parseSummary(JSON.parse(summary.text));
+  const ids = new Set<string>();
+  for (const [days, max, term] of [[STRONG_DAYS, MAX_STRONG, pubmedTerm()], [NEW_DAYS, MAX_NEW, newResearchTerm()]] as [number, number, string][]) {
+    const search = await safeFetch(searchUrl(days, max, term), policy, net);
+    for (const id of parseSearch(JSON.parse(search.text))) ids.add(id);
+    await sleep(400);
+  }
+  const all = [...ids], items: JournalItem[] = [];
+  for (let i = 0; i < all.length; i += SUMMARY_BATCH) {
+    if (i) await sleep(400);
+    const summary = await safeFetch(summaryUrl(all.slice(i, i + SUMMARY_BATCH)), policy, net);
+    items.push(...parseSummary(JSON.parse(summary.text)));
+  }
+  return items;
 }
 
 // Thesis Compass: the best-matching real papers for one topic's PubMed search (relevance order, metadata only).
