@@ -36,13 +36,13 @@ with sync_playwright() as p:
         ctx = browser.new_context(viewport={'width': w, 'height': h}); page = ctx.new_page(); errs = []
         page.on('pageerror', lambda e: errs.append(str(e))); serve(page)
         # Command Centre
-        for label, flt in [('Total Requests', ''), ('In Progress', 'in_progress'), ('Completed', 'completed')]:
+        for label, flt in [('New Requests', 'open'), ('In Progress', 'in_progress')]:
             page.goto('about:blank'); page.goto('https://ocued.test/#admin'); page.wait_for_timeout(1800)
             vis(page, f'#admin .stat:has(h3:text-is("{label}"))').click(); page.wait_for_timeout(500)
             check(page.is_visible('#adminStatusFilter') and page.input_value('#adminStatusFilter') == flt, f'[{dev}] "{label}" opens Requests filtered to "{flt or "all"}"', page.input_value('#adminStatusFilter'))
         page.goto('about:blank'); page.goto('https://ocued.test/#admin'); page.wait_for_timeout(1800)
-        vis(page, '#admin .stat-mini [data-request-filter="open"]').click(); page.wait_for_timeout(500)
-        check(page.input_value('#adminStatusFilter') == 'open' and page.is_visible('#adminStatusFilter'), f'[{dev}] "Pending review" opens requests waiting for review')
+        vis(page, '#admin .stat-mini [data-request-filter="completed"]').click(); page.wait_for_timeout(500)
+        check(page.input_value('#adminStatusFilter') == 'completed' and page.is_visible('#adminStatusFilter'), f'[{dev}] "Completed" opens completed requests')
         page.goto('about:blank'); page.goto('https://ocued.test/#admin'); page.wait_for_timeout(1800)
         vis(page, '#admin .stat-mini [data-admin-tab="students"]').click(); page.wait_for_timeout(500)
         check(page.is_visible('#adminStudentSearch'), f'[{dev}] "Students" opens the student list')
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         vis(page, '#admin .stat:has(h3:text-is("Payments"))').click(); page.wait_for_timeout(800)
         check(page.evaluate("() => location.hash") == '#admin-payments', f'[{dev}] "Payments" opens Payments')
         page.goto('about:blank'); page.goto('https://ocued.test/#admin'); page.wait_for_timeout(1800)
-        vis(page, '#admin .stat-mini [data-page="admin-thesis"]').click(); page.wait_for_timeout(800)
+        vis(page, '#admin .stat[data-page="admin-thesis"]').click(); page.wait_for_timeout(800)
         check(page.evaluate("() => location.hash") == '#admin-thesis' and page.locator('#atInbox').count() == 1, f'[{dev}] "Unread messages" opens the message inbox page')
         # Manual Thesis
         page.goto('about:blank'); page.goto('https://ocued.test/#admin-manual-thesis'); page.wait_for_timeout(1800); page.evaluate(SEED)

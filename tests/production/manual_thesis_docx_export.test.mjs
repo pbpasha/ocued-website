@@ -140,7 +140,7 @@ if (isMain) {
     assert.match(docXml, /<w:gridSpan w:val="2"\/>/);
     assert.match(docXml, /<w:vMerge w:val="restart"\/>/);
     assert.match(docXml, /<w:vMerge w:val="continue"\/>/);
-    assert.match(docXml, /<w:shd w:fill="E8EEF3"\/>/);
+    assert.match(docXml, /<w:shd w:val="clear" w:color="auto" w:fill="E8EEF3"\/>/);
     assert.match(docXml, />Total</);
     assert.match(docXml, /<w:tc><w:tcPr>[^]*?<w:p><w:r><w:rPr><w:b\/><\/w:rPr><w:t xml:space="preserve">30%<\/w:t><\/w:r><w:r><w:t xml:space="preserve"> of eyes<\/w:t>/);
     // Every table row has the same 3 grid columns (merged cells counted by span).

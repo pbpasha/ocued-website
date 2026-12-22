@@ -157,7 +157,7 @@ check('approved statistical results keep every stored value unchanged and name t
 });
 
 // The chapter sanitizer in index.html keeps citations and placeholders but nothing unsafe.
-const start = page.indexOf('function manualThesisSanitizeHtml(input) {');
+const start = page.indexOf('function manualThesisSanitizeHtml(input, dropStyles) {');
 const end = page.indexOf('\nfunction manualThesisRenumberElements', start);
 const sanitizerSource = page.slice(start, end);
 const sctx = { Node, safeUrl: u => /^https?:\/\//i.test(u) ? u : null,
@@ -172,6 +172,12 @@ check('sanitizer removes scripts, event handlers and malformed markers', () => {
   const out = sctx.sanitize(`<p onclick="x()">a<script>alert(1)</script><sup data-manual-cite="x onload=1" onmouseover="y()">1</sup></p><figure data-manual-placeholder="javascript:1"></figure><img src="https://evil">`);
   assert.doesNotMatch(out, /script|onclick|onmouseover|onload|javascript|evil/i);
   assert.match(out, /<sup>1<\/sup>/);
+});
+check('sanitizer keeps only alignment, font and size from a style, and nothing from pasted text', () => {
+  const html = '<p style="text-align:center;position:fixed;background:url(https://evil)">a<span style="font-size:16pt;font-family:Arial">b</span><span style="font-size:400pt;color:red">c</span></p>';
+  const out = sctx.sanitize(html);
+  assert.match(out, /<p style="text-align:center">a<span style="font-size:16pt;font-family:Arial">b<\/span>c<\/p>/);
+  assert.doesNotMatch(sctx.sanitize(html, true), /style|span/);
 });
 
 check('Thesis Studio: group results become a thesis table (mean ± SD, pairwise, p < 0.001); sample size gives the Methods paragraph', () => {

@@ -1202,4 +1202,6 @@
     if($('statsHistory'))$('statsHistory').innerHTML='';if($('tsTablesList'))$('tsTablesList').innerHTML='';if($('statsAnalysisOutput'))$('statsAnalysisOutput').innerHTML='';
     if($('statsSampleOutput'))$('statsSampleOutput').innerHTML='';if($('statsStatus'))status(null,'');if($('tsTableStatus'))tableStatus(null,'');if($('tsTableForm'))clearResearchTableForm();if($('statsEnginePanel'))$('statsEnginePanel').hidden=false;if($('researchTablesPanel'))$('researchTablesPanel').hidden=true;document.querySelectorAll('[data-ts-section]').forEach((x,i)=>{x.classList.toggle('active',i===0);x.setAttribute('aria-selected',i===0?'true':'false');});};
   window.__OcuEdStatsCsv={parseCsv,detectType};
+  // The tested calculations, for the one-tap Results chapter (thesis-results.js).
+  window.OcuStatsEngine={analyse,parseCsv,directIdentifierHeaders};
 })();

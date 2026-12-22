@@ -1,6 +1,8 @@
 /* Fake supabase-js for visual checks only (no network, no database). Signed in as an administrator,
  * with a small sample Manual Thesis project. Served in place of the CDN script by manual_thesis_visual.py. */
 (() => {
+  // The checks of the full thesis screens run with all tools shown; thesis_easy.py checks the simple view.
+  try { if (!window.__easyThesis && localStorage.getItem('ocued-thesis-all-tools') === null) localStorage.setItem('ocued-thesis-all-tools', '1'); } catch (e) { /* no storage */ }
   const uid = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'admin@ocued.test' };

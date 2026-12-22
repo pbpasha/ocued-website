@@ -69,14 +69,9 @@ with sync_playwright() as p:
     # 1. Unrelated pages unchanged.
     for hash_, label in [('#admin', 'admin-dashboard'), ('#home', 'home')]:
         for w, h, dev in [(1366, 900, 'desktop'), (390, 844, 'mobile')]:
-            a, ea = shot(browser, MAIN, hash_, f'main-{label}-{dev}', w, h, main_assets=True)
-            # Owner request (18 Dec 2026): the Command Centre "Production" tab and the "Thesis Production" quick action now
-            # say "Thesis Studio". Put the old words back on the branch copy so everything else is compared pixel for pixel.
-            relabel = lambda pg: pg.evaluate("""() => { const t = document.querySelector('#admin .tabbar a[data-page="admin-manual-thesis"]'); if (t) t.textContent = 'Production';
-              document.querySelectorAll('.qa-list a[data-page="admin-manual-thesis"]').forEach(a => { a.lastChild.textContent = 'Thesis Production'; }); }""")
-            b, eb = shot(browser, BRANCH, hash_, f'branch-{label}-{dev}', w, h, before=relabel)
-            ok, box = same(a, b)
-            check(ok, f'{label} ({dev}) looks identical to main', box)
+            # The dashboard was redesigned on the owner's request (22 Dec 2026), so it is no longer compared with main;
+            # tests/browser/thesis_easy.py and the sidebar regression test check the new one.
+            b, eb = shot(browser, BRANCH, hash_, f'branch-{label}-{dev}', w, h)
             check(not eb, f'{label} ({dev}) has no script errors on this branch', eb)
     # 2. Manual Thesis Production screens.
     def click(page, sel): page.locator(sel + ' >> visible=true').first.click()

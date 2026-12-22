@@ -111,6 +111,8 @@ const restLog = [];
 // The opening intro is tested separately; elsewhere the browser asks for reduced motion (no intro).
 async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width: 1280, height: 900 }, wait = true } = {}) {
   const ctx = await browser.newContext({ viewport, reducedMotion: motion });
+  // These checks use the full Thesis Studio screens; the simple page has its own test (thesis_easy.py).
+  await ctx.addInitScript(() => { try { localStorage.setItem('ocued-thesis-all-tools', '1'); } catch (_) { /* no storage */ } });
   const page = await ctx.newPage();
   page.startHash = hash;
   page.csp = [];
@@ -259,10 +261,10 @@ async function submitRequest(page, r) {
 }
 async function adminSave(page, topic, status, quotation, kind) {
   await nav(page, 'admin');
-  // The current admin sidebar nests Thesis Requests under a collapsed group.
-  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  // Thesis Requests is a main item of the admin sidebar.
+  const requestNav = page.locator('#adminNav a[data-page="admin"][data-admin-tab="requests"]');
   if (await requestNav.count()) {
-    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    if (!(await requestNav.isVisible())) await page.locator('#moreToolsNav .nav-parent').click();
     await requestNav.click();
   } else {
     const requestTab = page.locator('#admin .tabbar a[data-admin-tab="requests"]');
@@ -491,9 +493,9 @@ async function adminDecisionChecks(studentEmail) {
   const page = await newPage('new');
   await login(page, 'admin@ocued.test', PW, { admin: true });
   await adminCounts(page);
-  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  const requestNav = page.locator('#adminNav a[data-page="admin"][data-admin-tab="requests"]');
   if (await requestNav.count()) {
-    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    if (!(await requestNav.isVisible())) await page.locator('#moreToolsNav .nav-parent').click();
     await requestNav.click();
   }
   // Wait for the asynchronous request refresh before asserting the status-specific actions.
@@ -605,7 +607,7 @@ async function layoutChecks(studentEmail) {
     check(counts === want, 'layout: overview counts (total / in progress / completed) match the database', counts + ' vs ' + want);
     const recent = await page.$$eval('#adminRecentRequests tr', r => r.length);
     check(recent === Math.min(5, Number(want.split('/')[0])), 'layout: overview lists the five most recent requests', recent);
-    await page.click('#admin .tabbar a[data-admin-tab=requests]');
+    await page.evaluate(() => document.querySelector('#adminNav a[data-page="admin"][data-admin-tab="requests"]').click());
     check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
 
     // Manual Thesis Production: real browser + real Postgres after migrations 021/022.
@@ -643,8 +645,9 @@ async function layoutChecks(studentEmail) {
     await page.fill('#manualThesisChapterTitle', 'Introduction');
     await page.locator('#manualThesisChapterBody').fill('This is the first saved chapter paragraph.');
     await page.fill('#manualThesisChangeNote', 'Initial browser integration test');
+    await page.evaluate(() => { document.getElementById('manualThesisNotice').textContent = ''; });   // so the wait below is for this save
     await page.click('#manualThesisSaveChapter');
-    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    await waitStatus(page, 'manualThesisNotice', /Chapter saved/);
     check(sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`) === '1|Introduction|This is the first saved chapter paragraph.',
       'manual thesis: chapter content saved with version 1 in PostgreSQL',
       sql(`select version_no || '|' || title || '|' || content_html from public.manual_thesis_chapters where project_id = ${lit(manualProject)}`));
@@ -662,8 +665,9 @@ async function layoutChecks(studentEmail) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator('#manualThesisChapterBody').fill('This is the revised chapter paragraph.');
     await page.fill('#manualThesisChangeNote', 'Second revision');
+    await page.evaluate(() => { document.getElementById('manualThesisNotice').textContent = ''; });   // so the wait below is for this save
     await page.click('#manualThesisSaveChapter');
-    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    await waitStatus(page, 'manualThesisNotice', /Chapter saved/);
     check(sql(`select string_agg(v.version_no::text, ',' order by v.version_no) from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)}`) === '1,2',
       'manual thesis: each save appends a new immutable revision');
     check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=1`) === 'This is the first saved chapter paragraph.',
@@ -673,8 +677,9 @@ async function layoutChecks(studentEmail) {
     await waitStatus(page, 'manualThesisNotice', /Historical revision loaded/);
     check((await page.locator('#manualThesisChapterBody').innerText()).trim() === 'This is the first saved chapter paragraph.',
       'manual thesis: historical revision restoration loads the selected content');
+    await page.evaluate(() => { document.getElementById('manualThesisNotice').textContent = ''; });   // so the wait below is for this save
     await page.click('#manualThesisSaveChapter');
-    await waitStatus(page, 'manualThesisNotice', /immutable revision/);
+    await waitStatus(page, 'manualThesisNotice', /Chapter saved/);
     check(sql(`select version_no || '|' || content_html from public.manual_thesis_chapters where project_id=${lit(manualProject)}`) === '3|This is the first saved chapter paragraph.',
       'manual thesis: saving a restored revision creates a new current version');
     check(sql(`select v.content_html from public.manual_thesis_chapter_versions v join public.manual_thesis_chapters c on c.id=v.chapter_id where c.project_id=${lit(manualProject)} and v.version_no=2`) === 'This is the revised chapter paragraph.',
@@ -780,7 +785,7 @@ async function layoutChecks(studentEmail) {
     // Knowledge Base page (the reported navigation bug) against the real database.
     await nav(page, 'admin-knowledge');
     check(await page.evaluate(() => document.querySelector('.page.active').id === 'admin-knowledge' && !document.getElementById('admin-production').getClientRects().length
-      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Ophthalmology Knowledge Base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
+      && document.querySelector('#sidebar nav a.active')?.textContent.trim() === 'Knowledge base'), 'knowledge base: sidebar opens its own page and highlights it; Thesis Production hidden');
     await page.waitForFunction(() => /Trabeculectomy outcomes/.test(document.getElementById('kbResults').textContent), null, { timeout: 15000 });
     check(true, 'knowledge base: the verified project reference is searchable');
     await page.click('#admin-knowledge .tabbar [data-kb-tab=add]');

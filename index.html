@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B2D4D"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://ocued-autopublisher.eeyeboizz.workers.dev https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co https://wkmzwmhwmbzmztktnuhq.supabase.co wss://wkmzwmhwmbzmztktnuhq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B2D4D"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lnmkirecnigsybzbcqeg.supabase.co https://wkmzwmhwmbzmztktnuhq.supabase.co; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://ocued-autopublisher.eeyeboizz.workers.dev https://lnmkirecnigsybzbcqeg.supabase.co wss://lnmkirecnigsybzbcqeg.supabase.co https://wkmzwmhwmbzmztktnuhq.supabase.co wss://wkmzwmhwmbzmztktnuhq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><script>
 /* Visitor counter: Cloudflare Web Analytics (no cookies). Live site only, and never on email sign-in or password links, whose address holds a private code. */
 (function () {
   if (location.hostname !== 'ocued-site.eeyeboizz.workers.dev' || /token|code=|type=/i.test(location.search + location.hash)) return;
@@ -310,10 +310,41 @@ body.role-admin #appShell > .page{margin-left:248px;width:calc(100% - 248px);min
 .content-card .i{width:28px;height:28px;stroke:var(--navy)}
 .content-card .i.gold{stroke:#c98a1a}
 
+.qa-list.qa-row{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+@media(max-width:850px){.qa-list.qa-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* Clickable dashboard counts */
 .stat[data-page],.stat[data-manual-filter],.stat-mini [data-page]{cursor:pointer}
 .stat[data-page]:hover,.stat[data-manual-filter]:hover,.stat[data-page]:focus-visible,.stat[data-manual-filter]:focus-visible{border-color:var(--teal)}
 .stat-mini [data-page]:hover,.stat-mini [data-page]:focus-visible{text-decoration:underline}
+/* Simple thesis view (assets/js/thesis-easy.js): data-easy = list | home | edit. Without it, every tool is shown. */
+#ezToggle{margin:0 0 12px}
+#admin-manual-thesis[data-easy] .page-head p,#admin-manual-thesis[data-easy] .page-head .tag,#admin-manual-thesis[data-easy]>.tabbar,#admin-manual-thesis[data-easy] #manualThesisProjectForm .ez-extra,#admin-manual-thesis[data-easy] #manualThesisProjectForm+.hint,#admin-manual-thesis[data-easy] #ezNewPanel>.hint{display:none}
+#admin-manual-thesis[data-easy] #manualThesisProjectDetail>*:not(#ezHome){display:none!important}
+#admin-manual-thesis[data-easy] #manualThesisProjectDetail{border:0;background:none;padding:0;box-shadow:none}
+#admin-manual-thesis:not([data-easy=home]) #ezHome,#admin-manual-thesis:not([data-easy=list]) #ezNew,#admin-manual-thesis:not([data-easy=edit]) #ezBack{display:none!important}
+#admin-manual-thesis[data-easy=home] #ezNewPanel,#admin-manual-thesis[data-easy=edit] #ezNewPanel,#admin-manual-thesis[data-easy=home] #ezListPanel,#admin-manual-thesis[data-easy=edit] #ezListPanel,#admin-manual-thesis[data-easy=home] #manualThesisChapterEditor,#admin-manual-thesis[data-easy=list] #manualThesisChapterEditor,#admin-manual-thesis[data-easy=list] #manualThesisProjectDetail,#admin-manual-thesis[data-easy=edit] #manualThesisProjectDetail{display:none!important}
+#admin-manual-thesis[data-easy] #manualThesisProjectsPanel>*:not(#ezNew):not(#ezNewPanel):not(#ezListPanel):not(#manualThesisProjectDetail):not(#manualThesisChapterEditor){display:none!important}
+#admin-manual-thesis[data-easy=edit] #manualThesisChapterEditor>*:not(#ezBack):not(#tsChapterTabs):not(#tsAiRow):not(.manual-thesis-editor-layout):not(.ez-show){display:none!important}
+#admin-manual-thesis[data-easy=edit] .manual-thesis-editor-layout{grid-template-columns:1fr}
+#admin-manual-thesis[data-easy=edit] .manual-thesis-chapter-list,#admin-manual-thesis[data-easy=edit] .manual-thesis-editor-main>*:not(.manual-thesis-toolbar):not(#manualThesisChapterBody):not(:has(#manualThesisChapterBody)):not(.row-actions):not(.ez-show){display:none!important}
+#admin-manual-thesis[data-easy=edit] .manual-thesis-editor-main section.panel:not(.ez-show),#admin-manual-thesis[data-easy=edit] #manualThesisVersionLabel{display:none!important}
+#admin-manual-thesis .manual-thesis-toolbar select{padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--navy);font:inherit;max-width:150px}
+#admin-manual-thesis[data-easy=edit] #tsAiRow [data-ts-ai=refs],#admin-manual-thesis[data-easy=edit] #tsAiRow [data-ts-ai=remember],#admin-manual-thesis[data-easy=edit] #tsAiRow [data-ts-ai=save]{display:none}
+#ezHome .ez-step{margin:0 0 14px}
+#ezHome .ez-step h4{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:17px;color:var(--navy)}
+#ezHome .ez-step h4 b{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px}
+#ezHome .ez-step>p{margin:0 0 12px;color:var(--muted)}
+#ezHome .ez-chapter{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-weight:650;text-align:left;cursor:pointer;margin-bottom:8px}
+#ezHome .ez-chapter:hover,#ezHome .ez-chapter:focus-visible{border-color:var(--teal)}
+#ezHome .ez-gap{padding:12px 0;border-top:1px solid var(--line)}
+#ezHome .ez-gap p{margin:0 0 6px;font-size:14px}
+#ezHome .ez-gap mark{background:#fff1a8;padding:0 3px;border-radius:3px}
+#ezHome .ez-preview{max-height:60vh;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:12px 0}
+#ezHome .ez-preview table{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0 8px}
+#ezHome .ez-preview caption{font-weight:700;text-align:left;padding-bottom:6px}
+#ezHome .ez-preview th,#ezHome .ez-preview td{border:1px solid #9aa7b0;padding:5px 7px;text-align:left}
+#ezHome .ez-preview img{display:block;width:100%;max-width:520px;margin:0 auto}
 /* Independent Manual Thesis Production workspace */
 #admin-manual-thesis .manual-thesis-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding-left:22px}
 #admin-manual-thesis .manual-thesis-steps li{padding:4px 0;color:var(--navy)}
@@ -692,46 +723,33 @@ input,select,textarea{
   <a class="brand" href="#admin" data-page="admin" data-admin-tab="overview"><img class="brand-logo" src="assets/brand/ocued-logo-horizontal-reversed-web.png" alt="OcuEd — Ocular Education &amp; Research" width="506" height="168"></a>
   <nav class="menu admin-command-menu" aria-label="Admin navigation"><div class="admin-nav-group" id="adminNav" style="display:none">
     <a href="#admin" data-page="admin" data-admin-tab="overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-text">Dashboard</span></a>
-    <a href="#admin-ai" data-page="admin-ai"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><span class="nav-text">Ask AI (Gemini)</span></a>
-
-    <div class="nav-sub" id="thesisManagementNav">
-      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="thesisManagementChildren"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Management</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="thesisManagementChildren">
-        <a href="#admin" data-page="admin" data-admin-tab="requests"><span class="nav-text">Thesis Requests</span></a>
-        <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Help in Thesis Selection</span></a>
-        <a href="#admin-thesis" data-page="admin-thesis"><span class="nav-text">Student Messages</span></a>
-      </div>
-    </div>
-
-    <div class="nav-sub" id="thesisStudioNav">
-      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="thesisStudioChildren"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Thesis Studio</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="thesisStudioChildren">
-        <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><span class="nav-text">Thesis Projects</span></a>
-        <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Statistics &amp; Master Chart</span></a>
-        <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images &amp; Illustrations</span></a>
-        <a href="#admin-guidelines" data-page="admin-guidelines"><span class="nav-text">University Guidelines</span></a>
+    <a href="#admin" data-page="admin" data-admin-tab="requests"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-text">Thesis Requests</span></a>
+    <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="nav-text">Write Thesis</span></a>
+    <a href="#admin-thesis" data-page="admin-thesis"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><span class="nav-text">Messages</span></a>
+    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments</span></a>
+    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Students</span></a>
+    <a href="#admin" data-page="admin" data-admin-tab="content"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span class="nav-text">Quiz, Digest &amp; Conferences</span></a>
+    <a href="#admin-ai" data-page="admin-ai"><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg><span class="nav-text">Ask AI</span></a>
+    <div class="nav-sub" id="moreToolsNav">
+      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="moreToolsChildren"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">More tools</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div class="nav-children" id="moreToolsChildren">
+        <a href="#admin-selection" data-page="admin-selection"><span class="nav-text">Topic selection</span></a>
+        <a href="#admin-tables-statistics" data-page="admin-tables-statistics"><span class="nav-text">Statistics</span></a>
+        <a href="#admin-illustrations" data-page="admin-illustrations"><span class="nav-text">Images</span></a>
+        <a href="#admin-guidelines" data-page="admin-guidelines"><span class="nav-text">University guidelines</span></a>
         <a href="#admin-thesis-brain" data-page="admin-thesis-brain"><span class="nav-text">Thesis Brain</span></a>
-      </div>
-    </div>
-
-    <div class="nav-sub" id="orieNavGroup">
-      <button type="button" class="nav-parent" aria-expanded="false" aria-controls="orieNavChildren"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="nav-text">ORIE – Research &amp; AI</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <div class="nav-children" id="orieNavChildren">
-        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace"><span class="nav-text">Research Workspace</span></a>
-        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Literature Search</span></a>
-        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">Reference Verification</span></a>
-        <a href="#admin-verified-publications" data-page="admin-verified-publications"><span class="nav-text">Verified Publications</span></a>
-        <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Ophthalmology Knowledge Base</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="literature"><span class="nav-text">Search papers</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="workspace"><span class="nav-text">Research workspace</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="queue"><span class="nav-text">Reference checks</span></a>
+        <a href="#admin-verified-publications" data-page="admin-verified-publications"><span class="nav-text">Verified publications</span></a>
+        <a href="#admin-knowledge" data-page="admin-knowledge"><span class="nav-text">Knowledge base</span></a>
         <a href="#admin-orie" data-page="admin-orie" data-orie-tab="council"><span class="nav-text">AI Council</span></a>
-        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="studio"><span class="nav-text">Presentation Studio</span></a>
-        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="conferences"><span class="nav-text">Conference Automater</span></a>
-        <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publication Studio</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="studio"><span class="nav-text">Presentations</span></a>
+        <a href="#admin-orie" data-page="admin-orie" data-orie-tab="conferences"><span class="nav-text">Conference finder</span></a>
+        <a href="#admin-publication" data-page="admin-publication"><span class="nav-text">Publications</span></a>
+        <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><span class="nav-text">Old pages (archive)</span></a>
       </div>
     </div>
-
-    <a href="#admin-payments" data-page="admin-payments"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg><span class="nav-text">Payments &amp; Finance</span></a>
-    <a href="#admin" data-page="admin" data-admin-tab="students"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="nav-text">Users &amp; Access</span></a>
-    <a href="#admin-production" data-page="admin-production" data-prod-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-text">Old production pages (archive)</span></a>
     <!-- Settings is intentionally omitted until a real settings workspace exists. -->
   </div></nav>
 </aside>
@@ -833,25 +851,40 @@ input,select,textarea{
 
 <section class="page" id="admin" data-tab="overview">
   <div class="page-head">
-    <div><h2>Admin Command Centre</h2><p>Manage OcuEd services, thesis production and academic content.</p></div>
+    <div><h2 id="adminHeading">Dashboard</h2></div>
     <button class="btn ghost small" id="adminRefresh" type="button">Refresh</button>
   </div>
-  <nav class="tabbar" aria-label="Command Centre sections">
-    <a href="#admin" data-page="admin" data-admin-tab="overview">Overview</a>
-    <a href="#admin" data-page="admin" data-admin-tab="requests">Requests</a>
-    <a href="#admin-manual-thesis" data-page="admin-manual-thesis">Thesis Studio</a>
-    <a href="#admin-payments" data-page="admin-payments">Payments</a>
-    <a href="#admin" data-page="admin" data-admin-tab="content">Content</a>
-  </nav>
   <div id="adminSetupNotice" class="notice" style="display:none"></div>
   <div class="tab-panel" data-tab="overview">
     <div class="admin-stats stat-row">
-      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="" role="link" tabindex="0" title="Show all requests"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><h3>Total Requests</h3><p id="adminRequestCount" class="admin-stat-value">—</p></article>
-      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="in_progress" role="link" tabindex="0" title="Show requests in progress"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><h3>In Progress</h3><p id="adminInProgressCount" class="admin-stat-value">—</p></article>
-      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="completed" role="link" tabindex="0" title="Show completed requests"><svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg><h3>Completed</h3><p id="adminCompletedCount" class="admin-stat-value">—</p></article>
-      <article class="card stat" data-page="admin-payments" role="link" tabindex="0" title="Open Payments"><svg class="i gold" aria-hidden="true"><use href="#i-card"/></svg><h3>Payments</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="open" role="link" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><h3>New Requests</h3><p id="adminPendingCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin" data-admin-tab="requests" data-request-filter="in_progress" role="link" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><h3>In Progress</h3><p id="adminInProgressCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin-thesis" role="link" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><h3>Unread Messages</h3><p id="adminUnreadCount" class="admin-stat-value">—</p></article>
+      <article class="card stat" data-page="admin-payments" role="link" tabindex="0"><svg class="i gold" aria-hidden="true"><use href="#i-card"/></svg><h3>Payments</h3><p id="adminReceivedTotal" class="admin-stat-value">—</p></article>
     </div>
-    <section class="panel" id="ocuedIntelligencePanel" aria-labelledby="intelligenceHeading" style="margin-top:16px">
+    <p class="stat-mini"><span data-page="admin" data-admin-tab="students" role="link" tabindex="0" title="Show students">Students <strong id="adminStudentCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="" role="link" tabindex="0" title="Show all requests">All requests <strong id="adminRequestCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="completed" role="link" tabindex="0" title="Show completed requests">Completed <strong id="adminCompletedCount">—</strong></span></p>
+    <div class="qa-list qa-row" aria-label="Quick actions">
+      <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Write Thesis</a>
+      <a href="#admin-quiz" data-page="admin-quiz"><svg class="i gold" aria-hidden="true"><use href="#i-trophy"/></svg>Add Quiz</a>
+      <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>Add Digest</a>
+      <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Add Conference</a>
+    </div>
+    <section class="panel" style="margin-top:16px">
+      <div class="panel-head"><h3>Recent Requests</h3><a class="link-more" href="#admin" data-page="admin" data-admin-tab="requests">View All →</a></div>
+      <div class="table-wrap"><table class="mini-table"><thead><tr><th>Student</th><th>Topic</th><th>Status</th></tr></thead><tbody id="adminRecentRequests"></tbody></table></div>
+    </section>
+    <details class="panel audit-panel" id="backupFold"><summary><strong>Backup</strong></summary><section id="backupPanel" style="margin-top:16px">
+    <p class="muted">Saves students, requests, messages, payments, theses, quiz, digest and conferences. Uploaded files are not included.</p>
+    <p class="hint">It has students' personal data: keep it private. Do this once a week.</p>
+    <div class="row-actions"><button type="button" class="btn" id="backupDownload" data-backup="xlsx">Download Excel backup</button><button type="button" class="btn ghost" id="backupDownloadJson" data-backup="json">Full backup file (.json)</button></div>
+    <div class="status-msg" id="backupStatus" role="status"></div>
+  </section></details>
+    <details class="panel audit-panel">
+      <summary><strong>Recent activity</strong></summary>
+      <div id="adminAuditList" class="item-list"><div class="empty">Loading…</div></div>
+    </details>
+    <details class="panel audit-panel"><summary><strong>System health</strong></summary>
+    <section id="ocuedIntelligencePanel" aria-labelledby="intelligenceHeading" style="margin-top:16px">
       <div class="panel-head">
         <div><h3 id="intelligenceHeading">OcuEd Intelligence</h3><p class="muted">Admin-only operational overview · Read-only · No AI provider required</p></div>
         <button class="btn ghost small" id="intelligenceRefresh" type="button">Refresh Intelligence</button>
@@ -872,35 +905,8 @@ input,select,textarea{
         <p class="hint" id="guardianStatus" role="status" aria-live="polite">Loading Guardian status…</p>
       </section>
     </section>
-    <p class="stat-mini"><span data-page="admin" data-admin-tab="students" role="link" tabindex="0" title="Show students">Students <strong id="adminStudentCount">—</strong></span><span data-page="admin" data-admin-tab="requests" data-request-filter="open" role="link" tabindex="0" title="Show requests waiting for review">Pending review <strong id="adminPendingCount">—</strong></span><span data-page="admin-thesis" role="link" tabindex="0" title="Open the message inbox">Unread messages <strong id="adminUnreadCount">—</strong></span></p>
-    <div class="overview-grid">
-      <section class="panel">
-        <div class="panel-head"><h3>Recent Thesis Requests</h3><a class="link-more" href="#admin" data-page="admin" data-admin-tab="requests">View All →</a></div>
-        <div class="table-wrap"><table class="mini-table"><thead><tr><th>Student</th><th>Topic</th><th>Status</th></tr></thead><tbody id="adminRecentRequests"></tbody></table></div>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h3>Quick Actions</h3></div>
-        <div class="qa-list">
-          <a href="#admin-quiz" data-page="admin-quiz"><svg class="i gold" aria-hidden="true"><use href="#i-trophy"/></svg>Add Daily Quiz</a>
-          <a href="#admin-digest" data-page="admin-digest"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Update Digest</a>
-          <a href="#admin-conferences" data-page="admin-conferences"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>New Conference</a>
-          <a href="#admin-manual-thesis" data-page="admin-manual-thesis"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Thesis Studio</a>
-          <a href="#admin-orie" data-page="admin-orie"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Research Intelligence (ORIE)</a>
-        </div>
-      </section>
-    </div>
-    <details class="panel audit-panel">
-      <summary><strong>Activity &amp; audit trail</strong> <span class="muted">— recent changes to requests and payments, recorded by the database (read-only)</span></summary>
-      <div id="adminAuditList" class="item-list"><div class="empty">Loading…</div></div>
     </details>
   </div>
-  <div class="tab-panel" data-tab="overview"><section class="panel" id="backupPanel" style="margin-top:16px">
-    <h2 class="panel-title">Data backup</h2>
-    <p class="muted">Download a copy of all important OcuEd data — students, thesis requests, updates, messages, payments, thesis projects and chapters, references, guidelines, quiz, digest, conferences and Thesis Compass. You get two files: an <strong>Excel workbook</strong> (one sheet per table, easy to read) and a <strong>complete backup file</strong> (.json, exact data for restoring). Uploaded documents are not included; their names are.</p>
-    <p class="hint">Contains students' personal data. Save it in a private place (your own Google Drive or computer) and do not share it. Recommended: once a week.</p>
-    <div class="row-actions"><button type="button" class="btn" id="backupDownload" data-backup="xlsx">Download Excel backup</button><button type="button" class="btn ghost" id="backupDownloadJson" data-backup="json">Download complete backup (.json)</button></div>
-    <div class="status-msg" id="backupStatus" role="status"></div>
-  </section></div>
   <div class="tab-panel" data-tab="requests">
     <div class="toolbar">
       <div class="field"><label for="adminRequestSearch">Search</label><input id="adminRequestSearch" type="search" placeholder="Student, topic, service or email"></div>
@@ -1098,7 +1104,7 @@ input,select,textarea{
 
 <section class="page" id="admin-manual-thesis">
   <div class="page-head">
-    <div><h2>Thesis Studio</h2><p>Administrator-only workspace to produce a thesis from topic to Word/PDF: chapters, images, references, statistics and the final check. Optional AI help (private, Cloudflare) suggests drafts and references; you decide what goes in.</p></div>
+    <div><h2>Write Thesis</h2><p>Administrator-only workspace to produce a thesis from topic to Word/PDF: chapters, images, references, statistics and the final check. Optional AI help (private, Cloudflare) suggests drafts and references; you decide what goes in.</p></div>
     <span class="tag">Manual workflow</span>
   </div>
   <nav class="tabbar" aria-label="Manual Thesis Production sections">
@@ -1128,8 +1134,8 @@ input,select,textarea{
     <section class="panel"><h3 class="subhead">Recent manual thesis projects</h3><div id="manualThesisRecent" class="item-list"><div class="empty">Loading projects…</div></div></section>
   </div>
   <div id="manualThesisProjectsPanel" data-manual-panel="projects" hidden>
-    <section class="panel">
-      <h3 class="subhead">Create a manual thesis project</h3>
+    <section class="panel" id="ezNewPanel">
+      <h3 class="subhead">New thesis</h3>
       <p class="hint">Create a separate manual project. Existing Thesis Production projects and student request records are not modified.</p>
       <form id="manualThesisProjectForm" class="admin-form" novalidate>
         <div class="form-grid">
@@ -1137,16 +1143,16 @@ input,select,textarea{
           <div class="field"><label for="manualThesisStudent">Student / project display name</label><input id="manualThesisStudent" name="student_name" maxlength="200" placeholder="Student name"></div>
           <div class="field"><label for="manualThesisUniversity">University</label><input id="manualThesisUniversity" name="university" maxlength="200" placeholder="University name"></div>
           <div class="field"><label for="manualThesisDegree">Course / degree</label><input id="manualThesisDegree" name="degree" maxlength="120" placeholder="e.g. MS Ophthalmology"></div>
-          <div class="field"><label for="manualThesisSpecialty">Specialty</label><input id="manualThesisSpecialty" value="Ophthalmology" disabled></div>
-          <div class="field"><label for="manualThesisDesign">Study design</label><input id="manualThesisDesign" name="study_design" maxlength="160" placeholder="e.g. Hospital-based cross-sectional"></div>
-          <div class="field"><label for="manualThesisDeadline">Target submission date</label><input id="manualThesisDeadline" name="target_date" type="date"></div>
-          <div class="field full"><label for="manualThesisNotes">Internal project notes</label><textarea id="manualThesisNotes" name="internal_notes" maxlength="10000" rows="3" placeholder="Planning notes, requirements and pending decisions"></textarea></div>
+          <div class="field ez-extra"><label for="manualThesisSpecialty">Specialty</label><input id="manualThesisSpecialty" value="Ophthalmology" disabled></div>
+          <div class="field ez-extra"><label for="manualThesisDesign">Study design</label><input id="manualThesisDesign" name="study_design" maxlength="160" placeholder="e.g. Hospital-based cross-sectional"></div>
+          <div class="field ez-extra"><label for="manualThesisDeadline">Target submission date</label><input id="manualThesisDeadline" name="target_date" type="date"></div>
+          <div class="field full ez-extra"><label for="manualThesisNotes">Internal project notes</label><textarea id="manualThesisNotes" name="internal_notes" maxlength="10000" rows="3" placeholder="Planning notes, requirements and pending decisions"></textarea></div>
         </div>
         <label class="check"><input type="checkbox" id="manualThesisPrivacyAck" required> I confirm uploaded documents will be de-identified and any clinical images have appropriate consent/authorization.</label>
         <div class="row-actions"><button class="btn" type="submit">Create manual project</button><button class="btn ghost" type="reset">Clear form</button></div>
       </form>
     </section>
-    <section class="panel"><h3 class="subhead" id="manualThesisListHead">All manual thesis projects</h3><p class="muted" id="manualThesisFilterNote" hidden></p><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
+    <section class="panel" id="ezListPanel"><h3 class="subhead" id="manualThesisListHead">Your theses</h3><p class="muted" id="manualThesisFilterNote" hidden></p><div id="manualThesisProjectList" class="item-list"><div class="empty">Loading projects…</div></div></section>
     <section class="panel" id="manualThesisProjectDetail" hidden>
       <div class="panel-head"><div><h3 id="manualThesisDetailTitle">Project documents</h3><p id="manualThesisDetailMeta" class="muted"></p></div><button class="btn ghost small" type="button" id="manualThesisCloseProject">Close</button></div>
       <div class="row-actions" style="margin-bottom:14px"><button class="btn" type="button" id="manualThesisQuickEditor">Edit chapters</button><button class="btn ghost" type="button" id="manualThesisQuickFot">Open full thesis (FOT)</button></div>
@@ -1210,8 +1216,11 @@ input,select,textarea{
             <button type="button" data-manual-command="bold" title="Bold"><strong>B</strong></button>
             <button type="button" data-manual-command="italic" title="Italic"><em>I</em></button>
             <button type="button" data-manual-command="underline" title="Underline"><u>U</u></button>
-            <button type="button" data-manual-command="formatBlock" data-manual-value="h2" title="Subheading">H2</button>
-            <button type="button" data-manual-command="formatBlock" data-manual-value="h3" title="Minor heading">H3</button>
+            <button type="button" data-manual-command="formatBlock" data-manual-value="h2" title="Heading">Heading</button>
+            <button type="button" data-manual-command="formatBlock" data-manual-value="h3" title="Smaller heading">Subheading</button>
+            <button type="button" data-manual-command="formatBlock" data-manual-value="p" title="Normal text">Normal</button>
+            <select id="manualThesisTextFont" aria-label="Font of the selected text"><option value="">Font</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Garamond</option><option value="reset">Same as thesis</option></select>
+            <select id="manualThesisTextSize" aria-label="Size of the selected text"><option value="">Size</option><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13">13 pt</option><option value="14">14 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="24">24 pt</option><option value="reset">Same as thesis</option></select>
             <button type="button" data-manual-command="insertUnorderedList" title="Bulleted list">• List</button>
             <button type="button" data-manual-command="insertOrderedList" title="Numbered list">1. List</button>
             <button type="button" data-manual-command="justifyLeft" title="Align left">Left</button>
@@ -2125,6 +2134,7 @@ let adminTab = 'overview';
 let prodTab = 'dashboard';
 function applyTabs() {
   byId('admin').dataset.tab = adminTab;
+  byId('adminHeading').textContent = { overview: 'Dashboard', requests: 'Thesis Requests', students: 'Students', content: 'Quiz, Digest & Conferences' }[adminTab];
   byId('admin-production').dataset.prodTab = prodTab;
   if (typeof syncProdMode === 'function') syncProdMode();
 }
@@ -2974,7 +2984,7 @@ function renderManualThesisProjects() {
     note.hidden = !filter;
     note.innerHTML = filter ? 'Showing ' + esc(filterLabel) + ' projects only (' + shown.length + ' of ' + projects.length + '). <a href="#admin-manual-thesis" data-manual-show-all>Show all</a>' : '';
   }
-  byId('manualThesisListHead').textContent = filter ? filterLabel + ' projects' : 'All manual thesis projects';
+  byId('manualThesisListHead').textContent = filter ? filterLabel + ' projects' : 'Your theses';
   const html = shown.length ? shown.map(p => `<div class="item">
     <div><strong>${esc(trunc(p.title,100))}</strong><div class="muted">${esc(p.student_name || 'Student not linked')} · ${esc(p.university || 'University not entered')} · ${esc(statusLabel(p.status))}</div></div>
     <button class="btn small ghost" type="button" data-manual-thesis-open="${esc(p.id)}">Open project</button>
@@ -3139,11 +3149,18 @@ const MANUAL_THESIS_CHAPTER_TEMPLATES = [
 function manualThesisSlug(value) {
   return String(value || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80) || 'chapter';
 }
-function manualThesisSanitizeHtml(input) {
+function manualThesisSanitizeHtml(input, dropStyles) {
+  const manualThesisSafeStyle = style => String(style || '').split(';').map(rule => {
+    const at = rule.indexOf(':'), name = rule.slice(0, at).trim().toLowerCase(), value = rule.slice(at + 1).trim().replace(/["']/g, '');
+    if (name === 'text-align' && /^(left|center|right|justify)$/i.test(value)) return 'text-align:' + value.toLowerCase();
+    if (name === 'font-size' && /^\d{1,2}(\.\d)?pt$/i.test(value) && parseFloat(value) >= 8 && parseFloat(value) <= 36) return 'font-size:' + value.toLowerCase();
+    if (name === 'font-family' && /^(Times New Roman|Arial|Calibri|Cambria|Georgia|Garamond)$/i.test(value)) return 'font-family:' + value;
+    return '';
+  }).filter(Boolean).join(';');
   const parser = new DOMParser();
   const doc = parser.parseFromString('<div>'+String(input || '')+'</div>','text/html');
   const root = doc.body.firstElementChild;
-  const allowed = new Set(['P','BR','STRONG','B','EM','I','U','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','FIGURE','FIGCAPTION','IMG','TABLE','CAPTION','THEAD','TBODY','TFOOT','TR','TH','TD','SUP','SUB','A']);
+  const allowed = new Set(['P','BR','STRONG','B','EM','I','U','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','FIGURE','FIGCAPTION','IMG','TABLE','CAPTION','THEAD','TBODY','TFOOT','TR','TH','TD','SUP','SUB','A','SPAN']);
   const walk = node => {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.TEXT_NODE) return;
@@ -3159,6 +3176,8 @@ function manualThesisSanitizeHtml(input) {
         child.replaceWith(...child.childNodes);
         return;
       }
+      // Text styles chosen in the editor: alignment, font and size only. Everything else in a style is dropped.
+      const styled = !dropStyles && ['P','H2','H3','H4','LI','SPAN','TD','TH','FIGCAPTION','CAPTION'].includes(child.tagName) ? manualThesisSafeStyle(child.getAttribute('style')) : '';
       [...child.attributes].forEach(attr => {
         const ok = (child.tagName === 'IMG' && ['data-manual-asset-id','alt'].includes(attr.name)) ||
           (child.tagName === 'SUP' && attr.name === 'data-manual-cite' && /^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,19}$/i.test(attr.value)) ||
@@ -3167,6 +3186,8 @@ function manualThesisSanitizeHtml(input) {
           (['TH','TD'].includes(child.tagName) && ['colspan','rowspan'].includes(attr.name) && /^\d{1,2}$/.test(attr.value));
         if (!ok) child.removeAttribute(attr.name);
       });
+      if (styled) child.setAttribute('style', styled);
+      if (child.tagName === 'SPAN' && !styled) { walk(child); child.replaceWith(...child.childNodes); return; }
       if (child.tagName === 'IMG' && !child.getAttribute('data-manual-asset-id')) child.remove();
       if (child.tagName === 'A') { child.setAttribute('target','_blank'); child.setAttribute('rel','noopener noreferrer'); }
       walk(child);
@@ -3536,8 +3557,37 @@ async function manualThesisSaveChapter() {
   if(error)return manualThesisNotice('error','Chapter could not be saved. '+friendlyError(error));
   manualThesisEditorState.chapterId=data;manualThesisEditorState.dirty=false;manualThesisEditorState.savedRange=null;byId('manualThesisChangeNote').value='';
   await manualThesisLoadChapters();
-  manualThesisNotice('success','Chapter saved as a new immutable revision.');
+  manualThesisNotice('success','Chapter saved.');
 }
+// Font or size for the selected text; with nothing selected, for the whole paragraph.
+function manualThesisTextStyle(name,value) {
+  const editor=byId('manualThesisChapterBody');
+  if(!manualThesisRestoreSelection()) return manualThesisNotice('error','Select the text first.');
+  const selection=window.getSelection();
+  if(selection.isCollapsed){
+    let node=selection.anchorNode;node=node.nodeType===1?node:node.parentElement;
+    const block=node.closest('p,li,h2,h3,h4,td,th,figcaption,caption');
+    if(!block||!editor.contains(block)) return manualThesisNotice('error','Select the text first.');
+    selection.selectAllChildren(block);
+  }
+  document.execCommand('styleWithCSS',false,false);
+  document.execCommand('fontName',false,'ocued-mark');
+  editor.querySelectorAll('font[face="ocued-mark"]').forEach(font=>{
+    const span=document.createElement('span');span.append(...font.childNodes);
+    span.querySelectorAll('span').forEach(inner=>inner.style.removeProperty(name));
+    // An outer style of the same kind would win over "Same as thesis": clear it when the whole of it is selected.
+    const outer=font.parentElement;
+    if(value) span.style.setProperty(name,value);
+    font.replaceWith(span);
+    if(outer&&outer.tagName==='SPAN'&&outer.textContent===span.textContent) outer.style.removeProperty(name);
+  });
+  manualThesisEditorState.dirty=true;
+  manualThesisRememberSelection();
+  manualThesisUpdatePreview();
+}
+['manualThesisTextFont','manualThesisTextSize'].forEach(id=>['mousedown','focus'].forEach(type=>byId(id).addEventListener(type,manualThesisRememberSelection)));
+byId('manualThesisTextFont').addEventListener('change',e=>{const v=e.target.value;e.target.value='';if(v)manualThesisTextStyle('font-family',v==='reset'?'':v);});
+byId('manualThesisTextSize').addEventListener('change',e=>{const v=e.target.value;e.target.value='';if(v)manualThesisTextStyle('font-size',v==='reset'?'':v+'pt');});
 function manualThesisEditorCommand(command,value) {
   manualThesisEditorState.dirty=true;
   if(!manualThesisRestoreSelection()) byId('manualThesisChapterBody').focus();
@@ -3586,7 +3636,7 @@ byId('manualThesisChapterBody').addEventListener('paste',e=>{
   const plain=clipboard?.getData('text/plain')||'';
   // Preserve supported Word/browser formatting, but pass it through the same strict
   // allow-list as saved chapter content. Unsupported and executable markup is removed.
-  const safeHtml=html?manualThesisSanitizeHtml(html):'';
+  const safeHtml=html?manualThesisSanitizeHtml(html,true):'';   // pasted text takes the thesis's own font and size
   if(safeHtml && safeHtml.replace(/<[^>]*>/g,'').trim()) manualThesisInsertAtCursor(safeHtml);
   else if(plain) {
     manualThesisEditorState.dirty=true;
@@ -7115,13 +7165,14 @@ if (AUTH_REDIRECT.error) {
 <script src="assets/js/thesis-selection.js?v=20261217a" defer></script>
 <script src="assets/js/verified-publications.js?v=20261217a" defer></script>
 <script src="assets/js/thesis-illustrations.js?v=20261217a" defer></script>
-<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/backup-export.js?v=20261217a" defer></script><script src="assets/js/thesis-charts.js?v=20261217b" defer></script><script src="assets/js/thesis-statistics.js?v=20261218ts" defer></script>
-<script src="assets/js/manual-thesis-docx.js?v=20261218ts" defer></script>
+<script src="assets/js/xlsx-reader.js?v=20261217b" defer></script><script src="assets/js/backup-export.js?v=20261217a" defer></script><script src="assets/js/thesis-charts.js?v=20261222e" defer></script><script src="assets/js/thesis-statistics.js?v=20261222e" defer></script>
+<script src="assets/js/manual-thesis-docx.js?v=20261222e" defer></script>
 <script src="assets/js/manual-thesis-quality.js?v=20261218ts" defer></script>
 <script src="assets/js/manual-thesis-subsection-images.js?v=20261217a" defer></script>
 <script src="assets/js/manual-thesis-fot-editor.js?v=20261217a" defer></script>
-<script src="assets/js/thesis-studio.js?v=20261218ts6" defer></script>
+<script src="assets/js/thesis-studio.js?v=20261222e" defer></script>
 <script src="assets/js/thesis-brain.js?v=20261218tb2" defer></script>
+<script src="assets/js/thesis-results.js?v=20261222e" defer></script><script src="assets/js/thesis-easy.js?v=20261222e" defer></script>
 <!-- Legacy duplicate thesis table module intentionally not loaded; thesis-statistics.js owns this workspace. -->
 
 </body></html>
