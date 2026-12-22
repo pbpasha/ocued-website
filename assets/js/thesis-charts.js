@@ -142,6 +142,16 @@
       });
       xLabels(ctx, d.cats.map(c => c[0]), centres, box.b, slot); return;
     }
+    if (d.type === 'line') { // one measurement over several visits: mean with SD bars
+      const lo = Math.min(...d.points.map(p => p.mean - p.sd)), hi = Math.max(...d.points.map(p => p.mean + p.sd)), room = (hi - lo || Math.abs(hi) || 1) * 0.12;
+      const y = axes(ctx, box, niceScale(lo - room, hi + room * 1.6), d.yLabel, 'Visit');
+      const slot = (box.r - box.l) / d.points.length, xs = d.points.map((_, i) => box.l + slot * (i + 0.5));
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 3;
+      d.points.forEach((p, i) => { ctx.beginPath(); ctx.moveTo(xs[i], y(p.mean - p.sd)); ctx.lineTo(xs[i], y(p.mean + p.sd)); for (const e of [-1, 1]) { ctx.moveTo(xs[i] - 20, y(p.mean + e * p.sd)); ctx.lineTo(xs[i] + 20, y(p.mean + e * p.sd)); } ctx.stroke(); });
+      ctx.strokeStyle = pal[0]; ctx.lineWidth = 7; ctx.beginPath(); d.points.forEach((p, i) => i ? ctx.lineTo(xs[i], y(p.mean)) : ctx.moveTo(xs[i], y(p.mean))); ctx.stroke();
+      d.points.forEach((p, i) => { ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.arc(xs[i], y(p.mean), 13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = 'bold 30px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(fmt(p.mean), xs[i] + 20, y(p.mean) - 8); });
+      xLabels(ctx, d.points.map(p => p.label), xs, box.b, slot); return;
+    }
     if (d.type === 'cluster') {
       const val = (j, i) => d.percent ? (d.totals[j] ? 100 * d.counts[j][i] / d.totals[j] : 0) : d.counts[j][i];
       let max = 0; d.gs.forEach((_, j) => d.xs.forEach((_, i) => { max = Math.max(max, val(j, i)); }));

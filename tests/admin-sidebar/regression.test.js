@@ -17,27 +17,28 @@ const SEVEN = ['admin', 'admin-quiz', 'admin-digest', 'admin-selection', 'admin-
 // Approved OcuEd Admin Command Centre navigation: [page, tab, label], in visible order.
 const ADMIN_NAV = [
   ['admin', 'overview', 'Dashboard'],
-  ['admin-ai', '', 'Ask AI (Gemini)'],
   ['admin', 'requests', 'Thesis Requests'],
-  ['admin-selection', '', 'Help in Thesis Selection'],
-  ['admin-thesis', '', 'Student Messages'],
-  ['admin-manual-thesis', '', 'Thesis Projects'],
-  ['admin-tables-statistics', '', 'Statistics & Master Chart'],
-  ['admin-illustrations', '', 'Images & Illustrations'],
-  ['admin-guidelines', '', 'University Guidelines'],
+  ['admin-manual-thesis', '', 'Write Thesis'],
+  ['admin-thesis', '', 'Messages'],
+  ['admin-payments', '', 'Payments'],
+  ['admin', 'students', 'Students'],
+  ['admin', 'content', 'Quiz, Digest & Conferences'],
+  ['admin-ai', '', 'Ask AI'],
+  ['admin-selection', '', 'Topic selection'],
+  ['admin-tables-statistics', '', 'Statistics'],
+  ['admin-illustrations', '', 'Images'],
+  ['admin-guidelines', '', 'University guidelines'],
   ['admin-thesis-brain', '', 'Thesis Brain'],
-  ['admin-orie', 'workspace', 'Research Workspace'],
-  ['admin-orie', 'literature', 'Literature Search'],
-  ['admin-orie', 'queue', 'Reference Verification'],
-  ['admin-verified-publications', '', 'Verified Publications'],
-  ['admin-knowledge', '', 'Ophthalmology Knowledge Base'],
+  ['admin-orie', 'literature', 'Search papers'],
+  ['admin-orie', 'workspace', 'Research workspace'],
+  ['admin-orie', 'queue', 'Reference checks'],
+  ['admin-verified-publications', '', 'Verified publications'],
+  ['admin-knowledge', '', 'Knowledge base'],
   ['admin-orie', 'council', 'AI Council'],
-  ['admin-orie', 'studio', 'Presentation Studio'],
-  ['admin-orie', 'conferences', 'Conference Automater'],
-  ['admin-publication', '', 'Publication Studio'],
-  ['admin-payments', '', 'Payments & Finance'],
-  ['admin', 'students', 'Users & Access'],
-  ['admin-production', 'projects', 'Old production pages (archive)'],
+  ['admin-orie', 'studio', 'Presentations'],
+  ['admin-orie', 'conferences', 'Conference finder'],
+  ['admin-publication', '', 'Publications'],
+  ['admin-production', 'projects', 'Old pages (archive)'],
 ];
 // Approved student top tabs; Thesis covers Submit and Thesis Update (sub-tabs).
 const STUDENT_TABS = [['home', 'Home'], ['submit', 'Thesis'], ['compass', 'Thesis Compass'], ['dailyblog', 'Daily Digest'], ['journals', 'Journals'], ['quiz', 'Quiz'], ['conferences', 'Conferences'], ['profile', 'Profile']];
@@ -182,7 +183,7 @@ async function load(role, hash = '') {
     check('Manual Thesis Production has its own independent admin page and editor shell', !!p.d.getElementById('admin-manual-thesis') && !!p.d.getElementById('manualThesisChapterEditor') && !!p.d.getElementById('manualThesisChapterBody') && !!p.d.getElementById('manualThesisSaveChapter'));
     check('Manual Thesis Production exposes chapter versioning and inline figure/table tools', ['manualThesisSaveChapter','manualThesisVersionHistory','manualThesisInsertFigure','manualThesisInsertTable','manualThesisPreviewPage','manualThesisCustomChapter','manualThesisAddCustomChapter'].every(id => !!p.d.getElementById(id)) && /manual_thesis_save_chapter/.test(SRC));
     check('Manual Thesis Production exposes explicit chapter reorder controls and a revision-safe reorder RPC', ['manualThesisMoveChapterUp','manualThesisMoveChapterDown'].every(id => !!p.d.getElementById(id)) && /manual_thesis_reorder_chapter/.test(SRC));
-        check('Thesis Management, Thesis Studio and ORIE are expandable submenus; old production pages are one archive link', !p.d.getElementById('prodNavGroup') && ['thesisManagementNav','thesisStudioNav','orieNavGroup'].every(id => !!p.d.querySelector(`#${id} .nav-parent`)) && p.d.querySelectorAll('#thesisManagementChildren a').length >= 3 && p.d.querySelectorAll('#thesisStudioChildren a').length >= 3 && p.d.querySelectorAll('#orieNavChildren a').length >= 5 && !!p.d.querySelector('#adminNav > a[data-page="admin-production"]'));
+        check('eight main items; every other tool is under More tools', p.d.querySelectorAll('#adminNav > a[data-page]').length === 8 && p.d.querySelectorAll('#adminNav .nav-sub').length === 1 && !!p.d.querySelector('#moreToolsNav .nav-parent') && p.d.querySelectorAll('#moreToolsChildren a').length === ADMIN_NAV.length - 8);
         check('no two sidebar links open the same place', (() => { const k = [...p.d.querySelectorAll('#adminNav a[data-page]')].map(a => [a.dataset.page, a.dataset.adminTab || '', a.dataset.prodTab || '', a.dataset.orieTab || ''].join('|')); return new Set(k).size === k.length; })());
     const tags = [...p.d.querySelectorAll('#adminNav .soon-tag')];
     check('unimplemented modules are visibly disabled rather than presented as working', tags.length === p.d.querySelectorAll('#adminNav .nav-placeholder').length && [...p.d.querySelectorAll('#adminNav .nav-placeholder')].every(x => x.getAttribute('aria-disabled') === 'true' && !x.hasAttribute('href')));
@@ -192,7 +193,7 @@ async function load(role, hash = '') {
     check('Submit and Thesis Update pages have Thesis sub-tabs', ['submit', 'updates'].every(id => p.d.querySelectorAll(`#${id} .subtabs a`).length === 2));
     check('Telegram and Contact Us are in the account menu', ['telegram', 'contact', 'profile'].every(id => p.d.querySelector(`#userDrop a.student-only[data-page="${id}"]`)) && !!p.d.querySelector('#userDrop #appLogout') && !!p.d.querySelector('#userDrop #topUser'));
     check('every student page is reachable from the student navigation', STUDENT_NAV.every(id => p.d.querySelector(`#studentNav a[data-page="${id}"], #submit .subtabs a[data-page="${id}"], #userDrop a[data-page="${id}"]`)));
-    check('Command Centre tabs: Overview, Requests, Thesis Studio, Payments, Content', [...p.d.querySelectorAll('#admin .tabbar a')].map(a => a.textContent).join() === 'Overview,Requests,Thesis Studio,Payments,Content');
+    check('dashboard: no tab bar, four numbers, four quick buttons; backup, activity and health folded', !p.d.querySelector('#admin .tabbar') && p.d.querySelectorAll('#admin .tab-panel[data-tab="overview"] > .stat-row .stat').length === 4 && p.d.querySelectorAll('#admin .qa-list a').length === 4 && p.d.querySelectorAll('#admin details.audit-panel:not([open])').length === 3);
     check('Knowledge Base and Publication Studio remain separate top-level admin pages', !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-knowledge"]') && !p.d.querySelector('#admin-production .tabbar a[data-page="admin-publication"]'));
     check('no live admin page shows "Coming soon"', ['admin-quiz', 'admin-digest', 'admin-selection', 'admin-illustrations', 'admin-tables-statistics', 'admin-verified-publications', 'admin-thesis', 'admin-payments', 'admin-conferences'].every(id => !/coming soon/i.test(p.d.getElementById(id).textContent)));
     const mods = [...p.d.querySelectorAll('#admin-production .module-card h3')].map(h => h.lastChild.textContent);
@@ -201,7 +202,7 @@ async function load(role, hash = '') {
     check('no production module is "Coming soon" any more (Publication Studio is live)', ![...p.d.querySelectorAll('#admin-production .module-card')].some(c => /coming soon/i.test(c.textContent)));
     check('Knowledge Base and Publication Studio are separate pages, not Thesis Production tabs', !p.d.querySelector('[data-prod-tab="refs"]') && !!p.d.querySelector('#admin-knowledge.page') && !!p.d.querySelector('#admin-publication.page'));
     check('production workspace containers present', !!p.d.getElementById('prodProjects') && !!p.d.getElementById('prodWorkspace') && !!p.d.getElementById('prodStartForm'));
-    check('Command Centre heading unchanged', p.d.querySelector('#admin h2').textContent === 'Admin Command Centre');
+    check('dashboard heading', p.d.querySelector('#admin h2').textContent === 'Dashboard');
     check('Submit request button removed from the header', !p.d.getElementById('topSubmitBtn'));
     const css = SRC.match(/\.sidebar\{overflow-y:auto[^}]*\}/);
     check('sidebar scrolls (overflow-y:auto)', !!css);
@@ -304,17 +305,17 @@ async function load(role, hash = '') {
       p.d.querySelector('#sidebar nav a[data-page="admin-knowledge"]').click(); await tick();
       check('Knowledge Base (the reported bug): its own page is shown and Thesis Production is hidden',
         p.active() === 'admin-knowledge' && !p.d.getElementById('admin-production').classList.contains('active') && /Ophthalmology Knowledge Base/.test(p.d.querySelector('.page.active h2').textContent)
-        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Ophthalmology Knowledge Base');
+        && p.d.querySelector('#sidebar nav a.active').textContent.trim() === 'Knowledge base');
       check('old production pages: one archive link in the sidebar', p.d.querySelectorAll('#adminNav a[data-page="admin-production"]').length === 1);
       check('sidebar closes after navigation (mobile)', !p.d.getElementById('sidebar').classList.contains('open'));
       // switching tabs on the open page does not reload it
       p.clickNav('admin'); await tick(60);
       const n = p.calls('thesis_requests');
-      p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').click(); await tick(60);
-      check('Command Centre tab switch: no reload, tab shown, tab highlighted', p.calls('thesis_requests') === n && p.d.getElementById('admin').dataset.tab === 'requests'
-        && p.d.querySelector('#admin .tabbar a[data-admin-tab="requests"]').classList.contains('active') && p.d.querySelector('#sidebar a[data-admin-tab="requests"]').classList.contains('active'));
-      p.d.querySelector('#admin .tabbar a[data-page="admin-manual-thesis"]').click(); await tick(60);
-      check('Command Centre Thesis Studio tab opens Thesis Studio', p.active() === 'admin-manual-thesis');
+      p.d.querySelector('#sidebar a[data-admin-tab="requests"]').click(); await tick(60);
+      check('dashboard → Requests: no reload, page shown, heading and menu item match', p.calls('thesis_requests') === n && p.d.getElementById('admin').dataset.tab === 'requests'
+        && p.d.getElementById('adminHeading').textContent === 'Thesis Requests' && p.d.querySelector('#sidebar a[data-admin-tab="requests"]').classList.contains('active'));
+      p.d.querySelector('#admin .qa-list a[data-page="admin-manual-thesis"]').click(); await tick(60);
+      check('dashboard Write Thesis button opens the thesis page', p.active() === 'admin-manual-thesis');
       p.go('admin-production'); await tick(60);
       p.d.querySelector('#admin-production .tabbar a[data-prod-tab="review"]').click(); await tick(60);
       check('Thesis Production tab switch → Review & Approval', p.d.getElementById('admin-production').dataset.prodTab === 'review');

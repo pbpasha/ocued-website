@@ -164,7 +164,7 @@ with sync_playwright() as p:
         check(page.is_visible('#admin-tables-statistics') and page.input_value('#statsProject') == sid, f'[{dev}] Statistics opens with this thesis selected', page.input_value('#statsProject') if page.locator('#statsProject').count() else 'no select')
         check(page.locator('#statsAnalysisType option[value="friedman"]').count() == 1 and page.locator('#statsAnalysisType option[value="one_way_anova"]').count() == 1, f'[{dev}] the new tests are offered')
         # master chart made on the website
-        page.evaluate("localStorage.clear()"); page.evaluate("document.getElementById('statsProject').dispatchEvent(new Event('change',{bubbles:true}))"); page.wait_for_timeout(300)
+        page.evaluate("localStorage.clear(); localStorage.setItem('ocued-thesis-all-tools','1')"); page.evaluate("document.getElementById('statsProject').dispatchEvent(new Event('change',{bubbles:true}))"); page.wait_for_timeout(300)
         page.click('#tsMcFromProforma'); page.wait_for_timeout(800)
         cols = page.eval_on_selector_all('#tsMcGrid input[data-mc-col]', 'els => els.map(e => e.value)')
         check(cols[0] == 'study_code' and len(cols) >= 3 and not any(c in ('name', 'address', 'ip_no', 'op_no') for c in cols), f'[{dev}] master chart columns come from the Case Sheet Proforma, without names or hospital numbers', cols)

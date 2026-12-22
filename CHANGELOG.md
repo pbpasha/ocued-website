@@ -1,5 +1,15 @@
 # OcuEd development changelog
 
+## 2026-12-22 — Simple thesis page, short dashboard, editable Word styles
+
+- Write Thesis opens a simple page with five steps: fill details, chapters, results, references, download. "Show all tools" brings the full Thesis Studio back; nothing was deleted.
+- Results: one upload of the master chart (Excel or CSV) writes the tables, graphs, statistics and sentences. Patient names and other identifiers are not used.
+- References are added from PubMed records and numbered automatically. They are saved as "partially verified" because nobody has read the papers; unsuitable ones can be removed.
+- Word: font, text size, heading size, line spacing and the blue front-page border can be changed for the whole thesis; font, size and alignment can also be changed for selected words. Front pages use Roman numbers, chapters restart at 1, blanks are yellow.
+- Fixed: large pictures ran off the Word page (size limit compared different units). Thesis pictures were also blocked in the browser; the Content-Security-Policy `img-src` now allows OcuEd's own two Supabase hosts.
+- Admin: short dashboard (four numbers, four buttons, recent requests); eight main menu items, the rest under "More tools".
+- No database change.
+
 ## 2026-12-22 — New journal articles for students every day
 
 - Fixed: Journal Updates had shown the same 8 articles since 16 December. The PubMed search covered 14 days and mostly needed study-type labels, which PubMed often adds weeks later.

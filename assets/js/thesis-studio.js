@@ -55,6 +55,8 @@
       citation_style: String(r.citation_style || '').trim().slice(0, 60), similarity_limit_percent: num(r.similarity_limit_percent, 0, 50),
       front_pages: lines(r.front_pages), chapters: lines(r.chapters), other_rules: lines(r.other_rules), university: String(r.university || '').trim().slice(0, 200),
     };
+    if (num(r.heading_size_pt, 10, 28)) rules.heading_size_pt = num(r.heading_size_pt, 10, 28);
+    if (typeof r.border === 'boolean') rules.border = r.border;   // blue border on the front pages; RGUHS has it unless switched off
     return { details, rules, stats_project_id: /^[0-9a-f-]{36}$/i.test(String(s.stats_project_id || '')) ? String(s.stats_project_id) : null };
   }
   // Page layout for print/PDF and Word. null = keep the existing OcuEd defaults (nothing changes until rules are saved).
@@ -352,7 +354,7 @@
       const ed = edState();
       if (ed && !ed.chapters.length) await setupChapters();
       const tabs = $('tsChapterTabs');
-      if (tabs) setTimeout(() => {
+      if (tabs && tabs.offsetParent) setTimeout(() => {
         const bar = document.querySelector('.topbar,header'); const off = (bar && /fixed|sticky/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0) + 12;
         window.scrollTo({ top: Math.max(0, tabs.getBoundingClientRect().top + window.scrollY - off), behavior: 'smooth' });
       }, scroll ? 0 : 450);
@@ -511,7 +513,7 @@
     } catch (e) { say(st, 'error', e.message); }
     finally { b.disabled = false; }
   }
-  function insertCitationAfter(el, sentence, ids) {
+  function insertCitationAfter(el, sentence, ids, onlyNew) {
     // Find where the sentence ends in the element's text and put a citation marker there.
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const nodes = []; let raw = '';
     while (walker.nextNode()) { const n = walker.currentNode; if (n.parentNode && n.parentNode.closest && n.parentNode.closest('sup[data-manual-cite]')) continue; nodes.push({ n, start: raw.length }); raw += n.nodeValue; }
@@ -521,6 +523,7 @@
     const node = hit.n, offset = end - hit.start;
     const next = offset === node.nodeValue.length ? node.nextSibling : null;
     if (next && next.nodeType === 1 && next.matches && next.matches('sup[data-manual-cite]')) {
+      if (onlyNew) return false;
       const merged = [...new Set(next.dataset.manualCite.split(',').concat(ids))]; next.dataset.manualCite = merged.join(','); return true;
     }
     const tail = node.splitText(offset);
@@ -533,8 +536,9 @@
     const row = { project_id: pid(), authors, title: m.title || null, journal: m.journal || null, pub_year: Number(m.year || m.online_year) || null, volume: m.volume || null, issue: m.issue || null, pages: m.pages || null,
       doi: m.doi || null, pmid: m.pmid ? String(m.pmid) : null, url: m.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/' + m.pmid + '/' : (m.doi ? 'https://doi.org/' + m.doi : null),
       vancouver_text: Q && Q.vancouverFromMetadata ? Q.vancouverFromMetadata(m) : String(m.title || ''),
-      verification_status: verified ? 'verified' : 'unverified',
-      verification_note: verified ? 'Checked against ' + (m.pmid ? 'PubMed PMID ' + m.pmid : m.doi ? 'DOI ' + m.doi : 'the publisher record') + ' (title, authors, year) by the administrator when adding it from Find references.' : null };
+      // 'auto': the record itself came from PubMed / Europe PMC, but nobody has read the paper yet. That is 'partially verified', never 'verified'.
+      verification_status: verified === 'auto' ? 'partially_verified' : verified ? 'verified' : 'unverified',
+      verification_note: verified === 'auto' ? 'Added automatically. The record was found in ' + (m.pmid ? 'PubMed (PMID ' + m.pmid + ')' : 'Europe PMC' + (m.doi ? ' (DOI ' + m.doi + ')' : '')) + '. Nobody has yet read the paper to confirm that it supports the sentence.' : verified ? 'Checked against ' + (m.pmid ? 'PubMed PMID ' + m.pmid : m.doi ? 'DOI ' + m.doi : 'the publisher record') + ' (title, authors, year) by the administrator when adding it from Find references.' : null };
     // Reuse the reference if this project already has the paper (same PMID, DOI or title).
     const existing = (Q && Q.references ? Q.references() : []).find(r => (row.pmid && r.pmid === row.pmid) || (row.doi && String(r.doi || '').toLowerCase() === row.doi.toLowerCase()) || (row.title && String(r.title || '').toLowerCase() === row.title.toLowerCase()));
     if (existing) return existing.id;
@@ -724,6 +728,9 @@
       [...holder.children].forEach(sec => inner.insertBefore(sec, after));
     } finally { decorating = false; }
   }
+
+  // Used by the simple view (assets/js/thesis-easy.js).
+  g.OcuEdThesisTools = { assist, literature, saveReference, insertCitationAfter, loadSettings, saveSettings, decorateFot, DETAIL_FIELDS };
 
   // ---------------------------------------------------------------- install
   function install() {

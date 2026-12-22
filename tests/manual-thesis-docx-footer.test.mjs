@@ -39,7 +39,7 @@ test('FOT strips existing figure and table labels before renumbering', () => {
 test('Manual Thesis sanitizer removes executable embedded markup and sanitizes descendants before unwrapping', () => {
   assert.ok(indexSource.includes("['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','TEMPLATE','SVG','MATH'].includes(child.tagName)"));
   assert.ok(indexSource.includes('walk(child);\n        child.replaceWith(...child.childNodes);'));
-  assert.ok(indexSource.includes("const safeHtml=html?manualThesisSanitizeHtml(html):'';"));
+  assert.ok(indexSource.includes("const safeHtml=html?manualThesisSanitizeHtml(html,true):'';"));
   assert.ok(indexSource.includes("clipboard?.getData('text/html')"));
 });
 

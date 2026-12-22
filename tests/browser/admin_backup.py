@@ -40,6 +40,7 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errs.append(str(e))); serve(page)
         page.add_init_script('(() => { let v; Object.defineProperty(window, "__fakeDb", { configurable: true, get() { return v; }, set(x) { v = x; (' + SEED + ')(); } }); })()')
         page.goto('https://ocued.test/#admin'); page.wait_for_timeout(2500)
+        page.click('#backupFold > summary')
         check(page.locator('#backupDownload').is_visible(), f'[{dev}] Data backup panel on the admin Overview')
         files = {}
         page.on('download', lambda d: files.__setitem__(d.suggested_filename, d.path()))

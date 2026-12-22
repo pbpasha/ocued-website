@@ -259,10 +259,10 @@ async function submitRequest(page, r) {
 }
 async function adminSave(page, topic, status, quotation, kind) {
   await nav(page, 'admin');
-  // The current admin sidebar nests Thesis Requests under a collapsed group.
-  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  // Thesis Requests is a main item of the admin sidebar.
+  const requestNav = page.locator('#adminNav a[data-page="admin"][data-admin-tab="requests"]');
   if (await requestNav.count()) {
-    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    if (!(await requestNav.isVisible())) await page.locator('#moreToolsNav .nav-parent').click();
     await requestNav.click();
   } else {
     const requestTab = page.locator('#admin .tabbar a[data-admin-tab="requests"]');
@@ -491,9 +491,9 @@ async function adminDecisionChecks(studentEmail) {
   const page = await newPage('new');
   await login(page, 'admin@ocued.test', PW, { admin: true });
   await adminCounts(page);
-  const requestNav = page.locator('#thesisManagementChildren a[data-page="admin"][data-admin-tab="requests"]');
+  const requestNav = page.locator('#adminNav a[data-page="admin"][data-admin-tab="requests"]');
   if (await requestNav.count()) {
-    if (!(await requestNav.isVisible())) await page.locator('#thesisManagementNav .nav-parent').click();
+    if (!(await requestNav.isVisible())) await page.locator('#moreToolsNav .nav-parent').click();
     await requestNav.click();
   }
   // Wait for the asynchronous request refresh before asserting the status-specific actions.
@@ -605,7 +605,7 @@ async function layoutChecks(studentEmail) {
     check(counts === want, 'layout: overview counts (total / in progress / completed) match the database', counts + ' vs ' + want);
     const recent = await page.$$eval('#adminRecentRequests tr', r => r.length);
     check(recent === Math.min(5, Number(want.split('/')[0])), 'layout: overview lists the five most recent requests', recent);
-    await page.click('#admin .tabbar a[data-admin-tab=requests]');
+    await page.evaluate(() => document.querySelector('#adminNav a[data-page="admin"][data-admin-tab="requests"]').click());
     check(await vis(page, '#adminRequestsList article.admin-request') && !(await vis(page, '#adminRecentRequests')), 'layout: Requests tab shows the request cards, hides the overview');
 
     // Manual Thesis Production: real browser + real Postgres after migrations 021/022.

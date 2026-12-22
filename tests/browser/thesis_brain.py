@@ -39,7 +39,7 @@ with sync_playwright() as p:
         page.on('dialog', lambda d: d.accept())
         serve(page)
         page.goto('https://ocued.test/#admin'); page.wait_for_timeout(2000)
-        check(page.locator('#thesisStudioChildren a[data-page="admin-thesis-brain"]').count() == 1, f'[{dev}] Thesis Brain is in the Thesis Studio menu')
+        check(page.locator('#moreToolsChildren a[data-page="admin-thesis-brain"]').count() == 1, f'[{dev}] Thesis Brain is under More tools')
         page.evaluate("""() => { window.__fakeDb.thesis_brain_items = [
           { id: 'std1', code: 'std.ins.integrity', standard: true, active: true, kind: 'instruction', scope: 'all', title: 'Integrity and patient privacy', tags: '', content: 'Never invent patients, numbers, results. ' + 'x'.repeat(300), created_at: '2026-01-01' },
           { id: 'std2', code: 'std.pro.methods', standard: true, active: true, kind: 'protocol', scope: 'writing', title: 'Protocol: Materials and Methods', tags: '', content: 'Sub-headings: Source of data; Study design.', created_at: '2026-01-01' }]; }""")
