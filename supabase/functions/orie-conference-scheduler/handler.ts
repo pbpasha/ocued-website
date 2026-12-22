@@ -120,14 +120,14 @@ export async function handleConferenceScheduler(req: Request, deps: SchedulerDep
     }
   }
   // Journal updates: at most once every 20 hours, look up new ophthalmology articles on PubMed (metadata only).
-  // Candidates wait for an administrator; nothing is published here.
+  // The database releases a few eye-journal articles a day when automatic publishing is on; the rest wait for an administrator.
   let journals: Record<string, unknown> = { due: false };
   try {
     const jdue = await db.rpc('orie_journal_scan_due', { p_tick_id: tickId });
     if (!jdue.error && jdue.data === true) {
       try {
-        const found = await findJournalItems(net);
-        const stored = await db.rpc('orie_ingest_journal_items', { p_tick_id: tickId, p_items: found.slice(0, 60) });
+        const found = await findJournalItems(net, sleep);
+        const stored = await db.rpc('orie_ingest_journal_items', { p_tick_id: tickId, p_items: found.slice(0, 200) });
         journals = { due: true, found: found.length, new: stored.error ? 0 : stored.data, error: stored.error?.message?.slice(0, 160) || null };
       } catch (error) {
         const message = String(error instanceof Error ? error.message : error).slice(0, 300);

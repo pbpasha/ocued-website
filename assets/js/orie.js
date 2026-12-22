@@ -1007,7 +1007,7 @@
         }));
       const [inner, cset] = await Promise.all([
         state.convTab === 'sources' ? confSources() : state.convTab === 'changes' ? confChanges() : state.convTab === 'new' ? confManual() : confRecords(),
-        q(client.from('orie_conference_settings').select('auto_publish').limit(1)).catch(() => [])
+        q(client.from('orie_conference_settings').select('*').limit(1)).catch(() => [])
       ]);
       const auto = cset[0] ? cset[0].auto_publish !== false : true;
       const autoMsg = status();
@@ -1405,8 +1405,8 @@
       });
       return h('div', null,
         panel('How journal updates work',
-          h('p', { class: 'muted' }, 'Every day ORIE looks up new articles on PubMed from the Indian Journal of Ophthalmology, major international and subspecialty journals (trials, reviews, guidelines, multicentre studies) and ophthalmology trials and meta-analyses anywhere on PubMed. Only the citation details are stored, never the abstract.'),
-          h('p', null, auto ? 'Automatic publishing is ON: randomised and clinical trials, meta-analyses, systematic reviews, guidelines and multicentre studies go to students straight away. Other articles wait here for your approval. You can remove any article at any time.'
+          h('p', { class: 'muted' }, 'Every day ORIE looks up new articles on PubMed from the Indian Journal of Ophthalmology, major international and subspecialty journals (new research, trials, reviews and guidelines) and ophthalmology trials and meta-analyses anywhere on PubMed. Only the citation details are stored, never the abstract.'),
+          h('p', null, auto ? `Automatic publishing is ON: up to ${(settings[0] && settings[0].daily_limit) || 5} articles from eye journals go to students each day, trials, reviews and guidelines first. The rest wait here for the following days; articles from other journals need your approval. You can remove any article at any time.`
             : 'Automatic publishing is OFF: every article waits here until an administrator taps Publish.'),
           h('div', { class: 'row-actions' }, autoBtn), autoMsg,
           h('p', { class: 'muted' }, last ? `Last lookup: ${fmt(last.ran_at)} · ${last.status === 'succeeded' ? `${last.items_received} found, ${last.items_new} new, ${last.items_auto_published || 0} published automatically` : 'failed: ' + (last.error || 'unknown error')}` : 'No lookup has run yet. The first runs with the next scheduled ORIE scan (every hour).')),

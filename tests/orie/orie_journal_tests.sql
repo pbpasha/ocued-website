@@ -94,3 +94,34 @@ select tests.superuser();
 select tests.check('journals: the removed article is hidden from students',
   (select not published from public.digest_posts where id = (select digest_post_id from public.orie_journal_items where pmid = '40000001'))
   and (select status from public.orie_journal_items where pmid = '40000001') = 'dismissed');
+
+-- Daily release (migration 053): a few eye-journal articles a day, strongest evidence first, the rest on later days.
+delete from public.orie_journal_items; delete from public.orie_journal_scans;
+select tests.check('journals: the daily limit is 5 by default', (select daily_limit = 5 from public.orie_journal_settings where id));
+select tests.anon();
+select tests.check('journals: anonymous callers cannot call the daily release', tests.try($q$select public.orie__journal_release_daily()$q$) <> 'OK');
+select tests.check('journals: eight eye articles, one old one and one general article are stored',
+  tests.val($q$select public.orie_ingest_journal_items('00000000-0000-4000-8000-00000000a001',
+    (select jsonb_agg(jsonb_build_object('pmid', (41000000 + n)::text, 'title', 'Daily article number ' || n,
+       'journal', case when n = 10 then 'La Clinica terapeutica' else 'Cornea' end,
+       'pub_date', to_char(current_date - case when n = 9 then 200 else n end, 'YYYY-MM-DD'),
+       'pub_types', case when n = 8 then '["Randomized Controlled Trial"]'::jsonb else '["Journal Article"]'::jsonb end)) from generate_series(1, 10) n))::text$q$) = '10');
+select tests.superuser();
+select tests.check('journals: exactly five are released, the trial and the newest first',
+  (select array_agg(pmid order by pmid) from public.orie_journal_items where status = 'published') = array['41000001','41000002','41000003','41000004','41000008']);
+select tests.anon();
+select tests.check('journals: a second lookup on the same day runs', tests.val($q$select public.orie_ingest_journal_items('00000000-0000-4000-8000-00000000a001', '[{"pmid":"41000005","title":"Daily article number 5","pub_types":["Meta-Analysis"]}]'::jsonb)::text$q$) = '0');
+select tests.superuser();
+select tests.check('journals: and releases nothing more that day', (select count(*) = 5 from public.orie_journal_items where status = 'published'));
+select tests.check('journals: a waiting article receives the label PubMed added later', (select pub_types = array['Meta-Analysis'] from public.orie_journal_items where pmid = '41000005'));
+update public.orie_journal_items set reviewed_at = reviewed_at - interval '1 day' where status = 'published';
+select tests.anon();
+select tests.check('journals: next day, a failed PubMed lookup is recorded', tests.val($q$select public.orie_ingest_journal_items('00000000-0000-4000-8000-00000000a001', '[]'::jsonb, 'timeout')::text$q$) = '0');
+select tests.superuser();
+select tests.check('journals: and students still get the waiting eye articles, not the old or the general one',
+  (select array_agg(pmid order by pmid) from public.orie_journal_items where status = 'new') = array['41000009','41000010']
+  and (select status = 'failed' and items_auto_published = 3 from public.orie_journal_scans order by id desc limit 1));
+update public.orie_journal_settings set auto_publish = false where id;
+update public.orie_journal_items set journal = 'Cornea' where pmid = '41000010';
+select tests.check('journals: with automatic publishing off nothing is released', public.orie__journal_release_daily() = 0);
+update public.orie_journal_settings set auto_publish = true where id;
