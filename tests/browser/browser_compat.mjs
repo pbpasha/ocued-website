@@ -111,6 +111,8 @@ const restLog = [];
 // The opening intro is tested separately; elsewhere the browser asks for reduced motion (no intro).
 async function newPage(kind, hash = '', { motion = 'reduce', viewport = { width: 1280, height: 900 }, wait = true } = {}) {
   const ctx = await browser.newContext({ viewport, reducedMotion: motion });
+  // These checks use the full Thesis Studio screens; the simple page has its own test (thesis_easy.py).
+  await ctx.addInitScript(() => { try { localStorage.setItem('ocued-thesis-all-tools', '1'); } catch (_) { /* no storage */ } });
   const page = await ctx.newPage();
   page.startHash = hash;
   page.csp = [];
