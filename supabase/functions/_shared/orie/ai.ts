@@ -28,7 +28,7 @@ export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'workers_ai', 'open
 //     reference lists, similarity checks, uploaded PDFs, thesis-defence and case presentations). Cloudflare
 //     states that it does not use this content to train models.
 export const ACTIVE_PROVIDERS: ProviderId[] = ['gemini', 'workers_ai'];
-export const PRIVATE_PROVIDERS: ProviderId[] = ['workers_ai'];
+export const PRIVATE_PROVIDERS: ProviderId[] = ['gemini', 'workers_ai'];  // owner decision 2026-12-22: Gemini first, identifiers removed
 export const NOT_USED_PROBLEM = 'Not used: OcuEd uses only Gemini (public material) and Cloudflare Workers AI (private material).';
 // Presentations are private when a PDF was attached or the audience implies student or patient material.
 export const PRIVATE_AUDIENCES = ['thesis_defence', 'case_presentation'];
@@ -299,9 +299,14 @@ export function cleanSources(v: unknown): Source[] {
 }
 // Remove e-mail addresses and phone numbers from pasted or extracted text before it leaves OcuEd.
 export function redactPersonal(text: string): string {
+  // Owner decision 2026-12-22: thesis AI help may use Gemini's free tier, so identifiers are removed first.
   return String(text || '')
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email removed]')
-    .replace(/(?:\+?\d[\d\s-]{8,}\d)/g, m => (m.replace(/\D/g, '').length >= 10 ? '[phone removed]' : m));
+    .replace(/\b(?:UHID|MRD|MRN|CRN)(?:\s*(?:No\.?|Number|ID|#))?\s*[:#-]?\s*[A-Za-z0-9\/-]*\d[A-Za-z0-9\/-]*/gi, '[hospital ID removed]')
+    .replace(/\b(?:MR|IP|OP|CR|OPD|IPD|Reg(?:istration)?|Hospital|Patient|Case)\s*(?:No\.?|Number|ID|#)\s*[:#-]?\s*[A-Za-z0-9\/-]*\d[A-Za-z0-9\/-]*/gi, '[hospital ID removed]')
+    .replace(/\b\d{4}\s?\d{4}\s?\d{4}\b/g, '[ID number removed]')
+    .replace(/(?:\+?\d[\d\s-]{8,}\d)/g, m => (m.replace(/\D/g, '').length >= 10 ? '[phone removed]' : m))
+    .replace(/\b(?:Patient(?:'s)?\s+name|Name\s+of\s+(?:the\s+)?patient|Pt\.?\s*name)\s*[:=-]\s*[^\n,;|]{1,60}/gi, 'Patient name: [name removed]');
 }
 
 // ---------- council prompts ----------

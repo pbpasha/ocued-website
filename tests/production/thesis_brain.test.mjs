@@ -42,7 +42,7 @@ check('page markup: sidebar link, page, script; only existing classes used', () 
   const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.match(page, /<a href="#admin-thesis-brain" data-page="admin-thesis-brain"><span class="nav-text">Thesis Brain<\/span><\/a>/);
   assert.match(page, /<section class="page" id="admin-thesis-brain"/);
-  assert.match(page, /'admin-guidelines', 'admin-conferences', 'admin-thesis-brain'\]/);
+  assert.match(page, /'admin-guidelines', 'admin-conferences', 'admin-thesis-brain'[,\]]/);
   assert.match(page, /thesis-studio\.js\?v=\w+" defer><\/script>\n<script src="assets\/js\/thesis-brain\.js\?v=\w+" defer><\/script>/);
   const start = page.indexOf('<section class="page" id="admin-thesis-brain"'), end = page.indexOf('</section>', start);
   const html = page.slice(start, end) + source;

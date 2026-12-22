@@ -125,6 +125,9 @@ console.log('Parsing, normalisation and integrity');
   check(r.issues.length === 1 && r.issues[0].slide === 3 && r.issues[0].severity === 'medium', 'review issues are normalised');
   check(normalizeIdeas({ ideas: [{ title: 'Idea', sources: ['S1', 'S7'] }] }, ['S1'])[0].sources.join() === 'S1', 'ideas keep only real sources');
   check(redactPersonal('Mail dr.rao@example.com or call +91 98765 43210, IOP 21 mmHg') === 'Mail [email removed] or call [phone removed], IOP 21 mmHg', 'e-mail and phone numbers are removed before sending');
+  { const r = redactPersonal('Patient name: Ramesh Kumar, UHID 2024/12345, MRD No: A-778, Aadhaar 1234 5678 9012. Mean IOP 18.4 mmHg in 62 eyes (p = 0.03), age 45-60 years.');
+    check(!/Ramesh|12345|A-778|1234 5678 9012/.test(r) && /\[name removed\]/.test(r) && /\[hospital ID removed\]/.test(r) && /\[ID number removed\]/.test(r) && /18\.4 mmHg in 62 eyes \(p = 0\.03\), age 45-60 years/.test(r),
+      'patient names, hospital IDs and Aadhaar-like numbers are removed before sending; clinical numbers stay', r); }
   const inp = cleanPresentationInput({ topic: 'Glaucoma', slide_count: 99, audience: 'bogus', sources: [{ citation: 'Real paper title, Ophthalmology 2020', pmid: '123', url: 'javascript:x' }] });
   check(inp.slideCount === 25 && inp.audience === 'residents_teaching' && inp.sources[0].id === 'S1' && inp.sources[0].url === null, 'inputs are bounded and URLs checked');
   check(typeof cleanPresentationInput({ topic: '' }) === 'string', 'empty request refused');
@@ -205,7 +208,7 @@ console.log('Edge Function handler');
   r = await call(run, { fetch: fakeFetch(() => geminiOk('I cannot make slides')) });
   check(r.status === 422 && r.body.kind === 'bad_output', 'unusable answer -> 422');
   r = await call({ action: 'status' });
-  check(r.status === 200 && r.body.enabled === true && r.body.providers.length === 2 && r.body.private_providers.join() === 'workers_ai' && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
+  check(r.status === 200 && r.body.enabled === true && r.body.providers.length === 2 && r.body.private_providers.join() === 'gemini,workers_ai' && !JSON.stringify(r.body).includes('FAKE') && r.fetch.calls.length === 0, 'status lists providers, no keys, no AI call');
   r = await call({ action: 'run', ai_opt_in: true, task: 'ideas', stage: 'draft', provider: 'gemini', input: { topic: 'Myopia progression in Indian children' } },
     { fetch: fakeFetch(() => geminiOk('{"ideas":[{"title":"Outdoor time and myopia","question":"In children...","design":"Cohort"}]}')) });
   check(r.status === 200 && r.body.ideas[0].title === 'Outdoor time and myopia', 'research ideas task works');
@@ -293,7 +296,7 @@ console.log('AI help on the admin pages (assist)');
   const tr = cleanAssistInput('thesis_review', { chapters: Array(20).fill({ title: 'Chapter', text: 'z'.repeat(9000) }) });
   check(assistPrompt(tr).user.length < 50000, 'final review: a whole thesis is trimmed to fit the free Cloudflare model');
   check(normalizeAssist(cleanAssistInput('thesis_review', { chapters: [{ title: 'Results', text: 'x' }] }), { overall: 'OK', issues: [{ chapter: 'Results', severity: 'high', issue: 'Numbers differ from abstract' }] }).result.issues[0].severity === 'high', 'thesis review issues normalised');
-  check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'workers_ai' && assistOrder(['gemini'], 2000).join() === '' && assistOrder(['workers_ai'], 70000).join() === '', 'AI help (thesis text) goes only to Cloudflare Workers AI; Gemini never');
+  check(assistOrder(['workers_ai', 'groq', 'gemini'], 30000).join() === 'gemini,workers_ai' && assistOrder(['gemini'], 2000).join() === 'gemini' && assistOrder(['workers_ai'], 70000).join() === '' && !assistOrder(['groq', 'openrouter', 'gemini', 'workers_ai'], 2000).includes('groq'), 'AI help (thesis text): Gemini first, Cloudflare Workers AI as backup; no other provider');
   // handler: auto provider with fallback
   let BRAIN = null;
   const mkDb = (usage = {}) => { const calls = []; return { calls, rpc: async (fn, args) => { calls.push({ fn, args });
@@ -301,16 +304,22 @@ console.log('AI help on the admin pages (assist)');
     if (fn === 'is_ocued_admin') return { data: true, error: null }; if (fn === 'orie_ai_usage_today') return { data: usage, error: null }; return { data: null, error: null }; } }; };
   const call = async (body, fetchImpl, envO = KEYS, usage) => { const db = mkDb(usage); const res = await handleOrieAi(new Request('https://fn.test/orie-ai', { method: 'POST', headers: { origin: 'https://ocued.test', authorization: 'Bearer jwt' }, body: JSON.stringify(body) }), { env: env(envO), fetch: fetchImpl, createUserClient: () => db }); return { status: res.status, body: await res.json(), db }; };
   const body = { action: 'run', ai_opt_in: true, task: 'assist', stage: 'stats_recommend', provider: 'auto', input: { question: 'Is IOP lower after SLT?', variables: [{ name: 'iop_pre', type: 'continuous' }] } };
-  let f = fakeFetch(url => url.includes('googleapis') ? geminiOk('{}') : cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  let f = fakeFetch(url => url.includes('googleapis') ? geminiOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}') : cfOk('{}'));
   let r = await call(body, f);
-  check(r.status === 200 && r.body.provider === 'workers_ai' && f.calls.length === 1 && f.calls.every(c => c.url.includes('api.cloudflare.com')) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: thesis help answered by Cloudflare only; nothing sent to Gemini', JSON.stringify(r.body).slice(0, 300));
-  check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: attempt recorded under assist');
+  check(r.status === 200 && r.body.provider === 'gemini' && f.calls.length === 1 && f.calls.every(c => c.url.includes('googleapis')) && r.body.result.recommendations[0].test === 'Paired t-test', 'auto: thesis help answered by Gemini first (owner decision 2026-12-22)', JSON.stringify(r.body).slice(0, 300));
+  f = fakeFetch(url => url.includes('googleapis') ? jsonRes(503, {}) : cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  r = await call(body, f);
+  check(r.status === 200 && r.body.provider === 'workers_ai' && f.calls.some(c => c.url.includes('api.cloudflare.com')), 'auto: Gemini busy -> Cloudflare Workers AI answers as backup', JSON.stringify(r.body).slice(0, 300));
+  check(r.db.calls.filter(c => c.fn === 'orie_ai_record_usage').map(c => c.args.p_status).join() === 'error,ok' && r.db.calls.every(c => c.fn !== 'orie_ai_record_usage' || (c.args.p_task === 'assist' && c.args.p_stage === 'stats_recommend')), 'auto: both attempts (Gemini busy, then backup) recorded under assist');
   f = fakeFetch(() => jsonRes(500, {}));
   r = await call(body, f);
-  check(r.status === 424 && r.body.tried.length === 1 && f.calls.every(c => !c.url.includes('googleapis')), 'auto: Cloudflare fails -> clear error, no fallback to Gemini');
-  f = fakeFetch(() => geminiOk('{}'));
+  check(r.status === 424 && r.body.tried.length === 2 && f.calls.every(c => c.url.includes('googleapis') || c.url.includes('api.cloudflare.com')), 'auto: both free AIs fail -> clear error listing both');
+  f = fakeFetch(() => geminiOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
   r = await call(body, f, { ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '' });
-  check(r.status === 503 && /Cloudflare Workers AI is not set up/.test(r.body.error) && f.calls.length === 0, 'auto: Cloudflare not set up -> clear message, Gemini not used');
+  check(r.status === 200 && r.body.provider === 'gemini', 'auto: Cloudflare not set up -> Gemini alone answers');
+  f = fakeFetch(() => geminiOk('{}'));
+  r = await call(body, f, { ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '', ORIE_GEMINI_API_KEY: '', GEMINI_API_KEY: '' });
+  check(r.status === 503 && /GEMINI_API_KEY/.test(r.body.error) && f.calls.length === 0, 'auto: no AI set up -> clear message, nothing sent');
   r = await call({ ...body, stage: 'text_polish', input: { paragraphs: Array(30).fill('Word '.repeat(560)) } }, fakeFetch(() => cfOk('{}')));
   check(r.status === 400 && /one chapter|one section/.test(r.body.error), 'auto: very long text -> asks for one chapter or section');
   r = await call(body, fakeFetch(() => openaiOk('{}')), KEYS, { gemini: 40, groq: 40, openrouter: 40, workers_ai: 40 });
@@ -330,12 +339,12 @@ console.log('AI help on the admin pages (assist)');
     && !/a@b\.com/.test(sreq.system) && /\[OcuEd standard protocol\] Protocol: Materials and Methods/.test(sreq.user), 'thesis brain: standard labelled; university rules added and win; contact details removed', sreq);
   check(cleanThesisContext(null) === null && cleanThesisContext({}) === null && withBrain({ system: 'S', user: 'U' }, cleanBrain({}), 9000, tctx).system.includes('RGUHS'), 'thesis brain: university layer alone still added');
   BRAIN = { instructions: [{ title: 'Tests', content: 'Always mention normality testing first.' }], knowledge: [{ kind: 'knowledge', title: 'SLT note', content: 'SLT lowers IOP.' }], verified: [] };
-  f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
+  f = fakeFetch(url => url.includes('googleapis') ? geminiOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}') : cfOk('{"recommendations":[{"test":"Paired t-test","why":"before/after"}]}'));
   r = await call({ ...body, context: { university: 'Demo University', rules: 'Vancouver' } }, f);
   const sent = JSON.stringify(f.calls[0].body);
   check(r.status === 200 && /normality testing first/.test(sent) && /SLT note/.test(sent) && /Demo University/.test(sent) && r.body.brain.instructions === 1 && r.body.brain.notes.join() === 'SLT note'
     && r.db.calls.find(c => c.fn === 'thesis_brain_context').args.p_scope === 'statistics', 'thesis brain: handler adds it and says what was used', r.body);
-  f = fakeFetch(() => cfOk('{"recommendations":[{"test":"Paired t-test","why":"x"}]}'));
+  f = fakeFetch(url => url.includes('googleapis') ? geminiOk('{"recommendations":[{"test":"Paired t-test","why":"x"}]}') : cfOk('{"recommendations":[{"test":"Paired t-test","why":"x"}]}'));
   r = await call({ ...body, use_brain: false }, f);
   check(r.status === 200 && !/normality testing/.test(JSON.stringify(f.calls[0].body)) && !r.db.calls.some(c => c.fn === 'thesis_brain_context'), 'thesis brain: can be switched off for one request');
   BRAIN = null;
@@ -343,9 +352,9 @@ console.log('AI help on the admin pages (assist)');
   const tf = fakeFetch(url => url.includes('googleapis') ? geminiOk('Gemini text') : cfOk('Draft text'));
   const tp = orieProvider(env(KEYS), { fetch: tf });
   const out = await tp.generate({ system: 's', prompt: 'p', maxTokens: 9000 });
-  check(out.text === 'Draft text' && out.provider === 'orie:workers_ai' && tf.calls.every(c => !c.url.includes('googleapis')), 'Thesis AI "orie" provider: Cloudflare only, never Gemini');
-  let te = null; try { await orieProvider(env({ ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '' }), { fetch: tf }).generate({ system: 's', prompt: 'p' }); } catch (e) { te = e; }
-  check(te && te.kind === 'config' && tf.calls.length === 1, 'Thesis AI without Cloudflare: refused, Gemini not used');
+  check(out.text === 'Gemini text' && out.provider === 'orie:gemini', 'Thesis AI "orie" provider: Gemini first (owner decision 2026-12-22)', out);
+  let te = null; try { await orieProvider(env({ ...KEYS, ORIE_CLOUDFLARE_AI_TOKEN: '', ORIE_GEMINI_API_KEY: '', GEMINI_API_KEY: '' }), { fetch: tf }).generate({ system: 's', prompt: 'p' }); } catch (e) { te = e; }
+  check(te && te.kind === 'config' && tf.calls.length === 1, 'Thesis AI with no AI set up: refused, nothing sent');
   check(getProvider(env({ OCUED_AI_PROVIDER: 'orie', ...KEYS })).name === 'orie', 'OCUED_AI_PROVIDER=orie selects the free engine for Thesis AI');
   let pe = null; try { await orieProvider(env({})).generate({ system: 's', prompt: 'p' }); } catch (e) { pe = e; } check(pe && pe.kind === 'config', '"orie" provider without keys -> config error');
 }

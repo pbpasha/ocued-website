@@ -51,7 +51,7 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     return json(200, {
       enabled: aiEnabled(deps.env), daily_limit: dailyLimit(deps.env), used_today: used ?? {}, usage_tracking: used !== null,
       providers: providerConfigs(deps.env), private_providers: PRIVATE_PROVIDERS,
-      rules: 'Two free AIs only. Gemini gets public material (a typed topic, published records). Cloudflare Workers AI gets everything private (thesis text, statistics, reference lists, uploaded PDFs, thesis-defence and case presentations). AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI.',
+      rules: 'Two free AIs only. Thesis help uses Gemini first and Cloudflare Workers AI as backup (owner decision 2026-12-22); e-mails, phone numbers, ID numbers, hospital IDs and patient names are removed before anything is sent, and master-chart rows are never sent. Private presentations still go only to Cloudflare Workers AI. AI drafts; people verify, approve and publish. Numbers come from code or sources, never from AI.',
     });
   }
 
@@ -104,8 +104,8 @@ export async function handleOrieAi(req: Request, deps: EdgeDeps): Promise<Respon
     if (inChars > ASSIST_MAX_CHARS) return json(400, { kind: 'too_long', error: 'This text is too long for the free AI in one go. Select one section (or one chapter) and try again.' });
     const order = assistOrder(ready, inChars);
     if (!order.length) {
-      const anySet = cfgs.some(c => c.configured && c.id === 'workers_ai');
-      return json(anySet ? 429 : 503, { kind: anySet ? 'limit' : 'config', error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : 'Cloudflare Workers AI is not set up yet (thesis text is sent only to Cloudflare). Add ORIE_CLOUDFLARE_AI_TOKEN and ORIE_CLOUDFLARE_ACCOUNT_ID in Supabase secrets; see docs/orie/AI_COUNCIL.md.' });
+      const anySet = cfgs.some(c => c.configured && (c.id === 'workers_ai' || c.id === 'gemini'));
+      return json(anySet ? 429 : 503, { kind: anySet ? 'limit' : 'config', error: anySet ? "Today's free AI limits are used up. Try again tomorrow." : 'No AI is set up for thesis help yet. Add the GEMINI_API_KEY secret to this function in Supabase (Edge Functions → Secrets).' });
     }
     const tried: string[] = [];
     for (const provider of order.slice(0, 3)) {

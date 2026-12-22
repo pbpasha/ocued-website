@@ -64,7 +64,7 @@
   const note = r => [r.note, ...(r.warnings || [])].filter(Boolean).join(' ');
   function aiBox(title, intro, ...kids) {
     return el('section', { class: 'panel', 'data-ai-help': '1' }, el('h3', { class: 'subhead' }, 'AI help — ' + title), intro ? el('p', { class: 'hint' }, intro) : null, kids,
-      el('p', { class: 'hint' }, 'Text for this step goes only to Cloudflare AI (free; it does not train on your text). Do not include patient details.'));
+      el('p', { class: 'hint' }, 'Text for this step goes to Google Gemini (free tier; Google may use it to improve its products), or Cloudflare AI if Gemini is busy. E-mails, phone numbers, ID numbers and patient names are removed first, but do not include patient details.'));
   }
   // Real records from ORIE literature search (not verification).
   async function literature(topic, limit) {
