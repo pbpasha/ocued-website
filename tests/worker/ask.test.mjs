@@ -1,5 +1,5 @@
 // Unit tests for worker/index.js (admin Ask AI): runs in Node with fakes, no network.
-import worker, { handleAsk, cleanMessages, projectFor, MAX_TURNS, MAX_CHARS } from '../../worker/index.js';
+import worker, { handleAsk, cleanMessages, projectFor, MAX_TURNS, MAX_CHARS, SYSTEM_PROMPT } from '../../worker/index.js';
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { if (ok) { pass++; console.log('  PASS ' + name); } else { fail++; console.log('  FAIL ' + name, extra ?? ''); } };
 const TOKEN = 'Bearer eyJhbGciOiJIUzI1NiJ9.fake-admin-token.sig';
@@ -48,6 +48,7 @@ const Q = { messages: [{ role: 'user', content: 'What is the DCR ostium?' }] };
 const many = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x'.repeat(5000) + i }));
 const c = cleanMessages([...many, { role: 'system', content: 'evil' }, { role: 'user', content: 'last' }]);
 check('conversation is trimmed (turn count, size, no system messages, ends with the question)', c.length <= MAX_TURNS && c.every(m => m.content.length <= MAX_CHARS && m.role !== 'system') && c[0].role === 'user' && c.at(-1).content === 'last' && c.reduce((n, m) => n + m.content.length, 0) <= 16000, c.length);
+check('the briefing (OcuEd website, workflow, services, ophthalmology scope, trusted websites) is part of the instructions', /Thesis Compass/.test(SYSTEM_PROMPT) && /Full Thesis Support/.test(SYSTEM_PROMPT) && /submitted .*reviewing .*quoted/.test(SYSTEM_PROMPT) && /pubmed\.ncbi\.nlm\.nih\.gov/.test(SYSTEM_PROMPT) && /natboard\.edu\.in/.test(SYSTEM_PROMPT) && /never claim you checked one/.test(SYSTEM_PROMPT) && SYSTEM_PROMPT.length < 16000, SYSTEM_PROMPT.length);
 check('project chosen by host', projectFor('ocued-site.eeyeboizz.workers.dev').url.includes('lnmk') && projectFor('ocued-staging.eeyeboizz.workers.dev').url.includes('wkmz'));
 
 { let served = false; const r = await worker.fetch(new Request('https://ocued-site.eeyeboizz.workers.dev/index.html'), { ASSETS: { fetch: async () => { served = true; return new Response('page'); } } });
