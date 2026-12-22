@@ -52,7 +52,7 @@ export function cleanAssistInput(kind: string, b: any): AssistInput | string {
     d.paragraphs = paras; d.mode = ['polish', 'formal', 'shorter', 'simpler'].includes(b?.mode) ? b.mode : 'polish';
   } else if (k === 'stats_explain') {
     d.title = txt(b?.title, 300); d.test = txt(b?.test, 120);
-    d.results = typeof b?.results === 'string' ? b.results.slice(0, 8000) : JSON.stringify(b?.results ?? null).slice(0, 8000);
+    d.results = redactPersonal(typeof b?.results === 'string' ? b.results.slice(0, 8000) : JSON.stringify(b?.results ?? null).slice(0, 8000));
     if (String(d.results).length < 5 || d.results === 'null') return 'Run an analysis first; there are no results to explain.';
   } else if (k === 'stats_recommend') {
     d.question = txt(b?.question, 800); d.design = txt(b?.design, 200); d.notes = txt(b?.notes, 1000);
@@ -350,5 +350,7 @@ export function normalizeAssist(p: AssistInput, raw: any): { result: Record<stri
 export const ASSIST_MAX_CHARS = 60_000;
 export function assistOrder(available: ProviderId[], inputChars: number): ProviderId[] {
   if (inputChars > ASSIST_MAX_CHARS) return [];
-  return (['workers_ai'] as ProviderId[]).filter(p => available.includes(p));
+  // Owner decision 2026-12-22: Gemini (free tier) first for thesis help, Cloudflare Workers AI as backup.
+  // Every text field is passed through redactPersonal() (e-mails, phones, ID numbers, hospital IDs, patient names).
+  return (['gemini', 'workers_ai'] as ProviderId[]).filter(p => available.includes(p));
 }

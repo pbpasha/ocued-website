@@ -17,6 +17,7 @@ on:
       - '_headers'
       - 'site.webmanifest'
       - 'wrangler.jsonc'
+      - 'worker/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-ocued.yml'
