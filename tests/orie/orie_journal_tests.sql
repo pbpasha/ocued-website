@@ -125,3 +125,16 @@ update public.orie_journal_settings set auto_publish = false where id;
 update public.orie_journal_items set journal = 'Cornea' where pmid = '41000010';
 select tests.check('journals: with automatic publishing off nothing is released', public.orie__journal_release_daily() = 0);
 update public.orie_journal_settings set auto_publish = true where id;
+
+-- No approval for general journals (migration 054): an eye title is enough; unrelated papers are never released.
+delete from public.orie_journal_items; delete from public.orie_journal_scans;
+insert into public.orie_journal_items(pmid, title, journal, pub_date, pub_types, url)
+select (42000000 + n)::text, t, 'La Clinica terapeutica', current_date - n::int, array['Meta-Analysis'], 'https://pubmed.ncbi.nlm.nih.gov/' || (42000000 + n) || '/'
+  from unnest(array['Physical activity and diabetic retinopathy: a meta-analysis', 'Low-level light therapy for dry eye disease',
+    'Gait-focused physiotherapy in Parkinson disease', 'Topical tretinoin for keratinocyte lesions: a meta-analysis', 'Abstract Supplement: Biomarkers']) with ordinality x(t, n);
+select tests.check('journals: eye articles from general journals are released without approval', public.orie__journal_release_daily() = 2);
+select tests.check('journals: unrelated papers are not released',
+  (select array_agg(pmid order by pmid) from public.orie_journal_items where status = 'new') = array['42000003','42000004','42000005']);
+select tests.anon();
+select tests.check('journals: anonymous callers cannot call the eye-article rule', tests.try($q$select public.orie__journal_is_eye_article('Cornea', 'x')$q$) <> 'OK');
+select tests.superuser();
