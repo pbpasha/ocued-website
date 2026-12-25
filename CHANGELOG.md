@@ -1,5 +1,9 @@
 # OcuEd development changelog
 
+## 2026-12-25 — Journal articles need no approval
+
+- Owner decision: eye articles from every journal are now published automatically, up to 5 a day (migration 054). For general journals the title must be about the eye; unrelated papers are not shown to students.
+
 ## 2026-12-22 — New journal articles for students every day
 
 - Fixed: Journal Updates had shown the same 8 articles since 16 December. The PubMed search covered 14 days and mostly needed study-type labels, which PubMed often adds weeks later.

@@ -337,7 +337,7 @@
           stat('Conference records to review', confs.filter(c => ['discovered', 'verification', 'pending_approval'].includes(c.status)).length, 'conferences'),
           stat('Pending detected changes', changes.length, 'conferences'),
           stat('Enabled conference sources', `${sources.filter(s => s.enabled).length} / ${sources.length}`, 'sources'),
-          stat('Journal articles to review', journalNew.length, 'journals'),
+          stat('Journal articles waiting', journalNew.length, 'journals'),
           stat('Providers with recent failures', failing.length, 'sources')),
         panel('Conference discovery alerts',
           discoveries.length ? h('div', { class: 'item-list' }, discoveries.map(d => {
@@ -1381,7 +1381,7 @@
       const autoMsg = status();
       const autoBtn = h('button', { type: 'button', class: 'btn small' + (auto ? ' ghost' : '') }, auto ? 'Turn automatic publishing off' : 'Turn automatic publishing on');
       autoBtn.addEventListener('click', action(autoBtn, autoMsg, async () => { await rpc('orie_set_journal_auto_publish', { p_on: !auto }); return auto ? 'Automatic publishing is off. Every article now waits for approval.' : 'Automatic publishing is on.'; }, reload));
-      const filter = select('journal_status', [['new', 'New — waiting for review'], ['published', 'Published to students'], ['dismissed', 'Dismissed']], statusFilter,
+      const filter = select('journal_status', [['new', 'Waiting — published over the next days'], ['published', 'Published to students'], ['dismissed', 'Dismissed']], statusFilter,
         { on: { change: e => { state.journalStatus = e.target.value; reload(); } } });
       const cards = items.map(it => {
         const msg = status();
@@ -1406,7 +1406,7 @@
       return h('div', null,
         panel('How journal updates work',
           h('p', { class: 'muted' }, 'Every day ORIE looks up new articles on PubMed from the Indian Journal of Ophthalmology, major international and subspecialty journals (new research, trials, reviews and guidelines) and ophthalmology trials and meta-analyses anywhere on PubMed. Only the citation details are stored, never the abstract.'),
-          h('p', null, auto ? `Automatic publishing is ON: up to ${(settings[0] && settings[0].daily_limit) || 5} articles from eye journals go to students each day, trials, reviews and guidelines first. The rest wait here for the following days; articles from other journals need your approval. You can remove any article at any time.`
+          h('p', null, auto ? `Automatic publishing is ON: up to ${(settings[0] && settings[0].daily_limit) || 5} eye articles from all journals go to students each day, trials, reviews and guidelines first. No approval is needed: the rest wait here for the following days. Papers that are not about the eye are not shown to students. You can remove any article at any time.`
             : 'Automatic publishing is OFF: every article waits here until an administrator taps Publish.'),
           h('div', { class: 'row-actions' }, autoBtn), autoMsg,
           h('p', { class: 'muted' }, last ? `Last lookup: ${fmt(last.ran_at)} · ${last.status === 'succeeded' ? `${last.items_received} found, ${last.items_new} new, ${last.items_auto_published || 0} published automatically` : 'failed: ' + (last.error || 'unknown error')}` : 'No lookup has run yet. The first runs with the next scheduled ORIE scan (every hour).')),
