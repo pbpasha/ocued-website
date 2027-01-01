@@ -637,6 +637,8 @@ async function load(role, hash = '', opts = {}) {
     const p = await load('student');
     p.enter();
     await p.clickNav('journals');
+    check('journal page opens with subspecialty tiles', !!p.$('#journalNav [data-journal-sub="*"]') && p.$$('#journalList .item').length === 0);
+    await p.click(p.$('#journalNav [data-journal-sub="*"]'));
     check('journal page loads published Journal Highlights', p.$$('#journalList .item').length === 1 && /Retinal gene therapy review/.test(p.text('#journalList')));
     check('journal drafts remain hidden', !/Draft Journal update|Not for students/.test(p.text('#journalList')));
     check('journal feed filters by category and published flag',
