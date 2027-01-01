@@ -821,7 +821,7 @@ input,select,textarea{
 <div class="conf-results-head"><p id="confCount" aria-live="polite">Loading published events…</p><button class="btn ghost small" type="button" id="confRefresh">Refresh conferences</button><span class="tag">Official listings</span></div><div id="confStatus" class="status-msg" role="status"></div><div id="confList" class="conf-grid"></div>
 <div class="panel"><div class="empty" id="confEmpty" style="display:none"><strong>No conferences match this view.</strong><br>Try another filter or search term. New events appear after admin review and publication.</div></div>
 </section>
-<section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div id="journalStatus" class="status-msg" role="status"></div><div id="journalList" class="item-list"></div><div class="panel"><div class="empty" id="journalEmpty"><strong>No journal highlights published yet.</strong><br>Verified journal updates will appear here when published by the OcuEd team.</div></div><div class="notice">Each highlight should include its original publication or abstract link, publication date and a concise evidence-based summary. Summaries must distinguish authors’ findings from editorial interpretation. Full text is linked only where legally available.</div></section>
+<section class="page" id="journals"><div class="section-head"><div><h2>Journal Updates</h2><p>Selected ophthalmology research and journal highlights.</p></div><span class="tag">Research updates</span></div><div id="journalStatus" class="status-msg" role="status"></div><div id="journalNav"></div><div id="journalList" class="item-list"></div><div class="panel"><div class="empty" id="journalEmpty"><strong>No journal highlights published yet.</strong><br>Verified journal updates will appear here when published by the OcuEd team.</div></div><div class="notice">Each highlight should include its original publication or abstract link, publication date and a concise evidence-based summary. Summaries must distinguish authors’ findings from editorial interpretation. Full text is linked only where legally available.</div></section>
 <section class="page" id="compass"><div class="section-head"><div><h2>Thesis Compass by OcuEd</h2><p>Thesis topic ideas for new ophthalmology postgraduates, by subspecialty, each with real published papers to start reading.</p></div><span class="tag">Free</span></div>
 <div class="panel"><div class="field" style="margin:0"><label for="compassSearch">Search all topics</label><input id="compassSearch" type="search" placeholder="e.g. papilledema, keratoconus, OCT, diabetic retinopathy" autocomplete="off"></div>
 <div id="compassStatus" class="status-msg" role="status"></div><div id="compassCrumb" class="compass-crumb"></div><div id="compassBody"><div class="empty">Loading…</div></div>
@@ -6046,7 +6046,7 @@ const CM = {
       { name:'title', label:'Title', type:'text', required:true, full:true, max:200 },
       { name:'category', label:'Category', type:'select', options:['Clinical Pearls','Case Discussions','Ophthalmology Updates','Journal Highlights','Announcements'], required:true },
       { name:'publish_date', label:'Publish date', type:'date', required:true, today:true },
-      { name:'subspecialty', label:'Subspecialty (required for Clinical Pearls)', type:'select', blank:'— None —', options:PEARL_SUBSPECIALTIES.map(x => x[0]) },
+      { name:'subspecialty', label:'Subspecialty (required for Clinical Pearls; also sorts Journal Highlights)', type:'select', blank:'— None —', options:PEARL_SUBSPECIALTIES.map(x => x[0]) },
       { name:'pearl_type', label:'Type of pearl (Clinical Pearls)', type:'select', blank:'— None —', options:PEARL_TYPES },
       { name:'body', label:'Post', type:'textarea', required:true, full:true, max:20000 },
       { name:'source', label:'Source / reference (link or citation)', type:'text', full:true, max:500 },
@@ -6561,31 +6561,84 @@ document.addEventListener('click', e => {
   }, 150);
 });
 
+// Journal Updates are grouped by the same subspecialties as Clinical Pearls (migration 055 files each article).
+// Level 1: subspecialty tiles with counts. Level 2: that subspecialty's articles, newest first, with a search box.
+const journalState = { sub: null, q: '' };   // sub: null = tiles, '*' = all articles, '' = General / Other
+let journalRows = [];
+function journalCard(p) {
+  const link = safeUrl(p.source);
+  return '<article class="item">'
+    + '<div class="item-head"><h3>' + esc(p.title) + '</h3><span class="tag">' + esc(fmtDate(p.publish_date)) + '</span></div>'
+    + (journalState.sub === '*' && p.subspecialty ? '<div class="meta">' + esc(p.subspecialty) + '</div>' : '')
+    + '<p class="pre">' + esc(p.body) + '</p>'
+    + (p.source ? (link ? '<a class="meta" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Original publication / source ↗</a>' : '<div class="meta">Source: ' + esc(p.source) + '</div>') : '')
+    + '</article>';
+}
+function renderJournals() {
+  const nav = byId('journalNav'), list = byId('journalList'), rows = journalRows;
+  const inSub = r => journalState.sub === '*' || (journalState.sub === '' ? !r.subspecialty : r.subspecialty === journalState.sub);
+  if (journalState.sub === null) {
+    const subs = PEARL_SUBSPECIALTIES.map(x => x.slice());
+    if (rows.some(r => !r.subspecialty)) subs.push(['', '📌']);
+    const tile = (key, ico, label, n) => '<button type="button" class="pearl-tile" data-journal-sub="' + esc(key) + '"><span class="pearl-ico">' + ico + '</span><strong>' + esc(label) + '</strong><small>' + (n ? n + ' article' + (n === 1 ? '' : 's') : 'Coming soon') + '</small></button>';
+    nav.innerHTML = '<p class="muted" style="margin:0 0 12px">Choose a subspecialty.</p><div class="pearl-grid">'
+      + subs.map(([name, ico]) => tile(name || '__general', ico, name || 'General / Other', rows.filter(r => name ? r.subspecialty === name : !r.subspecialty).length)).join('')
+      + tile('*', '📚', 'All articles', rows.length) + '</div>';
+    list.innerHTML = '';
+    return;
+  }
+  const label = journalState.sub === '*' ? 'All articles' : (journalState.sub || 'General / Other');
+  const words = journalState.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rows.filter(inSub).filter(r => !words.length || words.every(w => (r.title + ' ' + r.body).toLowerCase().includes(w)));
+  if (!byId('journalSearch')) {
+    nav.innerHTML = '<div class="pearl-crumb" style="margin-bottom:8px"><a href="#journals" data-journal-back>Journal Updates</a> → ' + esc(label) + '</div>'
+      + '<button type="button" class="btn ghost small" data-journal-back style="margin:4px 0 12px">← All subspecialties</button>'
+      + '<div class="pearl-search"><input type="search" id="journalSearch" placeholder="🔍 Search ' + esc(label) + '…" aria-label="Search journal articles in ' + esc(label) + '" value="' + esc(journalState.q) + '" autocomplete="off"></div>'
+      + '<p class="muted" id="journalCount" style="margin:8px 0"></p>';
+  }
+  byId('journalCount').textContent = shown.length + ' article' + (shown.length === 1 ? '' : 's') + (words.length ? ' found' : '') + ', newest first';
+  list.innerHTML = shown.length ? shown.map(journalCard).join('') : '<div class="empty">' + (words.length ? 'No articles match. Try fewer words.' : 'No articles in ' + esc(label) + ' yet. New ones appear here as they are published.') + '</div>';
+}
+byId('journals').addEventListener('click', e => {
+  const sub = e.target.closest('[data-journal-sub]'), back = e.target.closest('[data-journal-back]');
+  if (!sub && !back) return;
+  e.preventDefault();
+  journalState.q = '';
+  byId('journalNav').innerHTML = '';
+  journalState.sub = back ? null : (sub.dataset.journalSub === '__general' ? '' : sub.dataset.journalSub);
+  renderJournals();
+  byId('journals').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+byId('journals').addEventListener('input', e => {
+  if (e.target.id !== 'journalSearch') return;
+  journalState.q = e.target.value;
+  renderJournals();
+});
 async function loadJournalUpdates() {
-  const list = byId('journalList'), empty = byId('journalEmpty'), st = byId('journalStatus');
+  const list = byId('journalList'), empty = byId('journalEmpty'), st = byId('journalStatus'), nav = byId('journalNav');
   setStatus(st, null);
   if (!client) return setStatus(st, 'error', SERVICE_UNAVAILABLE_MESSAGE);
-  const { data, error } = await client.from('digest_posts')
-    .select('id,title,category,body,source,publish_date')
+  const query = cols => client.from('digest_posts').select(cols)
     .eq('category', 'Journal Highlights')
     .eq('published', true)
     .lte('publish_date', localISODate())
-    .order('publish_date', { ascending: false }).limit(20);
+    .order('publish_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
+  let { data, error } = await query('id,title,category,body,source,publish_date,subspecialty');
+  if (error && (error.code === '42703' || /subspecialty|created_at/.test(error.message || ''))) {
+    ({ data, error } = await client.from('digest_posts').select('id,title,category,body,source,publish_date')
+      .eq('category', 'Journal Highlights').eq('published', true).lte('publish_date', localISODate())
+      .order('publish_date', { ascending: false }).limit(1000));
+  }
   if (error) {
-    list.innerHTML = '';
+    list.innerHTML = ''; nav.innerHTML = '';
     empty.style.display = '';
     return setStatus(st, 'error', 'Unable to load journal updates: ' + friendlyError(error));
   }
-  const rows = data || [];
-  empty.style.display = rows.length ? 'none' : '';
-  list.innerHTML = rows.map(p => {
-    const link = safeUrl(p.source);
-    return '<article class="item">'
-      + '<div class="item-head"><h3>' + esc(p.title) + '</h3><span class="tag">' + esc(fmtDate(p.publish_date)) + '</span></div>'
-      + '<p class="pre">' + esc(p.body) + '</p>'
-      + (p.source ? (link ? '<a class="meta" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Original publication / source ↗</a>' : '<div class="meta">Source: ' + esc(p.source) + '</div>') : '')
-      + '</article>';
-  }).join('');
+  journalRows = (data || []).map(r => ({ ...r, subspecialty: r.subspecialty || null, title: r.title || '', body: r.body || '' }));
+  empty.style.display = journalRows.length ? 'none' : '';
+  if (!journalRows.length) { nav.innerHTML = ''; list.innerHTML = ''; return; }
+  nav.innerHTML = '';
+  renderJournals();
 }
 
 /* ---------- student: daily digest ---------- */
